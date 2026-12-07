@@ -28,6 +28,7 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 - docs/04_prd.md PRD
 - docs/05_ideas.md 아이디어 모음 (상태 표시 포함)
 - docs/06_skeleton.md 프로젝트 뼈대 (2주차 만들기 기준 — 여기 없는 기능은 만들지 않아요)
+- docs/07_recruit-survey.md 테스터 모집 설문 (Tally)
 
 ## 내 서비스 (필요하면 나중에 채워요)
 
