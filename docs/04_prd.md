@@ -8,6 +8,8 @@
 >
 > **상태:** 초안 (2026-12-06) · 근거: [01_market.md](01_market.md), [02_interview.md](02_interview.md), [03_domain-story.md](03_domain-story.md)
 > **[가정]** 표시는 아직 확인하지 않은 내용이에요.
+>
+> 📌 **2026-12-07 업데이트:** 이 PRD 뒤에 나온 아이디어(검색 중심, 보기 3종, 자유 보드 등)는 [05_ideas.md](05_ideas.md)에 모았어요. **2주차에 실제로 만드는 기준은 [06_skeleton.md](06_skeleton.md)**예요. 이 문서의 "8. 만들 순서"와 다르면 06이 우선이에요.
 
 ---
 
