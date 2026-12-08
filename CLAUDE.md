@@ -9,7 +9,7 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 
 ### 기술 스택
 - Next.js (App Router, TypeScript) + Tailwind CSS
-- 배포: Vercel
+- 배포: Vercel — https://huddling-mvp-jet.vercel.app (2026-12-08 첫 배포, GitHub main에 푸시하면 자동 배포)
 - 데이터베이스와 로그인(Supabase)은 필요한 주차에 연결해요.
 
 ### 기본 규칙
