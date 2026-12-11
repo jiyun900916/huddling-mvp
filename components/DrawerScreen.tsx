@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
+import { FilmCan, FilmEdge } from "./Film";
 import PickTile from "./PickTile";
 import { useRatios } from "./useRatios";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
@@ -108,7 +109,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <Link href="/" className="rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
           ← 홈
         </Link>
-        <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: drawer.color }} aria-hidden />
+        <FilmCan color={drawer.color} size="md" />
         <h1 className="min-w-0 truncate text-xl font-semibold">{drawer.name}</h1>
         <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
       </header>
@@ -116,6 +117,8 @@ export default function DrawerScreen({ id }: { id: string }) {
       {picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : (
+        // 드로어 화면 = 은은한 필름 (D34)
+        <FilmEdge>
         <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
           {layout &&
             shown.map((p, i) => {
@@ -132,6 +135,7 @@ export default function DrawerScreen({ id }: { id: string }) {
               );
             })}
         </div>
+        </FilmEdge>
       )}
 
       {pageCount > 1 && (

@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
+import { FilmCan, FilmEdge, FilmStrip } from "./Film";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
@@ -198,7 +199,7 @@ function Shelf({
         : "text-neutral-400 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
     }`;
   const endCls =
-    "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200";
+    "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-200/80 text-xs text-neutral-600 hover:bg-neutral-300/80";
   const arrowCls =
     "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
 
@@ -207,7 +208,7 @@ function Shelf({
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
           {color ? (
-            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+            <FilmCan color={color} />
           ) : (
             <span aria-hidden>📚</span>
           )}
@@ -293,7 +294,8 @@ function Shelf({
       {picks.length === 0 ? (
         <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
       ) : open ? (
-        // 펼침: 그 자리에서 아래로 전부
+        // 펼침: 그 자리에서 아래로 전부 — 은은한 필름 (D34)
+        <FilmEdge>
         <div className="flex flex-wrap gap-2">
           {shown.map((pick) => (
             <PickTile
@@ -307,8 +309,11 @@ function Shelf({
             />
           ))}
         </div>
+        </FilmEdge>
       ) : (
         <>
+          {/* 두 줄 = 진한 필름: 연회색 띠 + 위아래 흰 구멍 (D34) */}
+          <FilmStrip>
           <div className="group/shelf relative">
             <div
               ref={scrollRef}
@@ -356,13 +361,13 @@ function Shelf({
             {/* 옆에 더 있는 쪽 가장자리를 흐리게 */}
             {canLeft && (
               <span
-                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent"
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-neutral-100 to-transparent"
                 aria-hidden
               />
             )}
             {canRight && (
               <span
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-neutral-100 to-transparent"
                 aria-hidden
               />
             )}
@@ -384,6 +389,7 @@ function Shelf({
               </button>
             )}
           </div>
+          </FilmStrip>
 
           {/* 쪽수: 점(누르면 그 쪽으로), 많으면 숫자 */}
           {pages > 1 &&
