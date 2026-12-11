@@ -1,0 +1,30 @@
+// 리픽 데이터 설계도 (decisions D1 · D21 · D25, slices S1)
+// 시간은 서버(Supabase)로 옮기기 쉽게 ISO 문자열로 저장해요.
+
+export type PickKind = "link" | "image";
+
+export interface Pick {
+  id: string; // UUID
+  kind: PickKind;
+  url: string; // 원래 주소
+  urlKey: string; // 비교용으로 맞춘 주소 (D3, S8에서 씀)
+  siteName: string; // 예: dribbble.com
+  memo: string; // 한 줄 메모 (빈 값 가능, D25)
+  drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
+  chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface Drawer {
+  id: string; // UUID
+  name: string;
+  color: string; // 추천 8색 차례대로
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export const MEMO_MAX = 100; // [가정] D25

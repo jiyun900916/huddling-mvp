@@ -1,0 +1,198 @@
+// 리픽 저장 창구 (decisions D21)
+// 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
+// 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
+
+import type { Drawer, Pick } from "./types";
+import { MEMO_MAX } from "./types";
+import { siteNameOf, urlKey } from "./url";
+
+const DB_NAME = "repick";
+const DB_VERSION = 1;
+export const SCHEMA_VERSION = 1; // 형식 번호 (slices S1)
+
+const DRAWER_COLORS = [
+  "#4F7CFF",
+  "#FF7A59",
+  "#22B07D",
+  "#F5B800",
+  "#A86BFF",
+  "#FF5FA2",
+  "#2BB5C9",
+  "#8C8C8C",
+];
+
+type SettingRow = { key: string; value: unknown };
+
+// ---------- 저장소 열기 ----------
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function openDb(): Promise<IDBDatabase> {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("이 브라우저는 저장소(IndexedDB)를 쓸 수 없어요."));
+  }
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("picks")) {
+          const picks = db.createObjectStore("picks", { keyPath: "id" });
+          picks.createIndex("urlKey", "urlKey", { unique: false });
+        }
+        if (!db.objectStoreNames.contains("drawers")) {
+          db.createObjectStore("drawers", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("settings")) {
+          db.createObjectStore("settings", { keyPath: "key" });
+        }
+        req.transaction
+          ?.objectStore("settings")
+          .put({ key: "schemaVersion", value: SCHEMA_VERSION } satisfies SettingRow);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        dbPromise = null;
+        reject(req.error);
+      };
+    });
+  }
+  return dbPromise;
+}
+
+function done<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function finished(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+// ---------- 바뀌면 알려 주기 ----------
+
+let bus: EventTarget | null = null;
+function getBus() {
+  if (!bus) bus = new EventTarget();
+  return bus;
+}
+
+/** 픽·드로어가 바뀌면 cb를 불러요. 돌려받은 함수를 부르면 그만 들어요. */
+export function onStoreChange(cb: () => void): () => void {
+  const b = getBus();
+  b.addEventListener("change", cb);
+  return () => b.removeEventListener("change", cb);
+}
+
+function emitChange() {
+  getBus().dispatchEvent(new Event("change"));
+}
+
+const now = () => new Date().toISOString();
+
+// ---------- 설정 ----------
+
+async function getSetting<T>(key: string): Promise<T | undefined> {
+  const db = await openDb();
+  const row = await done(
+    db.transaction("settings").objectStore("settings").get(key) as IDBRequest<SettingRow | undefined>,
+  );
+  return row?.value as T | undefined;
+}
+
+async function setSetting(key: string, value: unknown) {
+  const db = await openDb();
+  const tx = db.transaction("settings", "readwrite");
+  tx.objectStore("settings").put({ key, value } satisfies SettingRow);
+  await finished(tx);
+}
+
+/** 마지막으로 쓴 드로어 (다음 픽 때 ✓) */
+export function getLastDrawerId() {
+  return getSetting<string>("lastDrawerId");
+}
+
+/** 첫 저장 때 한 번만 지속 저장소를 요청해요. 거절돼도 그냥 써요 (D10). */
+async function requestPersistOnce() {
+  try {
+    if (await getSetting<boolean>("persistAsked")) return;
+    await setSetting("persistAsked", true);
+    await navigator.storage?.persist?.();
+  } catch {
+    // 조용히 넘어가요
+  }
+}
+
+// ---------- 드로어 ----------
+
+export async function listDrawers(): Promise<Drawer[]> {
+  const db = await openDb();
+  const all = await done(db.transaction("drawers").objectStore("drawers").getAll() as IDBRequest<Drawer[]>);
+  return all.filter((d) => !d.deletedAt).sort((a, b) => a.order - b.order);
+}
+
+/** 새 드로어를 만들어요. 같은 이름이 이미 있으면 그걸 돌려줘요. */
+export async function createDrawer(rawName: string): Promise<Drawer> {
+  const name = rawName.trim().slice(0, 40);
+  if (!name) throw new Error("드로어 이름을 적어 주세요.");
+  const drawers = await listDrawers();
+  const same = drawers.find((d) => d.name.toLowerCase() === name.toLowerCase());
+  if (same) return same;
+
+  const t = now();
+  const drawer: Drawer = {
+    id: crypto.randomUUID(),
+    name,
+    color: DRAWER_COLORS[drawers.length % DRAWER_COLORS.length],
+    order: drawers.length,
+    createdAt: t,
+    updatedAt: t,
+    deletedAt: null,
+  };
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  tx.objectStore("drawers").add(drawer);
+  await finished(tx);
+  emitChange();
+  return drawer;
+}
+
+// ---------- 픽 ----------
+
+/** 지우지 않은 픽, 최근 것부터 */
+export async function listPicks(): Promise<Pick[]> {
+  const db = await openDb();
+  const all = await done(db.transaction("picks").objectStore("picks").getAll() as IDBRequest<Pick[]>);
+  return all.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function savePick(input: { url: string; memo?: string; drawerId: string }): Promise<Pick> {
+  const t = now();
+  const pick: Pick = {
+    id: crypto.randomUUID(),
+    kind: "link",
+    url: input.url,
+    urlKey: urlKey(input.url),
+    siteName: siteNameOf(input.url),
+    memo: (input.memo ?? "").trim().slice(0, MEMO_MAX),
+    drawerIds: [input.drawerId],
+    chips: [],
+    createdAt: t,
+    updatedAt: t,
+    deletedAt: null,
+  };
+  const db = await openDb();
+  const tx = db.transaction(["picks", "settings"], "readwrite");
+  tx.objectStore("picks").add(pick);
+  tx.objectStore("settings").put({ key: "lastDrawerId", value: input.drawerId } satisfies SettingRow);
+  await finished(tx);
+  emitChange();
+  void requestPersistOnce();
+  return pick;
+}

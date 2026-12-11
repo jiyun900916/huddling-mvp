@@ -1,0 +1,225 @@
+"use client";
+
+// 픽하기 창 (slices S1, decisions D24 · D25)
+// 주소 · 드로어 칩(마지막 ✓, [＋] 새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
+
+import { useEffect, useRef, useState } from "react";
+import { createDrawer, getLastDrawerId, listDrawers, savePick } from "@/lib/store";
+import type { Drawer } from "@/lib/types";
+import { MEMO_MAX } from "@/lib/types";
+
+export default function PickDialog({
+  url,
+  onClose,
+  onSaved,
+}: {
+  url: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [drawers, setDrawers] = useState<Drawer[] | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [memo, setMemo] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const saveRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [list, lastId] = await Promise.all([listDrawers(), getLastDrawerId()]);
+      if (!alive) return;
+      setDrawers(list);
+      const last = list.find((d) => d.id === lastId) ?? list[0];
+      setSelectedId(last?.id ?? null);
+      // 고를 드로어가 있으면 바로 [저장]을 누를 수 있게 (Enter = 저장)
+      if (last) setTimeout(() => saveRef.current?.focus(), 0);
+    })().catch(() => setError("저장소를 열지 못했어요. 새로고침해 주세요."));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const noDrawers = drawers !== null && drawers.length === 0;
+  const showNameInput = noDrawers || adding;
+
+  async function addDrawer(): Promise<Drawer | null> {
+    if (!newName.trim()) {
+      setError("드로어 이름을 적어 주세요.");
+      return null;
+    }
+    const d = await createDrawer(newName);
+    setDrawers((prev) => (prev && !prev.some((x) => x.id === d.id) ? [...prev, d] : prev));
+    setSelectedId(d.id);
+    setAdding(false);
+    setNewName("");
+    setError("");
+    return d;
+  }
+
+  async function save() {
+    if (saving) return;
+    setSaving(true);
+    try {
+      let drawerId = selectedId;
+      // 이름 칸에 적어 둔 채 [저장]을 누르면 드로어를 만들고 바로 저장해요
+      if (showNameInput && newName.trim()) {
+        drawerId = (await addDrawer())?.id ?? null;
+      }
+      if (!drawerId) {
+        setError(noDrawers ? "첫 드로어 이름을 지어 주세요." : "드로어를 골라 주세요.");
+        return;
+      }
+      await savePick({ url, memo, drawerId });
+      onSaved();
+    } catch {
+      setError("저장하지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pick-title"
+        className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+      >
+        <h2 id="pick-title" className="text-lg font-semibold">
+          픽하기
+        </h2>
+        <p className="mt-1 break-all text-sm text-neutral-500">{url}</p>
+
+        <p className="mt-5 text-sm font-medium">어느 드로어에 픽할까요?</p>
+
+        {drawers === null ? (
+          <p className="mt-2 text-sm text-neutral-400">불러오는 중…</p>
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {drawers.map((d) => {
+              const on = d.id === selectedId;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSelectedId(d.id);
+                    setError("");
+                  }}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
+                    on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"
+                  }`}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} aria-hidden />
+                  {on && "✓ "}
+                  {d.name}
+                </button>
+              );
+            })}
+            {!noDrawers && !adding && (
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                aria-label="새 드로어 만들기"
+                className="rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-700"
+              >
+                ＋
+              </button>
+            )}
+          </div>
+        )}
+
+        {showNameInput && (
+          <div className="mt-2 flex gap-2">
+            <input
+              autoFocus
+              value={newName}
+              maxLength={40}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                setError("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void addDrawer();
+                }
+              }}
+              placeholder={noDrawers ? "첫 드로어 이름을 지어 주세요" : "새 드로어 이름"}
+              aria-label="새 드로어 이름"
+              className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+            />
+            {!noDrawers && (
+              <button
+                type="button"
+                onClick={() => void addDrawer()}
+                className="rounded-lg border border-neutral-300 px-3 text-sm hover:border-neutral-700"
+              >
+                추가
+              </button>
+            )}
+          </div>
+        )}
+
+        <label className="mt-5 block text-sm font-medium" htmlFor="pick-memo">
+          📝 한 줄 메모 <span className="font-normal text-neutral-400">(선택)</span>
+        </label>
+        <input
+          id="pick-memo"
+          value={memo}
+          maxLength={MEMO_MAX}
+          onChange={(e) => setMemo(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void save();
+            }
+          }}
+          placeholder="왜 좋았는지 한 줄 (안 적어도 돼요)"
+          className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+        />
+
+        <p className="mt-2 min-h-5 text-sm text-red-600" role="alert">
+          {error}
+        </p>
+
+        <div className="mt-2 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+          >
+            닫기
+          </button>
+          <button
+            ref={saveRef}
+            type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          >
+            저장
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
