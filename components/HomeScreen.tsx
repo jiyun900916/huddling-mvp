@@ -5,11 +5,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import BigBox from "./BigBox";
-import PickDialog from "./PickDialog";
+import PickDialog, { type Incoming } from "./PickDialog";
 import PickList from "./PickList";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
+import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
 
 function isOtherTextField(target: EventTarget | null) {
@@ -19,7 +20,7 @@ function isOtherTextField(target: EventTarget | null) {
 }
 
 export default function HomeScreen() {
-  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const [pending, setPending] = useState<Incoming | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -52,33 +53,42 @@ export default function HomeScreen() {
   // 페이지 어디서나 붙여 넣기 (픽하기 창이 열려 있거나, 메모 같은 다른 칸에 쓰는 중이면 그대로 둬요)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (pendingUrl || isOtherTextField(e.target)) return;
+      if (pending || isOtherTextField(e.target)) return;
+      // 캡처가 있으면 이미지 픽 (S7)
+      const file = Array.from(e.clipboardData?.files ?? []).find(isImageFile);
+      if (file) {
+        e.preventDefault();
+        setPending({ kind: "image", file });
+        return;
+      }
       const url = toPickableUrl(e.clipboardData?.getData("text") ?? "");
       if (!url) return; // 링크가 아니면 큰 창에 글자로 들어가요 (S4 디그)
       e.preventDefault();
-      setPendingUrl(url);
+      setPending({ kind: "link", url });
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [pendingUrl]);
+  }, [pending]);
 
-  const closeDialog = useCallback(() => setPendingUrl(null), []);
+  const closeDialog = useCallback(() => setPending(null), []);
+  const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
+  const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
 
   return (
     <main className="flex flex-1 flex-col items-center gap-6 px-4 py-10 sm:py-16">
       <h1 className="text-2xl font-semibold tracking-tight">리픽</h1>
 
-      <BigBox onUrl={setPendingUrl} />
+      <BigBox onUrl={onUrl} onImage={onImage} />
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
       {picks === null ? null : picks.length === 0 ? (
-        <p className="text-sm text-neutral-500">아직 픽이 없어요. 마음에 드는 레퍼런스 링크를 붙여 넣어 보세요.</p>
+        <p className="text-sm text-neutral-500">아직 픽이 없어요. 마음에 드는 레퍼런스 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : (
         <PickList picks={picks} drawers={drawers} />
       )}
 
-      {pendingUrl && <PickDialog url={pendingUrl} onClose={closeDialog} onSaved={closeDialog} />}
+      {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={closeDialog} />}
     </main>
   );
 }

@@ -1,19 +1,24 @@
 "use client";
 
-// 픽하기 창 (slices S1, decisions D24 · D25)
-// 주소 · 드로어 칩(마지막 ✓, [＋] 새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
+// 픽하기 창 (slices S1 · S7, decisions D24 · D25)
+// 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, [＋] 새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
 
 import { useEffect, useRef, useState } from "react";
-import { createDrawer, getLastDrawerId, listDrawers, savePick } from "@/lib/store";
+import ImageViewer from "./ImageViewer";
+import { prepareImage, type PreparedImage } from "@/lib/image";
+import { createDrawer, getLastDrawerId, listDrawers, savePick, StorageFullError } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
 
+/** 큰 창으로 들어온 것: 링크 또는 캡처 이미지 */
+export type Incoming = { kind: "link"; url: string } | { kind: "image"; file: Blob };
+
 export default function PickDialog({
-  url,
+  incoming,
   onClose,
   onSaved,
 }: {
-  url: string;
+  incoming: Incoming;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -25,6 +30,28 @@ export default function PickDialog({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const [prepared, setPrepared] = useState<PreparedImage | null>(null);
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
+
+  // 캡처는 창이 뜨자마자 줄이고(2000px)·썸네일(400px)·지문을 만들어 둬요 (D11 · D4)
+  useEffect(() => {
+    if (incoming.kind !== "image") return;
+    let alive = true;
+    let url: string | null = null;
+    prepareImage(incoming.file)
+      .then((p) => {
+        if (!alive) return;
+        url = URL.createObjectURL(p.image);
+        setPrepared(p);
+        setPreviewSrc(url);
+      })
+      .catch(() => alive && setError("이 이미지는 열 수 없어요. 다른 캡처로 해 주세요."));
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [incoming]);
 
   useEffect(() => {
     let alive = true;
@@ -44,7 +71,7 @@ export default function PickDialog({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose(); // 크게 보기가 열려 있으면 그쪽이 먼저 받아서 막아요
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -80,10 +107,22 @@ export default function PickDialog({
         setError(noDrawers ? "첫 드로어 이름을 지어 주세요." : "드로어를 골라 주세요.");
         return;
       }
-      await savePick({ url, memo, drawerId });
+      if (incoming.kind === "link") {
+        await savePick({ kind: "link", url: incoming.url, memo, drawerId });
+      } else {
+        if (!prepared) {
+          setError("이미지를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
+          return;
+        }
+        await savePick({ kind: "image", ...prepared, memo, drawerId });
+      }
       onSaved();
-    } catch {
-      setError("저장하지 못했어요. 다시 눌러 주세요.");
+    } catch (e) {
+      setError(
+        e instanceof StorageFullError
+          ? "저장 공간이 부족해요. 📦 백업을 받아 두고, 안 쓰는 픽을 지워 주세요."
+          : "저장하지 못했어요. 다시 눌러 주세요.",
+      );
     } finally {
       setSaving(false);
     }
@@ -105,7 +144,26 @@ export default function PickDialog({
         <h2 id="pick-title" className="text-lg font-semibold">
           픽하기
         </h2>
-        <p className="mt-1 break-all text-sm text-neutral-500">{url}</p>
+        {incoming.kind === "link" ? (
+          <p className="mt-1 break-all text-sm text-neutral-500">{incoming.url}</p>
+        ) : previewSrc && prepared ? (
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            aria-label="캡처 크게 보기"
+            className="group relative mt-3 block max-h-56 w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 Blob 미리보기 */}
+            <img src={previewSrc} alt="붙여 넣은 캡처" className="mx-auto block w-full object-contain object-top" />
+            <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
+              🔍 크게 보기
+            </span>
+          </button>
+        ) : (
+          <div className="mt-3 flex h-32 items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-400">
+            {error ? "이미지를 열지 못했어요" : "캡처 준비 중…"}
+          </div>
+        )}
 
         <p className="mt-5 text-sm font-medium">어느 드로어에 픽할까요?</p>
 
@@ -220,6 +278,9 @@ export default function PickDialog({
           </button>
         </div>
       </div>
+      {viewing && prepared && (
+        <ImageViewer blob={prepared.image} alt="붙여 넣은 캡처" onClose={() => setViewing(false)} />
+      )}
     </div>
   );
 }

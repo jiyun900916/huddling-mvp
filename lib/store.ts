@@ -172,29 +172,78 @@ export async function listPicks(): Promise<Pick[]> {
   return all.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function savePick(input: { url: string; memo?: string; drawerId: string }): Promise<Pick> {
+/** 저장 공간이 꽉 찼을 때 (S7). 화면에서 백업 안내를 보여 줘요. */
+export class StorageFullError extends Error {
+  constructor() {
+    super("저장 공간이 부족해요.");
+    this.name = "StorageFullError";
+  }
+}
+
+function isQuotaError(e: unknown) {
+  return e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22);
+}
+
+export type PickInput =
+  | { kind: "link"; url: string; memo?: string; drawerId: string }
+  | {
+      kind: "image";
+      image: Blob;
+      thumb: Blob;
+      imageHash: string;
+      width: number;
+      height: number;
+      memo?: string;
+      drawerId: string;
+    };
+
+export async function savePick(input: PickInput): Promise<Pick> {
   const t = now();
-  const pick: Pick = {
+  const base = {
     id: crypto.randomUUID(),
-    kind: "link",
-    url: input.url,
-    urlKey: urlKey(input.url),
-    siteName: siteNameOf(input.url),
     memo: (input.memo ?? "").trim().slice(0, MEMO_MAX),
-    title: "",
-    thumb: null,
-    previewAt: null,
     drawerIds: [input.drawerId],
     chips: [],
     createdAt: t,
     updatedAt: t,
     deletedAt: null,
   };
-  const db = await openDb();
-  const tx = db.transaction(["picks", "settings"], "readwrite");
-  tx.objectStore("picks").add(pick);
-  tx.objectStore("settings").put({ key: "lastDrawerId", value: input.drawerId } satisfies SettingRow);
-  await finished(tx);
+  const pick: Pick =
+    input.kind === "link"
+      ? {
+          ...base,
+          kind: "link",
+          url: input.url,
+          urlKey: urlKey(input.url),
+          siteName: siteNameOf(input.url),
+          title: "",
+          thumb: null,
+          previewAt: null,
+        }
+      : {
+          ...base,
+          kind: "image",
+          url: "",
+          urlKey: "",
+          siteName: "캡처",
+          title: "",
+          thumb: input.thumb,
+          previewAt: t, // 이미지 픽은 미리보기를 따로 안 가져와요
+          image: input.image,
+          imageHash: input.imageHash,
+          width: input.width,
+          height: input.height,
+        };
+  try {
+    const db = await openDb();
+    const tx = db.transaction(["picks", "settings"], "readwrite");
+    tx.objectStore("picks").add(pick);
+    tx.objectStore("settings").put({ key: "lastDrawerId", value: input.drawerId } satisfies SettingRow);
+    await finished(tx);
+  } catch (e) {
+    if (isQuotaError(e)) throw new StorageFullError(); // 조용히 실패하지 않아요
+    throw e;
+  }
   emitChange();
   void requestPersistOnce();
   return pick;
