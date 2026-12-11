@@ -11,7 +11,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import PickTile from "./PickTile";
-import { getOpenShelves, setShelfOpen } from "@/lib/store";
+import DrawerBundles from "./DrawerBundles";
+import { getHomeView, getOpenShelves, setHomeView, setShelfOpen, type HomeView } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
 function Shelf({
@@ -117,10 +118,19 @@ export default function DrawerShelves({
 }) {
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
+  const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
+    getHomeView()
+      .then(setView)
+      .catch(() => setView("shelves"));
   }, []);
+
+  const choose = (v: HomeView) => {
+    setView(v);
+    void setHomeView(v);
+  };
 
   const toggle = useCallback((id: string, open: boolean) => {
     setOpenIds((prev) => (open ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
@@ -130,8 +140,44 @@ export default function DrawerShelves({
   const byDrawer = new Map<string, Pick[]>();
   for (const p of picks) for (const id of p.drawerIds) byDrawer.set(id, [...(byDrawer.get(id) ?? []), p]);
 
+  if (view === null) return null;
+
+  // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
+  const switcher = (
+    <div className="flex items-center justify-end gap-1" role="group" aria-label="보기 바꾸기">
+      {(
+        [
+          ["shelves", "🧱 줄 보기"],
+          ["bundles", "📔 묶음 보기"],
+        ] as const
+      ).map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={view === v}
+          onClick={() => choose(v)}
+          className={`rounded-full px-3 py-1.5 text-sm ${
+            view === v ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === "bundles") {
+    return (
+      <div className="flex w-full max-w-5xl flex-col gap-5">
+        {switcher}
+        <DrawerBundles picks={picks} drawers={drawers} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex w-full max-w-5xl flex-col gap-8">
+      <div className="-mb-4">{switcher}</div>
       <Shelf
         id="all"
         name="전체"

@@ -1,14 +1,14 @@
 "use client";
 
 // 픽 [⋯] 메뉴 (slices S31 · decisions D7 · D26 · D30)
-// 카드·썸네일의 [⋯]나 우클릭 → [📝 메모 고치기] · [🗑️ 지우기]
+// 카드·썸네일의 [⋯]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 지우기]
 // - 메모 고치기: 픽하기 창과 같은 한 줄 칸 → Enter 저장 / Esc 취소 (비우면 메모 없음)
 // - 지우기: "이 픽을 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { deletePicks, restorePicks, updatePickMemo } from "@/lib/store";
-import type { Pick } from "@/lib/types";
+import { deletePicks, listDrawers, restorePicks, setDrawerCover, updatePickMemo } from "@/lib/store";
+import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
@@ -58,12 +58,16 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   const [confirming, setConfirming] = useState<Pick | null>(null);
   const [undo, setUndo] = useState<{ ids: string[]; key: number } | null>(null);
   const [error, setError] = useState("");
+  const [drawers, setDrawers] = useState<Drawer[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   const backTo = useRef<HTMLElement | null>(null); // 닫으면 원래 자리로 포커스
 
   const open = useCallback<OpenMenu>((pick, at) => {
     backTo.current = document.activeElement as HTMLElement | null;
     setMenu({ pick, x: at.x, y: at.y });
+    listDrawers()
+      .then(setDrawers)
+      .catch(() => setDrawers([]));
   }, []);
 
   const closeAll = useCallback(() => {
@@ -146,8 +150,8 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   // 메뉴가 화면 밖으로 나가지 않게
   const menuStyle = menu
     ? {
-        left: Math.max(8, Math.min(menu.x - 176, (typeof window !== "undefined" ? window.innerWidth : 400) - 184)),
-        top: Math.max(8, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 110)),
+        left: Math.max(8, Math.min(menu.x - 208, (typeof window !== "undefined" ? window.innerWidth : 400) - 216)),
+        top: Math.max(8, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 160)),
       }
     : undefined;
 
@@ -163,7 +167,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           role="menu"
           aria-label="픽 메뉴"
           style={menuStyle}
-          className="fixed z-[70] w-44 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+          className="fixed z-[70] w-52 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
         >
           <button
             type="button"
@@ -177,6 +181,28 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           >
             📝 메모 고치기
           </button>
+          {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
+          {(() => {
+            const mine = drawers.filter((d) => menu.pick.drawerIds.includes(d.id));
+            return mine.map((d) => {
+              const isCover = d.coverPickId === menu.pick.id;
+              const where = mine.length > 1 ? ` (${d.name})` : "";
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
+                  onClick={() => {
+                    void setDrawerCover(d.id, isCover ? null : menu.pick.id);
+                    setMenu(null);
+                  }}
+                >
+                  <span className="truncate">{isCover ? `↺ 자동 표지로${where}` : `📔 표지로 정하기${where}`}</span>
+                </button>
+              );
+            });
+          })()}
           <button
             type="button"
             role="menuitem"

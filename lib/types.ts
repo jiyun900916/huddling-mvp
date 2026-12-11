@@ -33,6 +33,7 @@ export interface Drawer {
   color: string; // 추천 8색 차례대로
   order: number;
   lastUsedAt?: string | null; // 마지막으로 픽을 넣은 때 (S1b 칩 순서, D31-2)
+  coverPickId?: string | null; // 📔 직접 고른 표지 (S34). 없으면 가장 최근 픽
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

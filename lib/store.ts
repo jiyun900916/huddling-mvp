@@ -457,3 +457,28 @@ export async function wasBackupPromptShown(): Promise<boolean> {
 export async function markBackupPromptShown(): Promise<void> {
   await setSetting("backupPromptShown", true);
 }
+
+// ---------- 📔 묶음 보기 · 표지 (slices S34) ----------
+
+export type HomeView = "shelves" | "bundles";
+
+/** 홈 보기: 🧱 줄 보기(기본) / 📔 묶음 보기 */
+export async function getHomeView(): Promise<HomeView> {
+  return (await getSetting<HomeView>("homeView")) === "bundles" ? "bundles" : "shelves";
+}
+
+export async function setHomeView(view: HomeView): Promise<void> {
+  await setSetting("homeView", view);
+}
+
+/** 드로어 표지 정하기. null이면 자동(가장 최근 픽)으로 되돌려요 */
+export async function setDrawerCover(drawerId: string, pickId: string | null): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put({ ...drawer, coverPickId: pickId, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
