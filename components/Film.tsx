@@ -53,26 +53,26 @@ export function FilmCanister({
 
       {/* 넓은 화면: 이름표 카드 */}
       <div className="hidden min-h-0 flex-1 flex-col justify-center px-2 py-5 sm:flex">
-      <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700">
+      <div
+        className={`relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700 ${
+          info || photo ? "" : "items-center text-center" /* 이름만 있으면 가운데 한 줄 */
+        }`}
+      >
         {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
         <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
         {sub && <p className="shrink-0 text-neutral-400">{sub}</p>}
-        <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>
+        {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
         {href && <Link href={href} aria-label={`${name} 드로어 열기`} className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-neutral-900" />}
-        {onEdit && !info && (
-          <button type="button" onClick={onEdit} className="relative mt-1 self-start rounded-full px-1.5 py-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
-            ✏️ 정보 적기
-          </button>
-        )}
       </div>
       </div>
-      {onEdit && info && (
+      {/* ✏️ 연필: 마우스를 올릴 때만, 필름통 위쪽 */}
+      {onEdit && (
         <button
           type="button"
           onClick={onEdit}
-          aria-label={`${name} 프로젝트 정보 고치기`}
-          title="정보 고치기"
-          className="absolute right-3.5 top-5 hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
+          aria-label={`${name} 프로젝트 정보 ${info || photo ? "고치기" : "적기"}`}
+          title={info || photo ? "정보 고치기" : "정보 적기"}
+          className="absolute right-1.5 top-3 hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
           ✏️
         </button>
