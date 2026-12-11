@@ -3,7 +3,7 @@
 // 크게 보기 창 (slices S7 · decisions D25)
 // 화면 폭에 맞춰 보여 주고, 긴 캡처는 위부터 보이며 아래로 넘겨 봐요. Esc / [닫기] / 바깥 누르기로 닫혀요.
 // 🔍 메모 (S5 · D32): pick을 주면 내가 남긴 메모를 보여 줘요
-// - 기본은 아래 (2줄, 누르면 펼침). 넓은 화면(768px 이상)은 [⇥ 옆에 보기] / [⤓ 아래 보기], 고른 자리는 기억
+// - 기본은 그림 바로 밑 (2줄, 누르면 펼침). 넓은 화면(768px 이상)은 [⇥ 옆에 보기] / [⤓ 아래 보기], 고른 자리는 기억
 // - 폰은 늘 아래 · [📝 고치기] (없으면 [📝 메모 남기기])
 
 import { useEffect, useRef, useState } from "react";
@@ -82,84 +82,89 @@ export default function ImageViewer({
 
   const memo = pick?.memo ?? "";
   const btn = "rounded-full px-3 py-1.5 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white";
-  const memoPanel = pick && (
+  const scrollMore = () => scrollRef.current?.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" });
+  // 메모 카드: 그림 바로 밑(폭도 그림과 같게) 또는 그림 바로 옆에 붙어 있어요.
+  // 아래일 때 긴 캡처면 화면 아래에 붙어서 따라와요 (sticky)
+  const memoCard = pick && (
     <section
       aria-label="메모"
-      className={
-        atSide
-          ? "flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-white/10 bg-neutral-900 px-5 pb-5 pt-16 text-white"
-          : "shrink-0 border-t border-white/10 bg-neutral-900/95 px-4 py-3 text-white sm:px-8"
-      }
+      className={`rounded-xl bg-neutral-900/95 px-4 py-3 text-white shadow-lg ring-1 ring-white/15 backdrop-blur ${
+        atSide ? "sticky top-0 flex w-72 shrink-0 flex-col gap-3" : "sticky bottom-0 mt-2 flex w-0 min-w-full flex-wrap items-start gap-2"
+      }`}
     >
-      <div className={atSide ? "flex flex-col gap-3" : "mx-auto flex max-w-3xl items-start gap-3"}>
-        {memo ? (
-          <button
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            aria-expanded={atSide ? undefined : expanded}
-            disabled={atSide}
-            className={`min-w-0 flex-1 text-left text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-              atSide || expanded ? "" : "line-clamp-2"
-            }`}
-          >
-            📝 {memo}
-          </button>
-        ) : (
-          <p className="min-w-0 flex-1 text-sm text-white/60">아직 메모가 없어요</p>
-        )}
-        <div className={`flex shrink-0 items-center gap-1 ${atSide ? "flex-wrap" : ""}`}>
-          <button type="button" onClick={() => editMemo(pick)} className={`${btn} bg-white/10`}>
-            {memo ? "📝 고치기" : "📝 메모 남기기"}
-          </button>
-          {/* 옆/아래 바꾸기는 넓은 화면에서만 (폰은 늘 아래) */}
-          {wide && (
-            <button
-              type="button"
-              onClick={() => chooseSide(atSide ? "bottom" : "side")}
-              className={`${btn} text-white/80`}
-            >
-              {atSide ? "⤓ 아래 보기" : "⇥ 옆에 보기"}
-            </button>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-
-  return (
-    <div
-      className={`fixed inset-0 z-[60] flex bg-black/90 ${atSide ? "flex-row" : "flex-col"}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label="크게 보기"
-    >
-      <div className="relative min-h-0 min-w-0 flex-1">
-        <div
-          ref={scrollRef}
-          onScroll={checkMore}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          className="h-full overflow-y-auto px-2 py-14 sm:px-8"
+      {memo ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={atSide ? undefined : expanded}
+          disabled={atSide}
+          className={`min-w-[10rem] flex-1 text-left text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
+            atSide || expanded ? "" : "line-clamp-2"
+          }`}
         >
-          {src && (
-            // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-            <img src={src} alt={alt} onLoad={checkMore} className="mx-auto h-auto w-auto max-w-full rounded-md" />
-          )}
-        </div>
-
-        {more && (
-          <button
-            type="button"
-            onClick={() => scrollRef.current?.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" })}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-sm text-neutral-900 shadow"
-          >
+          📝 {memo}
+        </button>
+      ) : (
+        <p className="min-w-[10rem] flex-1 py-1 text-sm text-white/60">아직 메모가 없어요</p>
+      )}
+      <div className="flex shrink-0 flex-wrap items-center gap-1">
+        <button type="button" onClick={() => editMemo(pick)} className={`${btn} bg-white/10`}>
+          {memo ? "📝 고치기" : "📝 메모 남기기"}
+        </button>
+        {/* 옆/아래 바꾸기는 넓은 화면에서만 (폰은 늘 아래) */}
+        {wide && (
+          <button type="button" onClick={() => chooseSide(atSide ? "bottom" : "side")} className={`${btn} text-white/80`}>
+            {atSide ? "⤓ 아래 보기" : "⇥ 옆에 보기"}
+          </button>
+        )}
+        {/* 아래 카드일 땐 '더 있음'을 카드 안에 (가리지 않게) */}
+        {more && !atSide && (
+          <button type="button" onClick={scrollMore} className={`${btn} text-white/80`}>
             ↓ 더 있음
           </button>
         )}
       </div>
+    </section>
+  );
 
-      {memoPanel}
+  const closeOnEmpty = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/90" role="dialog" aria-modal="true" aria-label="크게 보기">
+      <div
+        ref={scrollRef}
+        onScroll={checkMore}
+        onMouseDown={closeOnEmpty}
+        className="h-full overflow-y-auto px-2 py-14 sm:px-8"
+      >
+        <div
+          onMouseDown={closeOnEmpty}
+          className={`mx-auto flex w-fit max-w-full ${atSide ? "items-start gap-4" : "flex-col"}`}
+        >
+          {src && (
+            // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+            <img
+              src={src}
+              alt={alt}
+              onLoad={checkMore}
+              className={`h-auto w-auto rounded-md ${atSide ? "max-w-[calc(100vw-26rem)]" : "max-w-full"}`}
+            />
+          )}
+          {memoCard}
+        </div>
+      </div>
+
+      {more && (atSide || !pick) && (
+        <button
+          type="button"
+          onClick={scrollMore}
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-sm text-neutral-900 shadow"
+        >
+          ↓ 더 있음
+        </button>
+      )}
 
       <button
         ref={closeRef}
