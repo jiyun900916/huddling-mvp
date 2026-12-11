@@ -541,3 +541,21 @@ export async function setAllSort(sort: PickSort): Promise<void> {
     // 기억 못 해도 정렬은 돼요
   }
 }
+
+// ---------- 📝 홈 메모 켜기 (slices S5 · decisions D32) ----------
+
+export async function getShowMemos(): Promise<boolean> {
+  try {
+    return (await getSetting<boolean>("showMemos")) === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setShowMemos(on: boolean): Promise<void> {
+  try {
+    await setSetting("showMemos", on);
+  } catch {
+    // 기억 못 해도 켜고 끄기는 돼요
+  }
+}

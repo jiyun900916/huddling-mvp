@@ -1,7 +1,9 @@
 "use client";
 
 // 썸네일 한 칸 (slices S5 · S6) — 홈 드로어별 보기와 드로어 화면이 같이 써요.
-// 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기. 마우스를 올리면 제목이 보여요.
+// 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기.
+// 📝 메모 보이기 (D32): 마우스를 올리거나 Tab으로 고르면 아래에 메모 2줄(링크는 제목 + 메모) ·
+//   메모 있는 사진엔 작은 📝 · showMemo면 늘 깔아 둬요 (홈 [📝 메모] 켜기)
 // - mode "row": 줄 높이만 정해 두고 가로는 원래 비율대로 (S5 두 줄 보기)
 // - mode "box": 줄 맞춤 계산이 정한 자리·크기에 꽉 채워요 (S6)
 // - 구석 [⋯]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
@@ -23,7 +25,6 @@ export function useObjectUrl(blob: Blob | null | undefined) {
 }
 
 export const pickLabel = (p: Pick) => (p.kind === "image" ? p.memo || "캡처" : p.title || p.siteName);
-const captionOf = (p: Pick) => (p.kind === "link" && p.memo ? `${pickLabel(p)} · 📝 ${p.memo}` : pickLabel(p));
 
 export default function PickTile({
   pick,
@@ -31,7 +32,9 @@ export default function PickTile({
   onView,
   mode,
   style,
+  showMemo,
 }: {
+  showMemo?: boolean; // 메모를 늘 보여 주기 (홈 [📝 메모] 켜기)
   pick: Pick;
   highlight?: boolean;
   onView: (p: Pick) => void;
@@ -61,9 +64,32 @@ export default function PickTile({
     mode === "row" ? "relative h-[100px] shrink-0 sm:h-[160px]" : "absolute"
   } ${highlight ? "ring-4 ring-amber-300" : ""}`;
   const cls = `relative block h-full ${mode === "box" ? "w-full" : ""} overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`;
+  // 아래 글: 링크는 제목(+📝 메모), 캡처는 📝 메모 (없으면 "캡처")
+  const title = pick.kind === "link" ? pick.title || pick.siteName : "";
+  const hasMemo = !!pick.memo;
+  const showAlways = showMemo && (hasMemo || pick.kind === "link");
   const caption = (
-    <span className="pointer-events-none absolute inset-x-0 bottom-0 hidden truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] text-white group-hover/tile:block group-focus-visible/tile:block">
-      {captionOf(pick)}
+    <span
+      className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-2 pb-1.5 pt-6 text-left text-white transition-opacity duration-150 ${
+        showAlways ? "opacity-100" : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100"
+      }`}
+      aria-hidden
+    >
+      {title && <span className="truncate text-[11px] opacity-85">{title}</span>}
+      {hasMemo ? (
+        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]">📝 {pick.memo}</span>
+      ) : (
+        !title && <span className="text-[11px] opacity-85">캡처</span>
+      )}
+    </span>
+  );
+  // 메모가 있다는 작은 표시 (메모 글이 보일 땐 숨겨요)
+  const badge = hasMemo && !showAlways && (
+    <span
+      className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-white/90 px-1 text-[10px] leading-4 shadow-sm transition-opacity group-hover/tile:opacity-0 group-focus-within/tile:opacity-0"
+      aria-hidden
+    >
+      📝
     </span>
   );
 
@@ -79,6 +105,7 @@ export default function PickTile({
       className={cls}
     >
       {inner}
+      {badge}
       {caption}
     </button>
   ) : (
@@ -92,6 +119,7 @@ export default function PickTile({
       className={cls}
     >
       {inner}
+      {badge}
       {caption}
     </a>
   );

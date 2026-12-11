@@ -18,12 +18,14 @@ import { useRatios } from "./useRatios";
 import {
   getAllSort,
   getHomeView,
+  getShowMemos,
   getOpenShelves,
   homeDrawerOrder,
   setDrawerPinned,
   setAllSort,
   setHomeView,
   setShelfOpen,
+  setShowMemos,
   type HomeView,
   type PickSort,
 } from "@/lib/store";
@@ -111,7 +113,9 @@ function Shelf({
   highlightId,
   onView,
   extra,
+  showMemo,
 }: {
+  showMemo?: boolean;
   extra?: ReactNode; // 제목 줄 오른쪽에 더 넣을 것 (📚 전체 정렬)
   id: string;
   name: string;
@@ -195,7 +199,7 @@ function Shelf({
         )}
         {isAll ? (
           <>
-            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+            <h2 className="shrink-0 font-semibold">{name}</h2>
             <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
           </>
         ) : (
@@ -256,6 +260,7 @@ function Shelf({
               highlight={pick.id === highlightId}
               onView={onView}
               mode="box"
+              showMemo={showMemo}
               style={{ position: "relative", width: natW({ kind: "pick", pick }), height: h }}
             />
           ))}
@@ -284,6 +289,7 @@ function Shelf({
                             highlight={item.pick.id === highlightId}
                             onView={onView}
                             mode="box"
+                            showMemo={showMemo}
                             style={{ position: "relative", width, height: h }}
                           />
                         ) : isAll ? (
@@ -385,12 +391,18 @@ export default function DrawerShelves({
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [sort, setSort] = useState<PickSort>("recent");
+  const [memos, setMemos] = useState(false); // 📝 메모 켜기
+  const toggleMemos = () => {
+    setMemos(!memos);
+    void setShowMemos(!memos);
+  };
   const allPicks = useMemo(() => sortPicks(picks, sort), [picks, sort]);
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
     getAllSort().then(setSort);
+    getShowMemos().then(setMemos);
     getHomeView()
       .then(setView)
       .catch(() => setView("shelves"));
@@ -476,8 +488,24 @@ export default function DrawerShelves({
         id="all"
         name="전체"
         picks={allPicks}
+        showMemo={memos}
         extra={
-          picks.length > 1 && (
+          <>
+            {picks.some((p) => p.memo) && (
+              <button
+                type="button"
+                aria-pressed={memos}
+                onClick={toggleMemos}
+                title={memos ? "메모 숨기기" : "모든 사진에 메모 보이기"}
+                aria-label={memos ? "메모 숨기기" : "모든 사진에 메모 보이기"}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-sm ${
+                  memos ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
+                }`}
+              >
+                📝<span className="hidden sm:inline"> 메모</span>
+              </button>
+            )}
+            {picks.length > 1 && (
             <label className="relative shrink-0 rounded-full text-sm text-neutral-600 hover:bg-neutral-100">
               <span className="sr-only">전체 정렬</span>
               <select
@@ -500,7 +528,8 @@ export default function DrawerShelves({
                 ▾
               </span>
             </label>
-          )
+            )}
+          </>
         }
         open={openIds.includes("all")}
         onToggle={toggle}
@@ -514,6 +543,7 @@ export default function DrawerShelves({
           name={d.name}
           color={d.color}
           pinned={!!d.pinnedAt}
+          showMemo={memos}
           picks={byDrawer.get(d.id) ?? []}
           open={false}
           onToggle={toggle}

@@ -151,7 +151,11 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   const menuStyle = menu
     ? {
         left: Math.max(8, Math.min(menu.x - 208, (typeof window !== "undefined" ? window.innerWidth : 400) - 216)),
-        top: Math.max(8, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 160)),
+        // 메모 전문이 있으면 메뉴가 길어져요
+        top: Math.max(
+          8,
+          Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - (menu.pick.memo ? 260 : 160)),
+        ),
       }
     : undefined;
 
@@ -167,8 +171,18 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           role="menu"
           aria-label="픽 메뉴"
           style={menuStyle}
+          aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
           className="fixed z-[70] w-52 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
         >
+          {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋯]로 메모를 읽어요 */}
+          {menu.pick.memo && (
+            <p
+              id="pick-menu-memo"
+              className="mb-1 max-h-32 overflow-y-auto border-b border-neutral-100 px-3 pb-2 pt-1.5 text-sm leading-snug break-words whitespace-pre-wrap text-neutral-700"
+            >
+              📝 {menu.pick.memo}
+            </p>
+          )}
           <button
             type="button"
             role="menuitem"
