@@ -11,8 +11,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { pickLabel, useObjectUrl } from "./PickTile";
-import { setDrawerCoverStyle, setDrawerHoverShows, setDrawerNote } from "@/lib/store";
-import { NOTE_MAX, type Drawer, type Pick } from "@/lib/types";
+import { setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
+import { ProjectInfoEditor, ProjectInfoLines, ownerLabel, periodLabel } from "./ProjectInfo";
+import type { Drawer, Pick } from "@/lib/types";
 
 /** "방금" · "5분 전" · "3시간 전" · "3일 전" · "2달 전" */
 function ago(iso?: string | null): string {
@@ -35,8 +36,8 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
   return (
     <>
       {showNote ? (
-        drawer.note ? (
-          <p className="line-clamp-4 whitespace-pre-line">📄 {drawer.note}</p>
+        drawer.note || periodLabel(drawer) || ownerLabel(drawer) ? (
+          <ProjectInfoLines drawer={drawer} noteLines={3} dark={dark} />
         ) : (
           <p className={muted}>아직 설명이 없어요 · [⋯]에서 써요</p>
         )
@@ -55,59 +56,6 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
         </p>
       )}
     </>
-  );
-}
-
-/** 📄 설명 쓰기 창 */
-function NoteEditor({ drawer, onClose }: { drawer: Drawer; onClose: () => void }) {
-  const [text, setText] = useState(drawer.note ?? "");
-  const save = () => {
-    void setDrawerNote(drawer.id, text);
-    onClose();
-  };
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
-  return (
-    <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-4 sm:items-center"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div role="dialog" aria-modal aria-label={`${drawer.name} 설명`} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
-        <p className="mb-1 flex items-center gap-1.5 font-semibold">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: drawer.color }} aria-hidden />
-          {drawer.name} 설명
-        </p>
-        <p className="mb-3 text-xs text-neutral-500">프로젝트 목적, 마감, 원하는 느낌 같은 걸 적어 두세요</p>
-        <textarea
-          autoFocus
-          value={text}
-          maxLength={NOTE_MAX}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && save()}
-          rows={4}
-          placeholder="예: OO 공모전 포스터 — 숫자를 크게 쓰는 레이아웃, 12/20 마감"
-          className="w-full resize-none rounded-xl border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
-        />
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-xs text-neutral-400">
-            {text.length}/{NOTE_MAX}
-          </span>
-          <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
-            취소
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700"
-          >
-            저장
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -283,7 +231,7 @@ function Bundle({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
             }}
             className={`${itemCls} text-neutral-600`}
           >
-            {drawer.note ? "✏️ 설명 고치기" : "✏️ 설명 쓰기"}
+            ✏️ 프로젝트 정보
           </button>
           {(picks.length >= 2 || chosen) && (
             <>
@@ -319,7 +267,7 @@ function Bundle({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
           )}
         </div>
       )}
-      {editing && <NoteEditor drawer={drawer} onClose={() => setEditing(false)} />}
+      {editing && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditing(false)} />}
     </li>
   );
 }

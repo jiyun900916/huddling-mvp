@@ -13,6 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
+import { LabelPhoto, ProjectInfoEditor, ProjectInfoLines, ProjectInfoSheet, hasInfo, labelPhotoOf } from "./ProjectInfo";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
@@ -117,7 +118,9 @@ function Shelf({
   onToggleMemo,
   sort,
   onSort,
+  drawer,
 }: {
+  drawer?: Drawer; // 없으면 📚 전체
   showMemo: boolean;
   onToggleMemo: (id: string, on: boolean) => void;
   sort: PickSort;
@@ -133,6 +136,9 @@ function Shelf({
   onView: (p: Pick) => void;
 }) {
   const isAll = !color;
+  const [sheet, setSheet] = useState(false); // 폰: 필름통 정보 카드
+  const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
+  const photo = drawer ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
   const sorted = useMemo(() => sortPicks(picks, sort), [picks, sort]);
   const shown = useMemo(() => (open ? sorted : sorted.slice(0, SHELF_MAX)), [sorted, open]);
@@ -310,8 +316,18 @@ function Shelf({
         <>
           {/* 두 줄 = 진한 필름: 연회색 띠 + 위아래 흰 구멍 (D34) */}
           {/* 왼쪽 큰 필름통 + 이어져 나오는 필름 (사용자 그림, D34) */}
-          <div className="flex items-stretch">
-          <FilmCanister name={name} color={color ?? "#737373"} href={isAll ? undefined : `/drawer/${id}`} />
+          {/* 필름통은 모든 드로어가 같은 크기 (두 줄 높이) — 사용자 요청 */}
+          <div className="flex items-stretch" style={{ minHeight: h * 2 + GAP + (h >= 160 ? 28 : 24) }}>
+          <FilmCanister
+            name={name}
+            color={color ?? "#737373"}
+            href={drawer ? `/drawer/${id}` : undefined}
+            sub={drawer ? undefined : `${picks.length}장`}
+            photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
+            info={drawer && hasInfo(drawer) ? <ProjectInfoLines drawer={drawer} noteLines={photo ? 2 : 4} /> : undefined}
+            onEdit={drawer ? () => setEditing(true) : undefined}
+            onTap={drawer ? () => setSheet(true) : undefined}
+          />
           <FilmStrip attached>
           <div className="group/shelf relative">
             <div
@@ -417,6 +433,18 @@ function Shelf({
             ))}
         </>
       )}
+      {drawer && sheet && (
+        <ProjectInfoSheet
+          drawer={drawer}
+          picks={picks}
+          onClose={() => setSheet(false)}
+          onEdit={() => {
+            setSheet(false);
+            setEditing(true);
+          }}
+        />
+      )}
+      {drawer && editing && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditing(false)} />}
     </section>
   );
 }
@@ -561,6 +589,7 @@ export default function DrawerShelves({
           <Shelf
             key={key}
             {...rest}
+            drawer={d}
             name={d.name}
             color={d.color}
             pinned={!!d.pinnedAt}

@@ -1,31 +1,82 @@
 // 🎞️ 필름 모양 (decisions D34): 드로어 = 필름통, 사진 = 필름 칸
-// - FilmCan: 드로어 색 작은 필름통 아이콘 (제목 앞 점 대신)
+// - FilmCanister: 두 줄 왼쪽 큰 필름통 = 프로젝트 이름표 (D35), 모든 드로어 같은 크기
+// - FilmCan: 드로어 색 작은 필름통 아이콘 (드로어 화면 제목 앞)
 // - FilmStrip: 진한 필름 — 연회색 띠 + 위아래 흰 구멍 (줄 보기 두 줄)
 // - FilmEdge: 은은한 필름 — 바탕 없이 위아래 점선 구멍만 (펼친 모습 · 드로어 화면)
 
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** 두 줄 왼쪽 큰 필름통: 드로어 색 몸통 + 위아래 어두운 뚜껑 + 흰 이름표(세로 글씨). href가 있으면 누르면 그 화면으로 */
-export function FilmCanister({ name, color, href }: { name: string; color: string; href?: string }) {
-  const body = (
-    <>
-      <span aria-hidden className="absolute inset-x-1 -top-0.5 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-1.5 sm:h-2.5" />
-      <span className="max-h-[calc(100%-2.5rem)] overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl] sm:px-1 sm:py-2 sm:text-xs">
-        {name}
-      </span>
-      <span aria-hidden className="absolute inset-x-1 -bottom-0.5 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-1.5 sm:h-2.5" />
-    </>
-  );
-  const cls =
-    "relative z-[1] flex w-9 shrink-0 items-center justify-center rounded-xl shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:w-14";
-  return href ? (
-    <Link href={href} className={`${cls} transition hover:brightness-110`} style={{ background: color }} aria-label={`${name} 드로어 열기`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls} style={{ background: color }}>
-      {body}
+/** 두 줄 왼쪽 큰 필름통 (D34·D35) — 모든 드로어가 같은 크기
+ *  넓은 화면: 흰 이름표 카드에 대표 사진 · 이름 · 기간 · 주체 · 설명, 누르면 드로어 화면, [✏️]로 정보 적기
+ *  폰: 좁게 세로 이름, 누르면 onTap (정보 카드) */
+export function FilmCanister({
+  name,
+  color,
+  href,
+  photo,
+  info,
+  sub,
+  onEdit,
+  onTap,
+}: {
+  name: string;
+  color: string;
+  href?: string;
+  photo?: ReactNode;
+  info?: ReactNode;
+  sub?: string;
+  onEdit?: () => void;
+  onTap?: () => void;
+}) {
+  const cap = "pointer-events-none absolute inset-x-1 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-2 sm:h-2.5";
+  return (
+    <div
+      className="group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl shadow-sm sm:w-40"
+      style={{ background: color }}
+    >
+      <span aria-hidden className={`${cap} -top-0.5`} />
+      <span aria-hidden className={`${cap} -bottom-0.5`} />
+
+      {/* 폰: 세로 이름 */}
+      <button
+        type="button"
+        onClick={onTap}
+        disabled={!onTap}
+        aria-label={`${name} 프로젝트 정보`}
+        className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
+      >
+        <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
+          {name}
+        </span>
+      </button>
+
+      {/* 넓은 화면: 이름표 카드 */}
+      <div className="hidden min-h-0 flex-1 flex-col justify-center px-2 py-5 sm:flex">
+      <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700">
+        {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
+        <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
+        {sub && <p className="shrink-0 text-neutral-400">{sub}</p>}
+        <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>
+        {href && <Link href={href} aria-label={`${name} 드로어 열기`} className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-neutral-900" />}
+        {onEdit && !info && (
+          <button type="button" onClick={onEdit} className="relative mt-1 self-start rounded-full px-1.5 py-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+            ✏️ 정보 적기
+          </button>
+        )}
+      </div>
+      </div>
+      {onEdit && info && (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`${name} 프로젝트 정보 고치기`}
+          title="정보 고치기"
+          className="absolute right-3.5 top-5 hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
+        >
+          ✏️
+        </button>
+      )}
     </div>
   );
 }

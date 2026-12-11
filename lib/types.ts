@@ -27,6 +27,9 @@ export interface Pick {
   deletedAt: string | null;
 }
 
+export const OWNER_KINDS = ["주최", "클라이언트", "팀", "개인"] as const;
+export type OwnerKind = (typeof OWNER_KINDS)[number];
+
 export interface Drawer {
   id: string; // UUID
   name: string;
@@ -38,6 +41,14 @@ export interface Drawer {
   pinnedAt?: string | null; // 📌 홈 맨 위에 고정한 때 (S5 · D32). 없으면 고정 안 함
   note?: string; // 📄 내가 적은 프로젝트 설명 (S34 · D33). 없으면 빈 값
   hoverShows?: "memos" | "note"; // 📔 묶음에 마우스 올리면: 사진 메모(기본) · 내 설명
+  // 🎞️ 필름통 프로젝트 정보 (D35) — 모두 선택
+  periodStart?: string | null; // 시작일 YYYY-MM-DD
+  periodEnd?: string | null; // 마감일 YYYY-MM-DD (없으면 진행 중)
+  periodText?: string; // 날짜 대신 글자로 ("11월 중"). 있으면 이걸 보여 줘요
+  ownerKind?: OwnerKind | null; // 주체 종류
+  owner?: string; // 주체 이름 (예: OO문화재단)
+  labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
+  labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

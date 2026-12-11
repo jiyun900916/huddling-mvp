@@ -1,0 +1,342 @@
+"use client";
+
+// 🎞️ 필름통 프로젝트 정보 (decisions D35)
+// - 기간: 날짜(시작·마감) 또는 글자 · 주체: 종류 + 이름 · 설명(D33) · 대표 사진(드로어 사진 또는 새로 올리기, 선택)
+// - ProjectInfoEditor: 적는 창 하나 (줄 보기 필름통 · 묶음 [⋯] · 드로어 화면에서 같이 써요)
+// - ProjectInfoLines / ProjectInfoSheet: 보여 주기
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useObjectUrl } from "./PickTile";
+import { prepareImage } from "@/lib/image";
+import { setDrawerInfo } from "@/lib/store";
+import { NOTE_MAX, OWNER_KINDS, type Drawer, type OwnerKind, type Pick } from "@/lib/types";
+
+/** "12.01 – 12.20" · "12.01 – 진행 중" · "~ 12.20 마감" · 글자 */
+export function periodLabel(d: Drawer): string {
+  if (d.periodText) return d.periodText;
+  const year = new Date().getFullYear();
+  const f = (iso: string) => {
+    const [y, m, day] = iso.split("-");
+    return `${Number(y) === year ? "" : `${y.slice(2)}.`}${m}.${day}`;
+  };
+  if (d.periodStart && d.periodEnd) return `${f(d.periodStart)} – ${f(d.periodEnd)}`;
+  if (d.periodStart) return `${f(d.periodStart)} – 진행 중`;
+  if (d.periodEnd) return `~ ${f(d.periodEnd)} 마감`;
+  return "";
+}
+
+/** "주최 · OO문화재단" · "개인" · "OO문화재단" */
+export function ownerLabel(d: Drawer): string {
+  return [d.ownerKind, d.owner].filter(Boolean).join(" · ");
+}
+
+/** 대표 사진: 올린 사진 → 고른 드로어 사진(지운 픽이면 없음) */
+export function labelPhotoOf(d: Drawer, picks: Pick[]): Blob | null {
+  if (d.labelPhoto) return d.labelPhoto;
+  const p = d.labelPickId ? picks.find((x) => x.id === d.labelPickId) : undefined;
+  return p?.thumb ?? null;
+}
+
+export function hasInfo(d: Drawer): boolean {
+  return !!(periodLabel(d) || ownerLabel(d) || d.note || d.labelPhoto || d.labelPickId);
+}
+
+export function LabelPhoto({ blob, className = "" }: { blob: Blob | null; className?: string }) {
+  const src = useObjectUrl(blob);
+  // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+  return src ? <img src={src} alt="" className={`w-full object-cover ${className}`} /> : null;
+}
+
+/** 기간 · 주체 · 설명 줄들 */
+export function ProjectInfoLines({ drawer, noteLines = 3, dark }: { drawer: Drawer; noteLines?: 2 | 3 | 4; dark?: boolean }) {
+  const period = periodLabel(drawer);
+  const owner = ownerLabel(drawer);
+  const muted = dark ? "text-white/70" : "text-neutral-500";
+  const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[noteLines];
+  return (
+    <>
+      {period && <p className={`truncate ${muted}`}>🗓️ {period}</p>}
+      {owner && <p className={`truncate ${muted}`}>👤 {owner}</p>}
+      {drawer.note && <p className={`${clamp} whitespace-pre-line ${period || owner ? "mt-1" : ""}`}>{drawer.note}</p>}
+    </>
+  );
+}
+
+/** 폰: 필름통을 누르면 아래에서 올라오는 정보 카드 */
+export function ProjectInfoSheet({
+  drawer,
+  picks,
+  onEdit,
+  onClose,
+}: {
+  drawer: Drawer;
+  picks: Pick[];
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const photo = labelPhotoOf(drawer, picks);
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div role="dialog" aria-modal aria-label={`${drawer.name} 프로젝트 정보`} className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+        {photo && <LabelPhoto blob={photo} className="aspect-[16/9]" />}
+        <div className="p-5">
+          <p className="mb-2 flex items-center gap-2 text-lg font-semibold">
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: drawer.color }} aria-hidden />
+            {drawer.name}
+            <span className="text-sm font-normal text-neutral-400">{picks.length}</span>
+          </p>
+          {hasInfo(drawer) ? (
+            <div className="flex flex-col gap-0.5 text-sm text-neutral-800">
+              <ProjectInfoLines drawer={drawer} noteLines={4} />
+            </div>
+          ) : (
+            <p className="text-sm text-neutral-400">아직 프로젝트 정보가 없어요</p>
+          )}
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={onEdit} className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium hover:bg-neutral-200">
+              ✏️ {hasInfo(drawer) ? "고치기" : "정보 적기"}
+            </button>
+            <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+              드로어 열기 →
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PickThumb({ pick, on, onClick }: { pick: Pick; on: boolean; onClick: () => void }) {
+  const src = useObjectUrl(pick.thumb);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={pick.memo || pick.title || pick.siteName || "캡처"}
+      className={`aspect-square overflow-hidden rounded-md bg-neutral-100 ring-offset-1 ${on ? "ring-2 ring-neutral-900" : "hover:opacity-80"}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="text-xs text-neutral-400">{pick.siteName.slice(0, 1)}</span>}
+    </button>
+  );
+}
+
+/** ✏️ 프로젝트 정보 적기 창 */
+export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; picks: Pick[]; onClose: () => void }) {
+  const [mode, setMode] = useState<"date" | "text">(drawer.periodText ? "text" : "date");
+  const [start, setStart] = useState(drawer.periodStart ?? "");
+  const [end, setEnd] = useState(drawer.periodEnd ?? "");
+  const [ptext, setPtext] = useState(drawer.periodText ?? "");
+  const [kind, setKind] = useState<OwnerKind | null>(drawer.ownerKind ?? null);
+  const [owner, setOwner] = useState(drawer.owner ?? "");
+  const [note, setNote] = useState(drawer.note ?? "");
+  const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
+  const [pickId, setPickId] = useState<string | null>(drawer.labelPickId ?? null);
+  const [choosing, setChoosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const withThumb = picks.filter((p) => p.thumb);
+  const shown = photo ?? (pickId ? (picks.find((p) => p.id === pickId)?.thumb ?? null) : null);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+
+  const upload = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const { thumb } = await prepareImage(f);
+      setPhoto(thumb);
+      setPickId(null);
+      setChoosing(false);
+    } catch {
+      alert("이 파일은 사진으로 못 읽었어요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = () => {
+    void setDrawerInfo(drawer.id, {
+      periodStart: mode === "date" ? start || null : null,
+      periodEnd: mode === "date" ? end || null : null,
+      periodText: mode === "text" ? ptext : "",
+      ownerKind: kind,
+      owner,
+      note,
+      labelPhoto: photo,
+      labelPickId: photo ? null : pickId,
+    });
+    onClose();
+  };
+
+  const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
+  const seg = (on: boolean) =>
+    `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-400 hover:text-neutral-900"}`;
+  const label = "mb-1.5 flex items-center gap-2 text-xs font-medium text-neutral-500";
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal
+        aria-label={`${drawer.name} 프로젝트 정보`}
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+      >
+        <div className="flex flex-col gap-5 overflow-y-auto p-5">
+          <p className="flex items-center gap-2 font-semibold">
+            <span className="h-3 w-3 rounded-full" style={{ background: drawer.color }} aria-hidden />
+            {drawer.name} · 프로젝트 정보
+            <span className="text-xs font-normal text-neutral-400">모두 안 적어도 돼요</span>
+          </p>
+
+          {/* 대표 사진 (선택) */}
+          <section>
+            <p className={label}>대표 사진</p>
+            <div className="flex items-start gap-3">
+              <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-xs text-neutral-400">
+                {shown ? <LabelPhoto blob={shown} className="h-full" /> : "글씨만"}
+              </div>
+              <div className="flex flex-col items-start gap-1">
+                {withThumb.length > 0 && (
+                  <button type="button" onClick={() => setChoosing((v) => !v)} className="text-sm text-neutral-700 hover:underline">
+                    🖼️ 이 드로어 사진에서 고르기
+                  </button>
+                )}
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
+                  📁 {busy ? "줄이는 중…" : "새 사진 올리기"}
+                </button>
+                {shown && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoto(null);
+                      setPickId(null);
+                    }}
+                    className="text-sm text-neutral-400 hover:underline"
+                  >
+                    ✕ 사진 빼기
+                  </button>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    void upload(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
+            {choosing && (
+              <div className="mt-2 grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto" role="group" aria-label="드로어 사진">
+                {withThumb.map((p) => (
+                  <PickThumb
+                    key={p.id}
+                    pick={p}
+                    on={!photo && pickId === p.id}
+                    onClick={() => {
+                      setPhoto(null);
+                      setPickId(p.id);
+                      setChoosing(false);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 기간: 날짜 또는 글자 */}
+          <section>
+            <div className={label}>
+              기간
+              <span className="ml-auto flex gap-0.5">
+                <button type="button" onClick={() => setMode("date")} aria-pressed={mode === "date"} className={seg(mode === "date")}>
+                  📅 날짜
+                </button>
+                <button type="button" onClick={() => setMode("text")} aria-pressed={mode === "text"} className={seg(mode === "text")}>
+                  ✏️ 글자
+                </button>
+              </span>
+            </div>
+            {mode === "date" ? (
+              <div className="flex items-center gap-2">
+                <input type="date" aria-label="시작일" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
+                <span className="text-neutral-400">–</span>
+                <input type="date" aria-label="마감일" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={field} />
+              </div>
+            ) : (
+              <input value={ptext} maxLength={30} onChange={(e) => setPtext(e.target.value)} placeholder="예: 11월 중, 상반기" className={field} />
+            )}
+            {mode === "date" && <p className="mt-1 text-xs text-neutral-400">마감일을 비우면 ‘진행 중’으로 보여요</p>}
+          </section>
+
+          {/* 주체: 종류 + 이름 */}
+          <section>
+            <p className={label}>주체</p>
+            <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="주체 종류">
+              {OWNER_KINDS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(kind === k ? null : k)}
+                  className={`rounded-full border px-3 py-1 text-sm ${
+                    kind === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
+                  }`}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+            <input value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="이름 (예: OO문화재단, 카페 A)" className={field} />
+          </section>
+
+          {/* 설명 (D33) */}
+          <section>
+            <p className={label}>
+              설명
+              <span className="ml-auto font-normal text-neutral-400">
+                {note.length}/{NOTE_MAX}
+              </span>
+            </p>
+            <textarea
+              value={note}
+              maxLength={NOTE_MAX}
+              rows={3}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="예: 숫자를 크게 쓰는 포스터, 보라·주황 톤"
+              className={`${field} resize-none`}
+            />
+          </section>
+        </div>
+        <div className="flex gap-2 border-t border-neutral-100 px-5 py-3">
+          <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+            취소
+          </button>
+          <button type="button" onClick={save} disabled={busy} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">
+            저장
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

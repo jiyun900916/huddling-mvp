@@ -422,7 +422,12 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
   ]);
   const livePicks = picks.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const liveDrawers = drawers.filter((d) => !d.deletedAt).sort((a, b) => a.order - b.order);
+  const liveDrawers = await Promise.all(
+    drawers
+      .filter((d) => !d.deletedAt)
+      .sort((a, b) => a.order - b.order)
+      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null })),
+  );
   const outPicks = await Promise.all(
     livePicks.map(async (p) => ({
       ...p,
@@ -507,6 +512,39 @@ export async function setDrawerNote(drawerId: string, raw: string): Promise<void
   if (!drawer) return;
   const first = !drawer.note && !!note && !drawer.hoverShows;
   store.put({ ...drawer, note, hoverShows: first ? "note" : drawer.hoverShows, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
+
+export type DrawerInfo = {
+  periodStart?: Drawer["periodStart"];
+  periodEnd?: Drawer["periodEnd"];
+  periodText?: string;
+  ownerKind?: Drawer["ownerKind"];
+  owner?: string;
+  labelPhoto?: Drawer["labelPhoto"];
+  labelPickId?: Drawer["labelPickId"];
+  note?: string;
+};
+
+/** 🎞️ 프로젝트 정보 한꺼번에 저장 (D35). 설명을 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 */
+export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  const note = (info.note ?? drawer.note ?? "").trim().slice(0, NOTE_MAX);
+  const first = !drawer.note && !!note && !drawer.hoverShows;
+  store.put({
+    ...drawer,
+    ...info,
+    note,
+    owner: (info.owner ?? "").trim().slice(0, 40),
+    periodText: (info.periodText ?? "").trim().slice(0, 30),
+    hoverShows: first ? "note" : drawer.hoverShows,
+    updatedAt: now(),
+  } satisfies Drawer);
   await finished(tx);
   emitChange();
 }

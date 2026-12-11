@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
+import { ProjectInfoEditor, ProjectInfoLines, hasInfo } from "./ProjectInfo";
 import PickTile from "./PickTile";
 import { useRatios } from "./useRatios";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
@@ -27,6 +28,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
   const [picks, setPicks] = useState<Pick[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
+  const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [width, setWidth] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -112,7 +114,21 @@ export default function DrawerScreen({ id }: { id: string }) {
         <FilmCan color={drawer.color} size="md" />
         <h1 className="min-w-0 truncate text-xl font-semibold">{drawer.name}</h1>
         <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+        <button
+          type="button"
+          onClick={() => setEditInfo(true)}
+          className="ml-auto shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+        >
+          ✏️ {hasInfo(drawer) ? "정보" : "정보 적기"}
+        </button>
       </header>
+      {/* 🎞️ 프로젝트 정보 (D35) */}
+      {hasInfo(drawer) && (
+        <div className="-mt-2 flex flex-col gap-0.5 pl-[4.5rem] text-sm text-neutral-700">
+          <ProjectInfoLines drawer={drawer} noteLines={4} />
+        </div>
+      )}
+      {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
