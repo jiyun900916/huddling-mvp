@@ -188,8 +188,9 @@ function Shelf({
   const goPage = (i: number) => go(Math.min(pos.max, Math.max(0, i) * stride));
   const step = (dir: 1 | -1) => goPage(page + dir);
 
-  const canExpand = open || pages > 1 || more > 0;
-  const tool = "shrink-0 rounded-full px-2.5 py-1 text-sm text-neutral-600 hover:bg-neutral-100";
+  const empty = picks.length === 0;
+  const tool =
+    "shrink-0 rounded-full px-2.5 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 disabled:hover:bg-transparent has-[:disabled]:opacity-30";
   const endCls =
     "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200";
   const arrowCls =
@@ -234,27 +235,26 @@ function Shelf({
           )}
         </div>
 
-        {/* 드로어마다: 📝 메모 · 정렬 · 펼치기 (D32). 폰에서 좁으면 아랫줄로 내려가요 */}
-        {picks.length > 0 && (
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
-            {picks.some((p) => p.memo) && (
+        {/* 드로어마다 똑같이, 늘 같은 자리: 📝 메모 · 정렬 · 펼치기 · 전체 보기 (D32).
+            빈 드로어는 흐리게(누를 수 없게). 폰에서 좁으면 아랫줄로 내려가요 */}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
                 aria-pressed={showMemo}
                 aria-label={showMemo ? `${name} 메모 숨기기` : `${name} 사진에 메모 보이기`}
                 title={showMemo ? "메모 숨기기" : "사진에 메모 보이기"}
                 onClick={() => onToggleMemo(id, !showMemo)}
+                disabled={empty}
                 className={showMemo ? "shrink-0 rounded-full bg-neutral-900 px-2.5 py-1 text-sm text-white" : tool}
               >
                 📝<span className="hidden sm:inline"> 메모</span>
               </button>
-            )}
-            {picks.length > 1 && (
               <label className={`relative ${tool} px-0 py-0`}>
                 <span className="sr-only">{name} 정렬</span>
                 <select
                   value={sort}
                   onChange={(e) => onSort(id, e.target.value as PickSort)}
+                  disabled={empty}
                   className="cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3 pr-6 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                 >
                   {SORTS.map(([v, label]) => (
@@ -267,19 +267,21 @@ function Shelf({
                   ▾
                 </span>
               </label>
-            )}
-            {canExpand && (
-              <button type="button" onClick={() => onToggle(id, !open)} aria-expanded={open} className={tool}>
+              <button
+                type="button"
+                onClick={() => onToggle(id, !open)}
+                aria-expanded={open}
+                disabled={empty}
+                className={tool}
+              >
                 {open ? "접기 ▴" : "펼치기 ▾"}
               </button>
-            )}
             {!isAll && (
               <Link href={`/drawer/${id}`} className={tool}>
                 전체 보기 →
               </Link>
             )}
-          </div>
-        )}
+        </div>
       </header>
 
       {picks.length === 0 ? (
