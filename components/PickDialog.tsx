@@ -1,14 +1,26 @@
 "use client";
 
 // 픽하기 창 (slices S1 · S7, decisions D24 · D25)
-// 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, [＋] 새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
+// 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
 import { prepareImage, type PreparedImage } from "@/lib/image";
 import { createDrawer, getLastDrawerId, listDrawers, savePick, StorageFullError } from "@/lib/store";
-import type { Drawer } from "@/lib/types";
+import { isChosungOnly, toChosung } from "@/lib/search";
+import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
+
+const CHIPS_SHOWN = 8; // 최근에 쓴 순서로 8개만 (D31-2)
+
+const usedAt = (d: Drawer) => d.lastUsedAt ?? d.createdAt;
+
+/** "공모" → "OO 공모전", "ㄱㅁ" → "OO 공모전" */
+function nameMatches(name: string, q: string) {
+  const n = name.toLowerCase();
+  const t = q.toLowerCase();
+  return n.includes(t) || (isChosungOnly(t) && toChosung(n).includes(t));
+}
 
 /** 큰 창으로 들어온 것: 링크 또는 캡처 이미지 */
 export type Incoming = { kind: "link"; url: string } | { kind: "image"; file: Blob };
@@ -20,7 +32,7 @@ export default function PickDialog({
 }: {
   incoming: Incoming;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (pick: Pick, drawer: Drawer) => void;
 }) {
   const [drawers, setDrawers] = useState<Drawer[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -33,6 +45,7 @@ export default function PickDialog({
   const [prepared, setPrepared] = useState<PreparedImage | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [viewing, setViewing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   // 캡처는 창이 뜨자마자 줄이고(2000px)·썸네일(400px)·지문을 만들어 둬요 (D11 · D4)
   useEffect(() => {
@@ -58,7 +71,8 @@ export default function PickDialog({
     (async () => {
       const [list, lastId] = await Promise.all([listDrawers(), getLastDrawerId()]);
       if (!alive) return;
-      setDrawers(list);
+      // 최근에 쓴 드로어부터 (창이 열려 있는 동안은 순서를 바꾸지 않아요)
+      setDrawers([...list].sort((a, b) => usedAt(b).localeCompare(usedAt(a))));
       const last = list.find((d) => d.id === lastId) ?? list[0];
       setSelectedId(last?.id ?? null);
       // 고를 드로어가 있으면 바로 [저장]을 누를 수 있게 (Enter = 저장)
@@ -79,6 +93,27 @@ export default function PickDialog({
 
   const noDrawers = drawers !== null && drawers.length === 0;
   const showNameInput = noDrawers || adding;
+  const filterText = adding ? newName.trim() : "";
+  const exact = drawers?.find((d) => d.name.toLowerCase() === filterText.toLowerCase());
+
+  // 보이는 칩: ＋칸에 글자가 있으면 맞는 드로어만, 아니면 최근 8개 (고른 드로어는 늘 보이게)
+  const visible = useMemo(() => {
+    if (!drawers) return [];
+    if (filterText) return drawers.filter((d) => nameMatches(d.name, filterText));
+    if (showAll || drawers.length <= CHIPS_SHOWN) return drawers;
+    const top = drawers.slice(0, CHIPS_SHOWN);
+    const sel = drawers.find((d) => d.id === selectedId);
+    return sel && !top.includes(sel) ? [...top.slice(0, CHIPS_SHOWN - 1), sel] : top;
+  }, [drawers, filterText, showAll, selectedId]);
+  const hiddenCount = drawers && !filterText ? drawers.length - visible.length : 0;
+
+  function pickExisting(d: Drawer) {
+    setSelectedId(d.id);
+    setAdding(false);
+    setNewName("");
+    setError("");
+    setTimeout(() => saveRef.current?.focus(), 0);
+  }
 
   async function addDrawer(): Promise<Drawer | null> {
     if (!newName.trim()) {
@@ -86,7 +121,7 @@ export default function PickDialog({
       return null;
     }
     const d = await createDrawer(newName);
-    setDrawers((prev) => (prev && !prev.some((x) => x.id === d.id) ? [...prev, d] : prev));
+    setDrawers((prev) => (prev && !prev.some((x) => x.id === d.id) ? [d, ...prev] : prev));
     setSelectedId(d.id);
     setAdding(false);
     setNewName("");
@@ -99,24 +134,27 @@ export default function PickDialog({
     setSaving(true);
     try {
       let drawerId = selectedId;
+      let drawer = drawers?.find((d) => d.id === drawerId) ?? null;
       // 이름 칸에 적어 둔 채 [저장]을 누르면 드로어를 만들고 바로 저장해요
       if (showNameInput && newName.trim()) {
-        drawerId = (await addDrawer())?.id ?? null;
+        drawer = await addDrawer();
+        drawerId = drawer?.id ?? null;
       }
-      if (!drawerId) {
+      if (!drawerId || !drawer) {
         setError(noDrawers ? "첫 드로어 이름을 지어 주세요." : "드로어를 골라 주세요.");
         return;
       }
+      let pick: Pick;
       if (incoming.kind === "link") {
-        await savePick({ kind: "link", url: incoming.url, memo, drawerId });
+        pick = await savePick({ kind: "link", url: incoming.url, memo, drawerId });
       } else {
         if (!prepared) {
           setError("이미지를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
           return;
         }
-        await savePick({ kind: "image", ...prepared, memo, drawerId });
+        pick = await savePick({ kind: "image", ...prepared, memo, drawerId });
       }
-      onSaved();
+      onSaved(pick, drawer);
     } catch (e) {
       setError(
         e instanceof StorageFullError
@@ -171,27 +209,35 @@ export default function PickDialog({
           <p className="mt-2 text-sm text-neutral-400">불러오는 중…</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
-            {drawers.map((d) => {
+            {visible.map((d) => {
               const on = d.id === selectedId;
               return (
                 <button
                   key={d.id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => {
-                    setSelectedId(d.id);
-                    setError("");
-                  }}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
+                  onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
+                  className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
                     on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} aria-hidden />
-                  {on && "✓ "}
-                  {d.name}
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+                  <span className="truncate">
+                    {on && "✓ "}
+                    {d.name}
+                  </span>
                 </button>
               );
             })}
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="rounded-full px-3 py-1.5 text-sm text-neutral-600 underline-offset-2 hover:underline"
+              >
+                더보기 {hiddenCount}
+              </button>
+            )}
             {!noDrawers && !adding && (
               <button
                 type="button"
@@ -202,11 +248,14 @@ export default function PickDialog({
                 ＋
               </button>
             )}
+            {filterText && visible.length === 0 && (
+              <span className="py-1.5 text-sm text-neutral-400">같은 이름의 드로어가 없어요</span>
+            )}
           </div>
         )}
 
         {showNameInput && (
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-col gap-2">
             <input
               autoFocus
               value={newName}
@@ -218,20 +267,27 @@ export default function PickDialog({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  void addDrawer();
+                  // 이름이 똑같은 드로어가 있으면 그걸 고르고, 없으면 새로 만들어요
+                  if (exact) pickExisting(exact);
+                  else void addDrawer();
+                }
+                if (e.key === "Escape" && adding) {
+                  e.stopPropagation();
+                  setAdding(false);
+                  setNewName("");
                 }
               }}
-              placeholder={noDrawers ? "첫 드로어 이름을 지어 주세요" : "새 드로어 이름"}
+              placeholder={noDrawers ? "첫 드로어 이름을 지어 주세요" : "드로어 찾기 또는 새 이름"}
               aria-label="새 드로어 이름"
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
             />
-            {!noDrawers && (
+            {!noDrawers && filterText && !exact && (
               <button
                 type="button"
                 onClick={() => void addDrawer()}
-                className="rounded-lg border border-neutral-300 px-3 text-sm hover:border-neutral-700"
+                className="self-start rounded-full border border-dashed border-neutral-500 px-3 py-1.5 text-sm text-neutral-800 hover:border-neutral-900"
               >
-                추가
+                ＋ 새 드로어 ‘{filterText}’ 만들기
               </button>
             )}
           </div>

@@ -85,10 +85,12 @@ export default function PickList({
   picks,
   drawers,
   onOpen,
+  highlightId,
 }: {
   picks: Pick[];
   drawers: Drawer[];
   onOpen?: (pick: Pick) => void; // 디그 결과에서 열면 최근 디그에 남겨요 (S4)
+  highlightId?: string | null; // 저장 알림 [보러 가기]로 온 카드를 잠깐 반짝여요 (S1b)
 }) {
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const [viewing, setViewing] = useState<Pick | null>(null);
@@ -102,7 +104,10 @@ export default function PickList({
         {picks.map((p) => (
           <li
             key={p.id}
-            className="group relative min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:border-neutral-400 hover:shadow-sm"
+            data-pick-id={p.id}
+            className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white transition hover:border-neutral-400 hover:shadow-sm ${
+              p.id === highlightId ? "border-neutral-900 ring-4 ring-amber-300" : "border-neutral-200"
+            }`}
           >
             {/* 한 번 누르면 열기 (D26): 링크는 새 탭, 캡처는 크게 보기. 키보드는 Tab → Enter */}
             {p.kind === "image" ? (

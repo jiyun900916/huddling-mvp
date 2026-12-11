@@ -236,9 +236,13 @@ export async function savePick(input: PickInput): Promise<Pick> {
         };
   try {
     const db = await openDb();
-    const tx = db.transaction(["picks", "settings"], "readwrite");
+    const tx = db.transaction(["picks", "settings", "drawers"], "readwrite");
     tx.objectStore("picks").add(pick);
     tx.objectStore("settings").put({ key: "lastDrawerId", value: input.drawerId } satisfies SettingRow);
+    // 드로어 칩을 최근에 쓴 순서로 보여 주려고 기록해요 (S1b)
+    const drawers = tx.objectStore("drawers");
+    const drawer = (await done(drawers.get(input.drawerId))) as Drawer | undefined;
+    if (drawer) drawers.put({ ...drawer, lastUsedAt: t } satisfies Drawer);
     await finished(tx);
   } catch (e) {
     if (isQuotaError(e)) throw new StorageFullError(); // 조용히 실패하지 않아요

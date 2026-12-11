@@ -11,6 +11,7 @@ import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange } fr
 import { buildDigIndex } from "@/lib/search";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
+import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
 
@@ -105,6 +106,25 @@ export default function HomeScreen() {
   }, [pending]);
 
   const closeDialog = useCallback(() => setPending(null), []);
+
+  // 저장 알림 (S1b · D31-1): "OO에 픽했어요 [보러 가기]" 3초
+  const [notice, setNotice] = useState<SavedNotice | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const onSaved = useCallback((pick: Pick, drawer: Drawer) => {
+    setPending(null);
+    setNotice({ key: pick.id, pickId: pick.id, drawerName: drawer.name });
+  }, []);
+
+  // [보러 가기]: S6(드로어 화면) 전까지는 홈 목록의 그 카드로 가서 잠깐 반짝여요
+  const goToPick = useCallback((pickId: string) => {
+    setNotice(null);
+    setQuery("");
+    setHighlightId(pickId);
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-pick-id="${pickId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+    setTimeout(() => setHighlightId((cur) => (cur === pickId ? null : cur)), 2000);
+  }, []);
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
 
@@ -117,7 +137,12 @@ export default function HomeScreen() {
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
       {picks === null ? null : picks.length === 0 ? (
-        <p className="text-sm text-neutral-500">아직 픽이 없어요. 마음에 드는 레퍼런스 링크나 캡처를 붙여 넣어 보세요.</p>
+        // 처음 빈 화면 세 줄 안내 (S1b · D31-4) — 픽이 하나라도 생기면 사라져요. 모양은 3주차에 다듬어요
+        <ol className="flex flex-col gap-2 text-sm text-neutral-600" aria-label="리픽 쓰는 법">
+          <li>① 링크·캡처를 붙여 넣어요</li>
+          <li>② 드로어를 골라요</li>
+          <li>③ 기억나는 말로 찾아요</li>
+        </ol>
       ) : results ? (
         results.length > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
@@ -148,10 +173,11 @@ export default function HomeScreen() {
           </div>
         )
       ) : (
-        <PickList picks={picks} drawers={drawers} />
+        <PickList picks={picks} drawers={drawers} highlightId={highlightId} />
       )}
 
-      {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={closeDialog} />}
+      {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
+      {notice && <SaveToast notice={notice} onGo={goToPick} onDone={() => setNotice(null)} />}
     </main>
   );
 }

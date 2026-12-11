@@ -32,6 +32,7 @@ export interface Drawer {
   name: string;
   color: string; // 추천 8색 차례대로
   order: number;
+  lastUsedAt?: string | null; // 마지막으로 픽을 넣은 때 (S1b 칩 순서, D31-2)
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
