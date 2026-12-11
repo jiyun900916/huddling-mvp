@@ -482,3 +482,15 @@ export async function setDrawerCover(drawerId: string, pickId: string | null): P
   await finished(tx);
   emitChange();
 }
+
+/** 자동 표지 모양 고르기: 최근 1장 / 최근 4장 모음. 직접 고른 표지는 풀려요 */
+export async function setDrawerCoverStyle(drawerId: string, style: "single" | "grid"): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put({ ...drawer, coverStyle: style, coverPickId: null, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
