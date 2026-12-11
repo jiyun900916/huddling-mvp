@@ -519,3 +519,25 @@ export async function setDrawerPinned(drawerId: string, pinned: boolean): Promis
   await finished(tx);
   emitChange();
 }
+
+// ---------- 📚 전체 정렬 (slices S5 · decisions D32) ----------
+
+export type PickSort = "recent" | "oldest" | "name";
+
+/** 📚 전체 정렬: 최근순(기본) · 오래된순 · 가나다순 */
+export async function getAllSort(): Promise<PickSort> {
+  try {
+    const v = await getSetting<PickSort>("allSort");
+    return v === "oldest" || v === "name" ? v : "recent";
+  } catch {
+    return "recent";
+  }
+}
+
+export async function setAllSort(sort: PickSort): Promise<void> {
+  try {
+    await setSetting("allSort", sort);
+  } catch {
+    // 기억 못 해도 정렬은 돼요
+  }
+}

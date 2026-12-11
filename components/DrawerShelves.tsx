@@ -9,20 +9,23 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
 import {
+  getAllSort,
   getHomeView,
   getOpenShelves,
   homeDrawerOrder,
   setDrawerPinned,
+  setAllSort,
   setHomeView,
   setShelfOpen,
   type HomeView,
+  type PickSort,
 } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
@@ -31,6 +34,19 @@ const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
 const MIN_RATIO = 0.6; // 아주 긴 세로 캡처도 폭이 높이의 0.6배보다 좁아지지 않게
 const MAX_RATIO = 3;
 const DOTS_MAX = 5; // 이보다 쪽이 많으면 "2 / 8"
+
+// 📚 전체 정렬 (D32). 가나다순은 메모 → 제목 → 사이트 이름
+const SORTS: [PickSort, string][] = [
+  ["recent", "최근순"],
+  ["oldest", "오래된순"],
+  ["name", "가나다순"],
+];
+const nameOf = (p: Pick) => (p.memo || p.title || p.siteName || "캡처").trim();
+function sortPicks(picks: Pick[], sort: PickSort) {
+  if (sort === "recent") return picks; // 원래 최근 것부터
+  if (sort === "oldest") return [...picks].reverse();
+  return [...picks].sort((a, b) => nameOf(a).localeCompare(nameOf(b), "ko", { numeric: true }));
+}
 
 // 보던 자리 (이 탭을 쓰는 동안만, 새로고침하면 처음부터)
 const savedScroll = new Map<string, number>();
@@ -94,7 +110,9 @@ function Shelf({
   onToggle,
   highlightId,
   onView,
+  extra,
 }: {
+  extra?: ReactNode; // 제목 줄 오른쪽에 더 넣을 것 (📚 전체 정렬)
   id: string;
   name: string;
   color?: string; // 없으면 📚 전체
@@ -204,6 +222,7 @@ function Shelf({
           </button>
         )}
         <span className="ml-auto" />
+        {extra}
         {isAll
           ? showToggleAll && (
               <button
@@ -365,10 +384,13 @@ export default function DrawerShelves({
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
+  const [sort, setSort] = useState<PickSort>("recent");
+  const allPicks = useMemo(() => sortPicks(picks, sort), [picks, sort]);
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
+    getAllSort().then(setSort);
     getHomeView()
       .then(setView)
       .catch(() => setView("shelves"));
@@ -450,9 +472,36 @@ export default function DrawerShelves({
         )}
       </div>
       <Shelf
+        key={`all-${sort}`} // 정렬을 바꾸면 새로 그려서 첫 쪽부터
         id="all"
         name="전체"
-        picks={picks}
+        picks={allPicks}
+        extra={
+          picks.length > 1 && (
+            <label className="relative shrink-0 rounded-full text-sm text-neutral-600 hover:bg-neutral-100">
+              <span className="sr-only">전체 정렬</span>
+              <select
+                value={sort}
+                onChange={(e) => {
+                  const v = e.target.value as PickSort;
+                  setSort(v);
+                  savedScroll.delete("all"); // 정렬을 바꾸면 첫 쪽부터
+                  void setAllSort(v);
+                }}
+                className="cursor-pointer appearance-none bg-transparent py-1 pl-3 pr-6 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-full"
+              >
+                {SORTS.map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px]" aria-hidden>
+                ▾
+              </span>
+            </label>
+          )
+        }
         open={openIds.includes("all")}
         onToggle={toggle}
         highlightId={highlightId}
