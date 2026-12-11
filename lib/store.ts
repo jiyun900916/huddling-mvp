@@ -520,41 +520,47 @@ export async function setDrawerPinned(drawerId: string, pinned: boolean): Promis
   emitChange();
 }
 
-// ---------- 📚 전체 정렬 (slices S5 · decisions D32) ----------
+// ---------- 드로어마다 정렬 · 📝 메모 켜기 (slices S5 · decisions D32) ----------
+// 드로어 id마다 따로 기억해요 ("all" = 📚 전체)
 
 export type PickSort = "recent" | "oldest" | "name";
 
-/** 📚 전체 정렬: 최근순(기본) · 오래된순 · 가나다순 */
-export async function getAllSort(): Promise<PickSort> {
+/** 드로어별 정렬: 최근순(기본) · 오래된순 · 가나다순. 예전 "📚 전체만 정렬" 값도 이어받아요 */
+export async function getShelfSorts(): Promise<Record<string, PickSort>> {
   try {
-    const v = await getSetting<PickSort>("allSort");
-    return v === "oldest" || v === "name" ? v : "recent";
+    const map = { ...((await getSetting<Record<string, PickSort>>("shelfSorts")) ?? {}) };
+    const old = await getSetting<PickSort>("allSort");
+    if (!map.all && (old === "oldest" || old === "name")) map.all = old;
+    return map;
   } catch {
-    return "recent";
+    return {};
   }
 }
 
-export async function setAllSort(sort: PickSort): Promise<void> {
+export async function setShelfSort(id: string, sort: PickSort): Promise<void> {
   try {
-    await setSetting("allSort", sort);
+    const map = await getShelfSorts();
+    await setSetting("shelfSorts", { ...map, [id]: sort });
   } catch {
     // 기억 못 해도 정렬은 돼요
   }
 }
 
-// ---------- 📝 홈 메모 켜기 (slices S5 · decisions D32) ----------
-
-export async function getShowMemos(): Promise<boolean> {
+/** 📝 메모를 켜 둔 드로어 id 목록. 예전 "홈 전체 메모 켜기"가 켜져 있었으면 📚 전체를 켜 둬요 */
+export async function getMemoShelves(): Promise<string[]> {
   try {
-    return (await getSetting<boolean>("showMemos")) === true;
+    const list = await getSetting<string[]>("memoShelves");
+    if (list) return list;
+    return (await getSetting<boolean>("showMemos")) === true ? ["all"] : [];
   } catch {
-    return false;
+    return [];
   }
 }
 
-export async function setShowMemos(on: boolean): Promise<void> {
+export async function setMemoShelf(id: string, on: boolean): Promise<void> {
   try {
-    await setSetting("showMemos", on);
+    const prev = await getMemoShelves();
+    await setSetting("memoShelves", on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id));
   } catch {
     // 기억 못 해도 켜고 끄기는 돼요
   }

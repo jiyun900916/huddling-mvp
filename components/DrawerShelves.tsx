@@ -9,23 +9,23 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
 import {
-  getAllSort,
   getHomeView,
-  getShowMemos,
+  getMemoShelves,
+  getShelfSorts,
   getOpenShelves,
   homeDrawerOrder,
   setDrawerPinned,
-  setAllSort,
   setHomeView,
   setShelfOpen,
-  setShowMemos,
+  setMemoShelf,
+  setShelfSort,
   type HomeView,
   type PickSort,
 } from "@/lib/store";
@@ -112,11 +112,15 @@ function Shelf({
   onToggle,
   highlightId,
   onView,
-  extra,
   showMemo,
+  onToggleMemo,
+  sort,
+  onSort,
 }: {
-  showMemo?: boolean;
-  extra?: ReactNode; // 제목 줄 오른쪽에 더 넣을 것 (📚 전체 정렬)
+  showMemo: boolean;
+  onToggleMemo: (id: string, on: boolean) => void;
+  sort: PickSort;
+  onSort: (id: string, sort: PickSort) => void;
   id: string;
   name: string;
   color?: string; // 없으면 📚 전체
@@ -129,7 +133,8 @@ function Shelf({
 }) {
   const isAll = !color;
   const h = useRowHeight();
-  const shown = useMemo(() => (isAll && open ? picks : picks.slice(0, SHELF_MAX)), [picks, isAll, open]);
+  const sorted = useMemo(() => sortPicks(picks, sort), [picks, sort]);
+  const shown = useMemo(() => (open ? sorted : sorted.slice(0, SHELF_MAX)), [sorted, open]);
   const ratioOf = useRatios(shown);
   const more = picks.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
   const endCard = !open && more > 0;
@@ -183,7 +188,8 @@ function Shelf({
   const goPage = (i: number) => go(Math.min(pos.max, Math.max(0, i) * stride));
   const step = (dir: 1 | -1) => goPage(page + dir);
 
-  const showToggleAll = isAll && (open || pages > 1 || more > 0);
+  const canExpand = open || pages > 1 || more > 0;
+  const tool = "shrink-0 rounded-full px-2.5 py-1 text-sm text-neutral-600 hover:bg-neutral-100";
   const endCls =
     "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200";
   const arrowCls =
@@ -191,67 +197,95 @@ function Shelf({
 
   return (
     <section id={`shelf-${id}`} className="w-full scroll-mt-4" aria-label={`${name} 드로어`}>
-      <header className="mb-2 flex items-center gap-2">
-        {color ? (
-          <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
-        ) : (
-          <span aria-hidden>📚</span>
-        )}
-        {isAll ? (
-          <>
-            <h2 className="shrink-0 font-semibold">{name}</h2>
-            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
-          </>
-        ) : (
-          <Link
-            href={`/drawer/${id}`}
-            className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
-          >
-            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
-            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
-          </Link>
-        )}
-        {!isAll && (
-          <button
-            type="button"
-            aria-pressed={!!pinned}
-            aria-label={pinned ? `${name} 고정 풀기` : `${name} 맨 위에 고정`}
-            title={pinned ? "고정 풀기" : "맨 위에 고정"}
-            onClick={() => void setDrawerPinned(id, !pinned)}
-            className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${
-              pinned ? "" : "opacity-30 grayscale hover:opacity-70"
-            }`}
-          >
-            📌
-          </button>
-        )}
-        <span className="ml-auto" />
-        {extra}
-        {isAll
-          ? showToggleAll && (
+      <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex min-w-0 items-center gap-2">
+          {color ? (
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+          ) : (
+            <span aria-hidden>📚</span>
+          )}
+          {isAll ? (
+            <>
+              <h2 className="shrink-0 font-semibold">{name}</h2>
+              <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+            </>
+          ) : (
+            <Link
+              href={`/drawer/${id}`}
+              className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
+            >
+              <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+              <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+            </Link>
+          )}
+          {!isAll && (
+            <button
+              type="button"
+              aria-pressed={!!pinned}
+              aria-label={pinned ? `${name} 고정 풀기` : `${name} 맨 위에 고정`}
+              title={pinned ? "고정 풀기" : "맨 위에 고정"}
+              onClick={() => void setDrawerPinned(id, !pinned)}
+              className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${
+                pinned ? "" : "opacity-30 grayscale hover:opacity-70"
+              }`}
+            >
+              📌
+            </button>
+          )}
+        </div>
+
+        {/* 드로어마다: 📝 메모 · 정렬 · 펼치기 (D32). 폰에서 좁으면 아랫줄로 내려가요 */}
+        {picks.length > 0 && (
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            {picks.some((p) => p.memo) && (
               <button
                 type="button"
-                onClick={() => onToggle(id, !open)}
-                aria-expanded={open}
-                className="shrink-0 rounded-full px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+                aria-pressed={showMemo}
+                aria-label={showMemo ? `${name} 메모 숨기기` : `${name} 사진에 메모 보이기`}
+                title={showMemo ? "메모 숨기기" : "사진에 메모 보이기"}
+                onClick={() => onToggleMemo(id, !showMemo)}
+                className={showMemo ? "shrink-0 rounded-full bg-neutral-900 px-2.5 py-1 text-sm text-white" : tool}
               >
-                {open ? "접기 ▴" : "전체 펼치기 ▾"}
+                📝<span className="hidden sm:inline"> 메모</span>
               </button>
-            )
-          : picks.length > 0 && (
-              <Link
-                href={`/drawer/${id}`}
-                className="shrink-0 rounded-full px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
-              >
+            )}
+            {picks.length > 1 && (
+              <label className={`relative ${tool} px-0 py-0`}>
+                <span className="sr-only">{name} 정렬</span>
+                <select
+                  value={sort}
+                  onChange={(e) => onSort(id, e.target.value as PickSort)}
+                  className="cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3 pr-6 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                >
+                  {SORTS.map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px]" aria-hidden>
+                  ▾
+                </span>
+              </label>
+            )}
+            {canExpand && (
+              <button type="button" onClick={() => onToggle(id, !open)} aria-expanded={open} className={tool}>
+                {open ? "접기 ▴" : "펼치기 ▾"}
+              </button>
+            )}
+            {!isAll && (
+              <Link href={`/drawer/${id}`} className={tool}>
                 전체 보기 →
               </Link>
             )}
+          </div>
+        )}
       </header>
 
       {picks.length === 0 ? (
         <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
-      ) : isAll && open ? (
-        // 📚 전체 펼침: 그 자리에서 아래로 전부
+      ) : open ? (
+        // 펼침: 그 자리에서 아래로 전부
         <div className="flex flex-wrap gap-2">
           {shown.map((pick) => (
             <PickTile
@@ -292,7 +326,7 @@ function Shelf({
                             showMemo={showMemo}
                             style={{ position: "relative", width, height: h }}
                           />
-                        ) : isAll ? (
+                        ) : (
                           <button
                             key="end"
                             type="button"
@@ -301,13 +335,8 @@ function Shelf({
                             style={{ width }}
                           >
                             <span className="text-neutral-400">＋{more}장</span>
-                            전체 펼치기 ▾
+                            펼치기 ▾
                           </button>
-                        ) : (
-                          <Link key="end" href={`/drawer/${id}`} className={endCls} style={{ width }}>
-                            <span className="text-neutral-400">＋{more}장</span>
-                            전체 보기 →
-                          </Link>
                         ),
                       )}
                     </div>
@@ -390,19 +419,14 @@ export default function DrawerShelves({
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
-  const [sort, setSort] = useState<PickSort>("recent");
-  const [memos, setMemos] = useState(false); // 📝 메모 켜기
-  const toggleMemos = () => {
-    setMemos(!memos);
-    void setShowMemos(!memos);
-  };
-  const allPicks = useMemo(() => sortPicks(picks, sort), [picks, sort]);
+  const [sorts, setSorts] = useState<Record<string, PickSort>>({}); // 드로어마다 정렬
+  const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
-    getAllSort().then(setSort);
-    getShowMemos().then(setMemos);
+    getShelfSorts().then(setSorts);
+    getMemoShelves().then(setMemoIds);
     getHomeView()
       .then(setView)
       .catch(() => setView("shelves"));
@@ -417,6 +441,34 @@ export default function DrawerShelves({
     setOpenIds((prev) => (open ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
     void setShelfOpen(id, open);
   }, []);
+
+  const changeSort = useCallback((id: string, sort: PickSort) => {
+    setSorts((prev) => ({ ...prev, [id]: sort }));
+    savedScroll.delete(id); // 정렬을 바꾸면 첫 쪽부터
+    void setShelfSort(id, sort);
+  }, []);
+
+  const toggleMemo = useCallback((id: string, on: boolean) => {
+    setMemoIds((prev) => (on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
+    void setMemoShelf(id, on);
+  }, []);
+
+  // 드로어마다 같은 도구 (정렬을 바꾸면 key가 바뀌어 새로 그려서 첫 쪽부터)
+  const shelfProps = (id: string) => {
+    const sort = sorts[id] ?? "recent";
+    return {
+      key: `${id}-${sort}`,
+      id,
+      sort,
+      onSort: changeSort,
+      showMemo: memoIds.includes(id),
+      onToggleMemo: toggleMemo,
+      open: openIds.includes(id),
+      onToggle: toggle,
+      highlightId,
+      onView: setViewing,
+    };
+  };
 
   const byDrawer = new Map<string, Pick[]>();
   for (const p of picks) for (const id of p.drawerIds) byDrawer.set(id, [...(byDrawer.get(id) ?? []), p]);
@@ -483,74 +535,23 @@ export default function DrawerShelves({
           </nav>
         )}
       </div>
-      <Shelf
-        key={`all-${sort}`} // 정렬을 바꾸면 새로 그려서 첫 쪽부터
-        id="all"
-        name="전체"
-        picks={allPicks}
-        showMemo={memos}
-        extra={
-          <>
-            {picks.some((p) => p.memo) && (
-              <button
-                type="button"
-                aria-pressed={memos}
-                onClick={toggleMemos}
-                title={memos ? "메모 숨기기" : "모든 사진에 메모 보이기"}
-                aria-label={memos ? "메모 숨기기" : "모든 사진에 메모 보이기"}
-                className={`shrink-0 rounded-full px-2.5 py-1 text-sm ${
-                  memos ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
-                }`}
-              >
-                📝<span className="hidden sm:inline"> 메모</span>
-              </button>
-            )}
-            {picks.length > 1 && (
-            <label className="relative shrink-0 rounded-full text-sm text-neutral-600 hover:bg-neutral-100">
-              <span className="sr-only">전체 정렬</span>
-              <select
-                value={sort}
-                onChange={(e) => {
-                  const v = e.target.value as PickSort;
-                  setSort(v);
-                  savedScroll.delete("all"); // 정렬을 바꾸면 첫 쪽부터
-                  void setAllSort(v);
-                }}
-                className="cursor-pointer appearance-none bg-transparent py-1 pl-3 pr-6 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-full"
-              >
-                {SORTS.map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px]" aria-hidden>
-                ▾
-              </span>
-            </label>
-            )}
-          </>
-        }
-        open={openIds.includes("all")}
-        onToggle={toggle}
-        highlightId={highlightId}
-        onView={setViewing}
-      />
-      {drawers.map((d) => (
-        <Shelf
-          key={d.id}
-          id={d.id}
-          name={d.name}
-          color={d.color}
-          pinned={!!d.pinnedAt}
-          showMemo={memos}
-          picks={byDrawer.get(d.id) ?? []}
-          open={false}
-          onToggle={toggle}
-          highlightId={highlightId}
-          onView={setViewing}
-        />
-      ))}
+      {(() => {
+        const { key, ...rest } = shelfProps("all");
+        return <Shelf key={key} {...rest} name="전체" picks={picks} />;
+      })()}
+      {drawers.map((d) => {
+        const { key, ...rest } = shelfProps(d.id);
+        return (
+          <Shelf
+            key={key}
+            {...rest}
+            name={d.name}
+            color={d.color}
+            pinned={!!d.pinnedAt}
+            picks={byDrawer.get(d.id) ?? []}
+          />
+        );
+      })}
       {viewing?.image && (
         <ImageViewer
           blob={viewing.image}
