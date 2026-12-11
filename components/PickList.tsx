@@ -1,35 +1,72 @@
 "use client";
 
-// 저장된 픽을 아주 단순한 카드로 보여 줘요 (slices S1). 원본 열기는 S3, 드로어별 보기는 S5에서.
+// 픽을 이미지 카드로 보여 줘요 (slices S1·S2). 한 번 눌러 열기는 S3, 드로어별 보기는 S5에서.
+// 썸네일이 없으면(사이트가 막았거나 아직 불러오는 중) 사이트 이름 카드로 보여요.
 
+import { useEffect, useState } from "react";
 import type { Drawer, Pick } from "@/lib/types";
+
+function Thumb({ pick }: { pick: Pick }) {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pick.thumb) return;
+    const url = URL.createObjectURL(pick.thumb);
+    queueMicrotask(() => setSrc(url));
+    return () => URL.revokeObjectURL(url);
+  }, [pick.thumb]);
+
+  if (pick.thumb && src) {
+    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+    return <img src={src} alt={pick.title || pick.siteName} className="h-full w-full object-cover" />;
+  }
+
+  const loading = !pick.previewAt;
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-neutral-100 p-3 text-center">
+      <span className="text-3xl font-semibold text-neutral-300" aria-hidden>
+        {pick.siteName.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="line-clamp-1 text-xs text-neutral-400">
+        {loading ? "이미지 불러오는 중…" : pick.siteName}
+      </span>
+    </div>
+  );
+}
 
 export default function PickList({ picks, drawers }: { picks: Pick[]; drawers: Drawer[] }) {
   const byId = new Map(drawers.map((d) => [d.id, d]));
 
   return (
-    <ul className="grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-2" aria-label="내 픽">
+    <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="내 픽">
       {picks.map((p) => (
-        <li key={p.id} className="min-w-0 rounded-xl border border-neutral-200 bg-white px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate font-medium">{p.siteName}</span>
-            <span className="flex shrink-0 flex-wrap justify-end gap-1">
-              {p.drawerIds.map((id) => {
-                const d = byId.get(id);
-                return d ? (
-                  <span
-                    key={id}
-                    className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ background: d.color }} aria-hidden />
-                    {d.name}
-                  </span>
-                ) : null;
-              })}
-            </span>
+        <li key={p.id} className="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+            <Thumb pick={p} />
           </div>
-          <p className="mt-1 truncate text-sm text-neutral-500">{p.url}</p>
-          {p.memo && <p className="mt-1 text-sm">📝 {p.memo}</p>}
+          <div className="px-3 py-2">
+            <p className="line-clamp-2 text-sm font-medium leading-snug" title={p.title || p.url}>
+              {p.title || p.siteName}
+            </p>
+            <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-xs text-neutral-500">{p.siteName}</span>
+              <span className="flex shrink-0 gap-1">
+                {p.drawerIds.map((id) => {
+                  const d = byId.get(id);
+                  return d ? (
+                    <span
+                      key={id}
+                      className="flex max-w-24 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+                      <span className="truncate">{d.name}</span>
+                    </span>
+                  ) : null;
+                })}
+              </span>
+            </div>
+            {p.memo && <p className="mt-1 line-clamp-2 text-xs text-neutral-700">📝 {p.memo}</p>}
+          </div>
         </li>
       ))}
     </ul>

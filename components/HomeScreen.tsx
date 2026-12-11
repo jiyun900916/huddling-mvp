@@ -1,6 +1,6 @@
 "use client";
 
-// 홈 화면 (slices S1): 큰 창 + 픽하기 창 + 픽 목록
+// 홈 화면 (slices S1·S2): 큰 창 + 픽하기 창 + 이미지 픽 목록
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +8,7 @@ import BigBox from "./BigBox";
 import PickDialog from "./PickDialog";
 import PickList from "./PickList";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
+import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
 import { toPickableUrl } from "@/lib/url";
 
@@ -32,6 +33,7 @@ export default function HomeScreen() {
           if (!alive) return;
           setPicks(p);
           setDrawers(d);
+          fillMissingPreviews(p); // 제목·썸네일이 아직 없는 픽은 채워요 (S2)
         })
         .catch(() => {
           if (!alive) return;

@@ -181,6 +181,9 @@ export async function savePick(input: { url: string; memo?: string; drawerId: st
     urlKey: urlKey(input.url),
     siteName: siteNameOf(input.url),
     memo: (input.memo ?? "").trim().slice(0, MEMO_MAX),
+    title: "",
+    thumb: null,
+    previewAt: null,
     drawerIds: [input.drawerId],
     chips: [],
     createdAt: t,
@@ -195,4 +198,26 @@ export async function savePick(input: { url: string; memo?: string; drawerId: st
   emitChange();
   void requestPersistOnce();
   return pick;
+}
+
+/** 링크 미리보기 결과(제목·썸네일)를 픽에 붙여요 (slices S2). */
+export async function setPickPreview(
+  id: string,
+  preview: { title: string; siteName: string; thumb: Blob | null },
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put({
+    ...pick,
+    title: preview.title || pick.title || "",
+    siteName: preview.siteName || pick.siteName,
+    thumb: preview.thumb ?? pick.thumb ?? null,
+    previewAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } satisfies Pick);
+  await finished(tx);
+  emitChange();
 }
