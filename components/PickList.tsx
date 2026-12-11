@@ -81,7 +81,15 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
   );
 }
 
-export default function PickList({ picks, drawers }: { picks: Pick[]; drawers: Drawer[] }) {
+export default function PickList({
+  picks,
+  drawers,
+  onOpen,
+}: {
+  picks: Pick[];
+  drawers: Drawer[];
+  onOpen?: (pick: Pick) => void; // 디그 결과에서 열면 최근 디그에 남겨요 (S4)
+}) {
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const [viewing, setViewing] = useState<Pick | null>(null);
 
@@ -103,6 +111,7 @@ export default function PickList({ picks, drawers }: { picks: Pick[]; drawers: D
                 onClick={() => {
                   setViewing(p);
                   void markOpened(p.id);
+                  onOpen?.(p);
                 }}
                 aria-label={`캡처 크게 보기${p.memo ? `: ${p.memo}` : ""}`}
                 className={cardClass}
@@ -114,7 +123,10 @@ export default function PickList({ picks, drawers }: { picks: Pick[]; drawers: D
                 href={p.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => void markOpened(p.id)}
+                onClick={() => {
+                  void markOpened(p.id);
+                  onOpen?.(p);
+                }}
                 onAuxClick={(e) => {
                   if (e.button === 1) void markOpened(p.id); // 가운데 버튼으로 새 탭 열기
                 }}

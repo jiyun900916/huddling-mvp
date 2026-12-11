@@ -252,7 +252,7 @@ export async function savePick(input: PickInput): Promise<Pick> {
 /** 링크 미리보기 결과(제목·썸네일)를 픽에 붙여요 (slices S2). */
 export async function setPickPreview(
   id: string,
-  preview: { title: string; siteName: string; thumb: Blob | null },
+  preview: { title: string; description?: string; siteName: string; thumb: Blob | null },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
@@ -262,6 +262,7 @@ export async function setPickPreview(
   store.put({
     ...pick,
     title: preview.title || pick.title || "",
+    description: preview.description || pick.description || "",
     siteName: preview.siteName || pick.siteName,
     thumb: preview.thumb ?? pick.thumb ?? null,
     previewAt: new Date().toISOString(),
@@ -283,5 +284,30 @@ export async function markOpened(id: string): Promise<void> {
     await finished(tx);
   } catch {
     // 기록 실패는 여는 데 상관없어요
+  }
+}
+
+// ---------- 최근 디그 (S4 · D31-3) ----------
+
+const RECENT_DIGS_MAX = 5;
+
+export async function getRecentDigs(): Promise<string[]> {
+  try {
+    return (await getSetting<string[]>("recentDigs")) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** 찾은 말을 최근 디그 맨 앞에 넣어요 (같은 말은 하나만, 5개까지). */
+export async function addRecentDig(raw: string): Promise<void> {
+  const q = raw.trim().slice(0, 40);
+  if (!q) return;
+  try {
+    const prev = await getRecentDigs();
+    const next = [q, ...prev.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, RECENT_DIGS_MAX);
+    await setSetting("recentDigs", next);
+  } catch {
+    // 기록 실패는 찾기에 상관없어요
   }
 }

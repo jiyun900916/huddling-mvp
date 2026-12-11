@@ -3,11 +3,12 @@
 // 홈 화면 (slices S1·S2): 큰 창 + 픽하기 창 + 이미지 픽 목록
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import BigBox from "./BigBox";
 import PickDialog, { type Incoming } from "./PickDialog";
 import PickList from "./PickList";
-import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
+import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange } from "@/lib/store";
+import { buildDigIndex } from "@/lib/search";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
 import { isImageFile } from "@/lib/image";
@@ -24,6 +25,39 @@ export default function HomeScreen() {
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [loadError, setLoadError] = useState("");
+  const [query, setQuery] = useState("");
+  const [recentDigs, setRecentDigs] = useState<string[]>([]);
+
+  // 🔍 디그 (S4): 픽·드로어가 바뀔 때 장부를 다시 만들고, 치는 동안 바로 찾아요
+  const index = useMemo(() => buildDigIndex(picks ?? [], drawers), [picks, drawers]);
+  const digging = query.trim().length > 0;
+  const results = useMemo(() => {
+    if (!digging || !picks) return null;
+    const byId = new Map(picks.map((p) => [p.id, p]));
+    return index.search(query).flatMap((id) => byId.get(id) ?? []);
+  }, [digging, index, picks, query]);
+
+  const rememberDig = useCallback((text: string) => {
+    void addRecentDig(text).then(() => getRecentDigs().then(setRecentDigs));
+  }, []);
+
+  useEffect(() => {
+    getRecentDigs().then(setRecentDigs);
+  }, []);
+
+  // 어디서든 `/`를 누르면 큰 창으로 (D30 단축키)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      document.querySelector<HTMLInputElement>("[data-bigbox] input:not([type=file])")?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // 저장소에서 읽어 오고, 픽·드로어가 바뀔 때마다 다시 읽어요
   useEffect(() => {
@@ -78,12 +112,41 @@ export default function HomeScreen() {
     <main className="flex flex-1 flex-col items-center gap-6 px-4 py-10 sm:py-16">
       <h1 className="text-2xl font-semibold tracking-tight">리픽</h1>
 
-      <BigBox onUrl={onUrl} onImage={onImage} />
+      <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} onImage={onImage} />
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
       {picks === null ? null : picks.length === 0 ? (
         <p className="text-sm text-neutral-500">아직 픽이 없어요. 마음에 드는 레퍼런스 링크나 캡처를 붙여 넣어 보세요.</p>
+      ) : results ? (
+        results.length > 0 ? (
+          <div className="flex w-full max-w-4xl flex-col gap-2">
+            <p className="text-sm text-neutral-500" role="status">
+              🔍 ‘{query.trim()}’ 픽 {results.length}개
+            </p>
+            <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
+            <p className="font-medium">찾는 게 없어요</p>
+            <p className="text-sm text-neutral-500">제목뿐 아니라 📝 메모에 적은 말이나 드로어 이름으로도 찾아져요.</p>
+            {recentDigs.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2">
+                <span className="text-xs leading-7 text-neutral-400">최근 디그</span>
+                {recentDigs.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => setQuery(q)}
+                    className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )
       ) : (
         <PickList picks={picks} drawers={drawers} />
       )}

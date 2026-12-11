@@ -2,23 +2,34 @@
 
 // 홈 가운데 큰 창 (decisions D26, slices S1 · S7)
 // 링크·캡처 모두 이 창 하나로 들어와요: 붙여 넣기 · [📋] · 끌어다 놓기 · [🖼️](폰은 갤러리에서 고르기)
-// 페이지 어디서나 Ctrl/⌘+V는 HomeScreen이 받아요. 글자 검색(디그)은 S4에서 붙여요.
+// 글자를 치면 그 자리에서 🔍 디그 (S4). 페이지 어디서나 Ctrl/⌘+V와 `/`는 HomeScreen이 받아요.
 
 import { useRef, useState } from "react";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
 
-export default function BigBox({ onUrl, onImage }: { onUrl: (url: string) => void; onImage: (file: Blob) => void }) {
+export default function BigBox({
+  query,
+  onQuery,
+  onDig,
+  onUrl,
+  onImage,
+}: {
+  query: string;
+  onQuery: (text: string) => void;
+  onDig: (text: string) => void; // Enter로 찾기를 마칠 때 (최근 디그에 남겨요)
+  onUrl: (url: string) => void;
+  onImage: (file: Blob) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
   const [hint, setHint] = useState("");
   const [dragging, setDragging] = useState(false);
 
   function tryText(raw: string) {
     const url = toPickableUrl(raw);
     if (url) {
-      setText("");
+      onQuery("");
       setHint("");
       onUrl(url);
       return true;
@@ -76,14 +87,19 @@ export default function BigBox({ onUrl, onImage }: { onUrl: (url: string) => voi
       >
         <input
           ref={inputRef}
-          value={text}
+          value={query}
           onChange={(e) => {
-            setText(e.target.value);
             setHint("");
+            // 주소를 직접 쳐 넣었으면 Enter로 픽하기, 그 밖엔 바로 디그
+            onQuery(e.target.value);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              if (!tryText(text) && text.trim()) setHint("주소(https://…)를 붙여 넣으면 픽할 수 있어요. 검색은 곧 생겨요.");
+              if (!tryText(query) && query.trim()) onDig(query);
+            }
+            if (e.key === "Escape" && query) {
+              e.preventDefault();
+              onQuery(""); // Esc = 찾기 지우고 원래 목록
             }
           }}
           aria-label="링크·캡처를 붙여 넣거나, 기억나는 말로 찾기"

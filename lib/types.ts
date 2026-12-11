@@ -11,6 +11,7 @@ export interface Pick {
   siteName: string; // 예: dribbble.com
   memo: string; // 한 줄 메모 (빈 값 가능, D25)
   title?: string; // 사이트 제목 (S2, 못 읽으면 빈 값)
+  description?: string; // 사이트 설명 (S2·S4 디그 대상)
   thumb?: Blob | null; // 긴 쪽 400px 썸네일 복사본 (S2 · D11). 없으면 사이트 이름 카드로 보여요
   previewAt?: string | null; // 미리보기를 시도한 때 (S2). 없으면 아직 안 해 본 픽
   image?: Blob | null; // 캡처 원본 (S7 · D11: 긴 쪽 2000px, 아주 긴 세로 캡처는 가로 기준)

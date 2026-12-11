@@ -1,5 +1,5 @@
 // 링크 미리보기 (slices S2): 주소를 받아 제목·사이트 이름·대표 이미지 주소를 알려 줘요.
-// GET /api/preview?url=https://...  →  { title, siteName, image }
+// GET /api/preview?url=https://...  →  { title, description, siteName, image }
 
 import { readLimited, safeFetch } from "@/lib/safe-fetch";
 
@@ -37,11 +37,11 @@ export async function GET(request: Request) {
     // 주소 자체가 이미지면 그 이미지를 그대로 써요
     if (type.startsWith("image/")) {
       await res.body?.cancel();
-      return Response.json({ title: "", siteName: "", image: finalUrl });
+      return Response.json({ title: "", description: "", siteName: "", image: finalUrl });
     }
     if (!res.ok || !type.includes("html")) {
       await res.body?.cancel();
-      return Response.json({ title: "", siteName: "", image: "" });
+      return Response.json({ title: "", description: "", siteName: "", image: "" });
     }
 
     const bytes = await readLimited(res, HTML_LIMIT, true);
@@ -50,6 +50,7 @@ export async function GET(request: Request) {
       metaContent(html, ["og:title", "twitter:title"]) ||
       decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "");
     const siteName = metaContent(html, ["og:site_name", "application-name"]);
+    const description = metaContent(html, ["og:description", "twitter:description", "description"]);
     const rawImage = metaContent(html, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src", "image"]);
     let image = "";
     if (rawImage) {
@@ -57,9 +58,14 @@ export async function GET(request: Request) {
         image = new URL(rawImage, finalUrl).toString();
       } catch {}
     }
-    return Response.json({ title: title.slice(0, 200), siteName: siteName.slice(0, 60), image });
+    return Response.json({
+      title: title.slice(0, 200),
+      description: description.slice(0, 300),
+      siteName: siteName.slice(0, 60),
+      image,
+    });
   } catch {
     // 못 읽어도 픽은 그대로 남아요. 화면은 사이트 이름 카드로 보여 줘요.
-    return Response.json({ title: "", siteName: "", image: "" });
+    return Response.json({ title: "", description: "", siteName: "", image: "" });
   }
 }

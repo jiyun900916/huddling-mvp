@@ -34,18 +34,20 @@ export async function fillPreview(pick: Pick): Promise<void> {
   running.add(pick.id);
   try {
     let title = "";
+    let description = "";
     let siteName = "";
     let thumb: Blob | null = null;
     try {
       const res = await fetch(`/api/preview?url=${encodeURIComponent(pick.url)}`);
-      const data = (await res.json()) as { title?: string; siteName?: string; image?: string };
+      const data = (await res.json()) as { title?: string; description?: string; siteName?: string; image?: string };
       title = data.title ?? "";
+      description = data.description ?? "";
       siteName = data.siteName ?? "";
       if (data.image) thumb = await makeThumb(data.image).catch(() => null);
     } catch {
       // 인터넷이 끊겼거나 사이트가 막았어요. 빈 값으로 표시만 해 둬요.
     }
-    await setPickPreview(pick.id, { title, siteName, thumb });
+    await setPickPreview(pick.id, { title, description, siteName, thumb });
   } finally {
     running.delete(pick.id);
   }
@@ -54,6 +56,7 @@ export async function fillPreview(pick: Pick): Promise<void> {
 /** 아직 미리보기를 안 해 본 픽만 골라 차례로 채워요 (S1 때 저장한 픽 포함). */
 export function fillMissingPreviews(picks: Pick[]): void {
   for (const p of picks) {
-    if (!p.previewAt) void fillPreview(p);
+    // 설명(description)은 S4에서 더했어요. 그 전에 저장한 링크 픽도 한 번만 다시 채워요
+    if (!p.previewAt || (p.kind === "link" && p.description === undefined)) void fillPreview(p);
   }
 }
