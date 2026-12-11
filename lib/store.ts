@@ -172,6 +172,24 @@ export async function listPicks(): Promise<Pick[]> {
   return all.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * 이미 있는 픽 찾기 (slices S8 · decisions D3 · D4)
+ * 링크는 맞춘 주소(urlKey), 캡처는 이미지 지문(imageHash)이 같으면 같은 픽이에요.
+ */
+export async function findDuplicates(
+  target: { kind: "link"; url: string } | { kind: "image"; imageHash: string },
+): Promise<Pick[]> {
+  const db = await openDb();
+  const store = db.transaction("picks").objectStore("picks");
+  const found =
+    target.kind === "link"
+      ? await done(store.index("urlKey").getAll(urlKey(target.url)) as IDBRequest<Pick[]>)
+      : (await done(store.getAll() as IDBRequest<Pick[]>)).filter((p) => p.imageHash === target.imageHash);
+  return found
+    .filter((p) => !p.deletedAt && p.kind === target.kind)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 /** 저장 공간이 꽉 찼을 때 (S7). 화면에서 백업 안내를 보여 줘요. */
 export class StorageFullError extends Error {
   constructor() {

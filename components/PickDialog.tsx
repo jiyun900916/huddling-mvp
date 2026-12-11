@@ -2,11 +2,14 @@
 
 // 픽하기 창 (slices S1 · S7, decisions D24 · D25)
 // 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
+// 이미 있는 픽이면 (S8 · D3 · D4 · D5): "이미 리픽에 있어요 (N곳)" + 📍 위치 [바로 가기 →] + [그래도 새로 픽하기] [닫기]
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
+import { pickLabel } from "./PickTile";
 import { prepareImage, type PreparedImage } from "@/lib/image";
-import { createDrawer, getLastDrawerId, listDrawers, savePick, StorageFullError } from "@/lib/store";
+import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, savePick, StorageFullError } from "@/lib/store";
 import { isChosungOnly, toChosung } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
@@ -46,6 +49,41 @@ export default function PickDialog({
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [viewing, setViewing] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const router = useRouter();
+  // 이미 있는 픽 (S8). null = 아직 찾는 중, [] = 없음
+  const [dupes, setDupes] = useState<Pick[] | null>(null);
+  const [saveAnyway, setSaveAnyway] = useState(false);
+  const goRef = useRef<HTMLButtonElement>(null);
+  const dupTarget = useMemo(
+    () =>
+      incoming.kind === "link"
+        ? ({ kind: "link", url: incoming.url } as const)
+        : prepared
+          ? ({ kind: "image", imageHash: prepared.imageHash } as const)
+          : null,
+    [incoming, prepared],
+  );
+  const showDupes = !saveAnyway && !!dupes && dupes.length > 0;
+
+  // 알림이 화면에 나오면 첫 [바로 가기 →]에 손을 올려 둬요 (Enter = 바로 가기)
+  useEffect(() => {
+    if (showDupes) goRef.current?.focus();
+  }, [showDupes, drawers]);
+
+  // 창이 뜨자마자 이미 있는지 찾아봐요 (캡처는 지문이 만들어진 뒤)
+  useEffect(() => {
+    if (!dupTarget) return;
+    let alive = true;
+    findDuplicates(dupTarget)
+      .then((found) => {
+        if (!alive) return;
+        setDupes(found);
+      })
+      .catch(() => alive && setDupes([]));
+    return () => {
+      alive = false;
+    };
+  }, [dupTarget]);
 
   // 캡처는 창이 뜨자마자 줄이고(2000px)·썸네일(400px)·지문을 만들어 둬요 (D11 · D4)
   useEffect(() => {
@@ -76,7 +114,7 @@ export default function PickDialog({
       const last = list.find((d) => d.id === lastId) ?? list[0];
       setSelectedId(last?.id ?? null);
       // 고를 드로어가 있으면 바로 [저장]을 누를 수 있게 (Enter = 저장)
-      if (last) setTimeout(() => saveRef.current?.focus(), 0);
+      if (last) setTimeout(() => goRef.current?.focus() ?? saveRef.current?.focus(), 0);
     })().catch(() => setError("저장소를 열지 못했어요. 새로고침해 주세요."));
     return () => {
       alive = false;
@@ -106,6 +144,14 @@ export default function PickDialog({
     return sel && !top.includes(sel) ? [...top.slice(0, CHIPS_SHOWN - 1), sel] : top;
   }, [drawers, filterText, showAll, selectedId]);
   const hiddenCount = drawers && !filterText ? drawers.length - visible.length : 0;
+
+  // 📍 위치: 픽이 들어 있는 드로어마다 한 줄
+  function places(list: Pick[]) {
+    return list.flatMap((pick) => {
+      const ds = pick.drawerIds.map((id) => drawers?.find((d) => d.id === id)).filter((d): d is Drawer => !!d);
+      return ds.length ? ds.map((drawer) => ({ pick, drawer })) : [{ pick, drawer: null as Drawer | null }];
+    });
+  }
 
   function pickExisting(d: Drawer) {
     setSelectedId(d.id);
@@ -143,6 +189,13 @@ export default function PickDialog({
       if (!drawerId || !drawer) {
         setError(noDrawers ? "첫 드로어 이름을 지어 주세요." : "드로어를 골라 주세요.");
         return;
+      }
+      if (!saveAnyway && dupTarget) {
+        const found = dupes ?? (await findDuplicates(dupTarget));
+        if (found.length > 0) {
+          setDupes(found);
+          return;
+        }
       }
       let pick: Pick;
       if (incoming.kind === "link") {
@@ -203,6 +256,69 @@ export default function PickDialog({
           </div>
         )}
 
+        {showDupes && dupes ? (
+          <div className="mt-5">
+            <p className="font-medium">
+              이미 리픽에 있어요 <span className="text-neutral-500">({places(dupes).length}곳)</span>
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {places(dupes).map(({ pick, drawer }, i) => (
+                <li
+                  key={`${pick.id}-${drawer?.id ?? "none"}`}
+                  className="flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm text-neutral-600">
+                    📍 리픽 ›{" "}
+                    {drawer && (
+                      <>
+                        <span
+                          className="mr-1 inline-block h-2 w-2 rounded-full align-middle"
+                          style={{ background: drawer.color }}
+                          aria-hidden
+                        />
+                        <b className="font-medium text-neutral-900">{drawer.name}</b> ›{" "}
+                      </>
+                    )}
+                    {pickLabel(pick)}
+                  </span>
+                  {drawer && (
+                    <button
+                      ref={i === 0 ? goRef : undefined}
+                      type="button"
+                      onClick={() => {
+                        router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
+                        onClose();
+                      }}
+                      className="shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700"
+                    >
+                      바로 가기 →
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+              >
+                닫기
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSaveAnyway(true);
+                  setTimeout(() => saveRef.current?.focus(), 0);
+                }}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:border-neutral-700"
+              >
+                그래도 새로 픽하기
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <p className="mt-5 text-sm font-medium">어느 드로어에 픽할까요?</p>
 
         {drawers === null ? (
@@ -333,6 +449,8 @@ export default function PickDialog({
             저장
           </button>
         </div>
+          </>
+        )}
       </div>
       {viewing && prepared && (
         <ImageViewer blob={prepared.image} alt="붙여 넣은 캡처" onClose={() => setViewing(false)} />
