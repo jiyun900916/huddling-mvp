@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import ImageViewer from "./ImageViewer";
+import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
@@ -94,6 +95,7 @@ export default function PickList({
 }) {
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const [viewing, setViewing] = useState<Pick | null>(null);
+  const openMenu = usePickMenu();
 
   const cardClass =
     "block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 rounded-xl";
@@ -105,6 +107,7 @@ export default function PickList({
           <li
             key={p.id}
             data-pick-id={p.id}
+            {...menuHandlers(openMenu, p)}
             className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white transition hover:border-neutral-400 hover:shadow-sm ${
               p.id === highlightId ? "border-neutral-900 ring-4 ring-amber-300" : "border-neutral-200"
             }`}
@@ -143,19 +146,8 @@ export default function PickList({
               </a>
             )}
 
-            {/* [⋯] 자리 (메뉴 내용은 S31 · S13 · S29). 눌러도 카드가 열리지 않아요 */}
-            <button
-              type="button"
-              aria-label="픽 메뉴"
-              title="메뉴는 곧 생겨요"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white"
-            >
-              ⋯
-            </button>
+            {/* [⋯] 메뉴 (S31): 메모 고치기 · 지우기. 눌러도 카드가 열리지 않아요. 우클릭도 같은 메뉴 */}
+            <PickMenuButton pick={p} className="absolute right-2 top-2" />
           </li>
         ))}
       </ul>

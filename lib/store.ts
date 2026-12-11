@@ -309,6 +309,43 @@ export async function markOpened(id: string): Promise<void> {
   }
 }
 
+// ---------- 메모 고치기 · 지우기 (slices S31 · decisions D7 · D30) ----------
+
+/** 메모 고치기. 비우면 메모 없음으로 저장해요 */
+export async function updatePickMemo(id: string, rawMemo: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put({ ...pick, memo: rawMemo.trim().slice(0, MEMO_MAX), updatedAt: now() } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+async function setDeletedAt(ids: string[], value: string | null) {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const t = now();
+  for (const id of ids) {
+    const pick = (await done(store.get(id))) as Pick | undefined;
+    if (pick) store.put({ ...pick, deletedAt: value, updatedAt: t } satisfies Pick);
+  }
+  await finished(tx);
+  emitChange();
+}
+
+/** 픽 지우기: 바로 없애지 않고 지운 시간(deletedAt)을 적어요. 목록·디그·백업에서 빠져요 (D7) */
+export function deletePicks(ids: string[]): Promise<void> {
+  return setDeletedAt(ids, now());
+}
+
+/** [되돌리기] (D30) */
+export function restorePicks(ids: string[]): Promise<void> {
+  return setDeletedAt(ids, null);
+}
+
 // ---------- 최근 디그 (S4 · D31-3) ----------
 
 const RECENT_DIGS_MAX = 5;

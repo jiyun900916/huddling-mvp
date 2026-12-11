@@ -1,0 +1,292 @@
+"use client";
+
+// 픽 [⋯] 메뉴 (slices S31 · decisions D7 · D26 · D30)
+// 카드·썸네일의 [⋯]나 우클릭 → [📝 메모 고치기] · [🗑️ 지우기]
+// - 메모 고치기: 픽하기 창과 같은 한 줄 칸 → Enter 저장 / Esc 취소 (비우면 메모 없음)
+// - 지우기: "이 픽을 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
+// 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { deletePicks, restorePicks, updatePickMemo } from "@/lib/store";
+import type { Pick } from "@/lib/types";
+import { MEMO_MAX } from "@/lib/types";
+
+type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
+const Ctx = createContext<OpenMenu>(() => {});
+
+/** 카드에서 메뉴 열기: [⋯] 버튼 자리나 우클릭한 자리 */
+export function usePickMenu() {
+  return useContext(Ctx);
+}
+
+/** [⋯] 버튼과 우클릭에 같이 쓰는 도우미 */
+export function menuHandlers(open: OpenMenu, pick: Pick) {
+  return {
+    onContextMenu: (e: React.MouseEvent) => {
+      e.preventDefault();
+      open(pick, { x: e.clientX, y: e.clientY });
+    },
+  };
+}
+
+export function PickMenuButton({ pick, className = "" }: { pick: Pick; className?: string }) {
+  const open = usePickMenu();
+  return (
+    <button
+      type="button"
+      aria-label="픽 메뉴"
+      aria-haspopup="menu"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        open(pick, { x: r.right, y: r.bottom + 4 });
+      }}
+      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white ${className}`}
+    >
+      ⋯
+    </button>
+  );
+}
+
+const UNDO_MS = 5000; // D30
+
+export default function PickMenuProvider({ children }: { children: ReactNode }) {
+  const [menu, setMenu] = useState<{ pick: Pick; x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState<Pick | null>(null);
+  const [memo, setMemo] = useState("");
+  const [confirming, setConfirming] = useState<Pick | null>(null);
+  const [undo, setUndo] = useState<{ ids: string[]; key: number } | null>(null);
+  const [error, setError] = useState("");
+  const menuRef = useRef<HTMLDivElement>(null);
+  const backTo = useRef<HTMLElement | null>(null); // 닫으면 원래 자리로 포커스
+
+  const open = useCallback<OpenMenu>((pick, at) => {
+    backTo.current = document.activeElement as HTMLElement | null;
+    setMenu({ pick, x: at.x, y: at.y });
+  }, []);
+
+  const closeAll = useCallback(() => {
+    setMenu(null);
+    setEditing(null);
+    setConfirming(null);
+    setError("");
+    setTimeout(() => backTo.current?.focus?.(), 0);
+  }, []);
+
+  // 메뉴: 첫 항목에 포커스, 바깥을 누르거나 Esc면 닫기
+  useEffect(() => {
+    if (!menu) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        closeAll();
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+        const i = items.indexOf(document.activeElement as HTMLButtonElement);
+        items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+      }
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [menu, closeAll]);
+
+  // 확인 창·메모 창도 Esc로 닫혀요
+  useEffect(() => {
+    if (!editing && !confirming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        closeAll();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [editing, confirming, closeAll]);
+
+  // 되돌리기는 5초만
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  async function saveMemo() {
+    if (!editing) return;
+    try {
+      await updatePickMemo(editing.id, memo);
+      closeAll();
+    } catch {
+      setError("저장하지 못했어요. 다시 눌러 주세요.");
+    }
+  }
+
+  async function remove() {
+    if (!confirming) return;
+    const ids = [confirming.id];
+    try {
+      await deletePicks(ids);
+      closeAll();
+      setUndo({ ids, key: Date.now() });
+    } catch {
+      setError("지우지 못했어요. 다시 눌러 주세요.");
+    }
+  }
+
+  // 메뉴가 화면 밖으로 나가지 않게
+  const menuStyle = menu
+    ? {
+        left: Math.max(8, Math.min(menu.x - 176, (typeof window !== "undefined" ? window.innerWidth : 400) - 184)),
+        top: Math.max(8, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 110)),
+      }
+    : undefined;
+
+  const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 outline-none";
+
+  return (
+    <Ctx.Provider value={open}>
+      {children}
+
+      {menu && (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label="픽 메뉴"
+          style={menuStyle}
+          className="fixed z-[70] w-44 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={itemCls}
+            onClick={() => {
+              setEditing(menu.pick);
+              setMemo(menu.pick.memo ?? "");
+              setMenu(null);
+            }}
+          >
+            📝 메모 고치기
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={`${itemCls} text-red-600`}
+            onClick={() => {
+              setConfirming(menu.pick);
+              setMenu(null);
+            }}
+          >
+            🗑️ 지우기
+          </button>
+        </div>
+      )}
+
+      {(editing || confirming) && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeAll();
+          }}
+        >
+          <div
+            role={confirming ? "alertdialog" : "dialog"}
+            aria-modal="true"
+            aria-labelledby="pick-menu-title"
+            className="w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+          >
+            {editing ? (
+              <>
+                <h2 id="pick-menu-title" className="font-semibold">
+                  📝 메모 고치기
+                </h2>
+                <input
+                  autoFocus
+                  value={memo}
+                  maxLength={MEMO_MAX}
+                  onChange={(e) => setMemo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void saveMemo();
+                    }
+                  }}
+                  aria-label="한 줄 메모"
+                  placeholder="왜 좋았는지 한 줄 (비우면 메모 없음)"
+                  className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                />
+              </>
+            ) : (
+              <>
+                <h2 id="pick-menu-title" className="font-semibold">
+                  이 픽을 지울까요?
+                </h2>
+                <p className="mt-1 text-sm text-neutral-500">지운 뒤 5초 안에는 되돌릴 수 있어요.</p>
+              </>
+            )}
+            <p className="mt-2 min-h-5 text-sm text-red-600" role="alert">
+              {error}
+            </p>
+            <div className="mt-1 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeAll}
+                className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+              >
+                취소
+              </button>
+              {editing ? (
+                <button
+                  type="button"
+                  onClick={() => void saveMemo()}
+                  className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+                >
+                  저장
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => void remove()}
+                  className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700"
+                >
+                  지우기
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {undo && (
+        <div
+          key={undo.key}
+          role="status"
+          className="fixed inset-x-0 bottom-5 z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+        >
+          <span>지웠어요</span>
+          <button
+            type="button"
+            onClick={() => {
+              const ids = undo.ids;
+              setUndo(null);
+              void restorePicks(ids);
+            }}
+            className="shrink-0 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25"
+          >
+            되돌리기
+          </button>
+        </div>
+      )}
+    </Ctx.Provider>
+  );
+}
