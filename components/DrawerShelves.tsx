@@ -2,7 +2,7 @@
 
 // 📚 드로어별 보기 (slices S5 · decisions D8 · D32)
 // 맨 위 📚 전체, 그 아래 드로어마다: 이름·색·픽 수 + 📌 고정 + [전체 보기 →] + 옆으로 미는 두 줄
-// - 줄 높이 160px · 간격 8px, 폰은 100px (D8). 새 픽은 더 짧은 줄에 들어가서 두 줄 끝이 비슷해요
+// - 줄 높이 160px · 간격 8px, 폰은 100px (D8). 한 쪽씩 채워요: 쪽마다 윗줄 왼→오른쪽, 그다음 아랫줄 (줄 양 끝 맞춤)
 // - 옆으로는 20장까지. 더 있으면 줄 끝에 [전체 보기 →] 카드 (📚 전체는 [전체 펼치기])
 // - 스크롤 바는 숨기고 쪽수 점(5쪽 넘으면 "2 / 8") · 더 있는 쪽 가장자리 흐리게 · 화살표는 마우스를 올렸을 때만
 // - 보던 자리는 이 탭을 쓰는 동안 기억해요 (드로어 화면에 갔다 와도 그 자리)
@@ -47,19 +47,41 @@ function useRowHeight() {
   return h;
 }
 
-type Placed = { pick: Pick; left: number; top: number; width: number; height: number };
+type Item = { kind: "pick"; pick: Pick } | { kind: "end" };
+type Cell = { item: Item; width: number };
 
-/** 두 줄에 나눠 담아요: 새 픽부터 차례로 지금 더 짧은 줄에 */
-function placeTwoRows(picks: Pick[], ratioOf: (p: Pick) => number, h: number) {
-  const ends = [0, 0];
-  const placed: Placed[] = picks.map((pick) => {
-    const row = ends[0] <= ends[1] ? 0 : 1;
-    const width = Math.round(Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratioOf(pick))) * h);
-    const p = { pick, left: ends[row], top: row * (h + GAP), width, height: h };
-    ends[row] += width + GAP;
-    return p;
-  });
-  return { placed, width: Math.max(0, Math.max(...ends) - GAP) };
+/**
+ * 한 쪽씩 채워요 (D32): 보이는 한 화면(쪽) 안에서 윗줄을 왼→오른쪽으로 채우고, 다음 아랫줄, 그다음 쪽.
+ * 줄마다 양 끝을 쪽 폭에 맞춰요 (마지막 줄은 그대로). 넣었을 때 쪽 폭에 더 가까워지면 그 줄에 넣어요.
+ */
+function packPages(items: Item[], natW: (it: Item) => number, pageW: number): Cell[][][] {
+  const rows: Cell[][] = [];
+  let row: Cell[] = [];
+  let sum = 0;
+  const fit = (r: Cell[], total: number) => {
+    const avail = pageW - GAP * (r.length - 1);
+    let used = 0;
+    return r.map((c, i) => {
+      const w = i === r.length - 1 ? avail - used : Math.round((c.width / total) * avail);
+      used += w;
+      return { ...c, width: w };
+    });
+  };
+  for (const item of items) {
+    const w = natW(item);
+    const next = sum + (row.length ? GAP : 0) + w;
+    if (row.length && next - pageW > pageW - sum) {
+      rows.push(fit(row, sum - GAP * (row.length - 1)));
+      row = [];
+      sum = 0;
+    }
+    sum += (row.length ? GAP : 0) + w;
+    row.push({ item, width: w });
+  }
+  if (row.length) rows.push(sum > pageW ? fit(row, sum - GAP * (row.length - 1)) : row);
+  const pages: Cell[][][] = [];
+  for (let i = 0; i < rows.length; i += 2) pages.push(rows.slice(i, i + 2));
+  return pages;
 }
 
 function Shelf({
@@ -88,10 +110,14 @@ function Shelf({
   const shown = useMemo(() => (isAll && open ? picks : picks.slice(0, SHELF_MAX)), [picks, isAll, open]);
   const ratioOf = useRatios(shown);
   const more = picks.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
-  const { placed, width: rowsW } = placeTwoRows(shown, ratioOf, h);
   const endCard = !open && more > 0;
-  const endW = Math.round(h * 0.9);
-  const innerW = rowsW + (endCard ? GAP + endW : 0);
+  const natW = (it: Item) =>
+    it.kind === "end" ? Math.round(h * 0.9) : Math.round(Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratioOf(it.pick))) * h);
+  const [pageW, setPageW] = useState(0); // 한 쪽 폭 = 보이는 폭
+  const items: Item[] = shown.map((pick) => ({ kind: "pick", pick }) as Item);
+  if (endCard) items.push({ kind: "end" });
+  const pageList = pageW > 0 ? packPages(items, natW, pageW) : [];
+  const stride = pageW + GAP; // 한 쪽 넘기는 거리
 
   // 옆으로 민 자리 → 쪽수 점 · 화살표 · 흐린 가장자리
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -100,6 +126,7 @@ function Shelf({
   const measure = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
+    setPageW(el.clientWidth);
     setPos({ left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, view: el.clientWidth || 1 });
   }, []);
 
@@ -111,7 +138,7 @@ function Shelf({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [id, innerW, open, measure]);
+  }, [id, pageList.length, open, measure]);
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -125,18 +152,18 @@ function Shelf({
 
   const canLeft = pos.left > 2;
   const canRight = pos.left < pos.max - 2;
-  const pages = pos.max > 2 ? Math.ceil((pos.max + pos.view) / pos.view - 0.05) : 1;
-  const page = !canRight && pages > 1 ? pages - 1 : Math.min(pages - 1, Math.round(pos.left / pos.view));
+  const pages = pageList.length;
+  const page = !canRight && pages > 1 ? pages - 1 : Math.min(Math.max(0, pages - 1), Math.round(pos.left / stride));
   const go = (left: number) => {
     touch();
     scrollRef.current?.scrollTo({ left, behavior: "smooth" });
   };
-  const step = (dir: 1 | -1) => go(pos.left + dir * Math.round(pos.view * 0.9));
+  const goPage = (i: number) => go(Math.min(pos.max, Math.max(0, i) * stride));
+  const step = (dir: 1 | -1) => goPage(page + dir);
 
   const showToggleAll = isAll && (open || pages > 1 || more > 0);
   const endCls =
-    "absolute top-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-neutral-100 text-sm text-neutral-600 hover:bg-neutral-200";
-  const endStyle = { left: rowsW + GAP, width: endW, height: h * 2 + GAP };
+    "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200";
   const arrowCls =
     "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
 
@@ -203,14 +230,14 @@ function Shelf({
       ) : isAll && open ? (
         // 📚 전체 펼침: 그 자리에서 아래로 전부
         <div className="flex flex-wrap gap-2">
-          {placed.map(({ pick, width, height }) => (
+          {shown.map((pick) => (
             <PickTile
               key={pick.id}
               pick={pick}
               highlight={pick.id === highlightId}
               onView={onView}
               mode="box"
-              style={{ position: "relative", width, height }}
+              style={{ position: "relative", width: natW({ kind: "pick", pick }), height: h }}
             />
           ))}
         </div>
@@ -224,32 +251,44 @@ function Shelf({
               onWheel={touch}
               onTouchStart={touch}
               onKeyDown={touch}
-              className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              <div className="relative" style={{ width: innerW, height: h * 2 + GAP }}>
-                {placed.map(({ pick, left, top, width, height }) => (
-                  <PickTile
-                    key={pick.id}
-                    pick={pick}
-                    highlight={pick.id === highlightId}
-                    onView={onView}
-                    mode="box"
-                    style={{ left, top, width, height }}
-                  />
-                ))}
-                {endCard &&
-                  (isAll ? (
-                    <button type="button" onClick={() => onToggle(id, true)} className={endCls} style={endStyle}>
-                      <span className="text-neutral-400">＋{more}장</span>
-                      전체 펼치기 ▾
-                    </button>
-                  ) : (
-                    <Link href={`/drawer/${id}`} className={endCls} style={endStyle}>
-                      <span className="text-neutral-400">＋{more}장</span>
-                      전체 보기 →
-                    </Link>
+              {pageList.map((rows, i) => (
+                <div key={i} className="flex shrink-0 snap-start flex-col gap-2" style={{ width: pageW }}>
+                  {rows.map((row, j) => (
+                    <div key={j} className="flex gap-2" style={{ height: h }}>
+                      {row.map(({ item, width }) =>
+                        item.kind === "pick" ? (
+                          <PickTile
+                            key={item.pick.id}
+                            pick={item.pick}
+                            highlight={item.pick.id === highlightId}
+                            onView={onView}
+                            mode="box"
+                            style={{ position: "relative", width, height: h }}
+                          />
+                        ) : isAll ? (
+                          <button
+                            key="end"
+                            type="button"
+                            onClick={() => onToggle(id, true)}
+                            className={endCls}
+                            style={{ width }}
+                          >
+                            <span className="text-neutral-400">＋{more}장</span>
+                            전체 펼치기 ▾
+                          </button>
+                        ) : (
+                          <Link key="end" href={`/drawer/${id}`} className={endCls} style={{ width }}>
+                            <span className="text-neutral-400">＋{more}장</span>
+                            전체 보기 →
+                          </Link>
+                        ),
+                      )}
+                    </div>
                   ))}
-              </div>
+                </div>
+              ))}
             </div>
 
             {/* 옆에 더 있는 쪽 가장자리를 흐리게 */}
@@ -294,7 +333,7 @@ function Shelf({
                     type="button"
                     aria-label={`${i + 1}쪽`}
                     aria-current={i === page ? "true" : undefined}
-                    onClick={() => go(Math.min(pos.max, i * pos.view))}
+                    onClick={() => goPage(i)}
                     className="flex h-6 w-6 items-center justify-center"
                   >
                     <span

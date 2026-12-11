@@ -60,7 +60,7 @@ export default function PickTile({
   const wrapCls = `group/tile rounded-lg ${
     mode === "row" ? "relative h-[100px] shrink-0 sm:h-[160px]" : "absolute"
   } ${highlight ? "ring-4 ring-amber-300" : ""}`;
-  const cls = `relative block h-full overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`;
+  const cls = `relative block h-full ${mode === "box" ? "w-full" : ""} overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`;
   const caption = (
     <span className="pointer-events-none absolute inset-x-0 bottom-0 hidden truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] text-white group-hover/tile:block group-focus-visible/tile:block">
       {captionOf(pick)}
