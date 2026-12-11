@@ -3,7 +3,7 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Drawer, Pick } from "./types";
-import { MEMO_MAX } from "./types";
+import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -491,6 +491,34 @@ export async function setDrawerCoverStyle(drawerId: string, style: "single" | "g
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
   store.put({ ...drawer, coverStyle: style, coverPickId: null, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
+
+// ---------- 📔 묶음 미리보기 · 📄 내 설명 (slices S34 · decisions D33) ----------
+
+/** 드로어 설명 쓰기·고치기 (200자까지). 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 바뀌어요 */
+export async function setDrawerNote(drawerId: string, raw: string): Promise<void> {
+  const note = raw.trim().slice(0, NOTE_MAX);
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  const first = !drawer.note && !!note && !drawer.hoverShows;
+  store.put({ ...drawer, note, hoverShows: first ? "note" : drawer.hoverShows, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
+
+/** 묶음에 마우스 올리면 무엇을 보일지: 사진 메모 · 내 설명 */
+export async function setDrawerHoverShows(drawerId: string, shows: "memos" | "note"): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put({ ...drawer, hoverShows: shows, updatedAt: now() } satisfies Drawer);
   await finished(tx);
   emitChange();
 }

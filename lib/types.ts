@@ -36,9 +36,12 @@ export interface Drawer {
   coverPickId?: string | null; // 📔 직접 고른 표지 (S34). 없으면 아래 자동 표지
   coverStyle?: "single" | "grid"; // 자동 표지 모양: 최근 1장(기본) · 최근 4장 모음
   pinnedAt?: string | null; // 📌 홈 맨 위에 고정한 때 (S5 · D32). 없으면 고정 안 함
+  note?: string; // 📄 내가 적은 프로젝트 설명 (S34 · D33). 없으면 빈 값
+  hoverShows?: "memos" | "note"; // 📔 묶음에 마우스 올리면: 사진 메모(기본) · 내 설명
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 }
 
 export const MEMO_MAX = 100; // [가정] D25
+export const NOTE_MAX = 200; // 드로어 설명 [가정] D33
