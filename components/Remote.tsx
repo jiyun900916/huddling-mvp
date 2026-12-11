@@ -5,20 +5,22 @@
 // - 누르면 ✕로 바뀌고 위로 세로 동그라미: 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 //   PC는 아이콘만 → 마우스를 올리면 왼쪽으로 늘어나며 이름. 폰은 처음부터 짧은 이름
 //   동그라미 · 아이콘 · ✕의 가운데는 모두 52px 칸의 정가운데 (세로 한 줄)
-// - 🧱 줄 보기가 <RemoteDrawers>로 드로어를 알려 주면, 칩 줄이 안 보일 때 드로어 목록도 함께
-//   + PC 숫자 1~9 → 그 순서의 드로어로 (글 쓰는 중 · 창이 열려 있으면 안 움직여요)
+// - 누르면 어느 화면에서든 드로어 목록도 함께 (사용자 요청 — 맨 위에서도)
+//   🧱 줄 보기(<RemoteDrawers>)에선 그 드로어로 미끄러져 가고, 다른 화면에선 드로어 화면으로 이동
+//   + 줄 보기 PC 숫자 1~9 → 그 순서의 드로어로 (글 쓰는 중 · 창이 열려 있으면 안 움직여요)
 // - 저장 알림([data-toast])이 떠 있는 동안 위로 비켜요
 // - 📖 사용 방법은 처음 온 사람에게 한 번만 자동으로 (이 브라우저에 기억)
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
-import { markTutorialShown, wasTutorialShown } from "@/lib/store";
+import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 
 // ---------- 줄 보기 → 리모컨으로 드로어 알려 주기 ----------
 
-type Reg = { drawers: Drawer[]; navRef: RefObject<HTMLElement | null> } | null;
+type Reg = { drawers: Drawer[] } | null;
 let reg: Reg = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
@@ -28,15 +30,15 @@ const subscribe = (f: () => void) => {
 };
 
 /** 🧱 줄 보기 안에 두면 리모컨에 드로어 목록이 생겨요 */
-export function RemoteDrawers({ drawers, navRef }: { drawers: Drawer[]; navRef: RefObject<HTMLElement | null> }) {
+export function RemoteDrawers({ drawers }: { drawers: Drawer[] }) {
   useEffect(() => {
-    reg = { drawers, navRef };
+    reg = { drawers };
     emit();
     return () => {
       reg = null;
       emit();
     };
-  }, [drawers, navRef]);
+  }, [drawers]);
   return null;
 }
 
@@ -99,9 +101,11 @@ const HELP: { tab: HelpTab; label: string; short: string }[] = [
 
 export default function Remote() {
   const r = useSyncExternalStore(subscribe, () => reg, () => null);
-  const drawers = r?.drawers ?? NONE;
-  const navRef = r?.navRef;
-  const [past, setPast] = useState(false); // 칩 줄이 화면 위로 지나갔나요?
+  const onShelves = !!r; // 🧱 줄 보기 화면인가요?
+  const [stored, setStored] = useState<Drawer[]>(NONE); // 다른 화면에선 직접 불러와요
+  const drawers = useMemo(() => r?.drawers ?? homeDrawerOrder(stored), [r, stored]);
+  const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState<string | null>(null);
   const [help, setHelp] = useState<HelpTab | null>(null);
@@ -122,17 +126,20 @@ export default function Remote() {
     };
   }, []);
 
-  // 칩 줄이 안 보이면 드로어 목록 보이기
+  // 드로어 불러오기 (바뀌면 다시)
   useEffect(() => {
-    const nav = navRef?.current;
-    if (!nav) {
-      setPast(false);
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0));
-    io.observe(nav);
-    return () => io.disconnect();
-  }, [navRef]);
+    let alive = true;
+    const load = () =>
+      listDrawers()
+        .then((d) => alive && setStored(d))
+        .catch(() => {});
+    load();
+    const off = onStoreChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
 
   // 닫기: 바깥 누르기 · Esc
   useEffect(() => {
@@ -150,7 +157,7 @@ export default function Remote() {
 
   // PC 숫자 단축키 1~9 (줄 보기에서만)
   useEffect(() => {
-    if (drawers.length === 0) return;
+    if (!onShelves || drawers.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       const t = e.target as HTMLElement | null;
@@ -163,9 +170,10 @@ export default function Remote() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawers]);
+  }, [drawers, onShelves]);
 
-  const showList = open && past && drawers.length >= 2;
+  const showList = open && drawers.length >= 1;
+  const here = pathname.startsWith("/drawer/") ? decodeURIComponent(pathname.slice(8)) : null;
 
   return (
     <>
@@ -179,7 +187,7 @@ export default function Remote() {
             className="max-h-[40vh] w-56 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
           >
             {drawers.map((d, i) => {
-              const on = d.id === cur;
+              const on = d.id === (onShelves ? cur : here);
               return (
                 <button
                   key={d.id}
@@ -187,7 +195,8 @@ export default function Remote() {
                   aria-current={on ? "true" : undefined}
                   onClick={() => {
                     setOpen(false);
-                    go(d.id);
+                    if (onShelves) go(d.id);
+                    else router.push(`/drawer/${d.id}`);
                   }}
                   className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100 ${
                     on ? "bg-neutral-100 font-semibold text-neutral-900" : "text-neutral-600"
@@ -200,7 +209,7 @@ export default function Remote() {
                       📌
                     </span>
                   )}
-                  {i < 9 && (
+                  {onShelves && i < 9 && (
                     <kbd className="hidden rounded border border-neutral-200 px-1.5 text-[10px] font-normal text-neutral-400 [@media(hover:hover)]:inline">
                       {i + 1}
                     </kbd>

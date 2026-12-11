@@ -464,7 +464,6 @@ export default function DrawerShelves({
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [sorts, setSorts] = useState<Record<string, PickSort>>({}); // 드로어마다 정렬
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
-  const chipsRef = useRef<HTMLElement>(null); // 🎞️ 리모컨이 보고 있는 칩 줄 (D36)
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
@@ -561,7 +560,6 @@ export default function DrawerShelves({
         {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
         {drawers.length >= 2 && (
           <nav
-            ref={chipsRef}
             aria-label="드로어 바로가기"
             className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
@@ -600,7 +598,7 @@ export default function DrawerShelves({
           />
         );
       })}
-      <RemoteDrawers drawers={drawers} navRef={chipsRef} />
+      <RemoteDrawers drawers={drawers} />
       {viewing?.image && (
         <ImageViewer
           blob={viewing.image}
