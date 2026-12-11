@@ -494,3 +494,28 @@ export async function setDrawerCoverStyle(drawerId: string, style: "single" | "g
   await finished(tx);
   emitChange();
 }
+
+// ---------- 🧱 홈 드로어 순서 · 📌 고정 (slices S5 · decisions D32) ----------
+
+/** 홈 순서: 📌 고정한 드로어가 먼저(먼저 고정한 순), 나머지는 마지막으로 픽한 때(없으면 만든 때)가 최근인 순 */
+export function homeDrawerOrder(drawers: Drawer[]): Drawer[] {
+  const used = (d: Drawer) => d.lastUsedAt ?? d.createdAt;
+  return [...drawers].sort((a, b) => {
+    if (a.pinnedAt && b.pinnedAt) return a.pinnedAt.localeCompare(b.pinnedAt);
+    if (a.pinnedAt) return -1;
+    if (b.pinnedAt) return 1;
+    return used(b).localeCompare(used(a));
+  });
+}
+
+/** 드로어를 홈 맨 위에 고정하거나 풀어요 */
+export async function setDrawerPinned(drawerId: string, pinned: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put({ ...drawer, pinnedAt: pinned ? now() : null, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}

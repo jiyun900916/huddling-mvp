@@ -13,39 +13,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
 import PickTile from "./PickTile";
+import { useRatios } from "./useRatios";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
-const DEFAULT_RATIO = 4 / 3; // 썸네일이 없거나 아직 모를 때
-
-// 썸네일 비율 (가로 ÷ 세로). 캡처는 저장할 때 크기를 알고, 링크 썸네일은 한 번 재서 기억해요
-const ratioCache = new Map<string, number>();
-function useRatios(picks: Pick[]) {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    for (const p of picks) {
-      if (ratioCache.has(p.id) || !p.thumb || (p.width && p.height)) continue;
-      createImageBitmap(p.thumb)
-        .then((b) => {
-          ratioCache.set(p.id, b.width / b.height);
-          b.close();
-          if (alive) bump((n) => n + 1);
-        })
-        .catch(() => ratioCache.set(p.id, DEFAULT_RATIO));
-    }
-    return () => {
-      alive = false;
-    };
-  }, [picks]);
-  return (p: Pick) => {
-    if (p.width && p.height) return p.width / Math.min(p.height, p.width * 1.5); // 긴 캡처는 썸네일처럼 위쪽만
-    return ratioCache.get(p.id) ?? DEFAULT_RATIO;
-  };
-}
-
 export default function DrawerScreen({ id }: { id: string }) {
   const router = useRouter();
   const search = useSearchParams();

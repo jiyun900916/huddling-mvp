@@ -1,24 +1,72 @@
 "use client";
 
-// 📚 드로어별 보기 (slices S5 · decisions D8)
-// 맨 위 📚 전체, 그 아래 드로어마다: 이름·색·픽 수 + 썸네일 두 줄 + [더보기 ▾] / [접기 ▴]
-// - 줄 높이 160px · 간격 8px, 폰은 100px (D8). 썸네일은 원래 비율대로 가로 폭이 달라요.
-// - 펼침·접힘은 이 브라우저에 기억해요 (새로고침 뒤에도 그대로)
-// - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기. 최근 픽이 맨 앞이라 [보러 가기]로 온 픽은 늘 보여요
-// - 드로어 순서는 만든 순서예요 [가정]. 드로어 이름을 누르면 드로어 화면(S6)으로 가요.
+// 📚 드로어별 보기 (slices S5 · decisions D8 · D32)
+// 맨 위 📚 전체, 그 아래 드로어마다: 이름·색·픽 수 + 📌 고정 + [전체 보기 →] + 옆으로 미는 두 줄
+// - 줄 높이 160px · 간격 8px, 폰은 100px (D8). 새 픽은 더 짧은 줄에 들어가서 두 줄 끝이 비슷해요
+// - 옆으로는 20장까지. 더 있으면 줄 끝에 [전체 보기 →] 카드 (📚 전체는 [전체 펼치기])
+// - 스크롤 바는 숨기고 쪽수 점(5쪽 넘으면 "2 / 8") · 더 있는 쪽 가장자리 흐리게 · 화살표는 마우스를 올렸을 때만
+// - 보던 자리는 이 탭을 쓰는 동안 기억해요 (드로어 화면에 갔다 와도 그 자리)
+// - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
+// - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
-import { getHomeView, getOpenShelves, setHomeView, setShelfOpen, type HomeView } from "@/lib/store";
+import { useRatios } from "./useRatios";
+import {
+  getHomeView,
+  getOpenShelves,
+  homeDrawerOrder,
+  setDrawerPinned,
+  setHomeView,
+  setShelfOpen,
+  type HomeView,
+} from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
+
+const GAP = 8; // D8
+const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
+const MIN_RATIO = 0.6; // 아주 긴 세로 캡처도 폭이 높이의 0.6배보다 좁아지지 않게
+const MAX_RATIO = 3;
+const DOTS_MAX = 5; // 이보다 쪽이 많으면 "2 / 8"
+
+// 보던 자리 (이 탭을 쓰는 동안만, 새로고침하면 처음부터)
+const savedScroll = new Map<string, number>();
+
+/** 폰(640px 미만)은 줄 높이 100px, 그 밖은 160px (D8) */
+function useRowHeight() {
+  const [h, setH] = useState(() => (window.matchMedia("(min-width: 640px)").matches ? 160 : 100));
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    const on = () => setH(mq.matches ? 160 : 100);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return h;
+}
+
+type Placed = { pick: Pick; left: number; top: number; width: number; height: number };
+
+/** 두 줄에 나눠 담아요: 새 픽부터 차례로 지금 더 짧은 줄에 */
+function placeTwoRows(picks: Pick[], ratioOf: (p: Pick) => number, h: number) {
+  const ends = [0, 0];
+  const placed: Placed[] = picks.map((pick) => {
+    const row = ends[0] <= ends[1] ? 0 : 1;
+    const width = Math.round(Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratioOf(pick))) * h);
+    const p = { pick, left: ends[row], top: row * (h + GAP), width, height: h };
+    ends[row] += width + GAP;
+    return p;
+  });
+  return { placed, width: Math.max(0, Math.max(...ends) - GAP) };
+}
 
 function Shelf({
   id,
   name,
   color,
+  pinned,
   picks,
   open,
   onToggle,
@@ -27,80 +75,239 @@ function Shelf({
 }: {
   id: string;
   name: string;
-  color?: string;
+  color?: string; // 없으면 📚 전체
+  pinned?: boolean;
   picks: Pick[];
   open: boolean;
   onToggle: (id: string, open: boolean) => void;
   highlightId?: string | null;
   onView: (p: Pick) => void;
 }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
+  const isAll = !color;
+  const h = useRowHeight();
+  const shown = useMemo(() => (isAll && open ? picks : picks.slice(0, SHELF_MAX)), [picks, isAll, open]);
+  const ratioOf = useRatios(shown);
+  const more = picks.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
+  const { placed, width: rowsW } = placeTwoRows(shown, ratioOf, h);
+  const endCard = !open && more > 0;
+  const endW = Math.round(h * 0.9);
+  const innerW = rowsW + (endCard ? GAP + endW : 0);
 
-  // 두 줄을 넘는지 재요 (썸네일이 늦게 뜨거나 화면 폭이 바뀌어도 다시 재요)
-  useLayoutEffect(() => {
-    const el = boxRef.current;
+  // 옆으로 민 자리 → 쪽수 점 · 화살표 · 흐린 가장자리
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const touched = useRef(false); // 사용자가 직접 밀었는지 (그 전에는 기억한 자리로 되돌려요)
+  const [pos, setPos] = useState({ left: 0, max: 0, view: 1 });
+  const measure = useCallback(() => {
+    const el = scrollRef.current;
     if (!el) return;
-    const measure = () => {
-      const rowH = window.innerWidth >= 640 ? 160 : 100;
-      setOverflows(el.scrollHeight > rowH * 2 + 8 + 2);
-    };
+    setPos({ left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, view: el.clientWidth || 1 });
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (!touched.current) el.scrollLeft = savedScroll.get(id) ?? 0; // 보던 자리로
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [picks.length]);
+  }, [id, innerW, open, measure]);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (touched.current) savedScroll.set(id, el.scrollLeft);
+    measure();
+  };
+  const touch = () => {
+    touched.current = true;
+  };
+
+  const canLeft = pos.left > 2;
+  const canRight = pos.left < pos.max - 2;
+  const pages = pos.max > 2 ? Math.ceil((pos.max + pos.view) / pos.view - 0.05) : 1;
+  const page = !canRight && pages > 1 ? pages - 1 : Math.min(pages - 1, Math.round(pos.left / pos.view));
+  const go = (left: number) => {
+    touch();
+    scrollRef.current?.scrollTo({ left, behavior: "smooth" });
+  };
+  const step = (dir: 1 | -1) => go(pos.left + dir * Math.round(pos.view * 0.9));
+
+  const showToggleAll = isAll && (open || pages > 1 || more > 0);
+  const endCls =
+    "absolute top-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-neutral-100 text-sm text-neutral-600 hover:bg-neutral-200";
+  const endStyle = { left: rowsW + GAP, width: endW, height: h * 2 + GAP };
+  const arrowCls =
+    "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
 
   return (
-    <section className="w-full" aria-label={`${name} 드로어`}>
+    <section id={`shelf-${id}`} className="w-full scroll-mt-4" aria-label={`${name} 드로어`}>
       <header className="mb-2 flex items-center gap-2">
         {color ? (
           <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
         ) : (
           <span aria-hidden>📚</span>
         )}
-        {color ? (
-          // 드로어 이름을 누르면 드로어 화면으로 (S6)
+        {isAll ? (
+          <>
+            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+          </>
+        ) : (
           <Link
             href={`/drawer/${id}`}
             className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
           >
             <h2 className="min-w-0 truncate font-semibold">{name}</h2>
             <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
-            <span className="shrink-0 text-neutral-400" aria-hidden>
-              ›
-            </span>
           </Link>
-        ) : (
-          <>
-            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
-            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
-          </>
         )}
+        {!isAll && (
+          <button
+            type="button"
+            aria-pressed={!!pinned}
+            aria-label={pinned ? `${name} 고정 풀기` : `${name} 맨 위에 고정`}
+            title={pinned ? "고정 풀기" : "맨 위에 고정"}
+            onClick={() => void setDrawerPinned(id, !pinned)}
+            className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${
+              pinned ? "" : "opacity-30 grayscale hover:opacity-70"
+            }`}
+          >
+            📌
+          </button>
+        )}
+        <span className="ml-auto" />
+        {isAll
+          ? showToggleAll && (
+              <button
+                type="button"
+                onClick={() => onToggle(id, !open)}
+                aria-expanded={open}
+                className="shrink-0 rounded-full px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+              >
+                {open ? "접기 ▴" : "전체 펼치기 ▾"}
+              </button>
+            )
+          : picks.length > 0 && (
+              <Link
+                href={`/drawer/${id}`}
+                className="shrink-0 rounded-full px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+              >
+                전체 보기 →
+              </Link>
+            )}
       </header>
 
       {picks.length === 0 ? (
         <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
+      ) : isAll && open ? (
+        // 📚 전체 펼침: 그 자리에서 아래로 전부
+        <div className="flex flex-wrap gap-2">
+          {placed.map(({ pick, width, height }) => (
+            <PickTile
+              key={pick.id}
+              pick={pick}
+              highlight={pick.id === highlightId}
+              onView={onView}
+              mode="box"
+              style={{ position: "relative", width, height }}
+            />
+          ))}
+        </div>
       ) : (
         <>
-          <div
-            ref={boxRef}
-            className={`flex flex-wrap gap-2 overflow-hidden ${open ? "" : "max-h-[208px] sm:max-h-[328px]"}`}
-          >
-            {picks.map((p) => (
-              <PickTile key={p.id} pick={p} highlight={p.id === highlightId} onView={onView} mode="row" />
-            ))}
-          </div>
-          {(overflows || open) && (
-            <button
-              type="button"
-              onClick={() => onToggle(id, !open)}
-              aria-expanded={open}
-              className="mt-2 rounded-full px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+          <div className="group/shelf relative">
+            <div
+              ref={scrollRef}
+              onScroll={onScroll}
+              onPointerDown={touch}
+              onWheel={touch}
+              onTouchStart={touch}
+              onKeyDown={touch}
+              className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {open ? "접기 ▴" : "더보기 ▾"}
-            </button>
-          )}
+              <div className="relative" style={{ width: innerW, height: h * 2 + GAP }}>
+                {placed.map(({ pick, left, top, width, height }) => (
+                  <PickTile
+                    key={pick.id}
+                    pick={pick}
+                    highlight={pick.id === highlightId}
+                    onView={onView}
+                    mode="box"
+                    style={{ left, top, width, height }}
+                  />
+                ))}
+                {endCard &&
+                  (isAll ? (
+                    <button type="button" onClick={() => onToggle(id, true)} className={endCls} style={endStyle}>
+                      <span className="text-neutral-400">＋{more}장</span>
+                      전체 펼치기 ▾
+                    </button>
+                  ) : (
+                    <Link href={`/drawer/${id}`} className={endCls} style={endStyle}>
+                      <span className="text-neutral-400">＋{more}장</span>
+                      전체 보기 →
+                    </Link>
+                  ))}
+              </div>
+            </div>
+
+            {/* 옆에 더 있는 쪽 가장자리를 흐리게 */}
+            {canLeft && (
+              <span
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent"
+                aria-hidden
+              />
+            )}
+            {canRight && (
+              <span
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent"
+                aria-hidden
+              />
+            )}
+
+            {/* 화살표: 마우스를 올렸을 때만 (폰은 없음). 처음엔 ›만, 끝에선 ‹만 */}
+            {canLeft && (
+              <button type="button" aria-label={`${name} 앞으로`} onClick={() => step(-1)} className={`${arrowCls} left-1`}>
+                ‹
+              </button>
+            )}
+            {canRight && (
+              <button
+                type="button"
+                aria-label={`${name} 옆으로 더 보기`}
+                onClick={() => step(1)}
+                className={`${arrowCls} right-1`}
+              >
+                ›
+              </button>
+            )}
+          </div>
+
+          {/* 쪽수: 점(누르면 그 쪽으로), 많으면 숫자 */}
+          {pages > 1 &&
+            (pages <= DOTS_MAX ? (
+              <div className="mt-1 flex justify-center" role="group" aria-label={`${name} 쪽`}>
+                {Array.from({ length: pages }, (_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`${i + 1}쪽`}
+                    aria-current={i === page ? "true" : undefined}
+                    onClick={() => go(Math.min(pos.max, i * pos.view))}
+                    className="flex h-6 w-6 items-center justify-center"
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-neutral-800" : "bg-neutral-300"}`}
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-center text-xs tabular-nums text-neutral-400">
+                {page + 1} / {pages}
+              </p>
+            ))}
         </>
       )}
     </section>
@@ -109,7 +316,7 @@ function Shelf({
 
 export default function DrawerShelves({
   picks,
-  drawers,
+  drawers: rawDrawers,
   highlightId,
 }: {
   picks: Pick[];
@@ -119,6 +326,7 @@ export default function DrawerShelves({
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
+  const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
@@ -177,7 +385,31 @@ export default function DrawerShelves({
 
   return (
     <div className="flex w-full max-w-5xl flex-col gap-8">
-      <div className="-mb-4">{switcher}</div>
+      <div className="-mb-4 flex flex-col gap-3">
+        {switcher}
+        {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
+        {drawers.length >= 2 && (
+          <nav
+            aria-label="드로어 바로가기"
+            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {drawers.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() =>
+                  document.getElementById(`shelf-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+                className="flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-100"
+              >
+                <span className="h-2 w-2 rounded-full" style={{ background: d.color }} aria-hidden />
+                {d.pinnedAt && <span aria-hidden>📌</span>}
+                {d.name}
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
       <Shelf
         id="all"
         name="전체"
@@ -193,8 +425,9 @@ export default function DrawerShelves({
           id={d.id}
           name={d.name}
           color={d.color}
+          pinned={!!d.pinnedAt}
           picks={byDrawer.get(d.id) ?? []}
-          open={openIds.includes(d.id)}
+          open={false}
           onToggle={toggle}
           highlightId={highlightId}
           onView={setViewing}
