@@ -1,11 +1,12 @@
 "use client";
 
 // 픽을 이미지 카드로 보여 줘요 (slices S1·S2·S7). 드로어별 보기는 S5에서.
-// - 캡처 픽은 한 번 누르면 크게 보기 (S7 · D25). 링크 픽 열기는 S3에서 붙여요.
+// - 한 번 누르면 열기 (S3 · D26): 링크 픽은 새 탭, 캡처 픽은 크게 보기 (S7 · D25). 연 횟수를 기록해요.
 // - 썸네일이 없으면(사이트가 막았거나 아직 불러오는 중) 사이트 이름 카드로 보여요.
 
 import { useEffect, useState } from "react";
 import ImageViewer from "./ImageViewer";
+import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
 function Thumb({ pick }: { pick: Pick }) {
@@ -47,88 +48,102 @@ function dateLabel(iso: string) {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
-export default function PickList({
-  picks,
-  drawers,
-}: {
-  picks: Pick[];
-  drawers: Drawer[];
-}) {
+function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Drawer> }) {
+  return (
+    <>
+      <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+        <Thumb pick={pick} />
+      </div>
+      <div className="px-3 py-2">
+        <p className="line-clamp-2 text-sm font-medium leading-snug">
+          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.title || pick.siteName}
+        </p>
+        <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-xs text-neutral-500">{pick.siteName}</span>
+          <span className="flex shrink-0 gap-1">
+            {pick.drawerIds.map((id) => {
+              const d = drawerById.get(id);
+              return d ? (
+                <span
+                  key={id}
+                  className="flex max-w-24 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+                  <span className="truncate">{d.name}</span>
+                </span>
+              ) : null;
+            })}
+          </span>
+        </div>
+        {pick.memo && <p className="mt-1 line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
+      </div>
+    </>
+  );
+}
+
+export default function PickList({ picks, drawers }: { picks: Pick[]; drawers: Drawer[] }) {
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const [viewing, setViewing] = useState<Pick | null>(null);
 
+  const cardClass =
+    "block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 rounded-xl";
+
   return (
     <>
-      <ul
-        className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-        aria-label="내 픽"
-      >
+      <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="내 픽">
         {picks.map((p) => (
           <li
             key={p.id}
-            className="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+            className="group relative min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:border-neutral-400 hover:shadow-sm"
           >
-            {p.kind === "image" && p.image ? (
+            {/* 한 번 누르면 열기 (D26): 링크는 새 탭, 캡처는 크게 보기. 키보드는 Tab → Enter */}
+            {p.kind === "image" ? (
               <button
                 type="button"
-                onClick={() => setViewing(p)}
-                aria-label="캡처 크게 보기"
-                className="block aspect-[4/3] w-full overflow-hidden bg-neutral-100"
+                onClick={() => {
+                  setViewing(p);
+                  void markOpened(p.id);
+                }}
+                aria-label={`캡처 크게 보기${p.memo ? `: ${p.memo}` : ""}`}
+                className={cardClass}
               >
-                <Thumb pick={p} />
+                <CardBody pick={p} drawerById={byId} />
               </button>
             ) : (
-              <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
-                <Thumb pick={p} />
-              </div>
-            )}
-            <div className="px-3 py-2">
-              <p
-                className="line-clamp-2 text-sm font-medium leading-snug"
-                title={p.title || p.url}
+              <a
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => void markOpened(p.id)}
+                onAuxClick={(e) => {
+                  if (e.button === 1) void markOpened(p.id); // 가운데 버튼으로 새 탭 열기
+                }}
+                title={p.url}
+                aria-label={`${p.title || p.siteName} — 새 탭으로 열기`}
+                className={cardClass}
               >
-                {p.kind === "image"
-                  ? `캡처 · ${dateLabel(p.createdAt)}`
-                  : p.title || p.siteName}
-              </p>
-              <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs text-neutral-500">
-                  {p.siteName}
-                </span>
-                <span className="flex shrink-0 gap-1">
-                  {p.drawerIds.map((id) => {
-                    const d = byId.get(id);
-                    return d ? (
-                      <span
-                        key={id}
-                        className="flex max-w-24 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
-                      >
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{ background: d.color }}
-                          aria-hidden
-                        />
-                        <span className="truncate">{d.name}</span>
-                      </span>
-                    ) : null;
-                  })}
-                </span>
-              </div>
-              {p.memo && (
-                <p className="mt-1 line-clamp-2 text-xs text-neutral-700">
-                  📝 {p.memo}
-                </p>
-              )}
-            </div>
+                <CardBody pick={p} drawerById={byId} />
+              </a>
+            )}
+
+            {/* [⋯] 자리 (메뉴 내용은 S31 · S13 · S29). 눌러도 카드가 열리지 않아요 */}
+            <button
+              type="button"
+              aria-label="픽 메뉴"
+              title="메뉴는 곧 생겨요"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white"
+            >
+              ⋯
+            </button>
           </li>
         ))}
       </ul>
       {viewing?.image && (
-        <ImageViewer
-          blob={viewing.image}
-          alt={viewing.memo || "캡처"}
-          onClose={() => setViewing(null)}
-        />
+        <ImageViewer blob={viewing.image} alt={viewing.memo || "캡처"} onClose={() => setViewing(null)} />
       )}
     </>
   );

@@ -270,3 +270,18 @@ export async function setPickPreview(
   await finished(tx);
   emitChange();
 }
+
+/** 픽을 한 번 눌러 열었을 때 횟수·시간을 기록해요 (slices S3). 목록 순서는 바뀌지 않아요. */
+export async function markOpened(id: string): Promise<void> {
+  try {
+    const db = await openDb();
+    const tx = db.transaction("picks", "readwrite");
+    const store = tx.objectStore("picks");
+    const pick = (await done(store.get(id))) as Pick | undefined;
+    if (!pick) return;
+    store.put({ ...pick, openCount: (pick.openCount ?? 0) + 1, lastOpenedAt: now() } satisfies Pick);
+    await finished(tx);
+  } catch {
+    // 기록 실패는 여는 데 상관없어요
+  }
+}

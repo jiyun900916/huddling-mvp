@@ -15,6 +15,8 @@ export interface Pick {
   previewAt?: string | null; // 미리보기를 시도한 때 (S2). 없으면 아직 안 해 본 픽
   image?: Blob | null; // 캡처 원본 (S7 · D11: 긴 쪽 2000px, 아주 긴 세로 캡처는 가로 기준)
   imageHash?: string; // 원래 파일의 SHA-256 지문 (D4, S8에서 씀)
+  openCount?: number; // 한 번 눌러 연 횟수 (S3, 다시 찾기 지표)
+  lastOpenedAt?: string | null;
   width?: number; // 저장한 원본 크기
   height?: number;
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
