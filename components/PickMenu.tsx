@@ -326,6 +326,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
         <div
           key={undo.key}
           role="status"
+          data-toast
           className="fixed inset-x-0 bottom-5 z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
         >
           <span>지웠어요</span>

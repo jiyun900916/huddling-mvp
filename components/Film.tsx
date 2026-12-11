@@ -43,7 +43,7 @@ export function FilmCanister({
         type="button"
         onClick={onTap}
         disabled={!onTap}
-        aria-label={`${name} 프로젝트 정보`}
+        aria-label={onTap ? `${name} 프로젝트 정보` : name}
         className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
       >
         <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
