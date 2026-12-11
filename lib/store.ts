@@ -315,3 +315,24 @@ export async function addRecentDig(raw: string): Promise<void> {
     // 기록 실패는 찾기에 상관없어요
   }
 }
+
+// ---------- 드로어별 보기 펼침 (S5) ----------
+
+/** 드로어별 보기에서 [더보기]로 펼친 드로어 id 목록 ("all" = 📚 전체) */
+export async function getOpenShelves(): Promise<string[]> {
+  try {
+    return (await getSetting<string[]>("openShelves")) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function setShelfOpen(id: string, open: boolean): Promise<void> {
+  try {
+    const prev = await getOpenShelves();
+    const next = open ? [...new Set([...prev, id])] : prev.filter((x) => x !== id);
+    await setSetting("openShelves", next);
+  } catch {
+    // 기억 못 해도 보기는 돼요
+  }
+}

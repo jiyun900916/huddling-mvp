@@ -1,11 +1,12 @@
 "use client";
 
-// 홈 화면 (slices S1·S2): 큰 창 + 픽하기 창 + 이미지 픽 목록
+// 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BigBox from "./BigBox";
 import PickDialog, { type Incoming } from "./PickDialog";
+import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
 import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange } from "@/lib/store";
 import { buildDigIndex } from "@/lib/search";
@@ -173,7 +174,7 @@ export default function HomeScreen() {
           </div>
         )
       ) : (
-        <PickList picks={picks} drawers={drawers} highlightId={highlightId} />
+        <DrawerShelves picks={picks} drawers={drawers} highlightId={highlightId} />
       )}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
