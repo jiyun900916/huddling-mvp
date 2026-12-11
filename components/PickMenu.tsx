@@ -13,6 +13,12 @@ import { MEMO_MAX } from "@/lib/types";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
+const EditCtx = createContext<(pick: Pick) => void>(() => {});
+
+/** 메뉴 없이 바로 메모 고치기 창 열기 (크게 보기의 [📝 고치기]) */
+export function useEditMemo() {
+  return useContext(EditCtx);
+}
 
 /** 카드에서 메뉴 열기: [⋯] 버튼 자리나 우클릭한 자리 */
 export function usePickMenu() {
@@ -68,6 +74,13 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     listDrawers()
       .then(setDrawers)
       .catch(() => setDrawers([]));
+  }, []);
+
+  const editMemo = useCallback((pick: Pick) => {
+    backTo.current = document.activeElement as HTMLElement | null;
+    setMenu(null);
+    setEditing(pick);
+    setMemo(pick.memo ?? "");
   }, []);
 
   const closeAll = useCallback(() => {
@@ -163,6 +176,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
 
   return (
     <Ctx.Provider value={open}>
+      <EditCtx.Provider value={editMemo}>
       {children}
 
       {menu && (
@@ -233,6 +247,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
 
       {(editing || confirming) && (
         <div
+          data-over-viewer // 크게 보기 위에 뜬 창: Esc는 이 창만 닫아요
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeAll();
@@ -327,6 +342,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           </button>
         </div>
       )}
+      </EditCtx.Provider>
     </Ctx.Provider>
   );
 }

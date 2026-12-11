@@ -559,3 +559,24 @@ export async function setShowMemos(on: boolean): Promise<void> {
     // 기억 못 해도 켜고 끄기는 돼요
   }
 }
+
+// ---------- 🔍 크게 보기 메모 자리 (slices S5 · decisions D32) ----------
+
+export type MemoSide = "bottom" | "side";
+
+/** 크게 보기에서 메모 자리: 아래(기본) / 옆 (넓은 화면에서만) */
+export async function getViewerMemoSide(): Promise<MemoSide> {
+  try {
+    return (await getSetting<MemoSide>("viewerMemoSide")) === "side" ? "side" : "bottom";
+  } catch {
+    return "bottom";
+  }
+}
+
+export async function setViewerMemoSide(side: MemoSide): Promise<void> {
+  try {
+    await setSetting("viewerMemoSide", side);
+  } catch {
+    // 기억 못 해도 바꾸기는 돼요
+  }
+}

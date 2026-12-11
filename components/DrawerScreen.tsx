@@ -153,7 +153,12 @@ export default function DrawerScreen({ id }: { id: string }) {
       )}
 
       {viewing?.image && (
-        <ImageViewer blob={viewing.image} alt={viewing.memo || "캡처"} onClose={() => setViewing(null)} />
+        <ImageViewer
+          blob={viewing.image}
+          alt={viewing.memo || "캡처"}
+          pick={picks.find((p) => p.id === viewing.id) ?? viewing}
+          onClose={() => setViewing(null)}
+        />
       )}
     </div>
   );
