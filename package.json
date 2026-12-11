@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "justified-layout": "4.1.0",
     "minisearch": "7.2.0",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/justified-layout": "4.1.4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

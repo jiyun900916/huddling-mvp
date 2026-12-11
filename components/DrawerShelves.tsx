@@ -5,76 +5,14 @@
 // - 줄 높이 160px · 간격 8px, 폰은 100px (D8). 썸네일은 원래 비율대로 가로 폭이 달라요.
 // - 펼침·접힘은 이 브라우저에 기억해요 (새로고침 뒤에도 그대로)
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기. 최근 픽이 맨 앞이라 [보러 가기]로 온 픽은 늘 보여요
-// - 드로어 순서는 만든 순서예요 [가정]. 드로어 화면(S6)은 이름을 누르면 가도록 나중에 이어요.
+// - 드로어 순서는 만든 순서예요 [가정]. 드로어 이름을 누르면 드로어 화면(S6)으로 가요.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import ImageViewer from "./ImageViewer";
-import { getOpenShelves, markOpened, setShelfOpen } from "@/lib/store";
+import PickTile from "./PickTile";
+import { getOpenShelves, setShelfOpen } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
-
-function useObjectUrl(blob: Blob | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!blob) return;
-    const u = URL.createObjectURL(blob);
-    queueMicrotask(() => setUrl(u));
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return blob ? url : null;
-}
-
-const label = (p: Pick) => (p.kind === "image" ? p.memo || "캡처" : p.title || p.siteName);
-
-function Tile({ pick, highlight, onView }: { pick: Pick; highlight: boolean; onView: (p: Pick) => void }) {
-  const src = useObjectUrl(pick.thumb);
-  const inner = src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-    <img src={src} alt="" className="block h-full w-auto max-w-none" />
-  ) : (
-    <span className="flex h-full w-[133px] flex-col items-center justify-center gap-1 bg-neutral-100 p-2 text-center sm:w-[213px]">
-      <span className="text-2xl font-semibold text-neutral-300">{pick.siteName.slice(0, 1).toUpperCase()}</span>
-      <span className="line-clamp-2 text-[11px] text-neutral-500">{pick.previewAt ? label(pick) : "불러오는 중…"}</span>
-    </span>
-  );
-  const cls = `group/tile relative block h-[100px] shrink-0 overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:h-[160px] ${
-    highlight ? "ring-4 ring-amber-300" : ""
-  }`;
-  const caption = (
-    <span className="pointer-events-none absolute inset-x-0 bottom-0 hidden truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-left text-[11px] text-white group-hover/tile:block group-focus-visible/tile:block">
-      {label(pick)}
-    </span>
-  );
-
-  return pick.kind === "image" ? (
-    <button
-      type="button"
-      data-pick-id={pick.id}
-      onClick={() => {
-        onView(pick);
-        void markOpened(pick.id);
-      }}
-      aria-label={`캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`}
-      className={cls}
-    >
-      {inner}
-      {caption}
-    </button>
-  ) : (
-    <a
-      href={pick.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-pick-id={pick.id}
-      onClick={() => void markOpened(pick.id)}
-      title={pick.url}
-      aria-label={`${label(pick)} — 새 탭으로 열기`}
-      className={cls}
-    >
-      {inner}
-      {caption}
-    </a>
-  );
-}
 
 function Shelf({
   id,
@@ -120,8 +58,24 @@ function Shelf({
         ) : (
           <span aria-hidden>📚</span>
         )}
-        <h2 className="min-w-0 truncate font-semibold">{name}</h2>
-        <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+        {color ? (
+          // 드로어 이름을 누르면 드로어 화면으로 (S6)
+          <Link
+            href={`/drawer/${id}`}
+            className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
+          >
+            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+            <span className="shrink-0 text-neutral-400" aria-hidden>
+              ›
+            </span>
+          </Link>
+        ) : (
+          <>
+            <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+            <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+          </>
+        )}
       </header>
 
       {picks.length === 0 ? (
@@ -133,7 +87,7 @@ function Shelf({
             className={`flex flex-wrap gap-2 overflow-hidden ${open ? "" : "max-h-[208px] sm:max-h-[328px]"}`}
           >
             {picks.map((p) => (
-              <Tile key={p.id} pick={p} highlight={p.id === highlightId} onView={onView} />
+              <PickTile key={p.id} pick={p} highlight={p.id === highlightId} onView={onView} mode="row" />
             ))}
           </div>
           {(overflows || open) && (

@@ -3,6 +3,7 @@
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BigBox from "./BigBox";
 import PickDialog, { type Incoming } from "./PickDialog";
@@ -110,22 +111,20 @@ export default function HomeScreen() {
 
   // 저장 알림 (S1b · D31-1): "OO에 픽했어요 [보러 가기]" 3초
   const [notice, setNotice] = useState<SavedNotice | null>(null);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
   const onSaved = useCallback((pick: Pick, drawer: Drawer) => {
     setPending(null);
-    setNotice({ key: pick.id, pickId: pick.id, drawerName: drawer.name });
+    setNotice({ key: pick.id, pickId: pick.id, drawerId: drawer.id, drawerName: drawer.name });
   }, []);
 
-  // [보러 가기]: S6(드로어 화면) 전까지는 홈 목록의 그 카드로 가서 잠깐 반짝여요
-  const goToPick = useCallback((pickId: string) => {
-    setNotice(null);
-    setQuery("");
-    setHighlightId(pickId);
-    requestAnimationFrame(() =>
-      document.querySelector(`[data-pick-id="${pickId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
-    );
-    setTimeout(() => setHighlightId((cur) => (cur === pickId ? null : cur)), 2000);
-  }, []);
+  // [보러 가기]: 그 드로어 화면(S6)으로 가서 방금 픽한 것을 반짝여요
+  const router = useRouter();
+  const goToPick = useCallback(
+    (n: SavedNotice) => {
+      setNotice(null);
+      router.push(`/drawer/${n.drawerId}?pick=${n.pickId}`);
+    },
+    [router],
+  );
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
 
@@ -174,7 +173,7 @@ export default function HomeScreen() {
           </div>
         )
       ) : (
-        <DrawerShelves picks={picks} drawers={drawers} highlightId={highlightId} />
+        <DrawerShelves picks={picks} drawers={drawers} />
       )}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}

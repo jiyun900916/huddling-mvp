@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 export interface SavedNotice {
   key: string; // 알림마다 달라요 (같은 알림이 연달아 와도 3초를 새로 세요)
   pickId: string;
+  drawerId: string;
   drawerName: string;
 }
 
@@ -19,7 +20,7 @@ export default function SaveToast({
   onDone,
 }: {
   notice: SavedNotice;
-  onGo: (pickId: string) => void;
+  onGo: (notice: SavedNotice) => void;
   onDone: () => void;
 }) {
   const [hover, setHover] = useState(false);
@@ -43,7 +44,7 @@ export default function SaveToast({
       </span>
       <button
         type="button"
-        onClick={() => onGo(notice.pickId)}
+        onClick={() => onGo(notice)}
         className="shrink-0 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25"
       >
         보러 가기

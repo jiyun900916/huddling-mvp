@@ -1,0 +1,187 @@
+"use client";
+
+// 🧱 드로어 화면 (slices S6 · decisions D8 · D9 · D26)
+// /drawer/[id]: 드로어 이름·색·픽 수 + 줄 맞춤(justified-layout) + 30개 넘으면 페이지 숫자
+// - 줄 높이 160px · 간격 8px, 폰 100px (D8). 줄마다 양 끝이 맞아요 (마지막 줄은 그대로)
+// - 한 번 누르면 열기 (D26). slices의 "더블클릭"은 D26으로 바뀌었어요
+// - 다른 브라우저에서 이 주소를 열면 "이 브라우저에는 없는 드로어예요"
+// - 저장 알림 [보러 가기]는 ?pick=<id>로 와서 그 픽을 잠깐 반짝여요 (S1b)
+
+import justifiedLayout from "justified-layout";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import ImageViewer from "./ImageViewer";
+import PickTile from "./PickTile";
+import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
+import type { Drawer, Pick } from "@/lib/types";
+
+const PER_PAGE = 30; // D8
+const GAP = 8; // D8
+const DEFAULT_RATIO = 4 / 3; // 썸네일이 없거나 아직 모를 때
+
+// 썸네일 비율 (가로 ÷ 세로). 캡처는 저장할 때 크기를 알고, 링크 썸네일은 한 번 재서 기억해요
+const ratioCache = new Map<string, number>();
+function useRatios(picks: Pick[]) {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    for (const p of picks) {
+      if (ratioCache.has(p.id) || !p.thumb || (p.width && p.height)) continue;
+      createImageBitmap(p.thumb)
+        .then((b) => {
+          ratioCache.set(p.id, b.width / b.height);
+          b.close();
+          if (alive) bump((n) => n + 1);
+        })
+        .catch(() => ratioCache.set(p.id, DEFAULT_RATIO));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [picks]);
+  return (p: Pick) => {
+    if (p.width && p.height) return p.width / Math.min(p.height, p.width * 1.5); // 긴 캡처는 썸네일처럼 위쪽만
+    return ratioCache.get(p.id) ?? DEFAULT_RATIO;
+  };
+}
+
+export default function DrawerScreen({ id }: { id: string }) {
+  const router = useRouter();
+  const search = useSearchParams();
+  const pickParam = search.get("pick");
+  const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [viewing, setViewing] = useState<Pick | null>(null);
+  const [width, setWidth] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      Promise.all([listDrawers(), listPicks()])
+        .then(([ds, ps]) => {
+          if (!alive) return;
+          setDrawer(ds.find((d) => d.id === id) ?? null);
+          setPicks(ps.filter((p) => p.drawerIds.includes(id)));
+        })
+        .catch(() => alive && setDrawer(null));
+    };
+    load();
+    const off = onStoreChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [id]);
+
+  // 페이지: ?page=2. [보러 가기]로 온 픽이 있으면 그 픽이 있는 페이지
+  const pageCount = Math.max(1, Math.ceil(picks.length / PER_PAGE));
+  const pickIndex = pickParam ? picks.findIndex((p) => p.id === pickParam) : -1;
+  const requested = Number(search.get("page")) || (pickIndex >= 0 ? Math.floor(pickIndex / PER_PAGE) + 1 : 1);
+  const page = Math.min(Math.max(1, requested), pageCount);
+  const shown = useMemo(() => picks.slice((page - 1) * PER_PAGE, page * PER_PAGE), [picks, page]);
+  const ratioOf = useRatios(shown);
+
+  // 화면 폭이 바뀌면 줄 맞춤을 다시 계산해요
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, [drawer, picks.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const layout =
+    width > 0
+      ? justifiedLayout(shown.map(ratioOf), {
+          containerWidth: width,
+          containerPadding: 0,
+          boxSpacing: GAP,
+          targetRowHeight: width < 640 - 32 ? 100 : 160,
+          targetRowHeightTolerance: 0.25,
+        })
+      : null;
+
+  // [보러 가기]로 온 픽까지 내려가요
+  useEffect(() => {
+    if (!pickParam || !layout) return;
+    document.querySelector(`[data-pick-id="${pickParam}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [pickParam, layout === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (drawer === undefined) return <p className="py-16 text-center text-sm text-neutral-400">불러오는 중…</p>;
+
+  if (drawer === null) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <p className="font-medium">이 브라우저에는 없는 드로어예요</p>
+        <p className="text-sm text-neutral-500">픽은 지금 이 브라우저에만 저장돼요. 다른 기기에서 만든 드로어는 여기서 안 보여요.</p>
+        <Link href="/" className="mt-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">
+          홈으로
+        </Link>
+      </div>
+    );
+  }
+
+  const goPage = (n: number) => {
+    router.push(n === 1 ? `/drawer/${id}` : `/drawer/${id}?page=${n}`);
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div className="flex w-full max-w-5xl flex-col gap-4">
+      <header className="flex items-center gap-3">
+        <Link href="/" className="rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
+          ← 홈
+        </Link>
+        <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: drawer.color }} aria-hidden />
+        <h1 className="min-w-0 truncate text-xl font-semibold">{drawer.name}</h1>
+        <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+      </header>
+
+      {picks.length === 0 ? (
+        <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
+      ) : (
+        <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
+          {layout &&
+            shown.map((p, i) => {
+              const b = layout.boxes[i];
+              return (
+                <PickTile
+                  key={p.id}
+                  pick={p}
+                  mode="box"
+                  highlight={p.id === pickParam}
+                  onView={setViewing}
+                  style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
+                />
+              );
+            })}
+        </div>
+      )}
+
+      {pageCount > 1 && (
+        <nav className="flex flex-wrap justify-center gap-1 py-4" aria-label="페이지">
+          {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => goPage(n)}
+              aria-current={n === page ? "page" : undefined}
+              className={`h-9 min-w-9 rounded-lg px-3 text-sm ${
+                n === page ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {viewing?.image && (
+        <ImageViewer blob={viewing.image} alt={viewing.memo || "캡처"} onClose={() => setViewing(null)} />
+      )}
+    </div>
+  );
+}
