@@ -29,6 +29,8 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 - docs/05_ideas.md 아이디어 모음 (상태 표시 포함)
 - docs/06_skeleton.md 프로젝트 뼈대 (2주차 만들기 기준 — 여기 없는 기능은 만들지 않아요)
 - docs/07_recruit-survey.md 테스터 모집 설문 (Tally)
+- docs/08_week2-class-guide.md 2주차 수업 → 리픽 적용 가이드 (실습 프롬프트·제출)
+- docs/08b_week2-transcript.md 2주차 라이브 강사 말 받아쓰기 정리본 (영상 시간 포함)
 
 ## 내 서비스 (필요하면 나중에 채워요)
 
