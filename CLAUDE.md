@@ -31,6 +31,13 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 - docs/07_recruit-survey.md 테스터 모집 설문 (Tally)
 - docs/08_week2-class-guide.md 2주차 수업 → 리픽 적용 가이드 (실습 프롬프트·제출)
 - docs/08b_week2-transcript.md 2주차 라이브 강사 말 받아쓰기 정리본 (영상 시간 포함)
+- docs/decisions.md 구현 전 결정 (D1~)
+- docs/slices.md 버티컬 슬라이스 목록 (주차별 · 만드는 순서)
+
+### 문서 우선순위 (내용이 다르면 앞의 문서를 따라요)
+**decisions.md > slices.md > 06_skeleton.md > 04_prd.md > 05_ideas.md**
+- 04 PRD에는 옛 내용(localStorage, 서버 저장, "리픽하기" 등)이 남아 있어요. decisions·slices와 다르면 따르지 말고, 이상하면 먼저 물어봐요.
+- 저장은 `lib/store.ts` 창구로만 해요 (decisions D21).
 
 ## 내 서비스 (필요하면 나중에 채워요)
 
