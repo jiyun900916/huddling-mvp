@@ -129,7 +129,7 @@ export default function HomeScreen() {
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
             <p className="font-medium">찾는 게 없어요</p>
-            <p className="text-sm text-neutral-500">제목뿐 아니라 📝 메모에 적은 말이나 드로어 이름으로도 찾아져요.</p>
+            <p className="text-sm text-neutral-500">초성(ㄱㅁㅈ)이나 📝 메모에 적은 말, 드로어 이름으로도 찾아져요.</p>
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 <span className="text-xs leading-7 text-neutral-400">최근 디그</span>
