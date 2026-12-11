@@ -354,3 +354,69 @@ export async function setShelfOpen(id: string, open: boolean): Promise<void> {
     // 기억 못 해도 보기는 돼요
   }
 }
+
+// ---------- 백업 (slices S10 · decisions D14) ----------
+
+const blobToDataUrl = (b: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(b);
+  });
+
+/** 지우지 않은 픽 수 (게스트 표시 · 백업 권유) */
+export async function countPicks(): Promise<number> {
+  const db = await openDb();
+  const all = await done(db.transaction("picks").objectStore("picks").getAll() as IDBRequest<Pick[]>);
+  return all.filter((p) => !p.deletedAt).length;
+}
+
+/**
+ * 📦 백업 파일 하나 만들기: 픽·드로어·설정·이미지를 JSON 하나로 (D14, version 1)
+ * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 3주차예요 (D22).
+ */
+export async function exportBackup(): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "settings"]);
+  const [picks, drawers, settings] = await Promise.all([
+    done(tx.objectStore("picks").getAll() as IDBRequest<Pick[]>),
+    done(tx.objectStore("drawers").getAll() as IDBRequest<Drawer[]>),
+    done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
+  ]);
+  const livePicks = picks.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const liveDrawers = drawers.filter((d) => !d.deletedAt).sort((a, b) => a.order - b.order);
+  const outPicks = await Promise.all(
+    livePicks.map(async (p) => ({
+      ...p,
+      thumb: p.thumb ? await blobToDataUrl(p.thumb) : null,
+      image: p.image ? await blobToDataUrl(p.image) : null,
+    })),
+  );
+  const d = new Date();
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const data = {
+    app: "repick",
+    version: SCHEMA_VERSION,
+    exportedAt: d.toISOString(),
+    counts: { picks: outPicks.length, drawers: liveDrawers.length },
+    drawers: liveDrawers,
+    picks: outPicks,
+    settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
+  };
+  return {
+    blob: new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
+    fileName: `repick-backup-${ymd}.json`,
+    picks: outPicks.length,
+    drawers: liveDrawers.length,
+  };
+}
+
+/** 백업 권유(픽 20개째)를 띄운 적 있나요? 한 번만 띄워요 (D31-5) */
+export async function wasBackupPromptShown(): Promise<boolean> {
+  return (await getSetting<boolean>("backupPromptShown")) === true;
+}
+
+export async function markBackupPromptShown(): Promise<void> {
+  await setSetting("backupPromptShown", true);
+}

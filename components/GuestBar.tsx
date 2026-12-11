@@ -1,0 +1,113 @@
+"use client";
+
+// 🎮 게스트 표시 + 📦 백업 (slices S10 · decisions D1 · D14 · D31-5)
+// - 모든 화면 맨 위에 작게: "게스트로 쓰는 중 · 이 브라우저에만 저장돼요 [📦 백업 내려받기]"
+//   떠 있는 막대가 아니라 화면 맨 위 한 줄이라, 폰에서도 픽을 가리지 않아요
+// - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
+
+import { useCallback, useEffect, useState } from "react";
+import { countPicks, exportBackup, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+
+const PROMPT_AT = 20; // D31-5
+
+export default function GuestBar() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [prompt, setPrompt] = useState(false);
+
+  // 픽 수를 보고 20개째에 권유를 한 번만
+  useEffect(() => {
+    let alive = true;
+    const check = () => {
+      Promise.all([countPicks(), wasBackupPromptShown()])
+        .then(([n, shown]) => {
+          if (!alive || shown || n < PROMPT_AT) return;
+          setPrompt(true); // 먼저 띄우고
+          void markBackupPromptShown(); // 띄운 것을 기록 (새로고침해도 다시 안 떠요)
+        })
+        .catch(() => {});
+    };
+    check();
+    const off = onStoreChange(check);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
+
+  const download = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const { blob, fileName, picks, drawers } = await exportBackup();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setNote(`픽 ${picks}개 · 드로어 ${drawers}개를 담았어요`);
+      setPrompt(false);
+      setTimeout(() => setNote(""), 4000);
+    } catch {
+      setNote("백업 파일을 만들지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy]);
+
+  return (
+    <>
+      <div className="flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
+        <span className="min-w-0 truncate">
+          🎮 게스트로 쓰는 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
+          <span className="sm:hidden"> · 이 브라우저에만</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => void download()}
+          disabled={busy}
+          className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600 disabled:opacity-50"
+        >
+          {busy ? "만드는 중…" : "📦 백업 내려받기"}
+        </button>
+      </div>
+      <p className="min-h-0 px-4 text-right text-xs text-neutral-500" role="status">
+        {note}
+      </p>
+
+      {prompt && (
+        <div
+          role="dialog"
+          aria-label="백업 권유"
+          className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
+        >
+          <p>
+            <b className="font-semibold">📦 백업해 둘까요?</b>
+            <br />
+            <span className="text-neutral-600">픽이 {PROMPT_AT}개가 됐어요. 이 브라우저에만 저장돼 있어요.</span>
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPrompt(false)}
+              className="rounded-lg px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
+            >
+              나중에
+            </button>
+            <button
+              type="button"
+              onClick={() => void download()}
+              className="rounded-lg bg-neutral-900 px-4 py-1.5 font-medium text-white hover:bg-neutral-700"
+            >
+              내려받기
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
