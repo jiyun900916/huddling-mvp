@@ -1,6 +1,6 @@
 // 🔍 디그 검색 장부 (slices S4 · S9 · decisions D9 · D25) — 브라우저 안에서만 찾아요.
 // 대상: 제목 · 설명 · 사이트 이름 · 📝 메모 · 드로어 이름
-// 초성(ㄱㅁㅈ → 공모전)으로도 찾아요 (S9). 조사 떼기(파랑을 → 파랑)는 S9의 남은 부분이에요.
+// 초성(ㄱㅁㅈ → 공모전)과 조사 떼기(파랑을 → 파랑)로도 찾아요 (S9).
 
 import MiniSearch, { type Query } from "minisearch";
 import type { Drawer, Pick } from "./types";
@@ -48,6 +48,27 @@ function chosungWords(...texts: string[]): string {
     .join(" ");
 }
 
+// ---------- 조사 떼기 ----------
+
+// 검색어 끝에 자주 붙는 조사 [가정]. 긴 것부터 맞춰 봐요 ("에서"를 "서"보다 먼저).
+const PARTICLES = [
+  "에서는", "으로는", "이랑은",
+  "에서", "에게", "한테", "으로", "이랑", "까지", "부터", "처럼", "보다", "이나", "이고", "에는", "와는", "과는", "로는",
+  "을", "를", "이", "가", "은", "는", "의", "에", "로", "와", "과", "도", "만", "랑", "나",
+].sort((a, b) => b.length - a.length);
+
+/**
+ * "파랑을" → "파랑", "공모전에서" → "공모전". 뗄 게 없으면 null.
+ * 남는 말이 두 글자보다 짧으면 떼지 않아요 ("파랑"의 "랑"을 떼서 "파"가 되면 너무 많이 걸려서요).
+ */
+export function stripParticle(term: string): string | null {
+  if (!HAS_SYLLABLE.test(term.slice(-1))) return null;
+  for (const p of PARTICLES) {
+    if (term.endsWith(p) && [...term.slice(0, -p.length)].length >= 2) return term.slice(0, -p.length);
+  }
+  return null;
+}
+
 // ---------- 장부 ----------
 
 const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers"];
@@ -82,13 +103,16 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
       if (terms.length === 0) return [];
       // 낱말마다 따로 찾고, 모든 낱말이 들어 있는 픽만 (AND)
       // 초성만 친 낱말(ㄱㅁㅈ)은 초성 장부에서, 나머지는 원래 글자에서 찾아요
+      // 조사가 붙은 낱말은 원래 말 "또는" 조사 뗀 말로 찾아요 (파랑을 → 파랑을 | 파랑)
       const tree: Query = {
         combineWith: "AND",
-        queries: terms.map((t) =>
-          isChosungOnly(t)
-            ? { queries: [t], fields: ["chosung"], prefix: true, fuzzy: false }
-            : { queries: [t], fields: TEXT_FIELDS },
-        ),
+        queries: terms.map((t): Query => {
+          if (isChosungOnly(t)) return { queries: [t], fields: ["chosung"], prefix: true, fuzzy: false };
+          const stem = stripParticle(t);
+          return stem
+            ? { queries: [t, stem], combineWith: "OR", fields: TEXT_FIELDS }
+            : { queries: [t], fields: TEXT_FIELDS };
+        }),
       };
       return mini.search(tree).map((r) => String(r.id));
     },
