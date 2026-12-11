@@ -1,0 +1,280 @@
+"use client";
+
+// 🎞️ 리모컨 + 도움말 (decisions D36 · D37)
+// - 🎞️ 버튼은 어느 화면에서나 오른쪽 아래에 늘 있어요 (app/layout.tsx에서 한 번만 그려요)
+// - 누르면 ✕로 바뀌고 위로 세로 동그라미: 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
+//   PC는 아이콘만 → 마우스를 올리면 왼쪽으로 늘어나며 이름. 폰은 처음부터 짧은 이름
+//   동그라미 · 아이콘 · ✕의 가운데는 모두 52px 칸의 정가운데 (세로 한 줄)
+// - 🧱 줄 보기가 <RemoteDrawers>로 드로어를 알려 주면, 칩 줄이 안 보일 때 드로어 목록도 함께
+//   + PC 숫자 1~9 → 그 순서의 드로어로 (글 쓰는 중 · 창이 열려 있으면 안 움직여요)
+// - 저장 알림([data-toast])이 떠 있는 동안 위로 비켜요
+// - 📖 사용 방법은 처음 온 사람에게 한 번만 자동으로 (이 브라우저에 기억)
+
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { FilmCan } from "./Film";
+import HelpDialog, { type HelpTab } from "./HelpDialog";
+import { markTutorialShown, wasTutorialShown } from "@/lib/store";
+import type { Drawer } from "@/lib/types";
+
+// ---------- 줄 보기 → 리모컨으로 드로어 알려 주기 ----------
+
+type Reg = { drawers: Drawer[]; navRef: RefObject<HTMLElement | null> } | null;
+let reg: Reg = null;
+const subs = new Set<() => void>();
+const emit = () => subs.forEach((f) => f());
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+
+/** 🧱 줄 보기 안에 두면 리모컨에 드로어 목록이 생겨요 */
+export function RemoteDrawers({ drawers, navRef }: { drawers: Drawer[]; navRef: RefObject<HTMLElement | null> }) {
+  useEffect(() => {
+    reg = { drawers, navRef };
+    emit();
+    return () => {
+      reg = null;
+      emit();
+    };
+  }, [drawers, navRef]);
+  return null;
+}
+
+const NONE: Drawer[] = [];
+
+const go = (id: string) =>
+  document.getElementById(`shelf-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+/** 지금 화면 위쪽에 걸쳐 있는 드로어 */
+function currentId(drawers: Drawer[]): string | null {
+  let cur: string | null = null;
+  for (const d of drawers) {
+    const el = document.getElementById(`shelf-${d.id}`);
+    if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) cur = d.id;
+  }
+  return cur;
+}
+
+// ---------- 선 아이콘 (20×20, 그림 자체가 정가운데) ----------
+
+const svg = (children: ReactNode, w = 1.6) => (
+  <svg
+    viewBox="0 0 20 20"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={w}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+    className="block"
+  >
+    {children}
+  </svg>
+);
+const ICON = {
+  guide: svg(
+    <>
+      <path d="M10 5.5C8.5 4.3 6.3 4 3 4v11c3.3 0 5.5.3 7 1.5 1.5-1.2 3.7-1.5 7-1.5V4c-3.3 0-5.5.3-7 1.5z" />
+      <path d="M10 5.5v11" />
+    </>,
+  ),
+  faq: svg(
+    <>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M7.9 8.1a2.1 2.1 0 1 1 3 1.9c-.6.3-.9.8-.9 1.4v.2" />
+      <circle cx="10" cy="14" r=".6" fill="currentColor" stroke="none" />
+    </>,
+  ),
+  contact: svg(<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3A2.5 2.5 0 0 1 3 11.5z" />),
+  close: svg(<path d="M5 5l10 10M15 5L5 15" />, 1.8),
+};
+
+const HELP: { tab: HelpTab; label: string; short: string }[] = [
+  { tab: "contact", label: "1:1 문의", short: "문의" },
+  { tab: "faq", label: "자주 묻는 질문", short: "질문" },
+  { tab: "guide", label: "사용 방법", short: "사용법" },
+];
+
+export default function Remote() {
+  const r = useSyncExternalStore(subscribe, () => reg, () => null);
+  const drawers = r?.drawers ?? NONE;
+  const navRef = r?.navRef;
+  const [past, setPast] = useState(false); // 칩 줄이 화면 위로 지나갔나요?
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState<string | null>(null);
+  const [help, setHelp] = useState<HelpTab | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  // 처음 온 사람에게 📖 사용 방법 한 번
+  useEffect(() => {
+    let alive = true;
+    wasTutorialShown()
+      .then((shown) => {
+        if (!alive || shown) return;
+        setHelp("guide");
+        return markTutorialShown();
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 칩 줄이 안 보이면 드로어 목록 보이기
+  useEffect(() => {
+    const nav = navRef?.current;
+    if (!nav) {
+      setPast(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(nav);
+    return () => io.disconnect();
+  }, [navRef]);
+
+  // 닫기: 바깥 누르기 · Esc
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !boxRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  // PC 숫자 단축키 1~9 (줄 보기에서만)
+  useEffect(() => {
+    if (drawers.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1 || n > 9 || !drawers[n - 1]) return;
+      e.preventDefault();
+      go(drawers[n - 1].id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawers]);
+
+  const showList = open && past && drawers.length >= 2;
+
+  return (
+    <>
+      <div
+        ref={boxRef}
+        className="fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [body:has([data-toast])_&]:bottom-24"
+      >
+        {showList && (
+          <nav
+            aria-label="드로어 리모컨"
+            className="max-h-[40vh] w-56 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
+          >
+            {drawers.map((d, i) => {
+              const on = d.id === cur;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-current={on ? "true" : undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    go(d.id);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100 ${
+                    on ? "bg-neutral-100 font-semibold text-neutral-900" : "text-neutral-600"
+                  }`}
+                >
+                  <FilmCan color={d.color} />
+                  <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                  {d.pinnedAt && (
+                    <span aria-hidden className="text-xs">
+                      📌
+                    </span>
+                  )}
+                  {i < 9 && (
+                    <kbd className="hidden rounded border border-neutral-200 px-1.5 text-[10px] font-normal text-neutral-400 [@media(hover:hover)]:inline">
+                      {i + 1}
+                    </kbd>
+                  )}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="mt-1 flex w-full items-center gap-2.5 rounded-xl border-t border-neutral-100 px-3 py-2 text-left text-sm text-neutral-500 hover:bg-neutral-100"
+            >
+              ↑ 맨 위로
+            </button>
+          </nav>
+        )}
+
+        {/* 세로 한 줄: 모든 칸이 52px, 가운데가 같은 줄 */}
+        <div className="flex w-13 flex-col gap-2.5">
+          <div
+            inert={!open}
+            aria-hidden={!open}
+            className={`flex flex-col gap-2.5 transition-all duration-200 ${
+              open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+            }`}
+          >
+            {HELP.map((h) => (
+              <div key={h.tab} className="relative h-11 w-13">
+                <button
+                  type="button"
+                  aria-label={h.label}
+                  onClick={() => {
+                    setOpen(false);
+                    setHelp(h.tab);
+                  }}
+                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+                >
+                  <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
+                    {h.label}
+                  </span>
+                  <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">{h.short}</span>
+                </button>
+                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-neutral-800">
+                  {ICON[h.tab]}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-label={open ? "리모컨 닫기" : "리모컨 · 도움말"}
+            aria-expanded={open}
+            onClick={() => {
+              if (!open) setCur(currentId(drawers));
+              setOpen((v) => !v);
+            }}
+            className={`relative h-13 w-13 rounded-full shadow-lg ring-1 transition-colors ${
+              open ? "bg-neutral-900 text-white ring-neutral-900" : "bg-white ring-neutral-200 hover:bg-neutral-50"
+            }`}
+          >
+            {open ? (
+              <span className="absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5">{ICON.close}</span>
+            ) : (
+              <span className="absolute inset-0 grid place-items-center text-xl leading-none">🎞️</span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {help && <HelpDialog tab={help} onTab={setHelp} onClose={() => setHelp(null)} />}
+    </>
+  );
+}

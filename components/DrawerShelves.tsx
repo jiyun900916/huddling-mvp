@@ -14,7 +14,7 @@ import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
 import { LabelPhoto, ProjectInfoEditor, ProjectInfoLines, ProjectInfoSheet, hasInfo, labelPhotoOf } from "./ProjectInfo";
-import ShelfRemote from "./ShelfRemote";
+import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
@@ -600,7 +600,7 @@ export default function DrawerShelves({
           />
         );
       })}
-      <ShelfRemote drawers={drawers} navRef={chipsRef} />
+      <RemoteDrawers drawers={drawers} navRef={chipsRef} />
       {viewing?.image && (
         <ImageViewer
           blob={viewing.image}

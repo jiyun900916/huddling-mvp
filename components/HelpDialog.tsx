@@ -1,0 +1,212 @@
+"use client";
+
+// 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
+// 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
+
+import { useEffect, useState } from "react";
+
+export type HelpTab = "guide" | "faq" | "contact";
+
+/** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
+export const CONTACT_FORM_URL = "";
+
+const STEPS = [
+  {
+    icon: "📋",
+    title: "붙여 넣어서 모아요",
+    body: "마음에 든 링크나 캡처를 복사해서 맨 위 큰 창에 붙여 넣으면(Ctrl+V) 픽이 돼요. 폰은 [붙여 넣기] 버튼이나 📷 으로 사진첩에서 골라요.",
+  },
+  {
+    icon: "🎞️",
+    title: "드로어 = 필름통",
+    body: "프로젝트마다 드로어를 만들어 담아요. 줄 보기 왼쪽 필름통에 마우스를 올려 ✏️ 를 누르면 기간 · 주체 · 설명 · 대표 사진을 적을 수 있어요.",
+  },
+  {
+    icon: "🧱",
+    title: "줄 보기 · 묶음 보기",
+    body: "줄 보기는 드로어마다 두 줄 필름으로, 묶음 보기는 표지만 모아서 봐요. 📝 메모 · 정렬 · 펼치기는 드로어마다 따로 기억해요.",
+  },
+  {
+    icon: "🔍",
+    title: "기억나는 말로 찾아요",
+    body: "큰 창에 ‘보라’, ‘공모전’처럼 기억나는 말을 쳐 보세요. 📝 메모 · 드로어 이름 · 초성(ㄱㅁㅈ)으로도 찾아져요.",
+  },
+  {
+    icon: "📦",
+    title: "가끔 백업해요",
+    body: "자료는 이 브라우저 안에만 저장돼요. 가끔 위쪽 [📦 백업 내려받기]로 파일을 받아 두면 안심이에요.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "내 자료는 어디에 저장돼요?",
+    a: "지금 쓰는 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요. 브라우저의 사이트 데이터를 지우면 함께 지워질 수 있어서, 가끔 [📦 백업 내려받기]를 해 두세요.",
+  },
+  {
+    q: "폰과 컴퓨터에서 같이 볼 수 있어요?",
+    a: "아직은 안 돼요. 기기마다 따로 저장돼요. 로그인해서 함께 보는 기능은 준비하고 있어요.",
+  },
+  {
+    q: "폰에서 캡처는 어떻게 넣어요?",
+    a: "큰 창 옆 📷 를 눌러 사진첩에서 고르거나, 이미지를 복사한 뒤 [붙여 넣기]를 눌러요.",
+  },
+  {
+    q: "필름통과 묶음 보기가 뭐예요?",
+    a: "줄 보기에서 드로어 왼쪽의 필름통은 그 프로젝트의 이름표예요. 묶음 보기는 드로어를 표지 한 장씩으로 모아 한눈에 보는 방법이에요. 위쪽 [🧱 줄 보기] [📔 묶음 보기]로 바꿔요.",
+  },
+  {
+    q: "메모는 어디에 적어요?",
+    a: "사진을 눌러 크게 보면 아래(또는 옆)에 메모 칸이 있어요. 사진의 [⋯] 메뉴에서도 고칠 수 있어요.",
+  },
+  {
+    q: "실수로 지웠어요. 되돌릴 수 있어요?",
+    a: "지운 바로 뒤 아래에 뜨는 [되돌리기]를 5초 안에 누르면 돌아와요.",
+  },
+  {
+    q: "자주 쓰는 드로어를 위로 올리고 싶어요",
+    a: "드로어 이름 옆 📌 를 누르면 맨 위에 고정돼요. 🎞️ 버튼으로 드로어 사이를 바로 옮겨 다닐 수도 있어요.",
+  },
+];
+
+const TABS: { tab: HelpTab; label: string }[] = [
+  { tab: "guide", label: "📖 사용 방법" },
+  { tab: "faq", label: "❓ 자주 묻는 질문" },
+  { tab: "contact", label: "💬 1:1 문의" },
+];
+
+export default function HelpDialog({
+  tab,
+  onTab,
+  onClose,
+}: {
+  tab: HelpTab;
+  onTab: (t: HelpTab) => void;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const s = STEPS[step];
+  const last = step === STEPS.length - 1;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="리픽 도움말"
+        onMouseDown={(e) => e.stopPropagation()}
+        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+      >
+        <div className="flex items-center gap-1 border-b border-neutral-100 px-3 pt-3">
+          <div role="tablist" aria-label="도움말 종류" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+            {TABS.map((t) => (
+              <button
+                key={t.tab}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.tab}
+                onClick={() => onTab(t.tab)}
+                className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm ${
+                  tab === t.tab ? "border-neutral-900 font-medium text-neutral-900" : "border-transparent text-neutral-400 hover:text-neutral-700"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="도움말 닫기"
+            onClick={onClose}
+            className="mb-2 grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-5">
+          {tab === "guide" && (
+            <div className="flex flex-col items-center gap-3 text-center">
+              <p className="text-xs text-neutral-400">
+                {step + 1} / {STEPS.length}
+              </p>
+              <div aria-hidden className="grid h-16 w-16 place-items-center rounded-2xl bg-neutral-100 text-3xl leading-none">
+                {s.icon}
+              </div>
+              <h2 className="text-lg font-semibold">{s.title}</h2>
+              <p className="min-h-[4.5rem] text-sm leading-relaxed text-neutral-600">{s.body}</p>
+              <div className="flex gap-1.5" aria-hidden>
+                {STEPS.map((_, i) => (
+                  <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`} />
+                ))}
+              </div>
+              <div className="mt-2 flex w-full gap-2">
+                <button
+                  type="button"
+                  disabled={step === 0}
+                  onClick={() => setStep((v) => v - 1)}
+                  className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200 disabled:opacity-40"
+                >
+                  이전
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (last ? onClose() : setStep((v) => v + 1))}
+                  className="flex-1 rounded-xl bg-neutral-900 py-2.5 text-sm text-white hover:bg-neutral-700"
+                >
+                  {last ? "시작하기" : "다음"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {tab === "faq" && (
+            <div className="flex flex-col divide-y divide-neutral-100">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
+                    {f.q}
+                    <span aria-hidden className="text-neutral-400 transition-transform group-open:rotate-180">
+                      ▾
+                    </span>
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          )}
+
+          {tab === "contact" && (
+            <div className="flex flex-col gap-3 text-sm leading-relaxed text-neutral-600">
+              <p>
+                불편한 점, 바랐던 기능, 궁금한 걸 편하게 남겨 주세요. 읽고 답이 필요하면 적어 주신 연락처로 답해 드려요.
+              </p>
+              <p className="rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
+                🔒 리픽에 모은 자료는 같이 보내지 않아요. 폼에 직접 쓴 글만 전해져요.
+              </p>
+              {CONTACT_FORM_URL ? (
+                <a
+                  href={CONTACT_FORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 rounded-xl bg-neutral-900 py-2.5 text-center text-white hover:bg-neutral-700"
+                >
+                  문의 폼 열기 ↗
+                </a>
+              ) : (
+                <p className="mt-1 rounded-xl bg-neutral-100 py-2.5 text-center text-neutral-500">문의 창구를 준비하고 있어요</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import GuestBar from "@/components/GuestBar";
 import PickMenuProvider from "@/components/PickMenu";
+import Remote from "@/components/Remote";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PickMenuProvider>
           <GuestBar />
           {children}
+          <Remote />
         </PickMenuProvider>
       </body>
     </html>

@@ -463,6 +463,15 @@ export async function markBackupPromptShown(): Promise<void> {
   await setSetting("backupPromptShown", true);
 }
 
+/** 📖 사용 방법을 처음 한 번 자동으로 띄웠나요? (D37) */
+export async function wasTutorialShown(): Promise<boolean> {
+  return (await getSetting<boolean>("tutorialShown")) === true;
+}
+
+export async function markTutorialShown(): Promise<void> {
+  await setSetting("tutorialShown", true);
+}
+
 // ---------- 📔 묶음 보기 · 표지 (slices S34) ----------
 
 export type HomeView = "shelves" | "bundles";
