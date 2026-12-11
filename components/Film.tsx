@@ -3,7 +3,32 @@
 // - FilmStrip: 진한 필름 — 연회색 띠 + 위아래 흰 구멍 (줄 보기 두 줄)
 // - FilmEdge: 은은한 필름 — 바탕 없이 위아래 점선 구멍만 (펼친 모습 · 드로어 화면)
 
+import Link from "next/link";
 import type { ReactNode } from "react";
+
+/** 두 줄 왼쪽 큰 필름통: 드로어 색 몸통 + 위아래 어두운 뚜껑 + 흰 이름표(세로 글씨). href가 있으면 누르면 그 화면으로 */
+export function FilmCanister({ name, color, href }: { name: string; color: string; href?: string }) {
+  const body = (
+    <>
+      <span aria-hidden className="absolute inset-x-1 -top-0.5 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-1.5 sm:h-2.5" />
+      <span className="max-h-[calc(100%-2.5rem)] overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl] sm:px-1 sm:py-2 sm:text-xs">
+        {name}
+      </span>
+      <span aria-hidden className="absolute inset-x-1 -bottom-0.5 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-1.5 sm:h-2.5" />
+    </>
+  );
+  const cls =
+    "relative z-[1] flex w-9 shrink-0 items-center justify-center rounded-xl shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:w-14";
+  return href ? (
+    <Link href={href} className={`${cls} transition hover:brightness-110`} style={{ background: color }} aria-label={`${name} 드로어 열기`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls} style={{ background: color }}>
+      {body}
+    </div>
+  );
+}
 
 export function FilmCan({ color, size = "sm" }: { color: string; size?: "sm" | "md" }) {
   const box = size === "md" ? "h-5 w-4" : "h-4 w-3";
@@ -21,9 +46,9 @@ export function FilmCan({ color, size = "sm" }: { color: string; size?: "sm" | "
 const holes =
   "pointer-events-none absolute inset-x-2 h-1 [background-image:repeating-linear-gradient(90deg,white_0_5px,transparent_5px_10px)] sm:h-[5px] sm:[background-image:repeating-linear-gradient(90deg,white_0_7px,transparent_7px_14px)]";
 
-export function FilmStrip({ children }: { children: ReactNode }) {
+export function FilmStrip({ children, attached }: { children: ReactNode; attached?: boolean }) {
   return (
-    <div className="relative rounded-lg bg-neutral-100 px-1.5 py-3 ring-1 ring-neutral-200 sm:px-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]">
+    <div className={`relative min-w-0 flex-1 ${attached ? "-ml-1 rounded-r-lg pl-2.5 sm:pl-3" : "rounded-lg pl-1.5 sm:pl-2"} bg-neutral-100 pr-1.5 py-3 ring-1 ring-neutral-200 sm:pr-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]`}>
       <span aria-hidden className={`${holes} top-1 sm:top-[5px]`} />
       {children}
       <span aria-hidden className={`${holes} bottom-1 sm:bottom-[5px]`} />

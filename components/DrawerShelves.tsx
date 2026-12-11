@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
-import { FilmCan, FilmEdge, FilmStrip } from "./Film";
+import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
@@ -207,11 +207,7 @@ function Shelf({
     <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 드로어`}>
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
-          {color ? (
-            <FilmCan color={color} />
-          ) : (
-            <span aria-hidden>📚</span>
-          )}
+          {!color && <span aria-hidden>📚</span>}
           {isAll ? (
             <>
               <h2 className="shrink-0 font-semibold">{name}</h2>
@@ -313,7 +309,10 @@ function Shelf({
       ) : (
         <>
           {/* 두 줄 = 진한 필름: 연회색 띠 + 위아래 흰 구멍 (D34) */}
-          <FilmStrip>
+          {/* 왼쪽 큰 필름통 + 이어져 나오는 필름 (사용자 그림, D34) */}
+          <div className="flex items-stretch">
+          <FilmCanister name={name} color={color ?? "#737373"} href={isAll ? undefined : `/drawer/${id}`} />
+          <FilmStrip attached>
           <div className="group/shelf relative">
             <div
               ref={scrollRef}
@@ -390,6 +389,7 @@ function Shelf({
             )}
           </div>
           </FilmStrip>
+          </div>
 
           {/* 쪽수: 점(누르면 그 쪽으로), 많으면 숫자 */}
           {pages > 1 &&
