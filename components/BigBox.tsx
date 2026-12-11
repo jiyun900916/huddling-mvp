@@ -118,7 +118,7 @@ export default function BigBox({
         <button
           type="button"
           onClick={readClipboard}
-          className="shrink-0 rounded-xl bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          className="shrink-0 rounded-xl bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-200"
           aria-label="복사한 링크·캡처 붙여 넣기"
         >
           📋<span className="hidden sm:inline"> 붙여 넣기</span>

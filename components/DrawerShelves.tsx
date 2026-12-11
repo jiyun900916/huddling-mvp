@@ -498,7 +498,9 @@ export default function DrawerShelves({
           aria-pressed={view === v}
           onClick={() => choose(v)}
           className={`rounded-full px-3 py-1.5 text-sm ${
-            view === v ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
+            view === v
+              ? "bg-neutral-100 font-medium text-neutral-900"
+              : "text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
           }`}
         >
           {label}
