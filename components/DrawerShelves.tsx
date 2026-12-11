@@ -189,15 +189,21 @@ function Shelf({
   const step = (dir: 1 | -1) => goPage(page + dir);
 
   const empty = picks.length === 0;
-  const tool =
-    "shrink-0 rounded-full px-2.5 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 disabled:hover:bg-transparent has-[:disabled]:opacity-30";
+  // 조용하게 (D32): 평소엔 연한 회색, 드로어에 마우스를 올리면 조금 진하게,
+  // 기본값에서 바꿔 둔 것(📝 켜짐 · 최근순 아닌 정렬 · 펼침)만 늘 진하게
+  const tool = (on = false) =>
+    `shrink-0 rounded-full px-2.5 py-1 text-sm transition-colors disabled:opacity-40 has-[:disabled]:opacity-40 ${
+      on
+        ? "bg-neutral-100 font-medium text-neutral-900"
+        : "text-neutral-400 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
+    }`;
   const endCls =
     "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200";
   const arrowCls =
     "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
 
   return (
-    <section id={`shelf-${id}`} className="w-full scroll-mt-4" aria-label={`${name} 드로어`}>
+    <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 드로어`}>
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
           {color ? (
@@ -245,17 +251,17 @@ function Shelf({
                 title={showMemo ? "메모 숨기기" : "사진에 메모 보이기"}
                 onClick={() => onToggleMemo(id, !showMemo)}
                 disabled={empty}
-                className={showMemo ? "shrink-0 rounded-full bg-neutral-900 px-2.5 py-1 text-sm text-white" : tool}
+                className={tool(showMemo)}
               >
                 📝<span className="hidden sm:inline"> 메모</span>
               </button>
-              <label className={`relative ${tool} px-0 py-0`}>
+              <label className={`relative ${tool(sort !== "recent")} px-0 py-0`}>
                 <span className="sr-only">{name} 정렬</span>
                 <select
                   value={sort}
                   onChange={(e) => onSort(id, e.target.value as PickSort)}
                   disabled={empty}
-                  className="cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3 pr-6 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                  className="cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3 pr-6 [color:inherit] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                 >
                   {SORTS.map(([v, label]) => (
                     <option key={v} value={v}>
@@ -272,12 +278,12 @@ function Shelf({
                 onClick={() => onToggle(id, !open)}
                 aria-expanded={open}
                 disabled={empty}
-                className={tool}
+                className={tool(open)}
               >
                 {open ? "접기 ▴" : "펼치기 ▾"}
               </button>
             {!isAll && (
-              <Link href={`/drawer/${id}`} className={tool}>
+              <Link href={`/drawer/${id}`} className={tool()}>
                 전체 보기 →
               </Link>
             )}
