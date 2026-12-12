@@ -232,6 +232,8 @@ export default function Board({
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
   const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
   const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
+  const [hoverLink, setHoverLink] = useState<string | null>(null); // 🔗 마우스가 올라간 선 (⊖ · Delete)
+  const hoverTimer = useRef<number | null>(null);
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
@@ -406,15 +408,17 @@ export default function Board({
       if (e.defaultPrevented || (e.key !== "Delete" && e.key !== "Backspace")) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
-      const it = active ? items.find((s) => s.id === active) : undefined;
-      if (!it || it.type === "pick" || editing) return;
+      const id = active ?? hoverLink; // 마우스를 올린 선은 고르지 않아도 지워요 (D43)
+      const it = id ? items.find((s) => s.id === id) : undefined;
+      if (!it || it.type === "pick" || editing || (!active && it.type !== "link")) return;
       e.preventDefault();
       commit(without(items, it.id));
       setActive(null);
+      setHoverLink(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, items, editing, commit]);
+  }, [active, hoverLink, items, editing, commit]);
 
   // 메뉴 바깥을 누르거나 Esc면 닫아요
   useEffect(() => {
@@ -492,6 +496,13 @@ export default function Board({
     const it = items.find((s) => s.id === id);
     const next = label.trim();
     if (it?.type === "link" && next !== (it.label ?? "")) commit(update(id, { label: next || undefined }));
+  };
+
+  // 선에서 ⊖ 버튼으로 옮겨 가는 동안 사라지지 않게 잠깐 기다려요
+  const linkHover = (id: string | null) => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    if (id) setHoverLink(id);
+    else hoverTimer.current = window.setTimeout(() => setHoverLink(null), 200);
   };
 
   /** ⌗ 구역: 끌어서 네모를 그려요. 그냥 누르면 기본 크기 (D42) */
@@ -1264,7 +1275,7 @@ export default function Board({
                 if (!a || !b || (a.type === "pick" && !pickOf.get(a.pickId)) || (b.type === "pick" && !pickOf.get(b.pickId))) return null;
                 const g = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3);
                 const color = l.color ?? INK_COLORS[0][0];
-                const on = active === l.id;
+                const on = active === l.id || hoverLink === l.id;
                 return (
                   <g key={l.id}>
                     {on && <path d={g.d} fill="none" stroke="#0ea5e9" strokeOpacity={0.35} strokeWidth={10} strokeLinecap="round" />}
@@ -1288,6 +1299,8 @@ export default function Board({
                         setActive(l.id);
                       }}
                       onDoubleClick={() => setLabeling(l.id)}
+                      onPointerEnter={() => linkHover(l.id)}
+                      onPointerLeave={() => linkHover(null)}
                     />
                   </g>
                 );
@@ -1307,6 +1320,33 @@ export default function Board({
                   );
                 })()}
             </svg>
+            {/* ⊖ 지우기: 마우스를 올리거나 고른 선 가운데 (글이 있으면 그 위) */}
+            {items.map((l) => {
+              if (l.type !== "link" || (hoverLink !== l.id && active !== l.id) || labeling === l.id || linkDraft) return null;
+              const a = items.find((s) => s.id === l.from);
+              const b = items.find((s) => s.id === l.to);
+              if (!a || !b) return null;
+              const [mx, my] = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3).mid;
+              return (
+                <button
+                  key={`del-${l.id}`}
+                  type="button"
+                  aria-label="연결선 지우기"
+                  title="연결선 지우기 (Delete)"
+                  onPointerEnter={() => linkHover(l.id)}
+                  onPointerLeave={() => linkHover(null)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    setHoverLink(null);
+                    remove(l.id);
+                  }}
+                  className="pointer-events-auto absolute z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-base font-bold leading-none text-red-500 shadow ring-1 ring-red-200 hover:bg-red-500 hover:text-white"
+                  style={{ left: mx * scale, top: my * scale - (l.label ? 26 : 0) }}
+                >
+                  −
+                </button>
+              );
+            })}
             {/* 선 위 글 */}
             {items.map((l) => {
               if (l.type !== "link" || (!l.label && labeling !== l.id)) return null;
