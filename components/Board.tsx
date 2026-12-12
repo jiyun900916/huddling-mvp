@@ -21,15 +21,21 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
 import { LineBar, LinkBar, TextBar } from "./Decor";
-import { EraserLayer, LaserLayer, LassoLayer, ShapeLayer } from "./DrawLayers";
+import CurveText from "./CurveText";
+import { CurveLayer, EraserLayer, LaserLayer, LassoLayer, ShapeLayer } from "./DrawLayers";
+import NoteColors from "./NoteColors";
+import PaintBar from "./PaintBar";
+import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
+import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
-import { hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
-import { readableOn } from "@/lib/color";
+import { drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
+import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
+import { readableOn, splitAlpha } from "@/lib/color";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { afterTyping, boxAt, checkLine, lineOf, plainText, toggleBoxes, upgradeNotes } from "@/lib/noteText";
 import {
@@ -46,13 +52,14 @@ import {
   markBoardBackupShown,
   saveBoard,
   savePick,
+  setBoardPaper,
   setPenStyle,
   setTextStyle,
   setToolbarHidden,
   StorageFullError,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -180,7 +187,20 @@ function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null
   return [...named, ...auto];
 }
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<ShapeStyle> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; label?: string; hidden?: boolean };
+const PAPER = "#FAFAFA"; // 보드 처음 색
+const PAPERS: [string, string][] = [
+  [PAPER, "기본"],
+  ["#FFFFFF", "하양"],
+  ["#F6F0E4", "크림"],
+  ["#E8F1FB", "하늘"],
+  ["#EAF6EC", "연두"],
+  ["#FBECEF", "분홍"],
+  ["#262626", "먹"],
+];
+
+type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number };
+
+const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR);
 
 /** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
 const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
@@ -189,7 +209,7 @@ const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== i
 const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "sticker" && !!stickerOf(it.name).free);
 
 type Drag =
-  | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean; kids?: { id: string; x: number; y: number }[] }
+  | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean; kids?: { id: string; x: number; y: number }[]; grouped?: boolean }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
   | { kind: "turn"; id: string; cx: number; cy: number };
 
@@ -274,7 +294,11 @@ export default function Board({
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
+  const [paper, setPaper] = useState<string | undefined>(undefined); // 🎨 보드 배경색 (D84)
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
+  const [neat, setNeat] = useState<Neat | null>(null); // 꾹 눌러 반듯해진 모습 (D83)
+  const drawn = useRef<number[]>([]);
+  const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null); // 확대·밀림이 들어간 안쪽 판
@@ -300,6 +324,7 @@ export default function Board({
       .then((b) => {
         if (!alive) return;
         setSaved(upgradeNotes(b.items));
+        setPaper(b.paper);
         setEdit(b.items.length === 0); // 아직 안 꾸민 보드는 바로 편집 (D74)
       })
       .catch(() => alive && setSaved([]));
@@ -403,6 +428,8 @@ export default function Board({
   const roleLooks = drawerRoles ?? roles; // 🅰️ 지금 이 드로어에 쓰는 역할 스타일 (D48)
   /** 역할 글은 역할 스타일로 보여줘요 */
   const looked = (it: TextItem): TextItem => (it.role ? { ...it, ...roleLooks[it.role] } : it);
+  /** 🎨 배경색과 비슷해서 안 읽히는 글만 화면에서 밝게(어둡게). 저장된 색은 그대로 (D84) */
+  const onPaper = (it: TextItem): TextItem => (paper && (it.bg === null || it.bg === "none" || splitAlpha(it.bg).alpha < 30) ? { ...it, color: readableOn(paper, it.color) } : it);
   const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [looked(it).font] : [])))].join(",");
   useEffect(() => {
     for (const f of usedFonts.split(",")) if (f) ensureFont(f as TextItem["font"]);
@@ -586,9 +613,17 @@ export default function Board({
 
   // ---------- ☑ 여러 개 고르기 · 정렬·간격 (D45) ----------
   /** 고른 묶음에 id를 넣거나 빼요. 하나만 남으면 보통 고르기로 */
+  /** ⧉ 같은 묶음 친구까지 (D80) */
+  const withMates = (ids: string[]) => {
+    const groups = new Set(items.flatMap((it) => (it.group && ids.includes(it.id) ? [it.group] : [])));
+    if (!groups.size) return ids;
+    return items.filter((it) => !it.hidden && (ids.includes(it.id) || (it.group && groups.has(it.group)))).map((it) => it.id);
+  };
+
   const toggleMulti = (id: string) => {
     const base = multi.length ? multi : active && active !== id ? [active] : [];
-    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    const set = withMates([id]); // ⧉ 묶음은 통째로 넣고 빼요 (D80)
+    const next = base.includes(id) ? base.filter((x) => !set.includes(x)) : [...new Set([...base, ...set])];
     setMulti(next);
     setActive(next.length === 1 ? next[0] : null);
   };
@@ -627,7 +662,7 @@ export default function Board({
   /** 고를 수 있는 칸 (선 · 안 보이는 것 빼고) */
   const pickable = shown.filter((it) => it.type !== "link" && (it.type !== "pick" || pickOf.has(it.pickId)));
   const chooseMany = (hits: string[], add: boolean) => {
-    const ids = add ? [...new Set([...multi, ...hits])] : hits;
+    const ids = withMates(add ? [...new Set([...multi, ...hits])] : hits);
     setMulti(ids.length > 1 ? ids : []);
     setActive(ids.length === 1 ? ids[0] : null);
   };
@@ -719,39 +754,144 @@ export default function Board({
 
   const selItems = items.filter((it) => multi.includes(it.id) && it.type !== "link" && !it.hidden);
 
-  type AlignKind = "left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom";
-  const alignSel = (kind: AlignKind) => {
+  // ---------- ⧉ 그룹 (D80) ----------
+  const groupSel = () => {
     if (selItems.length < 2) return;
-    const b = boundsOf(selItems);
-    const pos = new Map<string, { x: number; y: number }>();
+    const id = crypto.randomUUID();
+    const ids = new Set(selItems.map((it) => it.id));
+    commit(items.map((it) => (ids.has(it.id) ? { ...it, group: id } : it)));
+  };
+  const ungroupSel = () => {
+    const ids = new Set(selItems.map((it) => it.id));
+    commit(items.map((it) => (ids.has(it.id) && it.group ? { ...it, group: undefined } : it)));
+  };
+  const oneGroup = selItems.length > 1 && !!selItems[0].group && selItems.every((it) => it.group === selItems[0].group);
+
+  /** 정렬할 덩어리: 묶음은 한 덩어리로 같이 움직여요. 한 묶음만 골랐으면 그 안의 것들끼리 */
+  type Unit = Box & { ids: string[] };
+  const unitsOfSel = (): Unit[] => {
+    const by = new Map<string, BoardItem[]>();
     for (const it of selItems) {
-      let { x, y } = it;
-      if (kind === "left") x = b.x;
-      if (kind === "hcenter") x = b.x + b.w / 2 - it.w / 2;
-      if (kind === "right") x = b.x + b.w - it.w;
-      if (kind === "top") y = b.y;
-      if (kind === "vmiddle") y = b.y + b.h / 2 - it.h / 2;
-      if (kind === "bottom") y = b.y + b.h - it.h;
-      pos.set(it.id, { x: Math.round(x), y: Math.round(y) });
+      const key = oneGroup ? it.id : (it.group ?? it.id);
+      by.set(key, [...(by.get(key) ?? []), it]);
     }
-    commit(items.map((s) => (pos.has(s.id) ? { ...s, ...pos.get(s.id) } : s)));
+    return [...by.values()].map((list) => ({ ...boundsOf(list), ids: list.map((it) => it.id) }));
+  };
+  const moveUnits = (next: Map<Unit, { x?: number; y?: number }>) => {
+    const by = new Map<string, { dx: number; dy: number }>();
+    for (const [u, to] of next) for (const id of u.ids) by.set(id, { dx: Math.round((to.x ?? u.x) - u.x), dy: Math.round((to.y ?? u.y) - u.y) });
+    commit(
+      items.map((it) => {
+        const d = by.get(it.id);
+        return d ? { ...it, x: it.x + d.dx, y: it.y + d.dy } : it;
+      }),
+    );
+  };
+
+  /** 하나만 골랐을 때 기준 (D85): 구역 안이면 그 구역(겹치면 작은 쪽), 아니면 보드 */
+  const homeOf = (it: BoardItem) =>
+    it.type === "frame"
+      ? undefined
+      : items.filter((f): f is FrameItem => f.type === "frame" && !f.hidden && inside(it, f)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  const alignOne = (it: BoardItem, kind: AlignKind) => {
+    // ⌗ 구역을 맞추면 안에 든 것도 같이 가요
+    const ids = new Set([it.id, ...(it.type === "frame" ? items.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)).map((s) => s.id) : [])]);
+    const b = hullOf(it); // 돌린 것도 보이는 테두리로
+    const home = homeOf(it);
+    let box: Box;
+    if (home) box = home;
+    else {
+      // 보드 높이는 내용에 맞춰 늘어나서, 나를 뺀 높이로 재요. 가장자리는 여백만큼 안쪽
+      const full = Math.max(MIN_H, b.h + PAD * 5, ...items.filter((s) => !ids.has(s.id) && s.type !== "link").map((s) => hullOf(s).y + hullOf(s).h + PAD * 4));
+      box = kind === "vmiddle" || kind === "hcenter" ? { x: 0, y: 0, w: BOARD_W, h: full } : { x: PAD, y: PAD, w: BOARD_W - PAD * 2, h: full - PAD * 5 };
+    }
+    const dx = kind === "left" ? box.x - b.x : kind === "hcenter" ? box.x + box.w / 2 - (b.x + b.w / 2) : kind === "right" ? box.x + box.w - (b.x + b.w) : 0;
+    const dy = kind === "top" ? box.y - b.y : kind === "vmiddle" ? box.y + box.h / 2 - (b.y + b.h / 2) : kind === "bottom" ? box.y + box.h - (b.y + b.h) : 0;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    commit(items.map((s) => (ids.has(s.id) ? { ...s, x: Math.round(s.x + dx), y: Math.round(s.y + dy) } : s)));
+  };
+  const alignSel = (kind: AlignKind) => {
+    const units = unitsOfSel();
+    if (units.length < 2) return;
+    const b = boundsOf(units);
+    const to = (u: Unit) =>
+      kind === "left" ? { x: b.x }
+      : kind === "hcenter" ? { x: b.x + b.w / 2 - u.w / 2 }
+      : kind === "right" ? { x: b.x + b.w - u.w }
+      : kind === "top" ? { y: b.y }
+      : kind === "vmiddle" ? { y: b.y + b.h / 2 - u.h / 2 }
+      : { y: b.y + b.h - u.h };
+    moveUnits(new Map(units.map((u) => [u, to(u)])));
   };
 
   /** 간격: gap이 없으면 양 끝은 두고 사이를 똑같이, 있으면 그 간격으로 나란히 (D45) */
   const spreadSel = (axis: "x" | "y", gap?: number) => {
-    if (selItems.length < 2) return;
+    const units = unitsOfSel().sort((a, c) => a[axis] - c[axis]);
+    if (units.length < 2) return;
     const size = axis === "x" ? "w" : "h";
-    const sorted = [...selItems].sort((a, c) => a[axis] - c[axis]);
-    const b = boundsOf(sorted);
-    const g = gap ?? ((axis === "x" ? b.w : b.h) - sorted.reduce((t, it) => t + it[size], 0)) / (sorted.length - 1);
-    let cur = sorted[0][axis];
-    const pos = new Map<string, number>();
-    for (const it of sorted) {
-      pos.set(it.id, Math.round(cur));
-      cur += it[size] + g;
+    const b = boundsOf(units);
+    const g = gap ?? (b[size] - units.reduce((t, u) => t + u[size], 0)) / (units.length - 1);
+    let cur = units[0][axis];
+    const next = new Map<Unit, { x?: number; y?: number }>();
+    for (const u of units) {
+      next.set(u, { [axis]: cur });
+      cur += u[size] + g;
     }
-    commit(items.map((s) => (pos.has(s.id) ? { ...s, [axis]: pos.get(s.id) } : s)));
+    moveUnits(next);
   };
+
+  /** ▦ 균등 간격 (D79): 지금 놓인 줄 그대로, 줄마다 왼쪽부터 같은 간격으로 */
+  const tidySel = (gap = 24) => {
+    const units = unitsOfSel().sort((p, q) => p.y + p.h / 2 - (q.y + q.h / 2));
+    if (units.length < 2) return;
+    const b = boundsOf(units);
+    const rows: Unit[][] = [];
+    for (const u of units) {
+      const row = rows[rows.length - 1];
+      const r = row && boundsOf(row);
+      if (r && u.y + u.h / 2 < r.y + r.h) row.push(u);
+      else rows.push([u]);
+    }
+    const next = new Map<Unit, { x?: number; y?: number }>();
+    let y = b.y;
+    for (const row of rows) {
+      let x = b.x;
+      for (const u of row.sort((p, q) => p.x - q.x)) {
+        next.set(u, { x, y });
+        x += u.w + gap;
+      }
+      y += Math.max(...row.map((u) => u.h)) + gap;
+    }
+    moveUnits(next);
+  };
+
+  // ---------- 📐 모양 (D79): 위치 · 크기 · 회전 · 뒤집기 · 투명도 · 모서리 ----------
+  const setProps = (list: BoardItem[], of: (it: BoardItem) => Patch | null) => {
+    const ids = new Set(list.map((it) => it.id));
+    commit(
+      items.map((s) => {
+        const patch = ids.has(s.id) ? of(s) : null;
+        return patch ? ({ ...s, ...patch } as BoardItem) : s;
+      }),
+    );
+  };
+  const setProp = (list: BoardItem[], field: PropField, n: number) =>
+    setProps(list, (it) => {
+      if (field === "x") return { x: Math.round(Math.min(Math.max(n, -it.w / 2), BOARD_W - it.w / 2)) };
+      if (field === "y") return { y: Math.max(n, 0) };
+      if (field === "rotate") return it.type === "frame" ? null : { rotate: ((((n + 180) % 360) + 360) % 360) - 180 };
+      if (field === "opacity") return { opacity: n >= 100 ? undefined : Math.max(n, 5) }; // 아주 안 보이면 못 찾아요
+      if (field === "radius") return hasRadius(it) ? { radius: Math.min(Math.max(n, 0), 400) } : null;
+      // 너비 · 높이: 그림은 비율 그대로, 글 · 도형 · 테이프는 그것만
+      const v = Math.min(Math.max(n, minOf(it)), field === "w" ? BOARD_W : 4000);
+      if (it.type === "shape" && isLine(it.kind)) return field === "w" ? stretchLine(it, v) : null;
+      if (isFree(it)) return { [field]: v, ...(it.type === "text" ? { auto: undefined } : {}) };
+      const w = Math.min(Math.max(field === "w" ? v : (v * it.w) / it.h, minOf(it)), BOARD_W);
+      return { w: Math.round(w), h: Math.round((w * it.h) / it.w) };
+    });
+  const quarter = (list: BoardItem[]) => setProps(list, (it) => (it.type === "frame" ? null : { rotate: ((it.rotate + 270) % 360) - 180 }));
+  const flip = (list: BoardItem[], axis: "x" | "y") =>
+    setProps(list, (it) => (it.type === "frame" ? null : axis === "x" ? { flipX: !it.flipX || undefined } : { flipY: !it.flipY || undefined }));
 
   // ---------- 👁 숨기기 · ▤ 레이어 (D44) ----------
   const setHidden = (id: string, hide: boolean) => {
@@ -923,7 +1063,7 @@ export default function Board({
     const h = bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
     const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
     const pos = at ? { x: Math.round(Math.min(Math.max(at.x - w / 2, 0), BOARD_W - w)), y: Math.round(Math.max(at.y - (bg ? h / 2 : 20), 0)) } : placeAt(w, h, base);
-    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(lined ? { lined: true } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style, ...(bg ? { color: readableOn(bg, style.color) } : {}) };
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(lined ? { lined: true } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style, ...(bg ? { color: readableOn(bg === "none" ? (paper ?? PAPER) : bg, style.color) } : {}) };
     commit([...base, it]);
     ensureFont(it.font);
     setActive(it.id);
@@ -947,7 +1087,7 @@ export default function Board({
       rotate: 0,
       z: topZ(),
       ...style,
-      color: readableOn("#FAFAFA", style.color),
+      color: readableOn(paper ?? PAPER, style.color),
     };
     // 글을 쓰고 나서야 ↶ 기록에 남겨요 (안 쓰면 없던 일)
     fresh.current = it.id;
@@ -956,6 +1096,58 @@ export default function Board({
     setActive(it.id);
     setEditing(it.id);
     setDraft("");
+  };
+
+  /** 〰️ 그은 선을 따라가는 글 (D78). 짧게 누르기만 했으면 위로 볼록한 선 */
+  const drawCurve = (pts: number[]) => {
+    const made = drawnCurve(pts, style.size) ?? {
+      x: Math.max(pts[0] - style.size * 5, 0),
+      y: Math.max(pts[1] - style.size * 2, 0),
+      w: style.size * 10,
+      h: style.size * 4,
+      curve: { kind: "arch" as const },
+    };
+    const it: TextItem = {
+      id: crypto.randomUUID(),
+      type: "text",
+      text: "",
+      bg: null,
+      curve: made.curve,
+      x: Math.round(made.x),
+      y: Math.round(made.y),
+      w: Math.round(made.w),
+      h: Math.round(made.h),
+      rotate: 0,
+      z: topZ(),
+      ...style,
+      color: readableOn(paper ?? PAPER, style.color),
+    };
+    fresh.current = it.id;
+    setTool("select");
+    setSaved([...(finished() ?? items), it]);
+    ensureFont(it.font);
+    setActive(it.id);
+    setEditing(it.id);
+    setDraft("");
+  };
+
+  /** 〰️ 쓴 글을 휘게 · 다시 곧게 (D78): 글 길이에 맞춰 칸을 잡고 가운데는 그대로 */
+  const setCurve = (id: string, kind: CurveKind | null) => {
+    const raw = items.find((s) => s.id === id);
+    if (raw?.type !== "text") return;
+    if (!kind) {
+      tweak(id, { curve: undefined, ...(raw.bg === null ? { auto: true } : {}) });
+      return;
+    }
+    const it = looked(raw);
+    const ctx = document.createElement("canvas").getContext("2d");
+    const words = plainText(editing === id ? draft : it.text).replace(/\s*\n\s*/g, " ").trim() || "글을 써요";
+    if (ctx) ctx.font = `${nearestWeight(it.font, it.weight)} ${it.size}px ${fontOf(it.font).family}`;
+    const long = Math.max(ctx?.measureText(words).width ?? it.w, it.size * 3) * 1.04;
+    const round = Math.max((long / Math.PI) * 1.05 + it.size * 1.7, it.size * 5);
+    const w = Math.round(Math.min(kind === "circle" ? round : kind === "wave" ? long * 0.96 : long * 0.94, BOARD_W));
+    const h = Math.round(kind === "circle" ? w : kind === "wave" ? it.size * 2.6 : w * 0.24 + it.size * 1.1);
+    tweak(id, { curve: { kind }, auto: undefined, w, h, x: Math.round(Math.min(Math.max(raw.x + raw.w / 2 - w / 2, 0), BOARD_W - w)), y: Math.round(Math.max(raw.y + raw.h / 2 - h / 2, 0)) });
   };
 
   /** 저절로 커지는 글상자: 글 크기를 잰 값으로 칸을 맞춰요 */
@@ -1263,12 +1455,15 @@ export default function Board({
     void setToolbarHidden(h);
   };
 
+  // 📐 모양 막대가 바꿀 것: 고른 하나 또는 고른 여러 개 (연결선 빼고)
+  const propItems = selItems.length > 1 ? selItems : items.filter((it) => it.id === active && it.type !== "link");
+
   // 단축키: V 선택 · H 손바닥 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · Esc 선택 · 스페이스바 누르는 동안 손바닥 (D41)
   useEffect(() => {
     const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
     const onDown = (e: KeyboardEvent) => {
       // Ctrl+Shift+H = 고른 것 숨기기 (D44)
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === "KeyH" && !typing(e)) {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyH" && !typing(e)) {
         e.preventDefault();
         if (active) setHidden(active, true);
         return;
@@ -1302,7 +1497,27 @@ export default function Board({
         setMulti(all);
         return;
       }
+      // ⧉ Ctrl+G 묶기 · Ctrl+Shift+G 풀기 (D80)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyG" && edit && !typing(e)) {
+        e.preventDefault(); // 브라우저 찾기 창 대신
+        if (e.shiftKey) ungroupSel();
+        else groupSel();
+        return;
+      }
+      // 고른 것 간격 맞추기 (D79): Ctrl+Alt+Shift + T 균등 · H 가로 · V 세로
+      if ((e.ctrlKey || e.metaKey) && e.altKey && e.shiftKey && selItems.length > 1 && !typing(e) && ["KeyT", "KeyH", "KeyV"].includes(e.code)) {
+        e.preventDefault();
+        if (e.code === "KeyT") tidySel();
+        else spreadSel(e.code === "KeyH" ? "x" : "y");
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+      // Shift+H 좌우 · Shift+V 위아래 뒤집기 (D79)
+      if (edit && e.shiftKey && propItems.length && (e.code === "KeyH" || e.code === "KeyV")) {
+        e.preventDefault();
+        flip(propItems, e.code === "KeyH" ? "x" : "y");
+        return;
+      }
       if (e.key === " ") {
         if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) return;
         e.preventDefault(); // 페이지가 내려가거나 버튼이 눌리지 않게
@@ -1334,10 +1549,11 @@ export default function Board({
       } else if (t) {
         e.preventDefault();
         chooseTool(t);
-        if (t === "shape") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
+        if (t === "shape" || t === "text") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
       } else if (e.key === "Escape") {
         if (overview) setOverview(false);
         if (multi.length) setMulti([]);
+        if (active && !menu && !editing) setActive(null); // 고른 하나도 풀어요
         if (tool !== "select") chooseTool("select");
       }
     };
@@ -1382,21 +1598,70 @@ export default function Board({
     }
     const [x, y] = toBoard(e);
     setLive([x, y]);
+    setNeat(null);
+    still([x, y], [x, y]);
+  };
+
+  /** ⏸️ 멈추고 꾹 (D83): 0.6초 가만히 있으면 지금까지 그은 걸 반듯하게 */
+  const still = (pts: number[], at: [number, number]) => {
+    drawn.current = pts;
+    const h = hold.current;
+    if (h && Math.hypot(at[0] - h.x, at[1] - h.y) * scale < 5) return; // 손이 살짝 떨린 건 멈춘 걸로
+    if (h) clearTimeout(h.timer);
+    const timer = setTimeout(() => setNeat(neaten(drawn.current)), 600);
+    hold.current = { x: at[0], y: at[1], timer };
+  };
+  const unhold = () => {
+    if (hold.current) clearTimeout(hold.current.timer);
+    hold.current = null;
   };
 
   const inkMove = (e: React.PointerEvent) => {
     if (!live) return;
     const [x, y] = toBoard(e);
+    if (neat) {
+      // 곧은 선이 된 뒤엔 끝점만 따라와요
+      if (neat.kind === "line") setNeat({ kind: "line", pts: straight([live[0], live[1]], [x, y]) });
+      return;
+    }
     const lx = live[live.length - 2];
     const ly = live[live.length - 1];
     if (Math.hypot(x - lx, y - ly) < 2) return; // 너무 촘촘한 점은 건너뛰어요
     setLive([...live, x, y]);
+    still([...live, x, y], [x, y]);
   };
 
   const inkUp = () => {
     if (!live) return;
-    const pts = live;
+    unhold();
+    const open = neat?.kind === "line" || neat?.kind === "curve";
+    const ring = neat ? null : closeUp(live); // 처음과 끝이 이어졌으면 닫힌 그림 (D83)
+    const pts = neat?.pts ?? ring ?? live;
     setLive(null);
+    setNeat(null);
+    if ((neat?.kind === "rect" || neat?.kind === "ellipse") && pen.brush !== "highlighter") {
+      // 반듯한 네모 · 동그라미는 ◇ 도형으로: 가로 · 세로를 따로 늘려요
+      const size = pen.brush === "ballpoint" ? Math.max(pen.size * 0.4, 1.5) : pen.brush === "marker" ? pen.size * 1.5 : pen.size;
+      const s1 = Math.round(size * 10) / 10;
+      const b = neat.box;
+      const made: ShapeItem = {
+        id: crypto.randomUUID(),
+        type: "shape",
+        kind: neat.kind,
+        color: pen.color,
+        size: s1,
+        ...(pen.dash ? { dash: pen.dash } : {}),
+        x: Math.round(b.x - s1 / 2),
+        y: Math.round(b.y - s1 / 2),
+        w: Math.round(b.w + s1),
+        h: Math.round(b.h + s1),
+        rotate: 0,
+        z: topZ(),
+      };
+      commit([...items, made]);
+      askBackupOnce();
+      return;
+    }
     // 그은 자리만큼 칸을 만들어요 (선 굵기만큼 여유)
     const pad = pen.size * 1.5 + 4;
     const xs = pts.filter((_, i) => i % 2 === 0);
@@ -1411,6 +1676,9 @@ export default function Board({
       brush: pen.brush,
       color: pen.color,
       size: pen.size,
+      ...(pen.dash && pen.brush !== "brushpen" ? { dash: pen.dash } : {}),
+      ...(ring || (neat && !open) ? { closed: true } : {}),
+      ...(neat?.kind === "poly" || neat?.kind === "rect" ? { poly: true } : {}),
       pts: pts.map((v, i) => Math.round((v - (i % 2 ? y0 : x0)) * 10) / 10),
       vw: Math.round(vw * 10) / 10,
       vh: Math.round(vh * 10) / 10,
@@ -1435,14 +1703,26 @@ export default function Board({
       setMenu(null);
       return;
     }
-    const inMulti = multi.length > 1 && multi.includes(d.id);
+    let chosen = multi;
+    const was = multi.length > 1 && multi.includes(d.id);
+    const it0 = items.find((s) => s.id === d.id);
+    if (d.kind === "move" && !was && it0?.group && active !== d.id) {
+      const mates = withMates([d.id]);
+      if (mates.length > 1) {
+        chosen = mates;
+        d.grouped = true;
+        setMulti(mates);
+        setActive(null);
+      }
+    }
+    const inMulti = chosen.length > 1 && chosen.includes(d.id);
     if (!inMulti) setMulti([]);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     // ⌗ 구역을 옮기면 안에 든 것도 같이 (D42)
     const it = items.find((s) => s.id === d.id);
     if (d.kind === "move" && inMulti)
       // ☑ 고른 것 모두 같이 옮겨요 (D45)
-      d.kids = items.filter((s) => multi.includes(s.id) && s.id !== d.id).map((s) => ({ id: s.id, x: s.x, y: s.y }));
+      d.kids = items.filter((s) => chosen.includes(s.id) && s.id !== d.id).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     else if (d.kind === "move" && it?.type === "frame")
       d.kids = items.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     drag.current = d;
@@ -1529,6 +1809,7 @@ export default function Board({
     before.current = null;
     if (d.kind === "move" && !d.moved) {
       if (e.type !== "pointerup") return; // 취소·놓침이면 열지 않아요
+      if (d.grouped) return; // ⧉ 첫 누름 = 묶음 통째로 고르기 (D80)
       if (multi.length) {
         // 고른 묶음 안의 하나를 그냥 누르면 그것만 골라요
         setMulti([]);
@@ -1629,8 +1910,14 @@ export default function Board({
   const activeItem = items.find((it) => it.id === active);
   const activeText = activeItem?.type === "text" ? activeItem : null;
   const activeLink = activeItem?.type === "link" ? activeItem : null;
+  const activeInk = activeItem?.type === "ink" ? activeItem : null;
   const activeShape = activeItem?.type === "shape" ? activeItem : null;
-  const focusItem = (id: string) => edit && setActive(id);
+  const changePaper = (c: string) => {
+    const next = c === PAPER ? undefined : c;
+    setPaper(next);
+    void setBoardPaper(drawerId, next).catch(() => showHint("배경색을 저장하지 못했어요"));
+  };
+  const focusItem = (id: string) => edit && !(multi.length > 1 && multi.includes(id)) && setActive(id); // 여러 개 · 그룹을 잡았을 땐 하나만 고르지 않아요
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
   return (
@@ -1645,12 +1932,35 @@ export default function Board({
         >
           {edit ? "✓ 완료" : "✏️ 편집하기"}
         </button>
+        {edit && propItems.length > 0 && (
+          <div className="min-w-0 sm:ml-1 sm:basis-0 sm:flex-1">
+            <PropBar
+              key={propItems.map((it) => it.id).join()}
+              items={propItems}
+              onSet={(f, n) => setProp(propItems, f, n)}
+              onQuarter={() => quarter(propItems)}
+              onFlip={(a) => flip(propItems, a)}
+              align={propItems.length === 1 && <AlignButtons where={homeOf(propItems[0]) ? `${homeOf(propItems[0])!.name || "구역"} 구역` : "보드"} onAlign={(k) => alignOne(propItems[0], k)} />}
+            >
+              {selItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={oneGroup ? ungroupSel : groupSel}
+                  title={oneGroup ? "그룹 풀기 (Ctrl+Shift+G)" : "하나로 묶기 (Ctrl+G) · 누르면 같이 골라지고 같이 움직여요"}
+                  className={`h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium ${oneGroup ? "border border-neutral-200 text-neutral-700 hover:bg-neutral-100" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
+                >
+                  {oneGroup ? "그룹 풀기" : "⧉ 그룹"}
+                </button>
+              )}
+            </PropBar>
+          </div>
+        )}
         {selItems.length > 1 ? (
-          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
-            <AlignBar count={selItems.length} onAlign={alignSel} onSpread={spreadSel} onClear={() => setMulti([])} />
+          <div className="min-w-0 basis-full" onPointerDown={(e) => e.preventDefault()}>
+            <AlignBar count={selItems.length} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onClear={() => setMulti([])} />
           </div>
         ) : activeLink ? (
-          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+          <div data-prop-bar className="min-w-0 basis-full">
             <LinkBar
               item={activeLink}
               onChange={(patch) => commit(update(activeLink.id, patch))}
@@ -1659,14 +1969,33 @@ export default function Board({
             />
           </div>
         ) : activeLine ? (
-          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+          <div data-prop-bar className="min-w-0 basis-full">
             <LineBar item={activeLine} onChange={(patch) => commit(update(activeLine.id, patch))} />
           </div>
         ) : activeShape ? (
-          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+          <div data-prop-bar className="min-w-0 basis-full max-sm:max-h-28 max-sm:overflow-y-auto">
             <ShapeBar value={activeShape} onChange={(patch) => commit(update(activeShape.id, patch as Patch))} onDelete={() => remove(activeShape.id)} />
           </div>
-        ) : (
+        ) : edit && activeInk ? (
+          // ✏️ 이미 그은 선도 모양 · 두께 · 색을 바꿔요 (D81). 크기를 바꾼 선은 보이는 두께로
+          <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1.5 max-sm:max-h-28 max-sm:overflow-y-auto">
+            <StrokeBar
+              key={activeInk.id}
+              size={(activeInk.size * activeInk.w) / activeInk.vw}
+              dash={activeInk.dash}
+              noDash={activeInk.brush === "brushpen"}
+              onChange={(p) => commit(update(activeInk.id, p.size ? { size: (Math.min(p.size, MAX_STROKE) * activeInk.vw) / activeInk.w } : p))}
+            />
+            {activeInk.closed ? (
+              <PaintBar key={`paint-${activeInk.id}`} value={activeInk} fillColor={activeInk.fillColor ?? null} base={colorsOf(activeInk.brush)} onChange={(patch) => commit(update(activeInk.id, patch))} />
+            ) : (
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="펜 선 색">
+              <NoteColors ink size="h-6 w-6" base={colorsOf(activeInk.brush)} value={activeInk.color} what={(n) => `펜 선 색 ${n}`} onPick={(color) => commit(update(activeInk.id, { color }))} />
+            </div>
+            )}
+          </div>
+        ) : edit && propItems.length ? null : (
+          <>
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
             <span className="sm:hidden">{edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
@@ -1674,7 +2003,7 @@ export default function Board({
               title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기"
             >
               {drawing
-                ? "끌어서 그려요 · Esc 또는 V로 선택으로"
+                ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
                 : handOn
                   ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
                   : tool === "eraser"
@@ -1685,6 +2014,8 @@ export default function Board({
                     ? "둘러서 여러 개 골라요"
                   : tool === "shape"
                     ? "끌어서 그려요 · Shift: 반듯하게"
+                  : tool === "path"
+                    ? "선을 그으면 글이 그 선을 따라가요"
                   : tool === "text"
                     ? "누르면 글에 맞춰 커지고, 끌면 그 크기로 정해져요"
                   : tool === "note"
@@ -1700,6 +2031,8 @@ export default function Board({
                           : "누르면 크게 보기 · 끌면 화면 이동 · ⌨️ 단축키"}
             </span>
           </p>
+          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} />}
+          </>
         )}
       </div>
 
@@ -1711,9 +2044,11 @@ export default function Board({
         onPointerDownCapture={(e) => {
           if (e.pointerType !== "mouse") setDockOpen(false); // 폰: 보드를 만지면 펼친 막대를 접어요
           const on = document.activeElement;
-          if (on instanceof HTMLElement && inTextBar(on) && on.matches("input, select")) {
+          if (on instanceof HTMLElement && on.closest("[data-text-bar], [data-prop-bar]") && on.matches("input, select")) {
             on.blur(); // 글 막대 숫자 칸에 쓰던 값부터 적용 (첫 누름은 여기까지, D77)
             e.stopPropagation();
+          } else if (on instanceof HTMLElement && on.matches("[data-dock-options] input")) {
+            on.blur(); // 펜 두께 숫자: 적용하고 바로 그려요 (D81)
           } else if (editing && on !== areaRef.current) areaRef.current?.focus(); // 쓰던 칸으로 돌아왔다가 그대로 끝나게
         }}
         onPointerDown={(e) => {
@@ -1770,12 +2105,13 @@ export default function Board({
       >
         <div
           ref={canvasRef}
-          className="absolute left-0 top-0 isolate bg-neutral-50 shadow-sm"
+          className="absolute left-0 top-0 isolate shadow-sm"
           style={{
             width: BOARD_W * scale,
             height: boardH * scale,
             transform: `translate(${ox}px, ${oy - lift}px)`,
-            backgroundImage: "radial-gradient(circle, #d4d4d4 1px, transparent 1px)",
+            backgroundColor: paper ?? PAPER,
+            backgroundImage: `radial-gradient(circle, ${readableOn(paper ?? PAPER, "#171717") === "#FFFFFF" ? "#ffffff30" : paper ? "#00000026" : "#d4d4d4"} 1px, transparent 1px)`,
             backgroundSize: scale ? `${40 * scale}px ${40 * scale}px` : undefined,
           }}
         >
@@ -1921,6 +2257,7 @@ export default function Board({
                 picked={multi.includes(it.id)}
                 locked={!edit}
                 faded={rubbed.includes(it.id)}
+                upright={editing === it.id}
                 label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
                 onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
                 onSizeDown={(e) =>
@@ -1933,7 +2270,7 @@ export default function Board({
                     h: it.h,
                     rotate: it.rotate,
                     free: isFree(it),
-                    min: it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR,
+                    min: minOf(it),
                   })
                 }
                 onLinkDown={it.type === "frame" || it.type === "shape" ? undefined : (e) => linkStart(e, it.id)}
@@ -1963,7 +2300,7 @@ export default function Board({
                   />
                 ) : it.type === "text" ? (
                   <TextFace
-                    item={looked(it)}
+                    item={onPaper(looked(it))}
                     scale={scale}
                     editing={editing === it.id}
                     draft={draft}
@@ -1987,7 +2324,7 @@ export default function Board({
                     onKeyDown={(e) => nudge(it, e)}
                     className="h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                   >
-                    <ShapeArt kind={it.kind} color={it.color} size={it.size} fill={it.fill} w={it.w} h={it.h} hit={edit} />
+                    <ShapeArt kind={it.kind} color={it.color} size={it.size} dash={it.dash} fill={it.fill} fillColor={it.fillColor} noLine={it.noLine} w={it.w} h={it.h} hit={edit} radius={it.radius} />
                   </div>
                 ) : it.type === "frame" ? (
                   <FrameFace
@@ -2016,7 +2353,7 @@ export default function Board({
           >
             {live && (
               <div className="pointer-events-none absolute left-0 top-0" style={{ width: BOARD_W * scale, height: boardH * scale }}>
-                <InkArt brush={pen.brush} color={pen.color} size={pen.size} pts={live} vw={BOARD_W} vh={boardH} />
+                <InkArt brush={pen.brush} color={pen.color} size={pen.size} dash={pen.brush === "brushpen" ? undefined : pen.dash} poly={neat?.kind === "poly" || neat?.kind === "rect"} pts={neat?.pts ?? live} vw={BOARD_W} vh={boardH} />
               </div>
             )}
           </div>
@@ -2032,6 +2369,7 @@ export default function Board({
         )}
         {!handOn && scale > 0 && tool === "laser" && <LaserLayer scale={scale} toBoard={toBoard} />}
         {!handOn && scale > 0 && tool === "lasso" && <LassoLayer scale={scale} toBoard={toBoard} onLasso={lassoed} />}
+        {!handOn && scale > 0 && tool === "path" && <CurveLayer scale={scale} toBoard={toBoard} onDraw={drawCurve} />}
         {!handOn && scale > 0 && tool === "shape" && <ShapeLayer scale={scale} style={shape} toBoard={toBoard} onDraw={drawShape} />}
         {tool === "note" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
@@ -2278,10 +2616,11 @@ export default function Board({
             key={activeText.id}
             item={looked(activeText)}
             onStyle={(patch) => restyle(activeText.id, patch)}
+            onCurve={(k) => setCurve(activeText.id, k)}
             onStrike={(on) => tweak(activeText.id, { strike: on || undefined })}
             onBoxes={() => toggleBoxesOf(activeText)}
             onLined={(on) => tweak(activeText.id, { lined: on || undefined })}
-            onBg={(bg) => tweak(activeText.id, { bg, ...(bg && !activeText.role ? { color: readableOn(bg, activeText.color) } : {}) })}
+            onBg={(bg) => tweak(activeText.id, { bg, ...(bg && !activeText.role ? { color: readableOn(bg === "none" ? (paper ?? PAPER) : bg, activeText.color) } : {}) })}
             onRole={(r) => setRole(activeText.id, r)}
             ownDrawer={!!drawerRoles}
             onScope={setRoleScope}
@@ -2362,43 +2701,61 @@ function AlignIcon({ d }: { d: string }) {
 }
 
 /** ☑ 정렬·간격 막대 (D45) */
+type AlignKind = "left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom";
+const ALIGN: [AlignKind, string, string][] = [
+  ["left", "왼쪽 맞춤", "M4 3v18M8 7h10M8 15h6"],
+  ["hcenter", "가운데 맞춤 (가로)", "M12 3v18M6 7h12M8 15h8"],
+  ["right", "오른쪽 맞춤", "M20 3v18M6 7h10M10 15h6"],
+  ["top", "위 맞춤", "M3 4h18M7 8v10M15 8v6"],
+  ["vmiddle", "가운데 맞춤 (세로)", "M3 12h18M7 6v12M15 8v8"],
+  ["bottom", "아래 맞춤", "M3 20h18M7 6v10M15 10v6"],
+];
+
+/** 정렬 단추 6개 (여러 개 막대 · 하나 막대가 같이 써요) */
+function AlignButtons({ where, onAlign }: { where?: string; onAlign: (k: AlignKind) => void }) {
+  return (
+    <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label={where ? `${where} 기준 정렬` : "정렬"}>
+      {ALIGN.map(([k, label, d]) => (
+        <button
+          key={k}
+          type="button"
+          aria-label={label}
+          title={where ? `${label} · ${where} 기준` : label}
+          onClick={() => onAlign(k)}
+          className={`flex items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 ${where ? "h-7 w-6" : "h-8 w-8"}`}
+        >
+          <AlignIcon d={d} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function AlignBar({
   count,
   onAlign,
   onSpread,
+  onTidy,
   onClear,
 }: {
   count: number;
-  onAlign: (k: "left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom") => void;
+  onAlign: (k: AlignKind) => void;
   onSpread: (axis: "x" | "y", gap?: number) => void;
+  onTidy: (gap: number) => void;
   onClear: () => void;
 }) {
   const [gap, setGap] = useState("24");
   const g = Math.max(0, Math.min(999, Number(gap) || 0));
   const btn = "flex h-8 w-8 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300";
-  const ALIGN: ["left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom", string, string][] = [
-    ["left", "왼쪽 맞춤", "M4 3v18M8 7h10M8 15h6"],
-    ["hcenter", "가운데 맞춤 (가로)", "M12 3v18M6 7h12M8 15h8"],
-    ["right", "오른쪽 맞춤", "M20 3v18M6 7h10M10 15h6"],
-    ["top", "위 맞춤", "M3 4h18M7 8v10M15 8v6"],
-    ["vmiddle", "가운데 맞춤 (세로)", "M3 12h18M7 6v12M15 8v8"],
-    ["bottom", "아래 맞춤", "M3 20h18M7 6v10M15 10v6"],
-  ];
   return (
     <div role="toolbar" aria-label="정렬·간격 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
       <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700">☑ {count}개</span>
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="정렬">
-        {ALIGN.map(([k, label, d]) => (
-          <button key={k} type="button" aria-label={label} title={label} onClick={() => onAlign(k)} className={btn}>
-            <AlignIcon d={d} />
-          </button>
-        ))}
-      </div>
+      <AlignButtons onAlign={onAlign} />
       <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="간격 똑같이">
-        <button type="button" aria-label="가로 간격 똑같이" title="가로 간격 똑같이 (양 끝은 그대로)" disabled={count < 3} onClick={() => onSpread("x")} className={btn}>
+        <button type="button" aria-label="가로 간격 똑같이" title="가로 간격 똑같이 (양 끝은 그대로 · Ctrl+Alt+Shift+H)" disabled={count < 3} onClick={() => onSpread("x")} className={btn}>
           <AlignIcon d="M4 4v16M20 4v16M9 8v8M15 8v8" />
         </button>
-        <button type="button" aria-label="세로 간격 똑같이" title="세로 간격 똑같이 (양 끝은 그대로)" disabled={count < 3} onClick={() => onSpread("y")} className={btn}>
+        <button type="button" aria-label="세로 간격 똑같이" title="세로 간격 똑같이 (양 끝은 그대로 · Ctrl+Alt+Shift+V)" disabled={count < 3} onClick={() => onSpread("y")} className={btn}>
           <AlignIcon d="M4 4h16M4 20h16M8 9h8M8 15h8" />
         </button>
       </div>
@@ -2418,6 +2775,9 @@ function AlignBar({
         </button>
         <button type="button" onClick={() => onSpread("y", g)} className="h-7 rounded-md px-2 text-xs hover:bg-neutral-100" title={`세로로 ${g}칸씩 나란히`}>
           ↕ 세로
+        </button>
+        <button type="button" onClick={() => onTidy(g)} className="h-7 whitespace-nowrap rounded-md px-2 text-xs hover:bg-neutral-100" title={`줄을 맞춰 가로 · 세로 모두 ${g}칸씩 (Ctrl+Alt+Shift+T = 24칸)`}>
+          ▦ 균등
         </button>
       </div>
       <button type="button" onClick={onClear} className="h-8 rounded-lg px-2 text-xs text-neutral-500 hover:bg-neutral-100">
@@ -2512,7 +2872,38 @@ function DecorFace({
       style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
     >
       {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} />}
-      {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} pts={item.pts} vw={item.vw} vh={item.vh} />}
+      {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} dash={item.dash} closed={item.closed} poly={item.poly} fillColor={item.fillColor} noLine={item.noLine} pts={item.pts} vw={item.vw} vh={item.vh} />}
+    </div>
+  );
+}
+
+/** 🎨 보드 배경색 단추 (D84) */
+function PaperButton({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : e.target instanceof Element && (rootRef.current?.contains(e.target) || e.target.closest("[data-color-maker]"))) return;
+      setOpen(false);
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={rootRef} className="relative ml-auto shrink-0">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+        <span className="h-4 w-4 rounded-sm ring-1 ring-black/15" style={{ background: value }} aria-hidden /> 배경색
+      </button>
+      {open && (
+        <div data-dock-panel role="group" aria-label="보드 배경색" className="absolute right-0 top-full z-40 mt-1.5 flex w-64 flex-wrap items-center gap-1.5 rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-neutral-200">
+          <NoteColors size="h-6 w-6" base={PAPERS} value={value} what={(n) => `배경색 ${n}`} onPick={onPick} />
+        </div>
+      )}
     </div>
   );
 }
@@ -2572,6 +2963,7 @@ function ItemFrame({
   picked,
   locked,
   faded,
+  upright,
   label,
   children,
   onPointerDown,
@@ -2590,6 +2982,7 @@ function ItemFrame({
   picked?: boolean;
   locked: boolean; // 🔒 평소: 손잡이 없이 보기만 (D74). 누르기 · 끌기는 보드 창이 받아요
   faded: boolean; // 🧽 지우는 중
+  upright: boolean; // 글 쓰는 중엔 뒤집지 않아요 (D79)
   label: string;
   children: React.ReactNode;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -2633,7 +3026,18 @@ function ItemFrame({
         onMenu(e.clientX, e.clientY);
       }}
     >
-      {children}
+      <div
+        className="h-full w-full"
+        style={
+          {
+            opacity: item.opacity === undefined ? undefined : item.opacity / 100,
+            transform: !upright && (item.flipX || item.flipY) ? `scale(${item.flipX ? -1 : 1}, ${item.flipY ? -1 : 1})` : undefined,
+            "--r": item.radius === undefined ? undefined : `${item.radius * scale}px`,
+          } as React.CSSProperties
+        }
+      >
+        {children}
+      </div>
       {(active || picked) && <span className="pointer-events-none absolute -inset-1 rounded-lg ring-2 ring-sky-500" aria-hidden />}
 
       {!locked && (
@@ -2724,7 +3128,7 @@ function PickFace({
     onFocus,
     onKeyDown,
     className:
-      "block h-full w-full overflow-hidden rounded-md bg-neutral-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
+      "block h-full w-full overflow-hidden rounded-[var(--r,0.375rem)] bg-neutral-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
   };
   return pick.kind !== "link" ? (
     <button type="button" aria-label={pick.kind === "file" ? `${pick.fileName} 열기 (화살표로 옮기기)` : `캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>
@@ -2778,7 +3182,7 @@ function TextFace({
     textDecoration: item.strike ? "line-through" : undefined,
   };
   const boxCls = `h-full w-full overflow-hidden whitespace-pre-wrap break-words ${
-    note ? "rounded-sm shadow-md" : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-neutral-300" : ""
+    note ? `rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-neutral-400/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-neutral-300" : ""
   }`;
   // 🗒️ 줄 메모지: 위에 풀칠 띠 + 줄 간격마다 옅은 줄 (D39 · D72)
   const lineH = item.size * (lined ? 1.6 : 1.35) * scale;
@@ -2845,14 +3249,23 @@ function TextFace({
     e.stopPropagation();
   };
 
+  // 〰️ 휘는 글자 (D78): 쓰는 동안에도 휜 모습 그대로 보여요
+  const curved = item.curve && (
+    <div className={note ? `h-full w-full rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-neutral-400/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : "h-full w-full"} style={bg}>
+      <CurveText item={item} text={editing ? draft : item.text} scale={scale} />
+    </div>
+  );
+
   // 폰처럼 보드가 많이 줄어든 화면: 아래에 큰 글쓰기 칸 (글씨 16px — 아이폰 확대 방지)
   if (editing && scale < 0.5) {
     return (
       <>
         {measure}
-        <div className={boxCls} style={{ ...textStyle, ...bg }} aria-hidden>
-          {draft}
-        </div>
+        {curved || (
+          <div className={boxCls} style={{ ...textStyle, ...bg }} aria-hidden>
+            {draft}
+          </div>
+        )}
         {createPortal(
           <div
             className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 rounded-t-2xl bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
@@ -2863,7 +3276,8 @@ function TextFace({
                 type="button"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={onBoxes}
-                className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-800"
+                disabled={!!item.curve}
+                className="disabled:opacity-30 rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-800"
               >
                 ☑ 체크박스
               </button>
@@ -2888,6 +3302,34 @@ function TextFace({
           </div>,
           document.body,
         )}
+      </>
+    );
+  }
+
+  if (editing && curved) {
+    return (
+      <>
+        {curved}
+        <textarea
+          ref={(el) => {
+            areaRef.current = el;
+            if (!el) return;
+            // 도구 막대에 가리면 그만큼 위로
+            el.style.marginTop = "";
+            const over = el.getBoundingClientRect().bottom - (window.innerHeight - 76);
+            if (over > 0) el.style.marginTop = `${16 - over}px`;
+          }}
+          autoFocus
+          aria-label="휘는 글자 글"
+          value={draft}
+          rows={2}
+          placeholder="여기에 글을 써요"
+          onChange={change}
+          onBlur={left}
+          onKeyDown={areaKey}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute left-1/2 top-full z-10 mt-4 w-56 -translate-x-1/2 resize-none rounded-lg bg-white p-2 text-sm text-neutral-900 shadow-lg outline-none ring-1 ring-sky-400"
+        />
       </>
     );
   }
@@ -2922,10 +3364,12 @@ function TextFace({
       aria-label={`${note ? "포스트잇" : "글상자"}: ${plainText(item.text) || "빈 글"} (Enter로 고치기, 화살표로 옮기기, Delete로 지우기)`}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
-      className={`${boxCls} cursor-text outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`}
-      style={{ ...textStyle, ...bg }}
+      className={`${curved ? "h-full w-full" : boxCls} cursor-text outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`}
+      style={curved ? undefined : { ...textStyle, ...bg }}
     >
-      {item.text
+      {curved
+        ? curved
+        : item.text
         ? item.text.split("\n").map((raw, i) => {
             const { box, on, text } = lineOf(raw);
             return (

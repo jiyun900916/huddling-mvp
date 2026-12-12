@@ -19,7 +19,7 @@ import {
   nearestWeight,
 } from "@/lib/fonts";
 import { getTextSizes, setTextSizes } from "@/lib/store";
-import type { DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
+import type { CurveKind, DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
 import {
   INK_COLORS,
   MARK_COLORS,
@@ -32,6 +32,7 @@ import {
   tapeStyle,
 } from "./Stickers";
 
+import { CURVES } from "./CurveText";
 import NoteColors from "./NoteColors";
 
 type Tab = "sticker" | "tape" | "recent";
@@ -176,8 +177,8 @@ export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLine
   );
 }
 
-type Pop = "color" | "font" | "size" | "align" | "bg" | "role";
-const POP_W: Record<Pop, number> = { color: 248, font: 224, size: 176, align: 124, bg: 264, role: 232 };
+type Pop = "color" | "font" | "size" | "align" | "curve" | "bg" | "role";
+const POP_W: Record<Pop, number> = { color: 264, font: 224, size: 176, align: 124, curve: 168, bg: 264, role: 232 };
 
 /** ✍️ 글 막대 (D39 · D77): 글을 누르면 글 바로 위에 떠요. 자리는 Board의 FloatBar가 잡아요 */
 export function TextBar({
@@ -186,6 +187,7 @@ export function TextBar({
   onLined,
   onStyle,
   onStrike,
+  onCurve,
   onBg,
   onRole,
   ownDrawer,
@@ -196,6 +198,7 @@ export function TextBar({
   onLined: (on: boolean) => void; // 🗒️ 일반 · 줄 메모지 (D72)
   onStyle: (patch: Partial<TextStyle>) => void;
   onStrike: (on: boolean) => void;
+  onCurve: (kind: CurveKind | null) => void; // 〰️ 휘기 (D78). null = 곧게
   onBg: (bg: string | null) => void;
   onRole: (role: TextRole | null) => void; // 🅰️ 글 역할 (D48)
   ownDrawer: boolean; // 역할 스타일을 이 드로어만 따로 쓰는 중
@@ -210,6 +213,8 @@ export function TextBar({
       .then((s) => s && setSizes(s))
       .catch(() => {});
   }, []);
+  const curves: [CurveKind | null, string, string][] = [[null, "곧게", "M3 12h18"], ...CURVES];
+  if (item.curve?.kind === "draw") curves.push(["draw", "그은 선", "M3 16c5 2 5-9 10-7s3 6 8 1"]);
   const clamp = (n: number) => Math.min(Math.max(Math.round(n), SIZE_MIN), SIZE_MAX);
   const named = sizes.indexOf(item.size);
   const bold = nearestWeight(item.font, item.weight) >= 600;
@@ -280,16 +285,23 @@ export function TextBar({
       <button type="button" aria-label="취소선" title="취소선" aria-pressed={!!item.strike} onClick={() => onStrike(!item.strike)} className={`${btn(!!item.strike)} w-8 line-through`}>
         S
       </button>
-      <button type="button" aria-label="체크박스" onClick={onBoxes} title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에서 ㅁ + 스페이스 · 어디서든 /ㅁ)" className={`${btn(false)} w-8`}>
+      <button type="button" aria-label="체크박스" disabled={!!item.curve} onClick={onBoxes} title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에서 ㅁ + 스페이스 · 어디서든 /ㅁ)" className={`${btn(false)} w-8 disabled:opacity-30`}>
         ☑
       </button>
       {opener("align", "정렬", <AlignIcon align={item.align} />)}
+      {opener(
+        "curve",
+        "휘는 글자",
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 ${item.curve ? "text-sky-600" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M8.5 5h7M12 5v7M3 19c4-5 14-5 18 0" />
+        </svg>,
+      )}
       {line}
       {opener(
         "bg",
         "배경",
         <span className="relative h-5 w-5 overflow-hidden rounded ring-1 ring-black/15" style={{ background: item.bg ?? "#fff" }}>
-          {item.bg === null && <span className="absolute left-1/2 top-[-2px] h-6 w-px origin-center rotate-45 bg-red-400" />}
+          {(item.bg === null || item.bg === "none") && <span className="absolute left-1/2 top-[-2px] h-6 w-px origin-center rotate-45 bg-red-400" />}
         </span>,
       )}
       {opener(
@@ -400,20 +412,41 @@ export function TextBar({
             </div>
           )}
 
+          {pop.id === "curve" && (
+            <ul className="flex flex-col" aria-label="휘는 글자">
+              {curves.map(([k, label, d]) => {
+                const on = (item.curve?.kind ?? null) === k;
+                return (
+                  <li key={label}>
+                    <button type="button" aria-pressed={on} onClick={() => !on && onCurve(k)} className="flex h-9 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-neutral-100">
+                      <span className="w-4 text-center text-xs" aria-hidden>
+                        {on ? "✓" : ""}
+                      </span>
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                        <path d={d} />
+                      </svg>
+                      {label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
           {pop.id === "bg" && (
             <>
               <div className="flex flex-wrap items-center gap-1" role="group" aria-label="배경">
                 <button
                   type="button"
-                  aria-label="배경 없음 (글상자)"
+                  aria-label="글상자 (종이 없음)"
                   aria-pressed={item.bg === null}
-                  title="배경 없음"
+                  title="글상자 (종이 없음)"
                   onClick={() => onBg(null)}
-                  className={`relative h-6 w-6 overflow-hidden rounded-md bg-white ${item.bg === null ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
                 >
-                  <span className="absolute left-1/2 top-[-2px] h-[30px] w-px origin-center rotate-45 bg-red-400" aria-hidden />
+                  T
                 </button>
-                <NoteColors value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
+                <NoteColors onNone={item.bg === null ? undefined : () => onBg("none")} value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
               </div>
               {item.bg !== null && <PaperPick lined={!!item.lined} onLined={onLined} />}
             </>

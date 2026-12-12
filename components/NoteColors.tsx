@@ -7,9 +7,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, type Hsv, type Rgb } from "@/lib/color";
+import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, splitAlpha, withAlpha, type Hsv, type Rgb } from "@/lib/color";
 import { NOTE_COLORS } from "@/lib/fonts";
 import { paletteName } from "@/lib/paletteName";
+import { Num } from "./PropBar";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
 const SET_MAX = 5; // 사용자: 5세트까지 (D73)
@@ -54,15 +55,17 @@ type Dropper = { open: () => Promise<{ sRGBHex: string }> };
 const dropperOf = () => (window as unknown as { EyeDropper?: new () => Dropper }).EyeDropper;
 
 export default function NoteColors({
-  value,
-  onPick,
+  value: full,
+  onPick: send,
   what,
   size = "h-7 w-7",
   tabIndex,
   base = NOTE_COLORS,
   ink = false,
+  onNone,
 }: {
   base?: [string, string][]; // 기본색 (펜 · 형광펜은 자기 색)
+  onNone?: () => void; // 있으면 맨 앞에 [색 없음] 칸. 지금 색이 null 또는 "none"이면 눌린 모습
   ink?: boolean; // 펜 · 선 색 = 동그란 칸 (D76)
   value: string | null; // 지금 색 (없으면 null)
   onPick: (c: string) => void;
@@ -70,6 +73,11 @@ export default function NoteColors({
   size?: string;
   tabIndex?: number;
 }) {
+  const none = full === null || full === "none";
+  const { hex, alpha } = splitAlpha(none ? "" : full);
+  const value = none ? null : hex;
+  /** 색을 바꿔도 불투명도는 그대로 (0%였으면 다시 보이게) (D82) */
+  const onPick = (c: string) => send(none ? c : withAlpha(c, alpha || 100));
   const { sets, on } = usePalettes();
   const my = sets[on]?.colors ?? [];
   const [at, setAt] = useState<DOMRect | null>(null); // [＋] 자리 — 있으면 창이 열려요
@@ -100,6 +108,20 @@ export default function NoteColors({
   return (
     <>
       <span className={title}>기본색</span>
+      {/* ⃠ 색 없음 (D82): 투명(있는데 안 보임)이 아니라 면 · 선 · 종이 자체가 없어요 */}
+      {onNone && (
+        <button
+          type="button"
+          tabIndex={tabIndex}
+          aria-label={what("없음")}
+          title="색 없음"
+          aria-pressed={none}
+          onClick={onNone}
+          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+        >
+          <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-red-500" aria-hidden />
+        </button>
+      )}
       {base.map((c) => chip(c))}
       {my.length > 0 && (
         <>
@@ -140,6 +162,7 @@ export default function NoteColors({
           ＋
         </span>
       </button>
+      {!none && <AlphaBar hex={hex} alpha={alpha} tabIndex={tabIndex} onSet={(a) => send(withAlpha(hex, a))} />}
       {at && (
         <ColorMaker
           at={at}
@@ -161,6 +184,46 @@ export default function NoteColors({
         />
       )}
     </>
+  );
+}
+
+/** 💧 불투명도 (D82): 막대 · 숫자. 놓을 때 한 번만 적용 = 되돌리기 한 번 */
+function AlphaBar({ hex, alpha, tabIndex, onSet }: { hex: string; alpha: number; tabIndex?: number; onSet: (a: number) => void }) {
+  const [slide, setSlide] = useState<number | null>(null);
+  const was = useRef<HTMLElement | null>(null);
+  const put = (a: number) => {
+    if (a !== alpha) onSet(a);
+  };
+  const drop = () => {
+    if (slide !== null) put(slide);
+    setSlide(null);
+  };
+  return (
+    <span className="flex items-center gap-1.5" role="group" aria-label="불투명도">
+      <span className="whitespace-nowrap text-[11px] text-neutral-500">불투명도</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        tabIndex={tabIndex}
+        aria-label="불투명도"
+        title="불투명도"
+        value={slide ?? alpha}
+        onChange={(e) => setSlide(Number(e.target.value))}
+        onPointerDown={() => (was.current = document.activeElement as HTMLElement | null)}
+        onPointerUp={(e) => {
+          drop();
+          // 글을 쓰던 중이면 쓰던 칸으로 돌아가요
+          if (was.current instanceof HTMLTextAreaElement && was.current.isConnected) was.current.focus();
+          else e.currentTarget.blur();
+        }}
+        onKeyUp={drop}
+        onBlur={drop}
+        className={`h-4 w-14 cursor-pointer appearance-none rounded-full ring-1 ring-black/10 ${THUMB}`}
+        style={{ background: `linear-gradient(to right, transparent, ${hex}), repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 0 0 / 8px 8px` }}
+      />
+      <Num label="불투명도 숫자" face="◐" unit="%" tabIndex={tabIndex} value={slide ?? alpha} onSet={(n) => put(Math.min(Math.max(n, 0), 100))} />
+    </span>
   );
 }
 

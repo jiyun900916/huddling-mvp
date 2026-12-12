@@ -10,11 +10,12 @@ import type { DecorPreset, PenStyle, ShapeStyle } from "@/lib/types";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
 import { ShapeBar } from "./Shapes";
-import { BRUSHES, PEN_SIZES, colorsOf } from "./Stickers";
+import { BRUSHES, colorsOf } from "./Stickers";
+import StrokeBar from "./StrokeBar";
 
-export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "shape" | "frame" | "link";
+export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link";
 /** 편집하기를 눌러야 쓰는 도구 (D74) */
-export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "shape", "frame", "link"]);
+export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "path", "shape", "frame", "link"]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 누르면 바로 열려요 */
 type Slot = Tool | "marker" | "sticker" | "image" | "hide" | "|";
 const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|"];
@@ -81,6 +82,7 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   laser: ["레이저", "레이저 (K) · 잠시 뒤 사라지는 선"],
   note: ["포스트잇", "포스트잇 (M) · 보드를 누른 자리에"],
   text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
+  path: ["경로 글자", "경로 글자 · 선을 그으면 글이 따라가요"],
   sticker: ["스티커", "스티커 · 테이프"],
   image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
   shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
@@ -176,7 +178,7 @@ export default function ToolDock({
     };
   }, [panel]);
 
-  const current: Slot = tool === "pen" && isMarker ? "marker" : tool;
+  const current: Slot = tool === "pen" && isMarker ? "marker" : tool === "path" ? "text" : tool;
   let slots = edit ? EDIT_SLOTS : VIEW_SLOTS;
   // 막대에 없는 도구를 단축키로 쥐면(편집 중 손바닥 · 레이저) 선택 옆에 잠깐 보여요
   if (!slots.includes(current)) slots = ["select", current, ...slots.slice(1)];
@@ -223,10 +225,11 @@ export default function ToolDock({
     if (t === "pen" || t === "marker") grip(t);
     else onTool(t);
     // 펜·포스트잇·도형은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
-    if (touch) setOpen(t === "pen" || t === "marker" || t === "note" || t === "shape");
+    if (touch) setOpen(t === "pen" || t === "marker" || t === "note" || t === "shape" || t === "text");
   };
 
-  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape");
+  const isText = tool === "text" || tool === "path";
+  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || isText);
 
   return (
     <div
@@ -299,17 +302,41 @@ export default function ToolDock({
 
       {/* 펜 · 포스트잇 · 도형 고르기 (위로 펼쳐져요) */}
       <div
+        data-dock-options
         className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
           showOptions ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
+        aria-label={isText ? "글상자 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
       >
-        {tool === "note" ? (
+        {isText ? (
+          // 〰️ 글상자 · 경로 글자 (D78)
+          (
+            [
+              ["text", "T 글상자", "누르거나 끌어요"],
+              ["path", "〰️ 경로 글자", "선을 그으면 글이 따라가요"],
+            ] as const
+          ).map(([t, label, hint]) => (
+            <button
+              key={t}
+              type="button"
+              tabIndex={showOptions ? 0 : -1}
+              aria-pressed={tool === t}
+              title={hint}
+              onClick={() => {
+                onTool(t);
+                if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그을 수 있게 접어요
+              }}
+              className={`h-8 whitespace-nowrap rounded-lg px-3 text-sm ${tool === t ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+            >
+              {label}
+            </button>
+          ))
+        ) : tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
-            <NoteColors value={note.bg} what={(n) => `${n} 포스트잇`} tabIndex={showOptions ? 0 : -1} onPick={(bg) => onNote({ ...note, bg })} />
+            <NoteColors onNone={() => onNote({ ...note, bg: "none" })} value={note.bg} what={(n) => `${n} 포스트잇`} tabIndex={showOptions ? 0 : -1} onPick={(bg) => onNote({ ...note, bg })} />
           </>
         ) : tool === "shape" ? (
           <ShapeBar value={shape} tabIndex={showOptions ? 0 : -1} onChange={(patch) => onShape({ ...shape, ...patch })} />
@@ -329,22 +356,7 @@ export default function ToolDock({
                 </button>
               ))}
             </div>}
-            <div className="flex items-center" role="group" aria-label="굵기">
-              {PEN_SIZES.map(([n, label]) => (
-                <button
-                  key={n}
-                  type="button"
-                  tabIndex={showOptions ? 0 : -1}
-                  aria-label={`굵기 ${label}`}
-                  title={label}
-                  aria-pressed={pen.size === n}
-                  onClick={() => onPen({ ...pen, size: n })}
-                  className={`flex h-7 w-7 items-center justify-center rounded-md ${pen.size === n ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
-                >
-                  <span className="rounded-full bg-current" style={{ width: 3 + n / 2, height: 3 + n / 2 }} aria-hidden />
-                </button>
-              ))}
-            </div>
+            <StrokeBar size={pen.size} dash={pen.dash} noDash={pen.brush === "brushpen"} tabIndex={showOptions ? 0 : -1} onChange={(patch) => onPen({ ...pen, ...patch })} />
             <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label={isMarker ? "형광펜 색" : "펜 색"}>
               <NoteColors ink size="h-6 w-6" base={colorsOf(pen.brush)} value={pen.color} what={(n) => `펜 색 ${n}`} tabIndex={showOptions ? 0 : -1} onPick={(color) => onPen({ ...pen, color })} />
             </div>

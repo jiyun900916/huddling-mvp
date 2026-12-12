@@ -3,7 +3,7 @@
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
 import { useId, useMemo } from "react";
-import type { Brush, InkItem, LineStyle, ShapeItem, StickerItem, TapeItem, TapePattern } from "@/lib/types";
+import type { Dash, Brush, InkItem, LineStyle, ShapeItem, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
 type Group = "회의용" | "일상용";
 
@@ -89,12 +89,6 @@ export const MARK_COLORS: [string, string][] = [
   ["#c084fc", "보라"],
 ];
 
-export const PEN_SIZES: [number, string][] = [
-  [4, "가늘게"],
-  [8, "보통"],
-  [16, "굵게"],
-];
-
 export const BRUSHES: [Brush, string][] = [
   ["pencil", "색연필"],
   ["marker", "보드마카"],
@@ -113,10 +107,11 @@ export const LINE_STICKERS = new Set(["arrow", "pig", "mark"]);
  * 색연필 느낌 필터: 가장자리를 살짝 흔들고(거칠거칠), 종이결처럼 군데군데 비치게 해요.
  * 무늬 크기는 그림 안 단위라 보드를 줄이면 같이 줄어요.
  */
-function PencilFilter({ id }: { id: string }) {
+function PencilFilter({ id, area }: { id: string; area?: { x: number; y: number; width: number; height: number } }) {
   // 결: 가로로 길쭉한 거친 무늬(종이결) · 대부분 칠해지고 군데군데만 비쳐요
   return (
-    <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
+    // area = 칸을 직접: 똑바로 가로 · 세로인 선은 높이(너비)가 0이라 %로는 사라져요 (D81)
+    <filter id={id} {...(area ? { filterUnits: "userSpaceOnUse", ...area } : { x: "-20%", y: "-20%", width: "140%", height: "140%" })}>
       <feTurbulence type="fractalNoise" baseFrequency="0.35 0.9" numOctaves="2" seed="7" result="noise" />
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G" result="rough" />
       <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -0.45" result="grain" />
@@ -132,6 +127,13 @@ export function smoothPath(p: number[]): string {
   let d = `M${n(p[0])} ${n(p[1])}`;
   for (let i = 2; i < p.length - 2; i += 2) d += ` Q${n(p[i])} ${n(p[i + 1])} ${n((p[i] + p[i + 2]) / 2)} ${n((p[i + 1] + p[i + 3]) / 2)}`;
   return `${d} L${n(p[p.length - 2])} ${n(p[p.length - 1])}`;
+}
+
+/** 파선 · 점선 간격 (D81): 보이는 굵기에 맞춰요 */
+export function dashOf(dash: Dash | undefined, width: number, flat = false): string | undefined {
+  if (!dash) return undefined;
+  if (flat) return dash === "dot" ? `${width * 0.5} ${width * 0.5}` : `${width * 1.6} ${width * 0.8}`; // 끝이 납작한 형광펜
+  return dash === "dot" ? `0.1 ${width * 2.2}` : `${width * 2.6} ${width * 2.6}`;
 }
 
 /** 붓마다 선 속성 (색연필은 조금 가늘고 비치게, 보드마카는 굵고 진하게) */
@@ -191,17 +193,29 @@ export function brushPath(p: number[], size: number): string {
 }
 
 /** ✏️ 손으로 그린 한 획 (보드 위 · 그리는 중 미리보기 같이 써요) */
-export function InkArt({ brush, color, size, pts, vw, vh }: Pick<InkItem, "brush" | "color" | "size" | "pts" | "vw" | "vh">) {
+export function InkArt({ brush, color, size, dash, closed, poly, fillColor, noLine, pts, vw, vh }: Pick<InkItem, "brush" | "color" | "size" | "dash" | "closed" | "poly" | "fillColor" | "noLine" | "pts" | "vw" | "vh">) {
   const fid = useId().replace(/:/g, "");
   const brushed = useMemo(() => (brush === "brushpen" ? brushPath(pts, size) : ""), [brush, pts, size]);
+  const line = strokeOf(brush, color, size, fid);
+  const d = poly ? `M${pts.map((v, i) => (i && i % 2 === 0 ? `L${v}` : v)).join(" ")}` : smoothPath(pts);
+  const path = closed ? `${d}Z` : d;
+  const area = useMemo(() => {
+    if (brush !== "pencil") return undefined;
+    const xs = pts.filter((_, i) => i % 2 === 0);
+    const ys = pts.filter((_, i) => i % 2 === 1);
+    const x = Math.min(...xs) - size - 4;
+    const y = Math.min(...ys) - size - 4;
+    return { x, y, width: Math.max(...xs) + size + 4 - x, height: Math.max(...ys) + size + 4 - y };
+  }, [brush, pts, size]);
   return (
     <svg viewBox={`0 0 ${vw} ${vh}`} className="block h-full w-full overflow-visible" aria-hidden>
       {brush === "pencil" && (
         <defs>
-          <PencilFilter id={fid} />
+          <PencilFilter id={fid} area={area} />
         </defs>
       )}
-      {brushed ? <path d={brushed} fill={color} /> : <path d={smoothPath(pts)} {...strokeOf(brush, color, size, fid)} />}
+      {closed && fillColor && <path d={path} fill={fillColor} />}
+      {noLine ? null : brushed ? <path d={brushed} fill={color} /> : <path d={path} {...line} strokeDasharray={dashOf(dash, Number(line.strokeWidth), brush === "highlighter")} />}
     </svg>
   );
 }

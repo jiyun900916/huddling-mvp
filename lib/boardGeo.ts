@@ -1,5 +1,5 @@
 // 📐 보드 자리 계산 (slices S42 ~ S44 · decisions D74): 지우개 · 올가미 · 도형이 같이 써요
-import type { InkItem, ShapeItem, ShapeKind } from "./types";
+import type { Curve, InkItem, ShapeItem, ShapeKind } from "./types";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Turned = Box & { rotate?: number };
@@ -33,8 +33,8 @@ export function inkHit(it: InkItem, x: number, y: number, reach: number): boolea
   const dx = x - (it.x + it.w / 2);
   const dy = y - (it.y + it.h / 2);
   const k = it.vw / (it.w || 1);
-  const px = (dx * Math.cos(r) - dy * Math.sin(r)) * k + it.vw / 2;
-  const py = (dx * Math.sin(r) + dy * Math.cos(r)) * k + it.vh / 2;
+  const px = (dx * Math.cos(r) - dy * Math.sin(r)) * k * (it.flipX ? -1 : 1) + it.vw / 2;
+  const py = (dx * Math.sin(r) + dy * Math.cos(r)) * k * (it.flipY ? -1 : 1) + it.vh / 2;
   const near = reach * k + (it.size * (it.brush === "highlighter" ? 2.5 : it.brush === "brushpen" ? 1.4 : 1)) / 2;
   const p = it.pts;
   if (p.length < 4) return Math.hypot(px - p[0], py - p[1]) <= near;
@@ -85,4 +85,77 @@ export function stretchLine(it: Pick<ShapeItem, "x" | "y" | "w" | "h" | "rotate"
   const r = (it.rotate * Math.PI) / 180;
   const grow = (w - it.w) / 2;
   return { w, x: it.x + grow * Math.cos(r) - grow, y: it.y + grow * Math.sin(r) };
+}
+
+// ---------- 〰️ 휘는 글자 (S48 · D78) ----------
+const n1 = (v: number) => Math.round(v * 10) / 10;
+
+/** 글이 앉는 선 (칸 w×h 안의 SVG path). 글자가 칸 밖으로 안 나가게 글 크기만큼 띄워요 */
+export function curveLine(c: Curve, w: number, h: number, size: number): string {
+  const up = Math.min(size * 0.85, h * 0.6); // 선 위에 설 글자 키
+  /** 둥근 활: 높이 s만큼 볼록. 양 끝 글자가 기운 만큼 안쪽에서 시작해요 */
+  const bow = (s: number, lean: number) => {
+    const half = w / 2;
+    if (s >= half) return { x: 0, r: [half, s] }; // 반원보다 높으면 길쭉한 타원
+    const pad = Math.min(lean * ((2 * half * s) / (half * half + s * s)), w / 4);
+    const b = half - pad;
+    const r = (b * b + s * s) / (2 * s);
+    return { x: pad, r: s < b ? [r, r] : [b, s] };
+  };
+  if (c.kind === "arch") {
+    const { x, r } = bow(Math.max(h - up - size * 0.2, 1), up);
+    const y = n1(h - size * 0.2);
+    return `M${n1(x)} ${y}A${n1(r[0])} ${n1(r[1])} 0 0 1 ${n1(w - x)} ${y}`;
+  }
+  if (c.kind === "dip") {
+    const low = size * 0.25; // 글자 아래 꼬리
+    const { x, r } = bow(Math.max(h - up - low, 1), low);
+    return `M${n1(x)} ${n1(up)}A${n1(r[0])} ${n1(r[1])} 0 0 0 ${n1(w - x)} ${n1(up)}`;
+  }
+  if (c.kind === "wave") {
+    const mid = (h + up) / 2;
+    const a = Math.max(h - up, 2); // 굽이 크기
+    return `M0 ${n1(mid)}Q${n1(w / 4)} ${n1(mid - a)} ${n1(w / 2)} ${n1(mid)}T${n1(w)} ${n1(mid)}`;
+  }
+  if (c.kind === "circle") {
+    const rx = n1(Math.max(w / 2 - up, 4));
+    const ry = n1(Math.max(h / 2 - up, 4));
+    // 맨 아래에서 시계 방향으로 한 바퀴 → 가운데(50%)가 맨 위
+    return `M${n1(w / 2)} ${n1(h / 2 + ry)}A${rx} ${ry} 0 0 1 ${n1(w / 2)} ${n1(h / 2 - ry)}A${rx} ${ry} 0 0 1 ${n1(w / 2)} ${n1(h / 2 + ry)}`;
+  }
+  const p = (c.pts ?? [0, 500, 1000, 500]).map((v, i) => n1((v / 1000) * (i % 2 ? h : w)));
+  let d = `M${p[0]} ${p[1]}`;
+  for (let i = 2; i < p.length - 2; i += 2) d += `Q${p[i]} ${p[i + 1]} ${n1((p[i] + p[i + 2]) / 2)} ${n1((p[i + 1] + p[i + 3]) / 2)}`;
+  return `${d}L${p[p.length - 2]} ${p[p.length - 1]}`;
+}
+
+/** 손으로 그은 선 → 떨림을 펴고 칸 + 선으로. 너무 짧으면 null. 오른쪽에서 왼쪽으로 그어도 글은 바로 읽혀요 */
+export function drawnCurve(raw: number[], size: number): (Box & { curve: Curve }) | null {
+  const pts: Pt[] = [];
+  for (let i = 0; i < raw.length; i += 2) pts.push([raw[i], raw[i + 1]]);
+  const far = [0];
+  for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const len = far[far.length - 1];
+  if (len < 60) return null;
+  // 같은 간격으로 다시 찍고, 이웃끼리 평균 내서 매끈하게
+  const n = Math.max(4, Math.min(48, Math.round(len / 28)));
+  let line: Pt[] = [];
+  for (let k = 0, i = 1; k <= n; k++) {
+    const want = (len * k) / n;
+    while (i < pts.length - 1 && far[i] < want) i++;
+    const t = (want - far[i - 1]) / (far[i] - far[i - 1] || 1);
+    line.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]);
+  }
+  for (let round = 0; round < 3; round++) {
+    const was = line;
+    line = was.map((p, i) => (i === 0 || i === was.length - 1 ? p : [(was[i - 1][0] + 2 * p[0] + was[i + 1][0]) / 4, (was[i - 1][1] + 2 * p[1] + was[i + 1][1]) / 4]));
+  }
+  if (line[line.length - 1][0] - line[0][0] < -len * 0.25) line.reverse();
+  const xs = line.map((p) => p[0]);
+  const ys = line.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys) - size; // 위로 글자가 설 자리
+  const w = Math.max(Math.max(...xs) - x, 24);
+  const h = Math.max(Math.max(...ys) + size * 0.3 - y, 24);
+  return { x, y, w, h, curve: { kind: "draw", pts: line.flatMap(([px, py]) => [Math.round(((px - x) / w) * 1000), Math.round(((py - y) / h) * 1000)]) } };
 }

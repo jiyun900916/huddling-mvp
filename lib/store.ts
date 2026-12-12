@@ -661,7 +661,18 @@ export async function getBoard(drawerId: string): Promise<Board> {
 export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<void> {
   const db = await openDb();
   const tx = db.transaction("boards", "readwrite");
-  tx.objectStore("boards").put({ drawerId, items, updatedAt: now() } satisfies Board);
+  const store = tx.objectStore("boards");
+  const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
+  store.put({ ...was, drawerId, items, updatedAt: now() } satisfies Board); // 배경색은 그대로 (D84)
+  await finished(tx);
+}
+/** 🎨 보드 배경색 (D84). undefined = 처음 색 */
+export async function setBoardPaper(drawerId: string, paper: string | undefined): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("boards", "readwrite");
+  const store = tx.objectStore("boards");
+  const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
+  store.put({ drawerId, items: [], ...was, updatedAt: now(), paper } satisfies Board);
   await finished(tx);
 }
 

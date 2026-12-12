@@ -11,6 +11,16 @@ export function cleanHex(text: string): string | null {
   return /^[0-9a-f]{6}$/i.test(t) ? `#${t}`.toUpperCase() : null;
 }
 
+/** 💧 색 + 불투명도 (D82): "#RRGGBBAA"로 담아요. 100%면 그냥 "#RRGGBB" */
+export function splitAlpha(color: string): { hex: string; alpha: number } {
+  const m = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  return m ? { hex: m[1], alpha: Math.round((parseInt(m[2], 16) / 255) * 100) } : { hex: color, alpha: 100 };
+}
+export function withAlpha(hex: string, alpha: number): string {
+  const a = clamp(Math.round(alpha), 100);
+  return a === 100 ? hex : `${hex}${Math.round((a / 100) * 255).toString(16).padStart(2, "0")}`;
+}
+
 export const hexToRgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 export const rgbToHex = (rgb: Rgb): string =>
   `#${rgb.map((n) => clamp(Math.round(n), 255).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
@@ -50,8 +60,13 @@ const contrast = (a: string, b: string) => {
 
 /** 그 바탕색에서 글씨가 안 보이면 검정·흰색 중 잘 보이는 쪽으로 [가정] D73 */
 export function readableOn(bg: string, ink: string): string {
-  const b = cleanHex(bg);
-  const i = cleanHex(ink);
-  if (!b || !i || contrast(b, i) >= 2.5) return ink;
-  return contrast(b, "#171717") >= contrast(b, "#FFFFFF") ? "#171717" : "#FFFFFF";
+  const back = splitAlpha(bg);
+  const front = splitAlpha(ink);
+  const raw = cleanHex(back.hex);
+  const i = cleanHex(front.hex);
+  if (!raw || !i) return ink;
+  // 비치는 바탕은 보드 색(#FAFAFA)과 섞여 보여요 (D82)
+  const b = rgbToHex(hexToRgb(raw).map((n) => (n * back.alpha + 250 * (100 - back.alpha)) / 100) as Rgb);
+  if (contrast(b, i) >= 2.5) return ink;
+  return withAlpha(contrast(b, "#171717") >= contrast(b, "#FFFFFF") ? "#171717" : "#FFFFFF", front.alpha);
 }

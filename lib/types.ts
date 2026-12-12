@@ -189,12 +189,21 @@ interface BoardItemBase {
   rotate: number; // 도 (deg)
   z: number; // 클수록 앞
   hidden?: boolean; // 👁 눈 끄기 — 보드에서 안 보여요, 레이어 목록에서 다시 켜요 (D44)
+  opacity?: number; // 투명도 0~100 (D79). 없으면 100
+  flipX?: boolean; // 좌우 뒤집기 (D79)
+  flipY?: boolean; // 위아래 뒤집기
+  radius?: number; // 모서리 둥글기, 보드 칸 (D79). 자료 · 포스트잇 · 네모
+  group?: string; // 같은 값끼리 한 묶음 (D80)
 }
 
 export interface PickItem extends BoardItemBase {
   type: "pick";
   pickId: string;
 }
+
+/** 〰️ 글이 따라가는 선 (D78). pts = 직접 그은 선: 칸을 1000×1000으로 본 x, y, x, y, … */
+export type CurveKind = "arch" | "dip" | "wave" | "circle" | "draw";
+export type Curve = { kind: CurveKind; pts?: number[] };
 
 /** 포스트잇(bg 있음) · 글상자(bg 없음) — S25b ① */
 /** 🅰️ 글 역할 (D48): 역할을 지정한 글은 그 역할 스타일(글꼴·두께·크기·색)로 보여요 */
@@ -209,6 +218,7 @@ export interface TextItem extends BoardItemBase, TextStyle {
   bg: string | null;
   auto?: boolean; // 글에 맞춰 저절로 커지는 글상자 (D75). 크기 손잡이를 끌면 고정돼요
   strike?: boolean; // 취소선 (D77)
+  curve?: Curve; // 있으면 선을 따라 휘어요 (D78)
   lined?: boolean; // 🗒️ 줄 메모지: 풀칠 띠 + 옅은 줄 (D72). 체크칸은 글 줄 앞 "☐ " · "☑ "
   list?: boolean; // 예전 ☑ 할 일 메모 (D39) — 보드를 열 때 lib/noteText.ts가 바꿔요
   done?: boolean[]; // 예전 할 일 메모의 줄 체크
@@ -229,11 +239,19 @@ export type LineStyle = "pen" | "pencil" | "marker";
 export type Brush = "pencil" | "marker" | "ballpoint" | "brushpen" | "highlighter"; // 하이라이터 (D40) · 볼펜 (D41) · 붓펜 (D74)
 
 /** ✏️ 손으로 그린 한 획 (D40). pts는 칸 안 자리 [x, y, x, y, …], 처음 크기 vw × vh 기준 */
+/** 선 모양 (D81). 없으면 실선 · dash = 파선 · dot = 점선 */
+export type Dash = "dash" | "dot";
+
 export interface InkItem extends BoardItemBase {
   type: "ink";
   brush: Brush;
   color: string;
   size: number; // 선 굵기 (보드 칸)
+  dash?: Dash;
+  closed?: boolean; // 처음과 끝이 이어진 그림 = 면이 생겨요 (D83)
+  poly?: boolean; // 점 사이를 곧게 (다각형)
+  fillColor?: string; // 면 색. 없으면 투명
+  noLine?: boolean; // 선 없애기
   pts: number[];
   vw: number;
   vh: number;
@@ -242,6 +260,7 @@ export interface InkItem extends BoardItemBase {
 export interface PenStyle {
   brush: Brush;
   size: number;
+  dash?: Dash;
   color: string;
 }
 
@@ -251,7 +270,10 @@ export interface ShapeStyle {
   kind: ShapeKind;
   color: string;
   size: number; // 선 굵기 (보드 칸)
-  fill?: boolean; // 연하게 채우기 (네모 · 동그라미)
+  dash?: Dash;
+  fill?: boolean; // 예전 "채우기": 선 색을 18%로 (D74)
+  fillColor?: string; // 면 색 (D83)
+  noLine?: boolean; // 선 없애기 (D83)
 }
 export interface ShapeItem extends BoardItemBase, ShapeStyle {
   type: "shape";
@@ -296,4 +318,5 @@ export interface Board {
   drawerId: string;
   items: BoardItem[];
   updatedAt: string;
+  paper?: string; // 보드 배경색 (D84). 없으면 기본 #FAFAFA
 }

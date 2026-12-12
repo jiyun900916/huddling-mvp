@@ -137,6 +137,31 @@ export function LaserLayer({ scale, toBoard }: { scale: number; toBoard: ToBoard
   );
 }
 
+/** 〰️ 글이 따라갈 선 긋기 (D78) */
+export function CurveLayer({ scale, toBoard, onDraw }: { scale: number; toBoard: ToBoard; onDraw: (pts: number[]) => void }) {
+  const [pts, setPts] = useState<number[] | null>(null);
+  return (
+    <div
+      className={`${COVER} cursor-crosshair`}
+      style={Z}
+      onPointerDown={(e) => grab(e) && setPts([...toBoard(e)])}
+      onPointerMove={(e) => pts && setPts([...pts, ...toBoard(e)])}
+      onPointerUp={() => {
+        if (pts) onDraw(pts);
+        setPts(null);
+      }}
+      onPointerCancel={() => setPts(null)}
+      aria-label="경로 글자 판 (선을 그으면 글이 따라가요)"
+    >
+      {pts && (
+        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          <path d={smoothPath(pts.map((v) => v * scale))} fill="none" stroke="#0ea5e9" strokeWidth={2} strokeDasharray="6 5" strokeLinecap="round" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 export function LassoLayer({ scale, toBoard, onLasso }: { scale: number; toBoard: ToBoard; onLasso: (poly: number[], add: boolean) => void }) {
   const [poly, setPoly] = useState<number[] | null>(null);
   return (
