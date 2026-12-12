@@ -16,6 +16,7 @@ import type { Drawer, Pick } from "@/lib/types";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
+import { createSampleDrawer } from "./sampleDrawer";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -125,6 +126,17 @@ export default function HomeScreen() {
     },
     [router],
   );
+  const [making, setMaking] = useState(false); // 🎁 예시 드로어 (D55)
+  const makeSample = async () => {
+    setMaking(true);
+    try {
+      const id = await createSampleDrawer();
+      router.push(`/drawer/${id}`);
+    } catch {
+      alert("예시 드로어를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+      setMaking(false);
+    }
+  };
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
 
@@ -174,6 +186,18 @@ export default function HomeScreen() {
         )
       ) : (
         <DrawerShelves picks={picks} drawers={drawers} />
+      )}
+
+      {/* 🎁 예시 드로어 만들기 (D55) — 예시가 있으면 안 보여요 */}
+      {picks !== null && !results && !drawers.some((d) => d.sample) && (
+        <button
+          type="button"
+          disabled={making}
+          onClick={() => void makeSample()}
+          className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-sm text-neutral-600 hover:border-neutral-600 hover:text-neutral-900 disabled:opacity-60"
+        >
+          {making ? "🎁 예시 그리는 중… (몇 초)" : "🎁 예시 드로어 만들기 · 레퍼런스 · 컨펌 · 최종본 보기"}
+        </button>
       )}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}

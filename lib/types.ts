@@ -28,6 +28,7 @@ export interface Pick {
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
+  changes?: string[]; // ✍️ 바뀐 점 목록 (D55, 컨펌 자료 · 최종본)
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -41,6 +42,8 @@ export const PICK_STAGES = [
 ] as const;
 export type PickStage = (typeof PICK_STAGES)[number][0];
 export const TOPIC_MAX = 30;
+export const CHANGES_MAX = 20; // ✍️ 바뀐 점 줄 수 (D55) [가정]
+export const CHANGE_LEN = 80;
 
 export const OWNER_KINDS = ["개인", "협업"] as const; // D49 (예전 주최·클라이언트·팀 = 협업으로 보여요)
 export type OwnerKind = (typeof OWNER_KINDS)[number];
@@ -111,6 +114,7 @@ export interface Drawer {
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
   labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진
+  sample?: boolean; // 🎁 예시 드로어 (D55)
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

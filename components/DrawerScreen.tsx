@@ -19,12 +19,12 @@ import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel,
 import PickTile from "./PickTile";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { StorageFullError, getSchedule, listDrawers, listPicks, onStoreChange, savePick } from "@/lib/store";
+import { StorageFullError, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { usePickInfo } from "./PickMenu";
 import { stageOf } from "./PickInfo";
-import { FinalVersions, RefGroups, StageBar, StageCards, type StageFilter } from "./StageViews";
+import { ConfirmNotes, FinalVersions, RefGroups, StageBar, type StageFilter } from "./StageViews";
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
@@ -174,6 +174,22 @@ export default function DrawerScreen({ id }: { id: string }) {
           />
         </div>
       )}
+      {/* 🎁 예시 드로어 (D55) */}
+      {drawer.sample && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          <span>🎁 예시 드로어예요. 마음껏 눌러 보고 적어 보세요.</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm("예시 드로어와 그 안의 사진을 지울까요?")) return;
+              void removeSampleDrawer(id).then(() => router.push("/"));
+            }}
+            className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
+          >
+            예시 지우기
+          </button>
+        </div>
+      )}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
@@ -211,7 +227,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage === "final" ? (
         <FinalVersions picks={picks.filter((p) => stageOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (
-        <StageCards stage={stage} picks={picks.filter((p) => stageOf(p) === stage)} tasks={tasks} onView={setViewing} />
+        <ConfirmNotes picks={picks.filter((p) => stageOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : onBoard ? (

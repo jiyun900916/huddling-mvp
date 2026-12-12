@@ -3,7 +3,7 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, TextStyle } from "./types";
-import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
+import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -360,6 +360,52 @@ export async function updatePickInfo(
     ...(info.stampAt && info.stampAt !== pick.createdAt ? { stampAt: info.stampAt } : {}),
     updatedAt: now(),
   } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** ✍️ 바뀐 점 목록 저장 (D55). 빈 줄은 빼요 */
+export async function updatePickChanges(id: string, lines: string[]): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  const { changes: _c, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const changes = lines.map((l) => l.trim().slice(0, CHANGE_LEN)).filter(Boolean).slice(0, CHANGES_MAX);
+  store.put({ ...rest, ...(changes.length ? { changes } : {}), updatedAt: now() } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** 🎁 예시 드로어 표시 (D55) */
+export async function markSampleDrawer(drawerId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const d = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (d) store.put({ ...d, sample: true, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
+
+/** 🎁 예시 드로어 지우기: 드로어 + 그 드로어에만 있는 사진 + 일정 (D55) */
+export async function removeSampleDrawer(drawerId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(["drawers", "picks", "settings"], "readwrite");
+  const drawers = tx.objectStore("drawers");
+  const d = (await done(drawers.get(drawerId))) as Drawer | undefined;
+  if (!d?.sample) return; // 예시 드로어만 지워요
+  const t = now();
+  drawers.put({ ...d, deletedAt: t, updatedAt: t } satisfies Drawer);
+  const picks = tx.objectStore("picks");
+  const all = (await done(picks.getAll())) as Pick[];
+  for (const p of all) {
+    if (!p.drawerIds.includes(drawerId)) continue;
+    const rest = p.drawerIds.filter((x) => x !== drawerId);
+    picks.put({ ...p, drawerIds: rest, ...(rest.length ? {} : { deletedAt: t }), updatedAt: t } satisfies Pick);
+  }
+  tx.objectStore("settings").delete(`schedule:${drawerId}`);
   await finished(tx);
   emitChange();
 }
