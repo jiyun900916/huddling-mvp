@@ -22,7 +22,27 @@ type Drag = {
   row?: { taskId: string; which: Which }; // 📊 타임라인: 그 일 줄에 바로
 };
 
-const TASK_COLORS = ["#3b82f6", "#f97316", "#10b981", "#a855f7", "#ef4444", "#eab308", "#06b6d4", "#ec4899"];
+// 🎨 부드러운 톤 8색 (사용자: "색상이 좀 예뻤으면") — 무드보드에 어울리는 파스텔
+const PALETTE: [string, string][] = [
+  ["#8b9cf4", "라벤더"],
+  ["#f4a68f", "살구"],
+  ["#7cc8ad", "민트"],
+  ["#bba3e0", "라일락"],
+  ["#f29bb4", "로즈"],
+  ["#ecc874", "허니"],
+  ["#7fbfdf", "하늘"],
+  ["#aebc93", "세이지"],
+];
+const TASK_COLORS = PALETTE.map(([c]) => c);
+const OLD_COLORS = ["#3b82f6", "#f97316", "#10b981", "#a855f7", "#ef4444", "#eab308", "#06b6d4", "#ec4899"]; // 처음 색 → 새 색
+/** 저장된 색 (처음 원색이면 같은 자리의 부드러운 색으로) */
+const colorOf = (c: string) => TASK_COLORS[OLD_COLORS.indexOf(c)] ?? c;
+/** 막대 위 글씨: 밝은 색엔 진한 글씨 */
+const inkOf = (c: string) => {
+  const n = parseInt(c.slice(1), 16);
+  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? "#2b2b33" : "#ffffff";
+};
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_W = 32; // 📊 타임라인 하루 너비
 
@@ -358,7 +378,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-600"
                   >
-                    <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />
+                    <span className="h-2 w-2 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
                     {t.name}
                     {t[pending.which] && <span className="text-neutral-400">(바꾸기)</span>}
                   </button>
@@ -404,6 +424,7 @@ function Bar({
   onDown: (e: React.PointerEvent, kind: Drag["kind"]) => void;
 }) {
   const plan = which === "plan";
+  const color = colorOf(task.color);
   return (
     <div
       role="button"
@@ -418,9 +439,10 @@ function Bar({
         width,
         top,
         height,
-        background: plan ? `${task.color}22` : task.color,
-        border: plan ? `2px dashed ${task.color}` : undefined,
-        color: plan ? "#171717" : "#fff",
+        background: plan ? `${color}2e` : color,
+        border: plan ? `1.5px dashed ${color}` : undefined,
+        color: plan ? "#3f3f46" : inkOf(color),
+        boxShadow: plan ? undefined : `0 1px 2px ${color}66`,
       }}
     >
       {label && <span className="truncate">{task.name}</span>}
@@ -465,7 +487,7 @@ function MonthGrid({
     <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       <div className="grid grid-cols-7 border-b border-neutral-200 bg-neutral-50 text-center text-xs text-neutral-500">
         {WEEK.map((w, i) => (
-          <div key={w} className={`py-1.5 ${i === 0 ? "text-red-500" : i === 6 ? "text-sky-600" : ""}`}>
+          <div key={w} className={`py-1.5 ${i === 0 ? "text-rose-400" : i === 6 ? "text-sky-500" : ""}`}>
             {w}
           </div>
         ))}
@@ -495,13 +517,13 @@ function MonthGrid({
                     key={d}
                     data-date={d}
                     onPointerDown={(e) => onCellDown(e, d)}
-                    className={`relative cursor-cell touch-pan-y border-r border-neutral-100 last:border-r-0 select-none ${out ? "bg-neutral-50/70" : g.inPeriod(d) ? "bg-amber-50/60" : ""} ${
-                      g.selDay === d ? "outline-2 -outline-offset-2 outline-neutral-900" : ""
+                    className={`relative cursor-cell touch-pan-y border-r border-neutral-100 last:border-r-0 select-none ${out ? "bg-neutral-50/70" : g.inPeriod(d) ? "bg-[#fbf6ec]" : ""} ${
+                      g.selDay === d ? "bg-neutral-50 outline-2 -outline-offset-2 outline-neutral-300" : ""
                     }`}
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
-                        d === g.today ? "bg-red-500 font-semibold text-white" : out ? "text-neutral-300" : di === 0 ? "text-red-500" : di === 6 ? "text-sky-600" : "text-neutral-700"
+                        d === g.today ? "bg-neutral-800 font-semibold text-white" : out ? "text-neutral-300" : di === 0 ? "text-rose-400" : di === 6 ? "text-sky-500" : "text-neutral-700"
                       }`}
                     >
                       {Number(d.slice(8))}
@@ -580,8 +602,8 @@ function Gantt({
           data-date={d}
           onPointerDown={onDown ? (e) => onDown(e, d) : undefined}
           className={`h-full shrink-0 touch-pan-y border-r border-neutral-100 ${onDown ? "cursor-cell" : ""} ${
-            g.inPeriod(d) ? "bg-amber-50/60" : wd === 0 || wd === 6 ? "bg-neutral-50" : ""
-          } ${d === g.today ? "bg-red-50" : ""}`}
+            d === g.today ? "bg-neutral-100" : g.inPeriod(d) ? "bg-[#fbf6ec]" : wd === 0 || wd === 6 ? "bg-neutral-50" : ""
+          }`}
           style={{ width: DAY_W }}
           data-row={row?.taskId}
         />
@@ -600,7 +622,7 @@ function Gantt({
             onClick={() => onPickTask(t.id)}
             className={`flex h-10 w-full items-center gap-1.5 border-b border-neutral-100 px-2 text-left text-sm ${g.selTask === t.id ? "bg-neutral-100 font-medium" : "hover:bg-neutral-50"}`}
           >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: t.color }} aria-hidden />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
             <span className="truncate">{t.name}</span>
           </button>
         ))}
@@ -617,8 +639,8 @@ function Gantt({
                   key={d}
                   type="button"
                   onClick={() => onPickDay(d)}
-                  className={`flex shrink-0 flex-col items-center justify-center border-r border-neutral-100 text-[10px] leading-tight ${wd === 0 ? "text-red-500" : wd === 6 ? "text-sky-600" : "text-neutral-500"} ${
-                    g.selDay === d ? "bg-neutral-900 text-white" : d === g.today ? "bg-red-100" : ""
+                  className={`flex shrink-0 flex-col items-center justify-center border-r border-neutral-100 text-[10px] leading-tight ${wd === 0 ? "text-rose-400" : wd === 6 ? "text-sky-500" : "text-neutral-500"} ${
+                    g.selDay === d ? "bg-neutral-800 text-white" : d === g.today ? "bg-neutral-200 text-neutral-900" : ""
                   }`}
                   style={{ width: DAY_W }}
                   aria-label={dayTitle(d)}
@@ -732,7 +754,7 @@ function TaskEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="h-3 w-3 rounded-full" style={{ background: task.color }} aria-hidden />
+        <span className="h-3 w-3 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
         <p className="text-sm font-semibold">일 고치기</p>
         <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
           ✕
@@ -748,14 +770,15 @@ function TaskEditor({
         className="rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
       />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="색">
-        {TASK_COLORS.map((c) => (
+        {PALETTE.map(([c, name]) => (
           <button
             key={c}
             type="button"
-            aria-label={`색 ${c}`}
-            aria-pressed={task.color === c}
+            title={name}
+            aria-label={`${name} 색`}
+            aria-pressed={colorOf(task.color) === c}
             onClick={() => onPatch({ color: c })}
-            className={`h-6 w-6 rounded-full ${task.color === c ? "ring-2 ring-neutral-900 ring-offset-2" : ""}`}
+            className={`h-6 w-6 rounded-full transition-transform hover:scale-110 ${colorOf(task.color) === c ? "ring-2 ring-neutral-400 ring-offset-2" : ""}`}
             style={{ background: c }}
           />
         ))}
@@ -815,7 +838,7 @@ function DayPanel({
                 <button type="button" onClick={() => onPickTask(t.id)} className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-sm hover:bg-neutral-100">
                   <span
                     className="h-2.5 w-4 shrink-0 rounded-sm"
-                    style={w === "plan" ? { border: `2px dashed ${t.color}` } : { background: t.color }}
+                    style={w === "plan" ? { border: `1.5px dashed ${colorOf(t.color)}` } : { background: colorOf(t.color) }}
                     aria-hidden
                   />
                   <span className="truncate">{t.name}</span>
