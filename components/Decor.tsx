@@ -131,7 +131,7 @@ export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void
                   <PaperPick lined={lined} onLined={setLined} />
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  <NoteColors value={null} size="h-7 w-7" what={(n) => `${n} 포스트잇 넣기`} onPick={(c) => add({ kind: "text", bg: c, lined })} />
+                  <NoteColors stack value={null} size="h-7 w-7" what={(n) => `${n} 포스트잇 넣기`} onPick={(c) => add({ kind: "text", bg: c, lined })} />
                 </div>
               </div>
               <button
@@ -389,7 +389,7 @@ export function TextBar({
         ))}
       </div>
 
-      <div className="flex items-center gap-1" role="group" aria-label="배경">
+      <div className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="배경">
         <button
           type="button"
           aria-label="배경 없음 (글상자)"

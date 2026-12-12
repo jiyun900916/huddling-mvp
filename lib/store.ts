@@ -674,11 +674,14 @@ export async function setTextStyle(style: TextStyle): Promise<void> {
   await setSetting("textStyle", style);
 }
 
-/** 🎨 내 팔레트 (D73): 색 6개씩 5세트까지 · on = 지금 쓰는 세트 */
-export type Palettes = { sets: string[][]; on: number };
+/** 🎨 내 팔레트 (D73): 색 6개씩 5세트까지 · on = 지금 쓰는 세트. name이 없으면 색을 보고 지은 추천 이름을 보여요 */
+export type Palette = { name?: string; colors: string[] };
+export type Palettes = { sets: Palette[]; on: number };
 
 export async function getPalettes(): Promise<Palettes> {
-  return (await getSetting<Palettes>("palettes")) ?? { sets: [], on: 0 };
+  const p = await getSetting<{ sets: (Palette | string[])[]; on: number }>("palettes");
+  // 이름이 생기기 전에 만든 팔레트는 색 목록만 있어요
+  return p ? { on: p.on, sets: p.sets.map((s) => (Array.isArray(s) ? { colors: s } : s)) } : { sets: [], on: 0 };
 }
 
 export async function setPalettes(p: Palettes): Promise<void> {

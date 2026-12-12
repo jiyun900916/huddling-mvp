@@ -3,12 +3,14 @@
 // 🎨 포스트잇 색 (slices S39 · decisions D73): 기본 8색 + 지금 팔레트 + 무지개 [＋] 색 만들기
 // - 색상환(색·연하기) · 채도 · 밝기 · RGB · HEX · 💧 스포이드(PC 크롬·엣지만)
 // - 내 팔레트: 색 6개씩 5세트까지. 처음엔 안 보이다가 색을 만들면 하나씩 늘어나요
+// - 이름: 색을 보고 지은 이름을 회색으로 추천 → Enter·[만들기]면 그대로, 쓰면 쓴 대로 (S40)
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, type Hsv, type Rgb } from "@/lib/color";
 import { NOTE_COLORS } from "@/lib/fonts";
-import { getPalettes, setPalettes, type Palettes } from "@/lib/store";
+import { paletteName } from "@/lib/paletteName";
+import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
 const SET_MAX = 5; // 사용자: 5세트까지 (D73)
 const COLOR_MAX = 6; // 사용자: 한 세트에 6색
@@ -19,7 +21,14 @@ const EMPTY: Palettes = { sets: [], on: 0 };
 let mine: Palettes = EMPTY;
 let loaded = false;
 const subs = new Set<() => void>();
-const savePalettes = (sets: string[][], on: number) => {
+/** 보여 줄 이름: 정한 이름, 없으면 추천 이름 */
+const nameOf = (sets: Palette[], i: number) =>
+  sets[i].name ??
+  paletteName(
+    sets[i].colors,
+    sets.flatMap((s, j) => (j !== i && s.name ? [s.name] : [])),
+  );
+const savePalettes = (sets: Palette[], on: number) => {
   mine = { sets, on: Math.max(0, Math.min(on, sets.length - 1)) };
   subs.forEach((f) => f());
   void setPalettes(mine).catch(() => {});
@@ -50,7 +59,9 @@ export default function NoteColors({
   what,
   size = "h-7 w-7",
   tabIndex,
+  stack = false,
 }: {
+  stack?: boolean; // 제목을 색 위에 (꾸미기 상자)
   value: string | null; // 지금 색 (없으면 null)
   onPick: (c: string) => void;
   what: (name: string) => string; // 화면 읽기 이름
@@ -58,36 +69,48 @@ export default function NoteColors({
   tabIndex?: number;
 }) {
   const { sets, on } = usePalettes();
-  const my = sets[on] ?? [];
+  const my = sets[on]?.colors ?? [];
   const [at, setAt] = useState<DOMRect | null>(null); // [＋] 자리 — 있으면 창이 열려요
-  const all: [string, string][] = [...NOTE_COLORS, ...my.filter((c) => !NOTE_COLORS.some(([x]) => x === c)).map((c): [string, string] => [c, c])];
+  const isBase = (c: string) => NOTE_COLORS.some(([x]) => x === c);
+  const chip = ([c, name]: [string, string], key = c) => (
+    <button
+      key={key}
+      type="button"
+      tabIndex={tabIndex}
+      aria-label={what(name)}
+      title={name}
+      aria-pressed={value === c}
+      onClick={() => onPick(c)}
+      className={`${size} shrink-0 rounded-md ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+      style={{ background: c }}
+    />
+  );
+  const title = `${stack ? "w-full" : "mr-0.5 max-w-36"} truncate whitespace-nowrap text-left text-[11px] text-neutral-500`;
 
   return (
     <>
-      {all.map(([c, name]) => (
-        <button
-          key={c}
-          type="button"
-          tabIndex={tabIndex}
-          aria-label={what(name)}
-          title={name}
-          aria-pressed={value === c}
-          onClick={() => onPick(c)}
-          className={`${size} shrink-0 rounded-md ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-          style={{ background: c }}
-        />
-      ))}
-      {sets.length > 1 && (
-        <button
-          type="button"
-          tabIndex={tabIndex}
-          aria-label={`다음 팔레트 (지금 ${on + 1}번)`}
-          title="다음 팔레트"
-          onClick={() => savePalettes(sets, (on + 1) % sets.length)}
-          className={`${size} shrink-0 rounded-md text-xs tabular-nums text-neutral-600 hover:bg-neutral-100`}
-        >
-          {on + 1}›
-        </button>
+      <span className={title}>기본색</span>
+      {NOTE_COLORS.map((c) => chip(c))}
+      {my.length > 0 && (
+        <>
+          {sets.length > 1 ? (
+            <button
+              type="button"
+              tabIndex={tabIndex}
+              aria-label={`${nameOf(sets, on)} — 다음 팔레트로`}
+              title="다음 팔레트"
+              onClick={() => savePalettes(sets, (on + 1) % sets.length)}
+              className={`${title} hover:text-neutral-900 ${stack ? "pt-1" : "ml-1"}`}
+            >
+              {nameOf(sets, on)} ›
+            </button>
+          ) : (
+            <span className={`${title} ${stack ? "pt-1" : "ml-1"}`} title={nameOf(sets, on)}>
+              {nameOf(sets, on)}
+            </span>
+          )}
+          {my.map((c) => chip([c, c], `my-${c}`))}
+        </>
       )}
       <button
         type="button"
@@ -113,9 +136,9 @@ export default function NoteColors({
           onClose={() => setAt(null)}
           onUse={(c) => {
             // 새 색이면 지금 팔레트 빈자리에 남겨요 (꽉 찼으면 포스트잇에만)
-            if (!all.some(([x]) => x === c)) {
-              if (!sets.length) savePalettes([[c]], 0);
-              else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? [...s, c] : s)), on);
+            if (!isBase(c) && !my.includes(c)) {
+              if (!sets.length) savePalettes([{ colors: [c] }], 0);
+              else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? { ...s, colors: [...s.colors, c] } : s)), on);
             }
             setAt(null);
             onPick(c);
@@ -142,13 +165,15 @@ function ColorMaker({
 }: {
   at: DOMRect;
   start: string;
-  sets: string[][];
+  sets: Palette[];
   on: number;
   onUse: (c: string) => void;
   onClose: () => void;
 }) {
   const [sel, setSel] = useState<{ set: number; i: number } | null>(null); // 고치려고 고른 색
   const [askSet, setAskSet] = useState<number | null>(null); // 지울지 한 번 더 묻는 팔레트
+  const [naming, setNaming] = useState(false); // ✎ 이름 바꾸는 중
+  const [nameText, setNameText] = useState("");
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(hexToRgb(cleanHex(start) ?? "#FFF3A3")));
   const rgb = hsvToRgb(hsv);
   const hex = rgbToHex(rgb);
@@ -209,14 +234,32 @@ function ColorMaker({
   };
 
   const putIn = (set: number) => {
-    const has = sets[set].indexOf(hex);
+    const has = sets[set].colors.indexOf(hex);
     if (has >= 0) return setSel({ set, i: has }); // 이미 있는 색이면 그 색을 골라 줘요
-    savePalettes(sets.map((s, i) => (i === set ? [...s, hex] : s)), set);
+    savePalettes(sets.map((s, i) => (i === set ? { ...s, colors: [...s.colors, hex] } : s)), set);
     setSel(null);
   };
   const swapTo = (set: number, at: number, c: string | null) =>
-    savePalettes(sets.map((s, i) => (i !== set ? s : c ? s.map((x, j) => (j === at ? c : x)) : s.filter((_, j) => j !== at))), set);
-  const selHex = sel ? sets[sel.set]?.[sel.i] : undefined;
+    savePalettes(
+      sets.map((s, i) => (i !== set ? s : { ...s, colors: c ? s.colors.map((x, j) => (j === at ? c : x)) : s.colors.filter((_, j) => j !== at) })),
+      set,
+    );
+  /** 다른 팔레트로 옮기기 (쓰던 이름 · 고르던 색은 놓아요) */
+  const goSet = (i: number) => {
+    savePalettes(sets, i);
+    setSel(null);
+    setAskSet(null);
+    setNaming(false);
+    setNameText("");
+  };
+  /** 이름 정하기: 비어 있으면 회색 추천 이름 그대로 */
+  const setName = (i: number, text: string) => {
+    const others = sets.flatMap((s, j) => (j !== i && s.name ? [s.name] : []));
+    savePalettes(sets.map((s, j) => (j === i ? { ...s, name: text.trim() || paletteName(s.colors, others) } : s)), i);
+    setNaming(false);
+    setNameText("");
+  };
+  const selHex = sel ? sets[sel.set]?.colors[sel.i] : undefined;
   const small = "h-7 rounded-full border border-neutral-300 px-2.5 text-xs hover:border-neutral-700";
 
   const rad = (hsv.h * Math.PI) / 180;
@@ -365,74 +408,154 @@ function ColorMaker({
         ))}
       </div>
 
-      {/* 🎨 내 팔레트: 있는 것만 보여요. 색을 누르면 고치기 · 빈칸 ＋ 는 지금 색 담기 */}
-      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3" role="group" aria-label="내 팔레트">
-        {sets.map((s, si) => (
-          <div key={si} className="flex items-center gap-1.5">
+      {/* 🎨 기본색 · 내 팔레트(있는 것만). 쓰는 팔레트만 펼치고 나머지는 한 줄로 */}
+      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
+        <p className="text-[11px] text-neutral-500">기본색</p>
+        <div className="flex gap-1.5" role="group" aria-label="기본색">
+          {NOTE_COLORS.map(([c, name]) => (
             <button
+              key={c}
               type="button"
-              aria-label={`팔레트 ${si + 1} 쓰기`}
-              aria-pressed={si === on}
-              title={si === on ? "지금 쓰는 팔레트" : "이 팔레트 쓰기"}
-              onClick={() => savePalettes(sets, si)}
-              className={`h-6 w-5 shrink-0 rounded text-xs tabular-nums ${si === on ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100"}`}
-            >
-              {si + 1}
-            </button>
-            {s.map((c, i) => {
-              const picked = sel?.set === si && sel.i === i;
-              return (
-                <button
-                  key={`${c}-${i}`}
-                  type="button"
-                  aria-label={`팔레트 ${si + 1}의 ${c} 고르기`}
-                  aria-pressed={picked}
-                  title={c}
-                  onClick={() => {
-                    setTyped(null);
-                    setRgb(hexToRgb(c));
-                    setAskSet(null);
-                    setSel({ set: si, i });
-                    if (si !== on) savePalettes(sets, si);
-                  }}
-                  className={`h-6 w-6 shrink-0 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-                  style={{ background: c }}
-                />
-              );
-            })}
-            {s.length < COLOR_MAX && (
-              <button
-                type="button"
-                aria-label={`팔레트 ${si + 1}에 지금 색 담기`}
-                title="지금 색 담기"
-                onClick={() => putIn(si)}
-                className="h-6 w-6 shrink-0 rounded-md border border-dashed border-neutral-300 text-xs leading-none text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"
-              >
-                ＋
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label={askSet === si ? `팔레트 ${si + 1} 정말 지우기` : `팔레트 ${si + 1} 지우기`}
-              title="팔레트 지우기"
-              onBlur={() => setAskSet(null)}
+              aria-label={`${name} 불러오기`}
+              title={name}
               onClick={() => {
-                if (s.length && askSet !== si) return setAskSet(si);
-                setAskSet(null);
+                setTyped(null);
                 setSel(null);
-                savePalettes(sets.filter((_, i) => i !== si), on > si ? on - 1 : on);
+                setRgb(hexToRgb(c));
               }}
-              className={`ml-auto h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-red-600 px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
+              className="h-6 w-6 shrink-0 rounded-md ring-1 ring-black/10"
+              style={{ background: c }}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3" role="group" aria-label="내 팔레트">
+        {sets.map((s, si) =>
+          si !== on ? (
+            <button
+              key={si}
+              type="button"
+              aria-label={`${nameOf(sets, si)} 팔레트 쓰기`}
+              onClick={() => goSet(si)}
+              className="-mx-1 flex h-7 items-center justify-between gap-2 rounded-md px-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
             >
-              {askSet === si ? "지우기" : "－"}
+              <span className="truncate">{nameOf(sets, si)}</span>
+              <span className="flex shrink-0 overflow-hidden rounded-sm ring-1 ring-black/10" aria-hidden>
+                {s.colors.map((c) => (
+                  <span key={c} className="h-3.5 w-3.5" style={{ background: c }} />
+                ))}
+              </span>
             </button>
-          </div>
-        ))}
+          ) : (
+            <div key={si} className="flex flex-col gap-1.5">
+              <div className="flex h-7 items-center gap-1">
+                {naming || !s.name ? (
+                  <>
+                    {/* 회색 글 = 색을 보고 지은 추천 이름 */}
+                    <input
+                      key={`name-${si}`}
+                      autoFocus={naming}
+                      aria-label="팔레트 이름"
+                      value={nameText}
+                      maxLength={20}
+                      placeholder={paletteName(
+                        s.colors,
+                        sets.flatMap((x, j) => (j !== si && x.name ? [x.name] : [])),
+                      )}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setNameText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setName(si, e.currentTarget.value); // 한글을 쓰는 중이어도 지금 글 그대로
+                        } else if (e.key === "Escape" && s.name) {
+                          e.stopPropagation();
+                          setNaming(false);
+                          setNameText("");
+                        }
+                      }}
+                      className="h-7 min-w-0 flex-1 rounded-md border border-neutral-200 px-2 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-500 max-sm:text-base"
+                    />
+                    <button type="button" onClick={() => setName(si, nameText)} className="h-7 shrink-0 rounded-full bg-neutral-100 px-2.5 text-xs text-neutral-900 hover:bg-neutral-200">
+                      {s.name ? "저장" : "만들기"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`${s.name} 이름 바꾸기`}
+                    title="이름 바꾸기"
+                    onClick={() => {
+                      setNameText(s.name ?? "");
+                      setNaming(true);
+                    }}
+                    className="group/name flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-neutral-900"
+                  >
+                    <span className="truncate">{s.name}</span>
+                    <span className="text-neutral-400 group-hover/name:text-neutral-900" aria-hidden>
+                      ✎
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={askSet === si ? "팔레트 정말 지우기" : "팔레트 지우기"}
+                  title="팔레트 지우기"
+                  onBlur={() => setAskSet(null)}
+                  onClick={() => {
+                    if (s.colors.length && askSet !== si) return setAskSet(si);
+                    setAskSet(null);
+                    setSel(null);
+                    setNaming(false);
+                    setNameText("");
+                    savePalettes(sets.filter((_, i) => i !== si), si);
+                  }}
+                  className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-red-600 px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
+                >
+                  {askSet === si ? "지우기" : "－"}
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {s.colors.map((c, i) => {
+                  const picked = sel?.set === si && sel.i === i;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={`내 팔레트 ${c} 고르기`}
+                      aria-pressed={picked}
+                      title={c}
+                      onClick={() => {
+                        setTyped(null);
+                        setRgb(hexToRgb(c));
+                        setAskSet(null);
+                        setSel({ set: si, i });
+                      }}
+                      className={`h-6 w-6 shrink-0 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+                      style={{ background: c }}
+                    />
+                  );
+                })}
+                {s.colors.length < COLOR_MAX && (
+                  <button
+                    type="button"
+                    aria-label="내 팔레트에 지금 색 담기"
+                    title="지금 색 담기"
+                    onClick={() => putIn(si)}
+                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-neutral-300 text-xs leading-none text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"
+                  >
+                    ＋
+                  </button>
+                )}
+              </div>
+            </div>
+          ),
+        )}
         {sel && selHex && (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              disabled={sets[sel.set].includes(hex)}
+              disabled={sets[sel.set].colors.includes(hex)}
               onClick={() => swapTo(sel.set, sel.i, hex)}
               className={`${small} flex items-center gap-1 disabled:text-neutral-400 disabled:hover:border-neutral-300`}
             >
@@ -456,8 +579,10 @@ function ColorMaker({
           <button
             type="button"
             onClick={() => {
-              savePalettes([...sets, [hex]], sets.length);
+              savePalettes([...sets, { colors: [hex] }], sets.length);
               setSel(null);
+              setNameText("");
+              setNaming(true);
             }}
             className="self-start text-xs text-neutral-500 hover:text-neutral-900"
           >
@@ -466,7 +591,7 @@ function ColorMaker({
         )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 flex gap-2 bg-white px-4 pb-4 pt-1">
         {dropperOf() && (
           <button
             type="button"
