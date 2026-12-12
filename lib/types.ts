@@ -150,7 +150,19 @@ export interface FrameItem extends BoardItemBase {
   name: string;
 }
 
-export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | FrameItem;
+/** 🔗 연결선: from 칸 → to 칸. 칸을 옮기면 따라와요. x·y·w·h는 안 써요(0) (D43) */
+export interface LinkItem extends BoardItemBase {
+  type: "link";
+  from: string;
+  to: string;
+  shape?: "curve" | "straight"; // 기본 곡선
+  ends?: "none" | "end" | "both"; // 기본 → 한쪽
+  dash?: boolean;
+  color?: string;
+  label?: string;
+}
+
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | FrameItem | LinkItem;
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =

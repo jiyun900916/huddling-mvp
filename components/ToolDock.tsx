@@ -9,7 +9,7 @@ import { NOTE_COLORS } from "@/lib/fonts";
 import type { PenStyle } from "@/lib/types";
 import { BRUSHES, PEN_SIZES, colorsOf } from "./Stickers";
 
-export type Tool = "select" | "hand" | "pen" | "note" | "text" | "frame";
+export type Tool = "select" | "hand" | "pen" | "note" | "text" | "frame" | "link";
 export type NoteChoice = { bg: string; list?: boolean };
 
 const LONG_PRESS = 450; // ms
@@ -30,6 +30,12 @@ function Icon({ name }: { name: Tool | "hide" | "regions" }) {
       {name === "text" && <path d="M6 6h12M12 6v13M9.5 19h5" {...p} />}
       {name === "hide" && <path d="M7 7l10 10M17 7L7 17" {...p} />}
       {name === "frame" && <path d="M8 4v16M16 4v16M4 8h16M4 16h16" {...p} />}
+      {name === "link" && (
+        <>
+          <circle cx="5.5" cy="18.5" r="2" {...p} />
+          <path d="M7.5 17C9 10 13 7 19 6.5M15.5 4.5L19 6.5l-2.3 3.2" {...p} />
+        </>
+      )}
       {name === "regions" && (
         <>
           <rect x="3.5" y="4.5" width="7" height="6" rx="1.5" {...p} />
@@ -48,6 +54,7 @@ const LABEL: Record<Tool, string> = {
   note: "포스트잇 (M) · 보드를 누른 자리에",
   text: "글상자 (T) · 보드를 누른 자리에",
   frame: "구역 (F) · 끌어서 네모를 그리고 이름 붙이기",
+  link: "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요",
 };
 
 export type RegionLink = { id: string; name: string; frame: boolean; x: number; y: number; w: number; h: number };
@@ -104,12 +111,12 @@ export default function ToolDock({
   }, [listOpen]);
 
   const slot: Tool = tool === "hand" ? "hand" : "select";
-  const slots: (Tool | "hide")[] = [slot, "pen", "note", "text", "frame", "hide"];
+  const slots: (Tool | "hide")[] = [slot, "pen", "note", "text", "frame", "link", "hide"];
   const current: Tool = tool;
 
   if (hidden) {
     return (
-      <div className="fixed inset-x-0 bottom-4 z-30 mx-auto w-fit">
+      <div className="fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 w-fit">
         <button
           type="button"
           onClick={() => onHidden(false)}
@@ -145,7 +152,7 @@ export default function ToolDock({
   return (
     <div
       ref={rootRef}
-      className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2"
+      className="fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2"
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
       onPointerDown={(e) => (pointerType.current = e.pointerType)}

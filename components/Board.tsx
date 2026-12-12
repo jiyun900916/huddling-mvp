@@ -8,13 +8,14 @@
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
 // ✏️ 색연필 · 보드마카 (D40): 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
+// 🔗 연결선 (D43): 도구 막대 L 또는 고른 칸 옆 ● 점을 끌어 다른 칸에 놓기 · 칸을 옮기면 따라와요
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
-import { DecorButton, LineBar, TextBar } from "./Decor";
+import { DecorButton, LineBar, LinkBar, TextBar } from "./Decor";
 import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
 import ToolDock, { type NoteChoice, type Tool } from "./ToolDock";
@@ -35,7 +36,7 @@ import {
   setToolbarHidden,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type LinkItem, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -80,13 +81,61 @@ const boundsOf = (list: Box[]): Box => {
   return { x, y, w: Math.max(...list.map((b) => b.x + b.w)) - x, h: Math.max(...list.map((b) => b.y + b.h)) - y };
 };
 
+type Pt = [number, number];
+type LinkGeo = { d: string; mid: Pt; heads: string[] };
+
+/** 🔗 두 칸 사이 선 모양 (보드 칸 단위). 가까운 옆면끼리 이어요 (D43) */
+function linkGeo(a: Box, b: Box, shape: "curve" | "straight", ends: "none" | "end" | "both", width: number): LinkGeo {
+  const ca: Pt = [a.x + a.w / 2, a.y + a.h / 2];
+  const cb: Pt = [b.x + b.w / 2, b.y + b.h / 2];
+  const dx = cb[0] - ca[0];
+  const dy = cb[1] - ca[1];
+  const GAP = 8;
+  let s: Pt, e: Pt, ds: Pt, de: Pt;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const g = dx >= 0 ? 1 : -1;
+    ds = [g, 0];
+    de = [-g, 0];
+    s = [g > 0 ? a.x + a.w + GAP : a.x - GAP, ca[1]];
+    e = [g > 0 ? b.x - GAP : b.x + b.w + GAP, cb[1]];
+  } else {
+    const g = dy >= 0 ? 1 : -1;
+    ds = [0, g];
+    de = [0, -g];
+    s = [ca[0], g > 0 ? a.y + a.h + GAP : a.y - GAP];
+    e = [cb[0], g > 0 ? b.y - GAP : b.y + b.h + GAP];
+  }
+  if (b.w === 0 && b.h === 0) e = [b.x, b.y]; // 끄는 중 (손가락 끝)
+  const k = Math.max(40, Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.4);
+  const c1: Pt = [s[0] + ds[0] * k, s[1] + ds[1] * k];
+  const c2: Pt = [e[0] + de[0] * k, e[1] + de[1] * k];
+  const curve = shape === "curve";
+  const d = curve ? `M${s[0]} ${s[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${e[0]} ${e[1]}` : `M${s[0]} ${s[1]}L${e[0]} ${e[1]}`;
+  const mid: Pt = curve ? [(s[0] + 3 * c1[0] + 3 * c2[0] + e[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + e[1]) / 8] : [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2];
+  // 화살촉: 끝점에서 들어오는 방향으로
+  const head = (tip: Pt, from: Pt) => {
+    const L = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+    const ux = (tip[0] - from[0]) / L;
+    const uy = (tip[1] - from[1]) / L;
+    const len = 10 + width * 2;
+    const half = 5 + width;
+    const bx = tip[0] - ux * len;
+    const by = tip[1] - uy * len;
+    return `${tip[0]},${tip[1]} ${bx - uy * half},${by + ux * half} ${bx + uy * half},${by - ux * half}`;
+  };
+  const heads: string[] = [];
+  if (ends !== "none") heads.push(head(e, curve ? c2 : s));
+  if (ends === "both") heads.push(head(s, curve ? c1 : e));
+  return { d, mid, heads };
+}
+
 /** 🔭 구역 = ⌗ 이름 구역 + 가까이 모인 것끼리 자동 묶음 (D42) */
 function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null): Region[] {
   const frames = items.filter((it) => it.type === "frame");
   const named: Region[] = frames
     .map((f) => ({ id: f.id, name: f.type === "frame" ? f.name || "이름 없는 구역" : "", frame: true, x: f.x, y: f.y, w: f.w, h: f.h }))
     .sort((a, b) => a.y - b.y || a.x - b.x);
-  const loose = items.filter((it) => it.type !== "frame" && !frames.some((f) => inside(it, f)));
+  const loose = items.filter((it) => it.type !== "frame" && it.type !== "link" && !frames.some((f) => inside(it, f)));
   // 가까운 것끼리 묶기 (서로 CLUSTER_GAP 안이면 같은 무리)
   const parent = loose.map((_, i) => i);
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
@@ -112,7 +161,10 @@ function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null
   return [...named, ...auto];
 }
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle; name?: string };
+type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; label?: string };
+
+/** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
+const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
 
 /** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
 const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || (it.type === "sticker" && !!stickerOf(it.name).free);
@@ -178,6 +230,8 @@ export default function Board({
   const [boxTop, setBoxTop] = useState(260); // 페이지 맨 위에서 보드 창까지 (창이 화면 끝에 딱 맞게) // 보드 창 높이 (화면 높이에 맞춤, D42)
   const [overview, setOverview] = useState(false); // 🔭 전체 보기 중 (구역 이름표가 떠요)
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
+  const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
+  const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
@@ -355,7 +409,7 @@ export default function Board({
       const it = active ? items.find((s) => s.id === active) : undefined;
       if (!it || it.type === "pick" || editing) return;
       e.preventDefault();
-      commit(items.filter((s) => s.id !== it.id));
+      commit(without(items, it.id));
       setActive(null);
     };
     window.addEventListener("keydown", onKey);
@@ -385,6 +439,59 @@ export default function Board({
     void markOpened(p.id);
     if (p.kind === "image") onView(p);
     else window.open(p.url, "_blank", "noopener,noreferrer");
+  };
+
+  // ---------- 🔗 연결선 (D43) ----------
+  /** 보드 (x, y)에 있는 맨 앞 칸 (구역·선은 빼고) */
+  const itemAt = (x: number, y: number) =>
+    items
+      .filter((s) => s.type !== "frame" && s.type !== "link" && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h)
+      .sort((a, b) => b.z - a.z)[0];
+
+  const linkStart = (e: React.PointerEvent, from?: string) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const [x, y] = toBoard(e);
+    const id = from ?? itemAt(x, y)?.id;
+    if (!id) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 계속해요
+    }
+    if (editing) finishEdit();
+    setLinkDraft({ from: id, x, y });
+  };
+
+  const linkMove = (e: React.PointerEvent) => {
+    if (!linkDraft) return;
+    e.stopPropagation();
+    const [x, y] = toBoard(e);
+    setLinkDraft({ ...linkDraft, x, y });
+  };
+
+  const linkEnd = (e: React.PointerEvent) => {
+    const d = linkDraft;
+    if (!d) return;
+    e.stopPropagation();
+    setLinkDraft(null);
+    const [x, y] = toBoard(e);
+    const to = itemAt(x, y);
+    if (!to || to.id === d.from) return;
+    const dup = items.some((s) => s.type === "link" && ((s.from === d.from && s.to === to.id) || (s.from === to.id && s.to === d.from)));
+    if (dup) return;
+    const it: BoardItem = { id: crypto.randomUUID(), type: "link", from: d.from, to: to.id, x: 0, y: 0, w: 0, h: 0, rotate: 0, z: 0 };
+    commit([...items, it]);
+    askBackupOnce();
+    setActive(it.id);
+  };
+
+  const setLinkLabel = (id: string, label: string) => {
+    setLabeling(null);
+    const it = items.find((s) => s.id === id);
+    const next = label.trim();
+    if (it?.type === "link" && next !== (it.label ?? "")) commit(update(id, { label: next || undefined }));
   };
 
   /** ⌗ 구역: 끌어서 네모를 그려요. 그냥 누르면 기본 크기 (D42) */
@@ -450,7 +557,7 @@ export default function Board({
   const finished = (): BoardItem[] | null => {
     const it = editing ? items.find((s) => s.id === editing) : undefined;
     if (!it || it.type !== "text") return null;
-    if (it.bg === null && !draft.trim()) return items.filter((s) => s.id !== it.id);
+    if (it.bg === null && !draft.trim()) return without(items, it.id);
     return draft !== it.text ? update(it.id, { text: draft }) : null;
   };
 
@@ -560,7 +667,7 @@ export default function Board({
   };
 
   const remove = (id: string) => {
-    commit(items.filter((s) => s.id !== id));
+    commit(without(items, id));
     setActive(null);
     setEditing(null);
   };
@@ -594,8 +701,9 @@ export default function Board({
   const flyTo = (z: number, x: number, y: number) => {
     if (flyAnim.current) cancelAnimationFrame(flyAnim.current);
     const from = viewRef.current;
-    const t0 = performance.now();
+    let t0 = -1; // 첫 그림 때 시각부터 재요
     const step = (t: number) => {
+      if (t0 < 0) t0 = t;
       const k = Math.min((t - t0) / FLY_MS, 1);
       const e = 1 - Math.pow(1 - k, 3); // 끝에서 천천히
       setZoom(from.zoom + (z - from.zoom) * e);
@@ -616,7 +724,8 @@ export default function Board({
   const showAll = () => {
     if (editing) finishEdit();
     setActive(null);
-    if (items.length) fitBox(boundsOf(items));
+    const things = items.filter((s) => s.type !== "link");
+    if (things.length) fitBox(boundsOf(things));
     setOverview(true);
   };
 
@@ -767,7 +876,7 @@ export default function Board({
         }
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame" };
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame", l: "link" };
       const t = map[e.key.toLowerCase()];
       if (t === "pen") {
         // P = 펜 종류 고르기 (사용자): 펜을 쥐고 종류를 펼쳐요. 펜을 쥔 채 또 누르면 다음 종류로 [가정]
@@ -880,7 +989,7 @@ export default function Board({
     // ⌗ 구역을 옮기면 안에 든 것도 같이 (D42)
     const it = items.find((s) => s.id === d.id);
     if (d.kind === "move" && it?.type === "frame")
-      d.kids = items.filter((s) => s.type !== "frame" && inside(s, it)).map((s) => ({ id: s.id, x: s.x, y: s.y }));
+      d.kids = items.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     drag.current = d;
     before.current = items;
     if (editing && editing !== d.id) finishEdit();
@@ -1045,6 +1154,7 @@ export default function Board({
   const fd = frameDraft;
   const activeItem = items.find((it) => it.id === active);
   const activeText = activeItem?.type === "text" ? activeItem : null;
+  const activeLink = activeItem?.type === "link" ? activeItem : null;
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
   return (
@@ -1071,7 +1181,16 @@ export default function Board({
           ↷
         </button>
         <DecorButton onAdd={addDecor} recent={recent} />
-        {activeLine ? (
+        {activeLink ? (
+          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+            <LinkBar
+              item={activeLink}
+              onChange={(patch) => commit(update(activeLink.id, patch))}
+              onLabel={() => setLabeling(activeLink.id)}
+              onDelete={() => remove(activeLink.id)}
+            />
+          </div>
+        ) : activeLine ? (
           <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
             <LineBar item={activeLine} onChange={(patch) => commit(update(activeLine.id, patch))} />
           </div>
@@ -1094,11 +1213,13 @@ export default function Board({
                   ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
                   : tool === "note" || tool === "text"
                     ? "보드를 누른 자리에 생겨요"
-                    : tool === "frame"
+                    : tool === "link"
+                      ? "레퍼런스에서 다른 레퍼런스로 끌어서 이어요 · Esc로 끝내기"
+                      : tool === "frame"
                       ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
                       : overview
                         ? "🔭 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"
-                        : "빈 곳 끌기·방향키 화면 이동 · Ctrl+↑↓·Ctrl+휠 확대 · Shift+1 전체 보기 · P 펜 · M 포스트잇 · T 글상자 · F 구역"}
+                        : "빈 곳 끌기·방향키 화면 이동 · Ctrl+↑↓·Ctrl+휠 확대 · Shift+1 전체 보기 · P 펜 · M 포스트잇 · T 글상자 · F 구역 · L 선 잇기"}
             </span>
           </p>
         )}
@@ -1132,11 +1253,109 @@ export default function Board({
             backgroundSize: scale ? `${40 * scale}px ${40 * scale}px` : undefined,
           }}
         >
+        {scale > 0 && (
+          // 🔗 연결선 층: 칸들 뒤, 구역 앞 (D43)
+          <div className="pointer-events-none absolute left-0 top-0" style={{ width: BOARD_W * scale, height: boardH * scale, zIndex: 0 }}>
+            <svg width={BOARD_W * scale} height={boardH * scale} viewBox={`0 0 ${BOARD_W} ${boardH}`} className="absolute inset-0 overflow-visible">
+              {items.map((l) => {
+                if (l.type !== "link") return null;
+                const a = items.find((s) => s.id === l.from);
+                const b = items.find((s) => s.id === l.to);
+                if (!a || !b || (a.type === "pick" && !pickOf.get(a.pickId)) || (b.type === "pick" && !pickOf.get(b.pickId))) return null;
+                const g = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3);
+                const color = l.color ?? INK_COLORS[0][0];
+                const on = active === l.id;
+                return (
+                  <g key={l.id}>
+                    {on && <path d={g.d} fill="none" stroke="#0ea5e9" strokeOpacity={0.35} strokeWidth={10} strokeLinecap="round" />}
+                    <path d={g.d} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray={l.dash ? "10 8" : undefined} />
+                    {g.heads.map((h) => (
+                      <polygon key={h} points={h} fill={color} />
+                    ))}
+                    {/* 누르기 쉬운 넓은 투명 선 */}
+                    <path
+                      d={g.d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={18}
+                      className="pointer-events-auto cursor-pointer"
+                      role="button"
+                      aria-label={`연결선${l.label ? `: ${l.label}` : ""} (두 번 누르면 글 쓰기)`}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        if (editing) finishEdit();
+                        setMenu(null);
+                        setActive(l.id);
+                      }}
+                      onDoubleClick={() => setLabeling(l.id)}
+                    />
+                  </g>
+                );
+              })}
+              {linkDraft &&
+                (() => {
+                  const a = items.find((s) => s.id === linkDraft.from);
+                  if (!a) return null;
+                  const g = linkGeo(a, { x: linkDraft.x, y: linkDraft.y, w: 0, h: 0 }, "curve", "end", 3);
+                  return (
+                    <g opacity={0.7}>
+                      <path d={g.d} fill="none" stroke="#0ea5e9" strokeWidth={3} strokeDasharray="8 6" strokeLinecap="round" />
+                      {g.heads.map((h) => (
+                        <polygon key={h} points={h} fill="#0ea5e9" />
+                      ))}
+                    </g>
+                  );
+                })()}
+            </svg>
+            {/* 선 위 글 */}
+            {items.map((l) => {
+              if (l.type !== "link" || (!l.label && labeling !== l.id)) return null;
+              const a = items.find((s) => s.id === l.from);
+              const b = items.find((s) => s.id === l.to);
+              if (!a || !b) return null;
+              const [mx, my] = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3).mid;
+              return (
+                <div key={l.id} className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2" style={{ left: mx * scale, top: my * scale }}>
+                  {labeling === l.id ? (
+                    <input
+                      autoFocus
+                      defaultValue={l.label ?? ""}
+                      aria-label="선 글"
+                      placeholder="예: 비슷한 느낌"
+                      maxLength={30}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onBlur={(e) => setLinkLabel(l.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                        if (e.key === "Escape") setLinkLabel(l.id, l.label ?? "");
+                      }}
+                      className="h-7 w-36 rounded-full border border-sky-400 bg-white px-3 text-center text-xs outline-none"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setActive(l.id);
+                      }}
+                      onDoubleClick={() => setLabeling(l.id)}
+                      className={`max-w-48 truncate whitespace-nowrap rounded-full border bg-white px-2.5 py-0.5 text-xs shadow-sm ${active === l.id ? "border-sky-500" : "border-neutral-200"}`}
+                      style={{ color: l.color ?? INK_COLORS[0][0] }}
+                    >
+                      {l.label}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {scale > 0 &&
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
           items.map((it) => {
             const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
-            if (it.type === "pick" && !p) return null;
+            if ((it.type === "pick" && !p) || it.type === "link") return null;
             const isActive = active === it.id;
             return (
               <ItemFrame
@@ -1159,6 +1378,9 @@ export default function Board({
                     min: it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR,
                   })
                 }
+                onLinkDown={it.type === "frame" ? undefined : (e) => linkStart(e, it.id)}
+                onLinkMove={linkMove}
+                onLinkUp={linkEnd}
                 onTurnDown={(e) => {
                   const r = canvasRef.current!.getBoundingClientRect();
                   start(e, { kind: "turn", id: it.id, cx: r.left + (it.x + it.w / 2) * scale, cy: r.top + (it.y + it.h / 2) * scale });
@@ -1233,6 +1455,18 @@ export default function Board({
         )}
         {(tool === "note" || tool === "text") && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
+        )}
+        {tool === "link" && !handOn && scale > 0 && (
+          // 🔗 잇기 판: 한 칸에서 다른 칸으로 끌어요 (D43)
+          <div
+            className="absolute inset-0 cursor-crosshair touch-none"
+            style={{ zIndex: 100000 }}
+            onPointerDown={(e) => linkStart(e)}
+            onPointerMove={linkMove}
+            onPointerUp={linkEnd}
+            onPointerCancel={() => setLinkDraft(null)}
+            aria-label="연결선 잇기 판 (레퍼런스에서 레퍼런스로 끌어요)"
+          />
         )}
         {tool === "frame" && !handOn && scale > 0 && (
           // ⌗ 구역 그리기 (D42)
@@ -1475,6 +1709,9 @@ function ItemFrame({
   onPointerDown,
   onSizeDown,
   onTurnDown,
+  onLinkDown,
+  onLinkMove,
+  onLinkUp,
   onMove,
   onUp,
   onMenu,
@@ -1487,6 +1724,9 @@ function ItemFrame({
   onPointerDown: (e: React.PointerEvent) => void;
   onSizeDown: (e: React.PointerEvent) => void;
   onTurnDown: (e: React.PointerEvent) => void;
+  onLinkDown?: (e: React.PointerEvent) => void;
+  onLinkMove: (e: React.PointerEvent) => void;
+  onLinkUp: (e: React.PointerEvent) => void;
   onMove: (e: React.PointerEvent) => void;
   onUp: (e: React.SyntheticEvent) => void;
   onMenu: (x: number, y: number) => void;
@@ -1545,6 +1785,18 @@ function ItemFrame({
           onPointerUp={onUp}
           onPointerCancel={onUp}
           className={`absolute -top-7 left-1/2 -ml-2.5 h-5 w-5 cursor-grab rounded-full border-2 border-sky-500 bg-white shadow ${show} ${hit}`}
+        />
+      )}
+      {/* 🔗 ● 끌어서 다른 칸에 이어요 (D43) */}
+      {onLinkDown && (
+        <span
+          role="presentation"
+          title="끌어서 다른 레퍼런스에 잇기"
+          onPointerDown={onLinkDown}
+          onPointerMove={onLinkMove}
+          onPointerUp={onLinkUp}
+          onPointerCancel={onLinkUp}
+          className={`absolute -right-7 top-1/2 -mt-2.5 h-5 w-5 cursor-crosshair rounded-full border-2 border-white bg-sky-500 shadow ${show} ${hit}`}
         />
       )}
       {/* 크기 손잡이 */}

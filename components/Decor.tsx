@@ -17,7 +17,7 @@ import {
   fontOf,
   nearestWeight,
 } from "@/lib/fonts";
-import type { DecorPreset, FontId, LineStyle, StickerItem, TextItem, TextStyle } from "@/lib/types";
+import type { DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextStyle } from "@/lib/types";
 import {
   INK_COLORS,
   MARK_COLORS,
@@ -376,6 +376,53 @@ const seg = (on: boolean) =>
   `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
 
 /** 화살표 · 🐷 · 밑줄을 고르면 뜨는 선 막대 (D40): 선 모양 · 색 */
+export type LinkPatch = { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; color?: string };
+
+/** 🔗 연결선 막대 (D43): 곡선·직선 · 화살표 · 점선 · 색 · 글 · 지우기 */
+export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem; onChange: (patch: LinkPatch) => void; onLabel: () => void; onDelete: () => void }) {
+  const shape = item.shape ?? "curve";
+  const ends = item.ends ?? "end";
+  return (
+    <div role="toolbar" aria-label="연결선 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="선 모양">
+        {(
+          [
+            ["curve", "곡선"],
+            ["straight", "직선"],
+          ] as const
+        ).map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={shape === v} onClick={() => onChange({ shape: v })} className={seg(shape === v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="화살표">
+        {(
+          [
+            ["none", "—", "화살표 없음"],
+            ["end", "→", "한쪽 화살표"],
+            ["both", "↔", "양쪽 화살표"],
+          ] as const
+        ).map(([v, label, name]) => (
+          <button key={v} type="button" aria-label={name} title={name} aria-pressed={ends === v} onClick={() => onChange({ ends: v })} className={seg(ends === v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <button type="button" aria-pressed={!!item.dash} onClick={() => onChange({ dash: !item.dash })} className={`rounded-lg border border-neutral-200 ${seg(!!item.dash)}`}>
+        점선
+      </button>
+      <ColorDots colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} label="선 색" />
+      <button type="button" onClick={onLabel} className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
+        ✍️ 글
+      </button>
+      <button type="button" onClick={onDelete} aria-label="연결선 지우기" className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-red-50">
+        🗑️
+      </button>
+    </div>
+  );
+}
+
 export function LineBar({ item, onChange }: { item: StickerItem; onChange: (patch: { line?: LineStyle; color?: string }) => void }) {
   const mark = item.name === "mark";
   const line = item.line ?? "pen";
