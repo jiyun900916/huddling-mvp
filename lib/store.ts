@@ -222,12 +222,13 @@ export type PickInput = PickExtra &
       image: Blob;
       thumb: Blob;
       imageHash: string;
+      lookHash?: string;
       width: number;
       height: number;
       memo?: string;
       drawerId: string;
     }
-  | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string; thumb?: Blob | null; pageCount?: number } // 📄 서류 (D60 · D61 PDF 첫 쪽 그림)
+  | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string; thumb?: Blob | null; pageCount?: number; docText?: string } // 📄 서류 (D60 · D61 PDF 첫 쪽 그림)
   );
 
 export async function savePick(input: PickInput): Promise<Pick> {
@@ -262,6 +263,7 @@ export async function savePick(input: PickInput): Promise<Pick> {
           fileName: input.fileName.slice(0, 200),
           fileType: input.file.type || "",
           fileSize: input.file.size,
+          ...(input.docText !== undefined ? { docText: input.docText.slice(0, 50000) } : {}),
         }
       : input.kind === "link"
       ? {
@@ -285,6 +287,7 @@ export async function savePick(input: PickInput): Promise<Pick> {
           previewAt: t, // 이미지 픽은 미리보기를 따로 안 가져와요
           image: input.image,
           imageHash: input.imageHash,
+          ...(input.lookHash ? { lookHash: input.lookHash } : {}),
           width: input.width,
           height: input.height,
         };
@@ -340,6 +343,29 @@ export async function setPickThumb(id: string, thumb: Blob, page: number, pageCo
   store.put({ ...pick, thumb, thumbPage: page, ...(pageCount ? { pageCount } : {}) } satisfies Pick);
   await finished(tx);
   emitChange();
+}
+
+/** 🔎 문서 속 글자 저장 (D70) — 찾기용 */
+export async function setPickDocText(id: string, text: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put({ ...pick, docText: text.slice(0, 50000) } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** 🪞 캡처 생김새 지문 저장 (D71) — 화면은 안 바뀌어서 알림 없이 */
+export async function setPickLookHash(id: string, lookHash: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put({ ...pick, lookHash } satisfies Pick);
+  await finished(tx);
 }
 
 /** 🙈 서류 하나 미리보기 가리기 (D67) */
@@ -646,6 +672,17 @@ export async function getTextStyle(): Promise<TextStyle | undefined> {
 
 export async function setTextStyle(style: TextStyle): Promise<void> {
   await setSetting("textStyle", style);
+}
+
+/** 🎨 내 팔레트 (D73): 색 6개씩 5세트까지 · on = 지금 쓰는 세트 */
+export type Palettes = { sets: string[][]; on: number };
+
+export async function getPalettes(): Promise<Palettes> {
+  return (await getSetting<Palettes>("palettes")) ?? { sets: [], on: 0 };
+}
+
+export async function setPalettes(p: Palettes): Promise<void> {
+  await setSetting("palettes", p);
 }
 
 /** 🕘 [＋ 꾸미기] → [최근]: 최근에 붙인 스티커·테이프 (D39 ②, 12개까지) */

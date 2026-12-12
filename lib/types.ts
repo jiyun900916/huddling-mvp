@@ -27,6 +27,8 @@ export interface Pick {
   fileSize?: number;
   thumbPage?: number; // 📄 PDF 미리보기로 쓰는 쪽 (1부터, 없으면 1) (D61)
   pageCount?: number; // 📄 PDF 전체 쪽 수 (D61)
+  docText?: string; // 🔎 문서 속 글자 (D70, 찾기용 · 5만 자까지). 없으면 아직 안 꺼냄, 빈 글이면 꺼낼 게 없음
+  lookHash?: string; // 🪞 캡처 생김새 지문 dHash 16자리 (D71)
   hideLook?: boolean; // 🙈 이 서류 미리보기 가리기 (D67) — 화면에서만, 늘 아이콘
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
   chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
@@ -205,8 +207,9 @@ export interface TextItem extends BoardItemBase, TextStyle {
   role?: TextRole; // 있으면 글꼴·두께·크기·색은 역할 스타일을 따라요 (자기 값은 역할을 풀 때 씀)
   text: string;
   bg: string | null;
-  list?: boolean; // ☑ 투두 떡메모지: 줄마다 체크칸 (사용자 요청, D39)
-  done?: boolean[]; // 줄마다 체크했는지 (줄 순서대로)
+  lined?: boolean; // 🗒️ 줄 메모지: 풀칠 띠 + 옅은 줄 (D72). 체크칸은 글 줄 앞 "☐ " · "☑ "
+  list?: boolean; // 예전 ☑ 할 일 메모 (D39) — 보드를 열 때 lib/noteText.ts가 바꿔요
+  done?: boolean[]; // 예전 할 일 메모의 줄 체크
 }
 
 /** 🏷️ 스티커 — S25b ② (D39). name은 components/Stickers.tsx 목록의 이름 */
@@ -271,7 +274,7 @@ export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem |
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =
-  | { kind: "text"; bg: string | null; list?: boolean }
+  | { kind: "text"; bg: string | null; lined?: boolean }
   | { kind: "sticker"; name: string }
   | { kind: "tape"; pattern: TapePattern; color: string };
 

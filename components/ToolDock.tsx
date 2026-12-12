@@ -5,12 +5,13 @@
 // - 평소엔 지금 도구 아이콘 하나만. PC는 마우스를 올리면, 폰은 누르면 샤라락 펼쳐져요
 
 import { useEffect, useRef, useState } from "react";
-import { NOTE_COLORS } from "@/lib/fonts";
 import type { PenStyle } from "@/lib/types";
+import { PaperPick } from "./Decor";
+import NoteColors from "./NoteColors";
 import { BRUSHES, PEN_SIZES, colorsOf } from "./Stickers";
 
 export type Tool = "select" | "hand" | "pen" | "note" | "text" | "frame" | "link";
-export type NoteChoice = { bg: string; list?: boolean };
+export type NoteChoice = { bg: string; lined?: boolean };
 
 const LONG_PRESS = 450; // ms
 
@@ -204,28 +205,8 @@ export default function ToolDock({
       >
         {tool === "note" ? (
           <>
-            {NOTE_COLORS.map(([c, name]) => (
-              <button
-                key={c}
-                type="button"
-                tabIndex={showOptions ? 0 : -1}
-                aria-label={`${name} 포스트잇`}
-                aria-pressed={!note.list && note.bg === c}
-                onClick={() => onNote({ bg: c })}
-                className={`h-7 w-7 rounded-md ${!note.list && note.bg === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-                style={{ background: c }}
-              />
-            ))}
-            <button
-              type="button"
-              tabIndex={showOptions ? 0 : -1}
-              aria-pressed={!!note.list}
-              onClick={() => onNote({ bg: NOTE_COLORS[0][0], list: true })}
-              className={`h-7 whitespace-nowrap rounded-md px-2 text-xs text-neutral-800 ${note.list ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-              style={{ background: NOTE_COLORS[0][0] }}
-            >
-              ☑ 떡메모지
-            </button>
+            <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
+            <NoteColors value={note.bg} what={(n) => `${n} 포스트잇`} tabIndex={showOptions ? 0 : -1} onPick={(bg) => onNote({ ...note, bg })} />
           </>
         ) : (
           <>

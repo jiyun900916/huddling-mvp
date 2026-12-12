@@ -1,0 +1,487 @@
+"use client";
+
+// 🎨 포스트잇 색 (slices S39 · decisions D73): 기본 8색 + 지금 팔레트 + 무지개 [＋] 색 만들기
+// - 색상환(색·연하기) · 채도 · 밝기 · RGB · HEX · 💧 스포이드(PC 크롬·엣지만)
+// - 내 팔레트: 색 6개씩 5세트까지. 처음엔 안 보이다가 색을 만들면 하나씩 늘어나요
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, type Hsv, type Rgb } from "@/lib/color";
+import { NOTE_COLORS } from "@/lib/fonts";
+import { getPalettes, setPalettes, type Palettes } from "@/lib/store";
+
+const SET_MAX = 5; // 사용자: 5세트까지 (D73)
+const COLOR_MAX = 6; // 사용자: 한 세트에 6색
+const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
+
+// 내 팔레트는 세 곳(도구 막대 · 꾸미기 · 글 막대)이 같이 봐요
+const EMPTY: Palettes = { sets: [], on: 0 };
+let mine: Palettes = EMPTY;
+let loaded = false;
+const subs = new Set<() => void>();
+const savePalettes = (sets: string[][], on: number) => {
+  mine = { sets, on: Math.max(0, Math.min(on, sets.length - 1)) };
+  subs.forEach((f) => f());
+  void setPalettes(mine).catch(() => {});
+};
+function subscribe(f: () => void) {
+  subs.add(f);
+  if (!loaded) {
+    loaded = true;
+    getPalettes()
+      .then((p) => {
+        mine = p;
+        subs.forEach((g) => g());
+      })
+      .catch(() => {});
+  }
+  return () => {
+    subs.delete(f);
+  };
+}
+const usePalettes = () => useSyncExternalStore(subscribe, () => mine, () => EMPTY);
+
+type Dropper = { open: () => Promise<{ sRGBHex: string }> };
+const dropperOf = () => (window as unknown as { EyeDropper?: new () => Dropper }).EyeDropper;
+
+export default function NoteColors({
+  value,
+  onPick,
+  what,
+  size = "h-7 w-7",
+  tabIndex,
+}: {
+  value: string | null; // 지금 색 (없으면 null)
+  onPick: (c: string) => void;
+  what: (name: string) => string; // 화면 읽기 이름
+  size?: string;
+  tabIndex?: number;
+}) {
+  const { sets, on } = usePalettes();
+  const my = sets[on] ?? [];
+  const [at, setAt] = useState<DOMRect | null>(null); // [＋] 자리 — 있으면 창이 열려요
+  const all: [string, string][] = [...NOTE_COLORS, ...my.filter((c) => !NOTE_COLORS.some(([x]) => x === c)).map((c): [string, string] => [c, c])];
+
+  return (
+    <>
+      {all.map(([c, name]) => (
+        <button
+          key={c}
+          type="button"
+          tabIndex={tabIndex}
+          aria-label={what(name)}
+          title={name}
+          aria-pressed={value === c}
+          onClick={() => onPick(c)}
+          className={`${size} shrink-0 rounded-md ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+          style={{ background: c }}
+        />
+      ))}
+      {sets.length > 1 && (
+        <button
+          type="button"
+          tabIndex={tabIndex}
+          aria-label={`다음 팔레트 (지금 ${on + 1}번)`}
+          title="다음 팔레트"
+          onClick={() => savePalettes(sets, (on + 1) % sets.length)}
+          className={`${size} shrink-0 rounded-md text-xs tabular-nums text-neutral-600 hover:bg-neutral-100`}
+        >
+          {on + 1}›
+        </button>
+      )}
+      <button
+        type="button"
+        tabIndex={tabIndex}
+        aria-label="색 만들기"
+        title="색 만들기"
+        aria-haspopup="dialog"
+        aria-expanded={!!at}
+        onClick={(e) => setAt(e.currentTarget.getBoundingClientRect())}
+        className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-neutral-900`}
+        style={{ background: RAINBOW }}
+      >
+        <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-xs leading-none text-neutral-800" aria-hidden>
+          ＋
+        </span>
+      </button>
+      {at && (
+        <ColorMaker
+          at={at}
+          start={value ?? NOTE_COLORS[0][0]}
+          sets={sets}
+          on={on}
+          onClose={() => setAt(null)}
+          onUse={(c) => {
+            // 새 색이면 지금 팔레트 빈자리에 남겨요 (꽉 찼으면 포스트잇에만)
+            if (!all.some(([x]) => x === c)) {
+              if (!sets.length) savePalettes([[c]], 0);
+              else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? [...s, c] : s)), on);
+            }
+            setAt(null);
+            onPick(c);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const W = 272;
+const WHEEL = 168;
+// 막대 손잡이: 속이 비쳐 보이는 흰 동그라미 (크롬·사파리 / 파이어폭스)
+const THUMB =
+  "[&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.4)] [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-moz-range-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.4)]";
+
+function ColorMaker({
+  at,
+  start,
+  sets,
+  on,
+  onUse,
+  onClose,
+}: {
+  at: DOMRect;
+  start: string;
+  sets: string[][];
+  on: number;
+  onUse: (c: string) => void;
+  onClose: () => void;
+}) {
+  const [sel, setSel] = useState<{ set: number; i: number } | null>(null); // 고치려고 고른 색
+  const [askSet, setAskSet] = useState<number | null>(null); // 지울지 한 번 더 묻는 팔레트
+  const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(hexToRgb(cleanHex(start) ?? "#FFF3A3")));
+  const rgb = hsvToRgb(hsv);
+  const hex = rgbToHex(rgb);
+  const [typed, setTyped] = useState<string | null>(null); // HEX 칸에 쓰는 중인 글
+  const [top, setTop] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const badHex = typed !== null && !cleanHex(typed);
+
+  const setRgb = (next: Rgb) => {
+    const n = rgbToHsv(next);
+    // 회색이면 색상이 사라지니까 쓰던 색상을 남겨요
+    setHsv((p) => (n.s === 0 ? { ...n, h: p.h } : n));
+  };
+
+  // 열릴 때 [＋] 위쪽(자리가 없으면 아래쪽)에 맞춰요
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const h = box.offsetHeight;
+    const above = at.top - h - 10;
+    const want = above >= 8 ? above : at.bottom + 10;
+    const id = requestAnimationFrame(() => {
+      setTop(Math.max(8, Math.min(want, window.innerHeight - h - 8)));
+      if (!box.contains(document.activeElement)) requestAnimationFrame(() => box.focus());
+    });
+    return () => cancelAnimationFrame(id);
+  }, [at, sets.length, sel]);
+
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if (e.target instanceof Node && boxRef.current?.contains(e.target)) return;
+      onClose();
+    };
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, [onClose]);
+
+  const turn = (e: React.PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width / 2;
+    const y = e.clientY - r.top - r.height / 2;
+    const h = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
+    setTyped(null);
+    setHsv((p) => ({ ...p, h, s: Math.min(1, Math.hypot(x, y) / (r.width / 2)) * 100 }));
+  };
+
+  const drop = async () => {
+    const D = dropperOf();
+    if (!D) return;
+    try {
+      const { sRGBHex } = await new D().open();
+      const nums = (sRGBHex.match(/\d+/g) ?? []).slice(0, 3).map(Number) as Rgb;
+      setTyped(null);
+      setRgb(hexToRgb(cleanHex(sRGBHex) ?? rgbToHex(nums)));
+    } catch {
+      // Esc로 그만뒀어요
+    }
+  };
+
+  const putIn = (set: number) => {
+    const has = sets[set].indexOf(hex);
+    if (has >= 0) return setSel({ set, i: has }); // 이미 있는 색이면 그 색을 골라 줘요
+    savePalettes(sets.map((s, i) => (i === set ? [...s, hex] : s)), set);
+    setSel(null);
+  };
+  const swapTo = (set: number, at: number, c: string | null) =>
+    savePalettes(sets.map((s, i) => (i !== set ? s : c ? s.map((x, j) => (j === at ? c : x)) : s.filter((_, j) => j !== at))), set);
+  const selHex = sel ? sets[sel.set]?.[sel.i] : undefined;
+  const small = "h-7 rounded-full border border-neutral-300 px-2.5 text-xs hover:border-neutral-700";
+
+  const rad = (hsv.h * Math.PI) / 180;
+  const far = (hsv.s / 100) * (WHEEL / 2);
+  const bars: ["s" | "v", string, string][] = [
+    ["s", "채도", `linear-gradient(to right, ${rgbToHex(hsvToRgb({ ...hsv, s: 0 }))}, ${rgbToHex(hsvToRgb({ ...hsv, s: 100 }))})`],
+    ["v", "밝기", `linear-gradient(to right, #000, ${rgbToHex(hsvToRgb({ ...hsv, v: 100 }))})`],
+  ];
+  const field = "h-8 w-full min-w-0 rounded-lg border text-center text-sm text-neutral-900 outline-none max-sm:text-base";
+
+  return createPortal(
+    <div
+      ref={boxRef}
+      role="dialog"
+      aria-label="포스트잇 색 만들기"
+      data-color-maker
+      tabIndex={-1}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") onClose();
+      }}
+      className="fixed z-[60] flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm text-neutral-900 shadow-xl outline-none ring-1 ring-neutral-200"
+      style={{
+        width: W,
+        left: Math.max(8, Math.min(at.left + at.width / 2 - W / 2, document.documentElement.clientWidth - W - 8)),
+        top: top ?? 8,
+        visibility: top === null ? "hidden" : undefined,
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-medium shadow-md"
+          style={{ background: hex, color: readableOn(hex, "#171717") }}
+          aria-hidden
+        >
+          가나
+        </span>
+        <div className="min-w-0 flex-1 text-xs leading-relaxed text-neutral-500">
+          <p className="font-medium text-neutral-900">{hex}</p>
+          <p>RGB {rgb.join(", ")}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="닫기" className="h-8 w-8 shrink-0 self-start rounded-full text-neutral-500 hover:bg-neutral-100">
+          ✕
+        </button>
+      </div>
+
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="색상환"
+        aria-valuemin={0}
+        aria-valuemax={360}
+        aria-valuenow={Math.round(hsv.h)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          turn(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) turn(e);
+        }}
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 3 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -3 : 0;
+          if (!step) return;
+          e.preventDefault();
+          setTyped(null);
+          setHsv((p) => ({ ...p, h: (p.h + step + 360) % 360 }));
+        }}
+        className="relative mx-auto shrink-0 cursor-crosshair touch-none rounded-full ring-1 ring-black/10 focus-visible:outline-2 focus-visible:outline-neutral-900"
+        style={{
+          width: WHEEL,
+          height: WHEEL,
+          background: "radial-gradient(closest-side, #fff, transparent), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
+        }}
+      >
+        <span className="pointer-events-none absolute inset-0 rounded-full bg-black" style={{ opacity: (1 - hsv.v / 100) * 0.85 }} aria-hidden />
+        <span
+          className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ring-1 ring-black/40"
+          style={{ left: WHEEL / 2 + Math.sin(rad) * far, top: WHEEL / 2 - Math.cos(rad) * far, background: hex }}
+          aria-hidden
+        />
+      </div>
+
+      {bars.map(([k, label, bg]) => (
+        <label key={k} className="flex items-center gap-2 text-xs text-neutral-600">
+          <span className="w-7 shrink-0">{label}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            aria-label={label}
+            value={Math.round(hsv[k])}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              setTyped(null);
+              setHsv((p) => ({ ...p, [k]: n }));
+            }}
+            className={`h-4 w-full min-w-0 cursor-pointer appearance-none rounded-full ring-1 ring-black/10 ${THUMB}`}
+            style={{ background: bg }}
+          />
+          <span className="w-7 shrink-0 text-right tabular-nums">{Math.round(hsv[k])}</span>
+        </label>
+      ))}
+
+      <div className="grid grid-cols-[1.7fr_1fr_1fr_1fr] gap-1.5 text-center text-[11px] text-neutral-500">
+        <label className="flex min-w-0 flex-col gap-1">
+          <input
+            aria-label="HEX 코드"
+            value={typed ?? hex}
+            spellCheck={false}
+            maxLength={7}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              const c = cleanHex(e.target.value);
+              if (c && e.target.value.replace("#", "").trim().length === 6) setRgb(hexToRgb(c));
+            }}
+            onBlur={() => {
+              const c = typed === null ? null : cleanHex(typed);
+              if (c) setRgb(hexToRgb(c));
+              setTyped(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            className={`${field} ${badHex ? "border-red-400" : "border-neutral-200 focus:border-neutral-500"}`}
+          />
+          HEX
+        </label>
+        {(["R", "G", "B"] as const).map((k, i) => (
+          <label key={k} className="flex min-w-0 flex-col gap-1">
+            <input
+              aria-label={`RGB ${k}`}
+              inputMode="numeric"
+              value={rgb[i]}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                const next: Rgb = [...rgb];
+                next[i] = Math.min(255, Number(e.target.value.replace(/\D/g, "").slice(0, 3)));
+                setTyped(null);
+                setRgb(next);
+              }}
+              className={`${field} border-neutral-200 focus:border-neutral-500`}
+            />
+            {k}
+          </label>
+        ))}
+      </div>
+
+      {/* 🎨 내 팔레트: 있는 것만 보여요. 색을 누르면 고치기 · 빈칸 ＋ 는 지금 색 담기 */}
+      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3" role="group" aria-label="내 팔레트">
+        {sets.map((s, si) => (
+          <div key={si} className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={`팔레트 ${si + 1} 쓰기`}
+              aria-pressed={si === on}
+              title={si === on ? "지금 쓰는 팔레트" : "이 팔레트 쓰기"}
+              onClick={() => savePalettes(sets, si)}
+              className={`h-6 w-5 shrink-0 rounded text-xs tabular-nums ${si === on ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100"}`}
+            >
+              {si + 1}
+            </button>
+            {s.map((c, i) => {
+              const picked = sel?.set === si && sel.i === i;
+              return (
+                <button
+                  key={`${c}-${i}`}
+                  type="button"
+                  aria-label={`팔레트 ${si + 1}의 ${c} 고르기`}
+                  aria-pressed={picked}
+                  title={c}
+                  onClick={() => {
+                    setTyped(null);
+                    setRgb(hexToRgb(c));
+                    setAskSet(null);
+                    setSel({ set: si, i });
+                    if (si !== on) savePalettes(sets, si);
+                  }}
+                  className={`h-6 w-6 shrink-0 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+                  style={{ background: c }}
+                />
+              );
+            })}
+            {s.length < COLOR_MAX && (
+              <button
+                type="button"
+                aria-label={`팔레트 ${si + 1}에 지금 색 담기`}
+                title="지금 색 담기"
+                onClick={() => putIn(si)}
+                className="h-6 w-6 shrink-0 rounded-md border border-dashed border-neutral-300 text-xs leading-none text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"
+              >
+                ＋
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={askSet === si ? `팔레트 ${si + 1} 정말 지우기` : `팔레트 ${si + 1} 지우기`}
+              title="팔레트 지우기"
+              onBlur={() => setAskSet(null)}
+              onClick={() => {
+                if (s.length && askSet !== si) return setAskSet(si);
+                setAskSet(null);
+                setSel(null);
+                savePalettes(sets.filter((_, i) => i !== si), on > si ? on - 1 : on);
+              }}
+              className={`ml-auto h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-red-600 px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
+            >
+              {askSet === si ? "지우기" : "－"}
+            </button>
+          </div>
+        ))}
+        {sel && selHex && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={sets[sel.set].includes(hex)}
+              onClick={() => swapTo(sel.set, sel.i, hex)}
+              className={`${small} flex items-center gap-1 disabled:text-neutral-400 disabled:hover:border-neutral-300`}
+            >
+              <span className="h-3 w-3 rounded-sm ring-1 ring-black/10" style={{ background: selHex }} aria-hidden />→
+              <span className="h-3 w-3 rounded-sm ring-1 ring-black/10" style={{ background: hex }} aria-hidden />
+              바꾸기
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                swapTo(sel.set, sel.i, null);
+                setSel(null);
+              }}
+              className={small}
+            >
+              － 색 빼기
+            </button>
+          </div>
+        )}
+        {sets.length < SET_MAX && (
+          <button
+            type="button"
+            onClick={() => {
+              savePalettes([...sets, [hex]], sets.length);
+              setSel(null);
+            }}
+            className="self-start text-xs text-neutral-500 hover:text-neutral-900"
+          >
+            ＋ {sets.length ? "새 팔레트" : "이 색으로 내 팔레트 만들기"}
+          </button>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        {dropperOf() && (
+          <button
+            type="button"
+            onClick={drop}
+            title="화면에서 색 찍기"
+            className="h-9 flex-1 whitespace-nowrap rounded-full border border-neutral-300 text-sm hover:border-neutral-700"
+          >
+            💧 스포이드
+          </button>
+        )}
+        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-full bg-neutral-900 text-sm font-medium text-white hover:bg-neutral-700">
+          이 색 쓰기
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}

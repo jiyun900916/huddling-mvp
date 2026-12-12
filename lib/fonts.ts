@@ -167,6 +167,7 @@ export const TEXT_COLORS: [string, string][] = [
   ["#F76B15", "주황"],
   ["#30A46C", "초록"],
   ["#3E63DD", "파랑"],
+  ["#FFFFFF", "흰색"], // 진한 포스트잇 색용 (D73)
 ];
 
 export const NOTE_COLORS: [string, string][] = [
@@ -176,6 +177,8 @@ export const NOTE_COLORS: [string, string][] = [
   ["#D9F5C5", "연두"],
   ["#CDEBFF", "하늘"],
   ["#E6DBFF", "보라"],
+  ["#FFFFFF", "흰색"],
+  ["#3A3A3C", "먹색"],
 ];
 
 /** 🅰️ 글 역할 (D48): 처음 값 — 바꿀 수 있어요 */

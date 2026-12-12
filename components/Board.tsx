@@ -24,6 +24,8 @@ import { pickLabel, useObjectUrl } from "./PickTile";
 import ToolDock, { type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
+import { readableOn } from "@/lib/color";
+import { afterTyping, boxAt, checkLine, lineOf, plainText, toggleBoxes, upgradeNotes } from "@/lib/noteText";
 import {
   addRecentDecor,
   getBoard,
@@ -267,12 +269,14 @@ export default function Board({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<BoardItem[] | null>(null);
   const finishRef = useRef<() => BoardItem[] | null>(() => null); // 떠날 때 쓰던 글 마무리용
+  const areaRef = useRef<HTMLTextAreaElement>(null); // 지금 글을 쓰는 칸 (D72)
+  const caretTo = useRef<number | null>(null); // 글을 바꾼 뒤 깜빡이는 자리
   const ratioOf = useRatios(picks);
 
   useEffect(() => {
     let alive = true;
     getBoard(drawerId)
-      .then((b) => alive && setSaved(b.items))
+      .then((b) => alive && setSaved(upgradeNotes(b.items)))
       .catch(() => alive && setSaved([]));
     getDrawerTextRoles(drawerId)
       .then((r) => alive && setDrawerRolesState(r ? fillRoles(r) : null))
@@ -336,7 +340,7 @@ export default function Board({
   const regions = useMemo(
     () =>
       regionsOf(shown, (it) => {
-        if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 12) || null;
+        if (it.type === "text") return plainText(it.text).trim().split("\n")[0].slice(0, 12) || null;
         if (it.type === "pick") {
           const p = pickOf.get(it.pickId);
           return p ? pickLabel(p).slice(0, 14) : null;
@@ -619,7 +623,7 @@ export default function Board({
       const p = pickOf.get(it.pickId);
       return p ? pickLabel(p) : "자료";
     }
-    if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 24) || (it.bg ? "빈 포스트잇" : "빈 글상자");
+    if (it.type === "text") return plainText(it.text).trim().split("\n")[0].slice(0, 24) || (it.bg ? "빈 포스트잇" : "빈 글상자");
     if (it.type === "frame") return it.name || "이름 없는 구역";
     if (it.type === "link") {
       const a = items.find((s) => s.id === it.from);
@@ -695,6 +699,7 @@ export default function Board({
     setActive(it.id);
     setEditing(it.id);
     setDraft(it.text);
+    caretTo.current = it.text.length; // 커서는 글 끝에
     setMenu(null);
   };
 
@@ -702,7 +707,7 @@ export default function Board({
   const finished = (): BoardItem[] | null => {
     const it = editing ? items.find((s) => s.id === editing) : undefined;
     if (!it || it.type !== "text") return null;
-    if (it.bg === null && !draft.trim()) return without(items, it.id);
+    if (it.bg === null && !plainText(draft).trim()) return without(items, it.id);
     return draft !== it.text ? update(it.id, { text: draft }) : null;
   };
 
@@ -750,12 +755,12 @@ export default function Board({
   };
 
   /** at = 누른 자리(보드 칸). 없으면 보이는 곳 가운데 */
-  const addText = (bg: string | null, list = false, at?: { x: number; y: number }) => {
+  const addText = (bg: string | null, lined = false, at?: { x: number; y: number }) => {
     const w = bg ? 240 : 360;
-    const h = list ? 300 : bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
+    const h = bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
     const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
     const pos = at ? { x: Math.round(Math.min(Math.max(at.x - w / 2, 0), BOARD_W - w)), y: Math.round(Math.max(at.y - (bg ? h / 2 : 20), 0)) } : placeAt(w, h, base);
-    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style };
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(lined ? { lined: true } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style, ...(bg ? { color: readableOn(bg, style.color) } : {}) };
     commit([...base, it]);
     ensureFont(it.font);
     setActive(it.id);
@@ -765,7 +770,7 @@ export default function Board({
 
   const addDecor = (p: DecorPreset) => {
     askBackupOnce();
-    if (p.kind === "text") return addText(p.bg, p.list);
+    if (p.kind === "text") return addText(p.bg, p.lined);
     const base = finished() ?? items;
     setEditing(null);
     const id = crypto.randomUUID();
@@ -845,11 +850,29 @@ export default function Board({
     void setTextStyle(next);
   };
 
-  /** ☑ 떡메모지 줄 체크 (D39) */
-  const toggleLine = (it: TextItem, line: number) => {
-    const done = [...(it.done ?? [])];
-    done[line] = !done[line];
-    commit(update(it.id, { done }));
+  /** ☑ 줄 체크 (D72) */
+  const toggleLine = (it: TextItem, line: number) => commit(update(it.id, { text: checkLine(it.text, line) }));
+
+  /** 쓰는 동안에도 0.4초마다 저장해요 (새로고침해도 글이 남게) */
+  const writeDraft = (id: string, t: string, caret?: number) => {
+    if (caret !== undefined) caretTo.current = caret;
+    setDraft(t);
+    scheduleSave(update(id, { text: t }));
+  };
+  useLayoutEffect(() => {
+    if (caretTo.current === null) return;
+    areaRef.current?.setSelectionRange(caretTo.current, caretTo.current);
+    caretTo.current = null;
+  }, [draft, editing]);
+
+  /** [☑ 체크박스] (D72): 쓰는 중이면 지금 줄, 고르기만 했으면 모든 줄 */
+  const toggleBoxesOf = (it: TextItem) => {
+    const area = areaRef.current;
+    if (editing === it.id && area) {
+      const r = toggleBoxes(draft, area.selectionStart, area.selectionEnd);
+      area.focus();
+      writeDraft(it.id, r.text, r.caret);
+    } else commit(update(it.id, { text: toggleBoxes(it.text, 0, it.text.length).text }));
   };
 
   const remove = (id: string) => {
@@ -1118,7 +1141,7 @@ export default function Board({
     e.preventDefault();
     const [bx, by] = toBoard(e);
     const isNote = tool === "note";
-    addText(isNote ? note.bg : null, isNote && !!note.list, { x: bx, y: by });
+    addText(isNote ? note.bg : null, isNote && !!note.lined, { x: bx, y: by });
     askBackupOnce();
     setTool("select");
   };
@@ -1424,7 +1447,9 @@ export default function Board({
             <TextBar
               item={looked(activeText)}
               onStyle={(patch) => restyle(activeText.id, patch)}
-              onBg={(bg) => commit(update(activeText.id, { bg }))}
+              onBoxes={() => toggleBoxesOf(activeText)}
+              onLined={(on) => commit(update(activeText.id, { lined: on || undefined }))}
+              onBg={(bg) => commit(update(activeText.id, { bg, ...(bg && !activeText.role ? { color: readableOn(bg, activeText.color) } : {}) }))}
               onRole={(r) => setRole(activeText.id, r)}
               ownDrawer={!!drawerRoles}
               onScope={setRoleScope}
@@ -1684,11 +1709,9 @@ export default function Board({
                     scale={scale}
                     editing={editing === it.id}
                     draft={draft}
-                    onDraft={(t) => {
-                      // 쓰는 동안에도 0.4초마다 저장해요 (새로고침해도 글이 남게)
-                      setDraft(t);
-                      scheduleSave(update(it.id, { text: t }));
-                    }}
+                    areaRef={areaRef}
+                    onDraft={(t, caret) => writeDraft(it.id, t, caret)}
+                    onBoxes={() => toggleBoxesOf(it)}
                     onDone={finishEdit}
                     onToggle={(line) => toggleLine(it, line)}
                     onFocus={() => setActive(it.id)}
@@ -2315,13 +2338,15 @@ function PickFace({
   );
 }
 
-/** ✍️ 포스트잇 · 글상자 (S25b ①) */
+/** ✍️ 포스트잇 · 글상자 (S25b ①) · 줄마다 체크박스 · 일반/줄 메모지 (D72) */
 function TextFace({
   item,
   scale,
   editing,
   draft,
+  areaRef,
   onDraft,
+  onBoxes,
   onDone,
   onToggle,
   onFocus,
@@ -2332,12 +2357,15 @@ function TextFace({
   scale: number;
   editing: boolean;
   draft: string;
-  onDraft: (t: string) => void;
+  areaRef: React.RefObject<HTMLTextAreaElement | null>;
+  onDraft: (t: string, caret?: number) => void; // caret = 글을 바꾼 뒤 깜빡이는 자리
+  onBoxes: () => void; // 지금 줄에 체크박스 넣기·빼기
   onDone: () => void;
   onFocus: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }) {
   const note = item.bg !== null;
+  const lined = note && !!item.lined;
   const textStyle: React.CSSProperties = {
     fontFamily: fontOf(item.font).family,
     fontWeight: nearestWeight(item.font, item.weight),
@@ -2350,50 +2378,76 @@ function TextFace({
   const boxCls = `h-full w-full overflow-hidden whitespace-pre-wrap break-words ${
     note ? "rounded-sm shadow-md" : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-neutral-300" : ""
   }`;
-  // ☑ 떡메모지: 위에 풀칠 띠 + 줄 간격마다 옅은 줄 (D39)
-  const lineH = item.size * 1.6 * scale;
+  // 🗒️ 줄 메모지: 위에 풀칠 띠 + 줄 간격마다 옅은 줄 (D39 · D72)
+  const lineH = item.size * (lined ? 1.6 : 1.35) * scale;
   const band = 22 * scale;
-  const bg = item.list
-    ? {
-        background: `linear-gradient(rgba(0,0,0,0.09) 0 0) top/100% ${band}px no-repeat, repeating-linear-gradient(transparent 0 ${lineH - 1}px, rgba(0,0,0,0.08) ${lineH - 1}px ${lineH}px) 0 ${band + 12 * scale}px/100% 100% no-repeat, ${item.bg}`,
-      }
-    : note
-      ? { background: item.bg! }
-      : undefined;
-  if (item.list) {
+  let bg: React.CSSProperties | undefined = note ? { background: item.bg! } : undefined;
+  if (lined) {
+    const rule = readableOn(item.bg!, "#171717") === "#FFFFFF" ? "255,255,255" : "0,0,0";
+    bg = {
+      background: `linear-gradient(rgba(${rule},0.1) 0 0) top/100% ${band}px no-repeat, repeating-linear-gradient(transparent 0 ${lineH - 1}px, rgba(${rule},0.1) ${lineH - 1}px ${lineH}px) 0 ${band + 12 * scale}px/100% 100% no-repeat, ${item.bg}`,
+    };
     textStyle.lineHeight = `${lineH}px`;
     textStyle.paddingTop = band + 12 * scale;
-    if (editing) textStyle.paddingLeft = (16 + item.size * 1.1) * scale; // 체크칸 자리만큼 맞춰요
   }
+
+  // ✍️ 쓰는 칸: [] → ☐ · Enter 이어 쓰기 · ☐ 누르면 ☑
+  const change = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const ev = e.nativeEvent as InputEvent;
+    const t = e.target;
+    const fixed = ev.isComposing ? null : afterTyping(t.value, t.selectionStart, ev.inputType ?? "");
+    if (fixed) onDraft(fixed.text, fixed.caret);
+    else onDraft(t.value);
+  };
+  const tap = (e: React.MouseEvent<HTMLTextAreaElement>) => {
+    const t = e.currentTarget;
+    if (t.selectionStart !== t.selectionEnd) return;
+    const n = boxAt(t.value, t.selectionStart);
+    if (n < 0) return;
+    const next = checkLine(t.value, n);
+    onDraft(next, next.split("\n").slice(0, n + 1).join("\n").length);
+  };
+  const areaKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Escape") e.currentTarget.blur();
+    e.stopPropagation();
+  };
 
   // 폰처럼 보드가 많이 줄어든 화면: 아래에 큰 글쓰기 칸 (글씨 16px — 아이폰 확대 방지)
   if (editing && scale < 0.5) {
     return (
       <>
-        <div className={boxCls} style={{ ...textStyle, ...bg }} aria-hidden />
+        <div className={boxCls} style={{ ...textStyle, ...bg }} aria-hidden>
+          {draft}
+        </div>
         {createPortal(
           <div
             className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 rounded-t-2xl bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">{item.list ? "☑ 할 일 (한 줄에 하나)" : note ? "포스트잇 글" : "글상자 글"}</p>
+              <button
+                type="button"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={onBoxes}
+                className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-800"
+              >
+                ☑ 체크박스
+              </button>
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
                 완료
               </button>
             </div>
             <textarea
+              ref={areaRef}
               autoFocus
               aria-label={note ? "포스트잇 글" : "글상자 글"}
               value={draft}
               rows={4}
-              placeholder={item.list ? "할 일을 한 줄씩 써요" : "글을 써요"}
-              onChange={(e) => onDraft(e.target.value)}
+              placeholder="글을 써요"
+              onChange={change}
+              onClick={tap}
               onBlur={onDone}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
-                e.stopPropagation();
-              }}
+              onKeyDown={areaKey}
               className="w-full resize-none rounded-lg border border-neutral-200 p-2 text-base outline-none focus:border-neutral-400"
               style={{ fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight }}
             />
@@ -2407,18 +2461,17 @@ function TextFace({
   if (editing) {
     return (
       <textarea
+        ref={areaRef}
         autoFocus
         aria-label={note ? "포스트잇 글" : "글상자 글"}
         value={draft}
-        placeholder={item.list ? "할 일을 한 줄씩 써요" : "글을 써요"}
-        onChange={(e) => onDraft(e.target.value)}
+        placeholder="글을 써요"
+        onChange={change}
+        onClick={tap}
         onBlur={onDone}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
-          e.stopPropagation();
-        }}
+        onKeyDown={areaKey}
         onPointerDown={(e) => e.stopPropagation()}
-        className={`${boxCls} block resize-none outline-none placeholder:text-black/30`}
+        className={`${boxCls} block resize-none outline-none placeholder:text-current placeholder:opacity-30`}
         style={{ ...textStyle, ...bg }}
       />
     );
@@ -2427,42 +2480,37 @@ function TextFace({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${note ? "포스트잇" : "글상자"}: ${item.text || "빈 글"} (Enter로 고치기, 화살표로 옮기기, Delete로 지우기)`}
+      aria-label={`${note ? "포스트잇" : "글상자"}: ${plainText(item.text) || "빈 글"} (Enter로 고치기, 화살표로 옮기기, Delete로 지우기)`}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
       className={`${boxCls} cursor-text outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`}
       style={{ ...textStyle, ...bg }}
     >
-      {item.list ? (
-        item.text ? (
-          item.text.split("\n").map((line, i) => {
-            const on = !!item.done?.[i];
+      {item.text
+        ? item.text.split("\n").map((raw, i) => {
+            const { box, on, text } = lineOf(raw);
             return (
-              <span key={i} className="flex items-start gap-[0.4em]" style={{ minHeight: lineH }}>
-                <span
-                  role="checkbox"
-                  aria-checked={on}
-                  aria-label={`${line || "빈 줄"} 체크`}
-                  tabIndex={-1}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    onToggle(i);
-                  }}
-                  className="shrink-0 cursor-pointer"
-                  style={{ width: "1em" }}
-                >
-                  {on ? "☑" : "☐"}
-                </span>
-                <span className={`min-w-0 ${on ? "line-through opacity-50" : ""}`}>{line}</span>
+              <span key={i} className="block" style={{ minHeight: lineH }}>
+                {box && (
+                  <span
+                    role="checkbox"
+                    aria-checked={on}
+                    aria-label={`${text || "빈 줄"} 체크`}
+                    tabIndex={-1}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      onToggle(i);
+                    }}
+                    className="cursor-pointer"
+                  >
+                    {on ? "☑ " : "☐ "}
+                  </span>
+                )}
+                <span className={on ? "line-through opacity-50" : ""}>{text}</span>
               </span>
             );
           })
-        ) : (
-          <span className="text-black/30">☐ 할 일을 한 줄씩 써요</span>
-        )
-      ) : (
-        item.text || <span className="text-black/30">{note ? "" : "글을 써요"}</span>
-      )}
+        : !note && <span className="opacity-30">글을 써요</span>}
     </div>
   );
 }

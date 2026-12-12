@@ -11,7 +11,6 @@ import {
   FONT_GROUPS,
   FONT_LANGS,
   TEXT_ROLES,
-  NOTE_COLORS,
   SIZE_MAX,
   SIZE_MIN,
   SIZE_PRESETS,
@@ -31,6 +30,8 @@ import {
   stickerOf,
   tapeStyle,
 } from "./Stickers";
+
+import NoteColors from "./NoteColors";
 
 type Tab = "text" | "sticker" | "tape" | "recent";
 const TABS: [Tab, string][] = [
@@ -67,6 +68,7 @@ function PresetTile({ p, onAdd }: { p: DecorPreset; onAdd: (p: DecorPreset) => v
 export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void; recent: DecorPreset[] }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("text");
+  const [lined, setLined] = useState(false); // 🗒️ 줄 메모지 (D72)
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (e.target instanceof Node && boxRef.current?.contains(e.target) && !(e instanceof KeyboardEvent)) return;
+      if (e.target instanceof Element && e.target.closest("[data-color-maker]")) return; // 🎨 색 만들기 창 (D73)
       setOpen(false);
     };
     window.addEventListener("pointerdown", close);
@@ -122,30 +125,15 @@ export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void
 
           {tab === "text" && (
             <>
-              <div className="flex flex-col gap-1.5">
-                <p className="text-xs text-neutral-500">포스트잇</p>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {NOTE_COLORS.map(([c, name]) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => add({ kind: "text", bg: c })}
-                      aria-label={`${name} 포스트잇 넣기`}
-                      title={name}
-                      className="aspect-square rounded-md shadow-sm ring-1 ring-black/5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-neutral-900"
-                      style={{ background: c }}
-                    />
-                  ))}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-neutral-500">포스트잇</p>
+                  <PaperPick lined={lined} onLined={setLined} />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  <NoteColors value={null} size="h-7 w-7" what={(n) => `${n} 포스트잇 넣기`} onPick={(c) => add({ kind: "text", bg: c, lined })} />
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => add({ kind: "text", bg: NOTE_COLORS[0][0], list: true })}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-neutral-800 shadow-sm ring-1 ring-black/5 hover:brightness-95"
-                style={{ background: NOTE_COLORS[0][0] }}
-              >
-                ☑ 투두 떡메모지
-              </button>
               <button
                 type="button"
                 onClick={() => add({ kind: "text", bg: null })}
@@ -218,8 +206,36 @@ function AlignIcon({ align }: { align: TextStyle["align"] }) {
   );
 }
 
+/** 🗒️ 종이 고르기 (D72): 일반 · 줄 메모지 */
+export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLined: (on: boolean) => void; tabIndex?: number }) {
+  return (
+    <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="포스트잇 종이">
+      {[false, true].map((v) => (
+        <button
+          key={String(v)}
+          type="button"
+          tabIndex={tabIndex}
+          aria-pressed={lined === v}
+          aria-label={v ? "줄 메모지" : "일반 메모지"}
+          title={v ? "줄 메모지" : "일반 메모지"}
+          onClick={() => onLined(v)}
+          className={`flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs ${lined === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+        >
+          <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden>
+            <rect x="1.5" y="1.5" width="11" height="11" rx="1.5" />
+            {v && <path d="M4 5h6M4 7.5h6M4 10h6" />}
+          </svg>
+          {v ? "줄" : "일반"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function TextBar({
   item,
+  onBoxes,
+  onLined,
   onStyle,
   onBg,
   onRole,
@@ -227,6 +243,8 @@ export function TextBar({
   onScope,
 }: {
   item: TextItem;
+  onBoxes: () => void; // ☑ 지금 줄에 체크박스 넣기·빼기 (D72)
+  onLined: (on: boolean) => void; // 🗒️ 일반 · 줄 메모지 (D72)
   onStyle: (patch: Partial<TextStyle>) => void;
   onBg: (bg: string | null) => void;
   onRole: (role: TextRole | null) => void; // 🅰️ 글 역할 (D48)
@@ -246,6 +264,15 @@ export function TextBar({
 
   return (
     <div role="toolbar" aria-label="글 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        onClick={onBoxes}
+        title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에 [] 를 써도 돼요)"
+        className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2 text-sm text-neutral-800 hover:bg-neutral-100"
+      >
+        ☑ 체크박스
+      </button>
+      {item.bg !== null && <PaperPick lined={!!item.lined} onLined={onLined} />}
       {/* 🅰️ 역할: 고르면 그 역할 스타일로. 역할 글의 글꼴·두께·크기·색을 바꾸면 같은 역할 글이 모두 바뀌어요 (D48) */}
       <select
         aria-label="글 역할"
@@ -373,17 +400,7 @@ export function TextBar({
         >
           <span className="absolute left-1/2 top-[-2px] h-[30px] w-px origin-center rotate-45 bg-red-400" aria-hidden />
         </button>
-        {NOTE_COLORS.map(([c, name]) => (
-          <button
-            key={c}
-            type="button"
-            aria-label={`포스트잇 ${name}`}
-            aria-pressed={item.bg === c}
-            onClick={() => onBg(c)}
-            className={`h-6 w-6 rounded-md ${item.bg === c ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
-            style={{ background: c }}
-          />
-        ))}
+        <NoteColors value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
       </div>
     </div>
   );
