@@ -4,6 +4,9 @@ import type { BoardItem } from "./types";
 
 const BOX = /^[☐☑] ?/;
 
+const SLASH = /(^|(?<=\s))\/ㅁ$/;
+const boxed = (line: string) => (BOX.test(line) ? line : `☐ ${line}`);
+
 export type NoteEdit = { text: string; caret: number };
 
 /** 줄 하나 나누기: 체크칸이 있나요(on) · 글 */
@@ -51,7 +54,7 @@ export function boxAt(text: string, caret: number): number {
   return col <= 1 && lineOf(line).box ? before.length - 1 : -1;
 }
 
-/** 글을 친 다음: [] → ☐ · Enter 이어 쓰기 · 빈 ☐ 줄에서 Enter · ☐ 바로 뒤 ⌫. 바꿀 게 없으면 null */
+/** 글을 친 다음: [] · ㅁ+스페이스 · /ㅁ → ☐ (D75) · Enter 이어 쓰기 · 빈 ☐ 줄에서 Enter · ☐ 바로 뒤 ⌫. 바꿀 게 없으면 null */
 export function afterTyping(value: string, caret: number, inputType: string): NoteEdit | null {
   const start = value.lastIndexOf("\n", caret - 1) + 1;
   const endAt = value.indexOf("\n", caret);
@@ -62,12 +65,23 @@ export function afterTyping(value: string, caret: number, inputType: string): No
   if (typed && caret > 0 && caret === start) {
     const prevStart = value.lastIndexOf("\n", start - 2) + 1;
     const prev = value.slice(prevStart, start - 1);
+    if (SLASH.test(prev)) {
+      // "/ㅁ" 치고 Enter = 이 줄을 체크박스로 (줄은 안 바꿔요)
+      const made = boxed(prev.replace(SLASH, ""));
+      return { text: value.slice(0, prevStart) + made + value.slice(start), caret: prevStart + made.length };
+    }
     if (!lineOf(prev).box || lineOf(line).box) return null;
     if (!lineOf(prev).text.trim() && !line) return { text: value.slice(0, prevStart) + value.slice(end), caret: prevStart };
     return { text: `${value.slice(0, start)}☐ ${value.slice(start)}`, caret: start + 2 };
   }
   if (typed) {
-    const m = /^\[ ?\] ?/.exec(line);
+    const before = line.slice(0, caret - start);
+    const slash = /^(.*(?:^|\s))\/ㅁ $/.exec(before); // 줄 어디서든 "/ㅁ " = 이 줄을 체크박스로
+    if (slash) {
+      const made = boxed(slash[1]);
+      return { text: value.slice(0, start) + made + value.slice(caret), caret: start + made.length };
+    }
+    const m = /^(?:\[ ?\] ?|ㅁ )/.exec(line);
     if (m) return { text: `${value.slice(0, start)}☐ ${line.slice(m[0].length)}${value.slice(end)}`, caret: Math.max(start, caret - m[0].length) + 2 };
     if (/^[☐☑] {2}/.test(line) && caret - start === 3) return { text: value.slice(0, start + 2) + value.slice(start + 3), caret: start + 2 };
   }

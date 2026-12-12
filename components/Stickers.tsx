@@ -2,8 +2,8 @@
 // - 그림 = 직접 그린 단순 그림(SVG) + 기기 이모지. OpenMoji는 쓰지 않아요 (출처 표시가 번거로움)
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
-import { useId } from "react";
-import type { Brush, InkItem, LineStyle, StickerItem, TapeItem, TapePattern } from "@/lib/types";
+import { useId, useMemo } from "react";
+import type { Brush, InkItem, LineStyle, ShapeItem, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
 type Group = "회의용" | "일상용";
 
@@ -99,7 +99,8 @@ export const BRUSHES: [Brush, string][] = [
   ["pencil", "색연필"],
   ["marker", "보드마카"],
   ["ballpoint", "볼펜"],
-  ["highlighter", "하이라이터"],
+  ["brushpen", "붓펜"],
+  ["highlighter", "형광펜"],
 ];
 
 /** 붓에 맞는 색 6가지 (하이라이터는 형광색) */
@@ -145,9 +146,54 @@ function strokeOf(brush: LineStyle | Brush, color: string, width: number, filter
   return { ...base, strokeWidth: width };
 }
 
+/**
+ * 🖌️ 붓펜 (D74): 천천히 = 굵게 · 빨리 = 가늘게 · 끝은 뾰족하게.
+ * 점 사이가 멀수록 빨리 그은 거라, 점 목록만으로 굵기를 정해요 (따로 저장 안 해요)
+ */
+export function brushPath(p: number[], size: number): string {
+  const f = (v: number) => Math.round(v * 10) / 10;
+  const dot = (x: number, y: number, r: number) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 1 ${f(r * 2)} 0a${f(r)} ${f(r)} 0 1 1 ${f(-r * 2)} 0z`;
+  const n = p.length / 2;
+  if (n < 2) return dot(p[0], p[1], size * 0.7);
+  // 점마다 굵기
+  const wide: number[] = [];
+  let w = size * 0.9;
+  for (let i = 0; i < n; i++) {
+    const j = Math.max(i, 1);
+    const gap = Math.hypot(p[j * 2] - p[j * 2 - 2], p[j * 2 + 1] - p[j * 2 - 1]);
+    w += (size * (1.7 - 1.25 * Math.min(gap / 26, 1)) - w) * 0.35;
+    const tipIn = Math.min(1, 0.45 + i * 0.2);
+    const tipOut = Math.min(1, 0.12 + (n - 1 - i) * 0.18);
+    wide.push(w * tipIn * tipOut);
+  }
+  // 부드럽게 잇기: 점과 점 사이를 곡선으로 셋씩 나눠요
+  const at = (i: number, k: number) => p[Math.max(0, Math.min(n - 1, i)) * 2 + k];
+  const path: [number, number, number][] = [[p[0], p[1], wide[0]]];
+  for (let i = 0; i < n - 1; i++)
+    for (let s = 1; s <= 3; s++) {
+      const t = s / 3;
+      const c = (k: number) => {
+        const [a, b, d, e] = [at(i - 1, k), at(i, k), at(i + 1, k), at(i + 2, k)];
+        return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+      };
+      path.push([c(0), c(1), wide[i] + (wide[i + 1] - wide[i]) * t]);
+    }
+  let d = dot(...([path[0][0], path[0][1], path[0][2] / 2] as const));
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay, aw] = path[i - 1];
+    const [bx, by, bw] = path[i];
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const nx = (by - ay) / len / 2;
+    const ny = (ax - bx) / len / 2;
+    d += `M${f(ax + nx * aw)} ${f(ay + ny * aw)}L${f(bx + nx * bw)} ${f(by + ny * bw)}L${f(bx - nx * bw)} ${f(by - ny * bw)}L${f(ax - nx * aw)} ${f(ay - ny * aw)}z${dot(bx, by, Math.max(bw / 2, 0.2))}`;
+  }
+  return d;
+}
+
 /** ✏️ 손으로 그린 한 획 (보드 위 · 그리는 중 미리보기 같이 써요) */
 export function InkArt({ brush, color, size, pts, vw, vh }: Pick<InkItem, "brush" | "color" | "size" | "pts" | "vw" | "vh">) {
   const fid = useId().replace(/:/g, "");
+  const brushed = useMemo(() => (brush === "brushpen" ? brushPath(pts, size) : ""), [brush, pts, size]);
   return (
     <svg viewBox={`0 0 ${vw} ${vh}`} className="block h-full w-full overflow-visible" aria-hidden>
       {brush === "pencil" && (
@@ -155,7 +201,7 @@ export function InkArt({ brush, color, size, pts, vw, vh }: Pick<InkItem, "brush
           <PencilFilter id={fid} />
         </defs>
       )}
-      <path d={smoothPath(pts)} {...strokeOf(brush, color, size, fid)} />
+      {brushed ? <path d={brushed} fill={color} /> : <path d={smoothPath(pts)} {...strokeOf(brush, color, size, fid)} />}
     </svg>
   );
 }
@@ -315,7 +361,8 @@ export function tapeStyle(pattern: TapePattern, color: string, s: number, h: num
 }
 
 /** 보드 위 칸에 붙일 이름 (화면 읽기용) */
-export function decorLabel(it: StickerItem | TapeItem | InkItem): string {
+export function decorLabel(it: StickerItem | TapeItem | InkItem | ShapeItem): string {
+  if (it.type === "shape") return `${{ rect: "네모", ellipse: "동그라미", line: "선", arrow: "화살표" }[it.kind]} 도형`;
   if (it.type === "ink") return `${BRUSHES.find(([b]) => b === it.brush)?.[1] ?? ""} 그림`;
   if (it.type === "tape") return `${TAPE_PATTERNS.find(([p]) => p === it.pattern)?.[1] ?? ""} 테이프`;
   const s = stickerOf(it.name);

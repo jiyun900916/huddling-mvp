@@ -1,6 +1,6 @@
 "use client";
 
-// 🎨 포스트잇 색 (slices S39 · decisions D73): 기본 8색 + 지금 팔레트 + 무지개 [＋] 색 만들기
+// 🎨 색 고르기 (slices S39 · S46 · decisions D73 · D76): 포스트잇 · 펜 · 형광펜 · 도형 · 선이 같이 써요. 기본색 + 지금 팔레트 + 무지개 [＋] 색 만들기
 // - 색상환(색·연하기) · 채도 · 밝기 · RGB · HEX · 💧 스포이드(PC 크롬·엣지만)
 // - 내 팔레트: 색 6개씩 5세트까지. 처음엔 안 보이다가 색을 만들면 하나씩 늘어나요
 // - 이름: 색을 보고 지은 이름을 회색으로 추천 → Enter·[만들기]면 그대로, 쓰면 쓴 대로 (S40)
@@ -16,7 +16,7 @@ const SET_MAX = 5; // 사용자: 5세트까지 (D73)
 const COLOR_MAX = 6; // 사용자: 한 세트에 6색
 const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
 
-// 내 팔레트는 세 곳(도구 막대 · 꾸미기 · 글 막대)이 같이 봐요
+// 내 팔레트는 색을 고르는 모든 곳이 같이 봐요
 const EMPTY: Palettes = { sets: [], on: 0 };
 let mine: Palettes = EMPTY;
 let loaded = false;
@@ -59,9 +59,11 @@ export default function NoteColors({
   what,
   size = "h-7 w-7",
   tabIndex,
-  stack = false,
+  base = NOTE_COLORS,
+  ink = false,
 }: {
-  stack?: boolean; // 제목을 색 위에 (꾸미기 상자)
+  base?: [string, string][]; // 기본색 (펜 · 형광펜은 자기 색)
+  ink?: boolean; // 펜 · 선 색 = 동그란 칸 (D76)
   value: string | null; // 지금 색 (없으면 null)
   onPick: (c: string) => void;
   what: (name: string) => string; // 화면 읽기 이름
@@ -71,7 +73,15 @@ export default function NoteColors({
   const { sets, on } = usePalettes();
   const my = sets[on]?.colors ?? [];
   const [at, setAt] = useState<DOMRect | null>(null); // [＋] 자리 — 있으면 창이 열려요
-  const isBase = (c: string) => NOTE_COLORS.some(([x]) => x === c);
+  const back = useRef<HTMLElement | null>(null);
+  /** 창을 닫으면 쓰던 자리(글 쓰던 칸)로 돌아가요 (D77) */
+  const close = () => {
+    setAt(null);
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body && back.current?.isConnected) back.current.focus();
+    });
+  };
+  const isBase = (c: string) => base.some(([x]) => x === c);
   const chip = ([c, name]: [string, string], key = c) => (
     <button
       key={key}
@@ -81,16 +91,16 @@ export default function NoteColors({
       title={name}
       aria-pressed={value === c}
       onClick={() => onPick(c)}
-      className={`${size} shrink-0 rounded-md ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+      className={`${size} shrink-0 ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
       style={{ background: c }}
     />
   );
-  const title = `${stack ? "w-full" : "mr-0.5 max-w-36"} truncate whitespace-nowrap text-left text-[11px] text-neutral-500`;
+  const title = `mr-0.5 max-w-36 truncate whitespace-nowrap text-left text-[11px] text-neutral-500`;
 
   return (
     <>
       <span className={title}>기본색</span>
-      {NOTE_COLORS.map((c) => chip(c))}
+      {base.map((c) => chip(c))}
       {my.length > 0 && (
         <>
           {sets.length > 1 ? (
@@ -100,12 +110,12 @@ export default function NoteColors({
               aria-label={`${nameOf(sets, on)} — 다음 팔레트로`}
               title="다음 팔레트"
               onClick={() => savePalettes(sets, (on + 1) % sets.length)}
-              className={`${title} hover:text-neutral-900 ${stack ? "pt-1" : "ml-1"}`}
+              className={`${title} ml-1 hover:text-neutral-900`}
             >
               {nameOf(sets, on)} ›
             </button>
           ) : (
-            <span className={`${title} ${stack ? "pt-1" : "ml-1"}`} title={nameOf(sets, on)}>
+            <span className={`${title} ml-1`} title={nameOf(sets, on)}>
               {nameOf(sets, on)}
             </span>
           )}
@@ -119,7 +129,10 @@ export default function NoteColors({
         title="색 만들기"
         aria-haspopup="dialog"
         aria-expanded={!!at}
-        onClick={(e) => setAt(e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => {
+          back.current = document.activeElement as HTMLElement | null;
+          setAt(e.currentTarget.getBoundingClientRect());
+        }}
         className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-neutral-900`}
         style={{ background: RAINBOW }}
       >
@@ -130,18 +143,20 @@ export default function NoteColors({
       {at && (
         <ColorMaker
           at={at}
-          start={value ?? NOTE_COLORS[0][0]}
+          start={value ?? base[0][0]}
+          base={base}
+          ink={ink}
           sets={sets}
           on={on}
-          onClose={() => setAt(null)}
+          onClose={close}
           onUse={(c) => {
-            // 새 색이면 지금 팔레트 빈자리에 남겨요 (꽉 찼으면 포스트잇에만)
+            // 새 색이면 지금 팔레트 빈자리에 남겨요 (꽉 찼으면 지금 쓰는 곳에만)
             if (!isBase(c) && !my.includes(c)) {
               if (!sets.length) savePalettes([{ colors: [c] }], 0);
               else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? { ...s, colors: [...s.colors, c] } : s)), on);
             }
-            setAt(null);
             onPick(c);
+            close();
           }}
         />
       )}
@@ -158,11 +173,15 @@ const THUMB =
 function ColorMaker({
   at,
   start,
+  base,
+  ink,
   sets,
   on,
   onUse,
   onClose,
 }: {
+  base: [string, string][];
+  ink: boolean;
   at: DOMRect;
   start: string;
   sets: Palette[];
@@ -180,6 +199,7 @@ function ColorMaker({
   const [typed, setTyped] = useState<string | null>(null); // HEX 칸에 쓰는 중인 글
   const [top, setTop] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const dark = hsv.v < 30; // 검정에서 시작해도 색상환은 밝게 보여 주고, 누르면 밝기를 올려요 (D76)
   const badHex = typed !== null && !cleanHex(typed);
 
   const setRgb = (next: Rgb) => {
@@ -217,7 +237,7 @@ function ColorMaker({
     const y = e.clientY - r.top - r.height / 2;
     const h = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
     setTyped(null);
-    setHsv((p) => ({ ...p, h, s: Math.min(1, Math.hypot(x, y) / (r.width / 2)) * 100 }));
+    setHsv((p) => ({ ...p, v: p.v < 30 ? 90 : p.v, h, s: Math.min(1, Math.hypot(x, y) / (r.width / 2)) * 100 }));
   };
 
   const drop = async () => {
@@ -274,7 +294,7 @@ function ColorMaker({
     <div
       ref={boxRef}
       role="dialog"
-      aria-label="포스트잇 색 만들기"
+      aria-label={ink ? "펜 색 만들기" : "포스트잇 색 만들기"}
       data-color-maker
       tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}
@@ -292,11 +312,17 @@ function ColorMaker({
     >
       <div className="flex items-center gap-3">
         <span
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-medium shadow-md"
-          style={{ background: hex, color: readableOn(hex, "#171717") }}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-medium ${ink ? "ring-1 ring-neutral-200" : "shadow-md"}`}
+          style={ink ? { color: hex } : { background: hex, color: readableOn(hex, "#171717") }}
           aria-hidden
         >
-          가나
+          {ink ? (
+            <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+              <path d="M9 30C15 12 22 14 23 25s8 10 16-7" />
+            </svg>
+          ) : (
+            "가나"
+          )}
         </span>
         <div className="min-w-0 flex-1 text-xs leading-relaxed text-neutral-500">
           <p className="font-medium text-neutral-900">{hex}</p>
@@ -335,7 +361,7 @@ function ColorMaker({
           background: "radial-gradient(closest-side, #fff, transparent), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
         }}
       >
-        <span className="pointer-events-none absolute inset-0 rounded-full bg-black" style={{ opacity: (1 - hsv.v / 100) * 0.85 }} aria-hidden />
+        <span className="pointer-events-none absolute inset-0 rounded-full bg-black" style={{ opacity: dark ? 0 : (1 - hsv.v / 100) * 0.85 }} aria-hidden />
         <span
           className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ring-1 ring-black/40"
           style={{ left: WHEEL / 2 + Math.sin(rad) * far, top: WHEEL / 2 - Math.cos(rad) * far, background: hex }}
@@ -412,7 +438,7 @@ function ColorMaker({
       <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
         <p className="text-[11px] text-neutral-500">기본색</p>
         <div className="flex gap-1.5" role="group" aria-label="기본색">
-          {NOTE_COLORS.map(([c, name]) => (
+          {base.map(([c, name]) => (
             <button
               key={c}
               type="button"

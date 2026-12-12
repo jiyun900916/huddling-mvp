@@ -207,6 +207,8 @@ export interface TextItem extends BoardItemBase, TextStyle {
   role?: TextRole; // 있으면 글꼴·두께·크기·색은 역할 스타일을 따라요 (자기 값은 역할을 풀 때 씀)
   text: string;
   bg: string | null;
+  auto?: boolean; // 글에 맞춰 저절로 커지는 글상자 (D75). 크기 손잡이를 끌면 고정돼요
+  strike?: boolean; // 취소선 (D77)
   lined?: boolean; // 🗒️ 줄 메모지: 풀칠 띠 + 옅은 줄 (D72). 체크칸은 글 줄 앞 "☐ " · "☑ "
   list?: boolean; // 예전 ☑ 할 일 메모 (D39) — 보드를 열 때 lib/noteText.ts가 바꿔요
   done?: boolean[]; // 예전 할 일 메모의 줄 체크
@@ -224,7 +226,7 @@ export interface StickerItem extends BoardItemBase {
 
 /** ✏️ 선 모양 (D40): pen = 처음 모양(밑줄은 형광펜) · pencil = 색연필 · marker = 보드마카 */
 export type LineStyle = "pen" | "pencil" | "marker";
-export type Brush = "pencil" | "marker" | "ballpoint" | "highlighter"; // 하이라이터 (D40) · 볼펜 (D41)
+export type Brush = "pencil" | "marker" | "ballpoint" | "brushpen" | "highlighter"; // 하이라이터 (D40) · 볼펜 (D41) · 붓펜 (D74)
 
 /** ✏️ 손으로 그린 한 획 (D40). pts는 칸 안 자리 [x, y, x, y, …], 처음 크기 vw × vh 기준 */
 export interface InkItem extends BoardItemBase {
@@ -241,6 +243,18 @@ export interface PenStyle {
   brush: Brush;
   size: number;
   color: string;
+}
+
+/** ◇ 도형 (D74). 선 · 화살표는 "가로로 누운 칸 + rotate"로 담아요 */
+export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
+export interface ShapeStyle {
+  kind: ShapeKind;
+  color: string;
+  size: number; // 선 굵기 (보드 칸)
+  fill?: boolean; // 연하게 채우기 (네모 · 동그라미)
+}
+export interface ShapeItem extends BoardItemBase, ShapeStyle {
+  type: "shape";
 }
 
 export type TapePattern = "solid" | "stripe" | "check" | "dot";
@@ -270,7 +284,7 @@ export interface LinkItem extends BoardItemBase {
   label?: string;
 }
 
-export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | FrameItem | LinkItem;
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | ShapeItem | FrameItem | LinkItem;
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =

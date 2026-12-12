@@ -674,6 +674,15 @@ export async function setTextStyle(style: TextStyle): Promise<void> {
   await setSetting("textStyle", style);
 }
 
+/** 🔠 소 · 중 · 대 · 특대 · 최대의 내 크기 값 (D77). 바꾼 적 없으면 undefined */
+export async function getTextSizes(): Promise<number[] | undefined> {
+  return getSetting<number[]>("textSizes");
+}
+
+export async function setTextSizes(sizes: number[]): Promise<void> {
+  await setSetting("textSizes", sizes);
+}
+
 /** 🎨 내 팔레트 (D73): 색 6개씩 5세트까지 · on = 지금 쓰는 세트. name이 없으면 색을 보고 지은 추천 이름을 보여요 */
 export type Palette = { name?: string; colors: string[] };
 export type Palettes = { sets: Palette[]; on: number };

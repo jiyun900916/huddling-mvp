@@ -1,21 +1,29 @@
 "use client";
 
-// 🧰 보드 도구 막대 (slices S25f · decisions D41) — 화면 아래 가운데에 떠 있어요
-// - ▷ 선택(V, 길게 누르면 ✋ 손바닥) · ✏️ 펜(P) · □ 포스트잇(N) · T 글상자(T) · ✕ 숨기기
-// - 평소엔 지금 도구 아이콘 하나만. PC는 마우스를 올리면, 폰은 누르면 샤라락 펼쳐져요
+// 🧰 보드 도구 막대 (slices S25f · S41 · decisions D41 · D74) — 화면 아래 가운데에 떠 있어요
+// - 평소: 선택 · 손바닥 | 펜 · 형광펜 · 지우개 · 레이저 | ↶ ↷
+// - ✏️ 편집: 선택 · 올가미 | 펜 · 형광펜 · 지우개 | 포스트잇 · 글상자 · 스티커 · 이미지 · 도형 | 구역 · 연결선 | ↶ ↷
+// - 평소엔 지금 도구만 보이고 PC는 마우스를 올리면, 폰은 누르면 펼쳐져요. 편집 중 PC에서는 늘 펼쳐 둬요
 
 import { useEffect, useRef, useState } from "react";
-import type { PenStyle } from "@/lib/types";
-import { PaperPick } from "./Decor";
+import type { DecorPreset, PenStyle, ShapeStyle } from "@/lib/types";
+import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
+import { ShapeBar } from "./Shapes";
 import { BRUSHES, PEN_SIZES, colorsOf } from "./Stickers";
 
-export type Tool = "select" | "hand" | "pen" | "note" | "text" | "frame" | "link";
+export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "shape" | "frame" | "link";
+/** 편집하기를 눌러야 쓰는 도구 (D74) */
+export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "shape", "frame", "link"]);
+/** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 누르면 바로 열려요 */
+type Slot = Tool | "marker" | "sticker" | "image" | "hide" | "|";
+const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|"];
+const EDIT_SLOTS: Slot[] = ["select", "lasso", "|", "pen", "marker", "eraser", "|", "note", "text", "sticker", "image", "shape", "|", "frame", "link", "|"];
 export type NoteChoice = { bg: string; lined?: boolean };
 
 const LONG_PRESS = 450; // ms
 
-function Icon({ name }: { name: Tool | "hide" | "regions" }) {
+function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
   const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
@@ -30,6 +38,20 @@ function Icon({ name }: { name: Tool | "hide" | "regions" }) {
       {name === "note" && <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" {...p} />}
       {name === "text" && <path d="M6 6h12M12 6v13M9.5 19h5" {...p} />}
       {name === "hide" && <path d="M7 7l10 10M17 7L7 17" {...p} />}
+      {name === "marker" && <path d="M9 14l-3 3v2h4l1.5-1.5M9 14l7.5-9.5 4 3.5-8 9L9 14zM4 21.5h16" {...p} />}
+      {name === "eraser" && <path d="M8.5 19.5h11M4.6 14.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-7.9 7.9h-3l-3.9-3.9a.9.9 0 0 1 0-1.2zM9 10l6 6" {...p} />}
+      {name === "laser" && <path d="M4.5 19.5l9-9M16.5 3.5v3M20.5 7.5h-3M19.8 4.2l-2 2M13.5 5l1 1M19 10.5l-1-1" {...p} />}
+      {name === "lasso" && <path d="M8 16.5C5 15.7 3.5 13.5 3.5 11 3.5 7 7.3 4.5 12 4.5s8.5 2.5 8.5 6.2-3.8 6.3-8.5 6.3c-1 0-2-.1-2.8-.3M8 16.5a1.8 1.8 0 1 0-.8 2.6c1 .7.6 1.8-.7 2.4" {...p} />}
+      {name === "sticker" && <path d="M20 12.5A8 8 0 1 0 12.5 20M20 12.5L12.5 20M20 12.5c-4.5-.5-8 3-7.5 7.5M9 9.5v.5M14.5 9.5v.5M8.8 13.5c.7.9 1.5 1.3 2.5 1.4" {...p} />}
+      {name === "image" && <path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5zM4.5 16l4.5-4.5 7.5 8M14 14l2-2 3.5 3.5M14.5 8.5h.01" {...p} />}
+      {name === "shape" && (
+        <>
+          <rect x="3.5" y="3.5" width="11" height="11" rx="1.5" {...p} />
+          <circle cx="15" cy="15" r="5.5" {...p} />
+        </>
+      )}
+      {name === "undo" && <path d="M8.5 5L4.5 9l4 4M4.5 9H14a5 5 0 0 1 0 10h-3" {...p} />}
+      {name === "redo" && <path d="M15.5 5l4 4-4 4M19.5 9H10a5 5 0 0 0 0 10h3" {...p} />}
       {name === "frame" && <path d="M8 4v16M16 4v16M4 8h16M4 16h16" {...p} />}
       {name === "link" && (
         <>
@@ -48,14 +70,23 @@ function Icon({ name }: { name: Tool | "hide" | "regions" }) {
   );
 }
 
-const LABEL: Record<Tool, string> = {
-  select: "선택 (V) · 길게 누르면 손바닥",
-  hand: "손바닥 (H · 스페이스바) · 끌어서 화면 옮기기",
-  pen: "펜 (P · 또 누르면 다음 펜)",
-  note: "포스트잇 (M) · 보드를 누른 자리에",
-  text: "글상자 (T) · 보드를 누른 자리에",
-  frame: "구역 (F) · 끌어서 네모를 그리고 이름 붙이기",
-  link: "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요",
+/** [짧은 이름, 마우스를 올리면 보이는 설명] */
+const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
+  select: ["선택", "선택 (V) · 길게 누르면 손바닥"],
+  hand: ["손바닥", "손바닥 (H · 스페이스바) · 끌어서 화면 옮기기"],
+  lasso: ["올가미", "올가미 (Q) · 둘러서 여러 개 고르기"],
+  pen: ["펜", "펜 (P · 또 누르면 다음 펜)"],
+  marker: ["형광펜", "형광펜 · 비치는 선"],
+  eraser: ["지우개", "지우개 (E) · 펜 선을 문질러 지우기"],
+  laser: ["레이저", "레이저 (K) · 잠시 뒤 사라지는 선"],
+  note: ["포스트잇", "포스트잇 (M) · 보드를 누른 자리에"],
+  text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
+  sticker: ["스티커", "스티커 · 테이프"],
+  image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
+  shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
+  frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
+  link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
+  hide: ["숨기기", "도구 막대 숨기기"],
 };
 
 export type RegionLink = { id: string; name: string; frame: boolean; x: number; y: number; w: number; h: number };
@@ -74,7 +105,25 @@ export default function ToolDock({
   onNote,
   hidden,
   onHidden,
+  edit,
+  wide,
+  shape,
+  onShape,
+  onDecor,
+  recent,
+  onImages,
+  onUndo,
+  onRedo,
 }: {
+  edit: boolean; // ✏️ 편집하기 중 (D74)
+  wide: boolean; // 넓은 화면 = 편집 중 늘 펼침
+  shape: ShapeStyle;
+  onShape: (s: ShapeStyle) => void;
+  onDecor: (p: DecorPreset) => void;
+  recent: DecorPreset[];
+  onImages: (files: File[]) => void;
+  onUndo: (() => void) | null; // null = 되돌릴 게 없어요
+  onRedo: (() => void) | null;
   regions: RegionLink[];
   onRegion: (r: RegionLink) => void;
   onOverview: () => void;
@@ -92,16 +141,32 @@ export default function ToolDock({
   const pointerType = useRef("mouse");
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
-  const [listOpen, setListOpen] = useState(false); // 🔭 구역 목록
+  const [panel, setPanel] = useState<"" | "regions" | "sticker">(""); // 🔭 구역 목록 · 🏷️ 스티커 상자
+  const listOpen = panel === "regions";
+  const setListOpen = (o: boolean) => setPanel(o ? "regions" : "");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const isMarker = pen.brush === "highlighter";
+  // 펜 ↔ 형광펜을 오갈 때 각자 마지막에 쓰던 걸로
+  const [penOf, setPenOf] = useState<{ pen: PenStyle; marker: PenStyle }>({
+    pen: { brush: "pencil", size: 8, color: colorsOf("pencil")[0][0] },
+    marker: { brush: "highlighter", size: 8, color: colorsOf("highlighter")[0][0] },
+  });
+  const grip = (to: "pen" | "marker") => {
+    if ((to === "marker") !== isMarker) {
+      setPenOf({ ...penOf, [isMarker ? "marker" : "pen"]: pen });
+      onPen(penOf[to]);
+    }
+    onTool("pen");
+  };
   const rootRef = useRef<HTMLDivElement>(null);
 
   // 목록 바깥을 누르거나 Esc면 닫아요
   useEffect(() => {
-    if (!listOpen) return;
+    if (!panel) return;
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (!(e instanceof KeyboardEvent) && e.target instanceof Node && rootRef.current?.contains(e.target)) return;
-      setListOpen(false);
+      setPanel("");
     };
     window.addEventListener("pointerdown", close);
     window.addEventListener("keydown", close);
@@ -109,11 +174,14 @@ export default function ToolDock({
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", close);
     };
-  }, [listOpen]);
+  }, [panel]);
 
-  const slot: Tool = tool === "hand" ? "hand" : "select";
-  const slots: (Tool | "hide")[] = [slot, "pen", "note", "text", "frame", "link", "hide"];
-  const current: Tool = tool;
+  const current: Slot = tool === "pen" && isMarker ? "marker" : tool;
+  let slots = edit ? EDIT_SLOTS : VIEW_SLOTS;
+  // 막대에 없는 도구를 단축키로 쥐면(편집 중 손바닥 · 레이저) 선택 옆에 잠깐 보여요
+  if (!slots.includes(current)) slots = ["select", current, ...slots.slice(1)];
+  const pinned = edit && wide;
+  const wideOpen = open || pinned;
 
   if (hidden) {
     return (
@@ -131,24 +199,34 @@ export default function ToolDock({
     );
   }
 
-  const pick = (t: Tool | "hide") => {
+  const pick = (t: Exclude<Slot, "|">) => {
     if (t === "hide") {
       setOpen(false);
       onHidden(true);
       return;
     }
+    const touch = pointerType.current !== "mouse";
     // 폰: 접혀 있으면 먼저 펼쳐요
-    if (pointerType.current !== "mouse" && !open) {
+    if (touch && !wideOpen) {
       setOpen(true);
       return;
     }
-    onTool(t);
-    // 펜·포스트잇은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
-    if (pointerType.current !== "mouse" && t !== "pen" && t !== "note") setOpen(false);
+    if (t === "sticker") {
+      setPanel(panel === "sticker" ? "" : "sticker");
+      return;
+    }
+    setPanel("");
+    if (t === "image") {
+      fileRef.current?.click();
+      return;
+    }
+    if (t === "pen" || t === "marker") grip(t);
+    else onTool(t);
+    // 펜·포스트잇·도형은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
+    if (touch) setOpen(t === "pen" || t === "marker" || t === "note" || t === "shape");
   };
 
-  const showOptions = open && !listOpen && (tool === "pen" || tool === "note");
-  const colors = colorsOf(pen.brush);
+  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape");
 
   return (
     <div
@@ -160,7 +238,7 @@ export default function ToolDock({
     >
       {/* 🔭 구역 목록 (D42) */}
       {listOpen && (
-        <div role="menu" aria-label="구역 목록" className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200">
+        <div data-dock-panel role="menu" aria-label="구역 목록" className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200">
           <button
             type="button"
             role="menuitem"
@@ -194,36 +272,63 @@ export default function ToolDock({
         </div>
       )}
 
-      {/* 펜 · 포스트잇 고르기 (위로 펼쳐져요) */}
+      {panel === "sticker" && (
+        <DecorPanel
+          recent={recent}
+          onAdd={(d) => {
+            setPanel("");
+            setOpen(false);
+            onDecor(d);
+          }}
+        />
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        aria-label="보드에 넣을 사진"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          setOpen(false);
+          if (files.length) onImages(files);
+        }}
+      />
+
+      {/* 펜 · 포스트잇 · 도형 고르기 (위로 펼쳐져요) */}
       <div
         className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
           showOptions ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={tool === "note" ? "포스트잇 고르기" : "펜 고르기"}
+        aria-label={tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
       >
         {tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
             <NoteColors value={note.bg} what={(n) => `${n} 포스트잇`} tabIndex={showOptions ? 0 : -1} onPick={(bg) => onNote({ ...note, bg })} />
           </>
+        ) : tool === "shape" ? (
+          <ShapeBar value={shape} tabIndex={showOptions ? 0 : -1} onChange={(patch) => onShape({ ...shape, ...patch })} />
         ) : (
           <>
-            <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="펜">
-              {BRUSHES.map(([b, label]) => (
+            {!isMarker && <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="펜">
+              {BRUSHES.filter(([b]) => b !== "highlighter").map(([b, label]) => (
                 <button
                   key={b}
                   type="button"
                   tabIndex={showOptions ? 0 : -1}
                   aria-pressed={pen.brush === b}
-                  onClick={() => onPen({ ...pen, brush: b, color: colorsOf(b).some(([c]) => c === pen.color) ? pen.color : colorsOf(b)[0][0] })}
+                  onClick={() => onPen({ ...pen, brush: b })}
                   className={`h-7 whitespace-nowrap rounded-md px-2 text-xs ${pen.brush === b ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
                 >
                   {label}
                 </button>
               ))}
-            </div>
+            </div>}
             <div className="flex items-center" role="group" aria-label="굵기">
               {PEN_SIZES.map(([n, label]) => (
                 <button
@@ -240,44 +345,38 @@ export default function ToolDock({
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1" role="group" aria-label="펜 색">
-              {colors.map(([c, name]) => (
-                <button
-                  key={c}
-                  type="button"
-                  tabIndex={showOptions ? 0 : -1}
-                  aria-label={`펜 색 ${name}`}
-                  aria-pressed={pen.color === c}
-                  onClick={() => onPen({ ...pen, color: c })}
-                  className={`h-6 w-6 rounded-full ${pen.color === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-                  style={{ background: c }}
-                />
-              ))}
+            <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label={isMarker ? "형광펜 색" : "펜 색"}>
+              <NoteColors ink size="h-6 w-6" base={colorsOf(pen.brush)} value={pen.color} what={(n) => `펜 색 ${n}`} tabIndex={showOptions ? 0 : -1} onPick={(color) => onPen({ ...pen, color })} />
             </div>
           </>
         )}
       </div>
 
-      {/* 도구 줄: 지금 도구 하나 → 펼치면 여섯 개 · 옆에 🔭 구역 목록 */}
-      <div className="flex items-center gap-2">
-      <div role="toolbar" aria-label="보드 도구" className="flex items-center rounded-full bg-white p-1 shadow-lg ring-1 ring-neutral-200">
+      {/* 도구 줄: 지금 도구 하나 → 펼치면 모두 · 옆에 🔭 구역 목록 */}
+      <div className="flex items-end gap-2">
+      <div
+        role="toolbar"
+        aria-label={edit ? "편집 도구" : "보드 도구"}
+        className="flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
+      >
         {slots.map((t, i) => {
-          const on = t === current;
-          const shown = open || on;
+          if (t === "|") return <span key={`line-${i}`} className={`h-8 bg-neutral-200 transition-all duration-200 ${wideOpen ? "mx-0.5 w-px" : "w-0"}`} aria-hidden />;
+          const on = t === current || (t === "sticker" && panel === "sticker");
+          const shown = wideOpen || t === current;
           return (
             <div
-              key={t === "hand" ? "select" : t}
+              key={t}
               className="overflow-hidden transition-all duration-200 ease-out"
-              style={{ width: shown ? 40 : 0, opacity: shown ? 1 : 0, transitionDelay: open ? `${i * 30}ms` : "0ms" }}
+              style={{ width: shown ? 44 : 0, opacity: shown ? 1 : 0, transitionDelay: open && !pinned ? `${i * 20}ms` : "0ms" }}
             >
               <button
                 type="button"
                 tabIndex={shown ? 0 : -1}
-                aria-label={t === "hide" ? "도구 막대 숨기기" : LABEL[t]}
-                title={t === "hide" ? "도구 막대 숨기기" : LABEL[t]}
-                aria-pressed={t === "hide" ? undefined : on}
+                aria-label={LABEL[t][1]}
+                title={LABEL[t][1]}
+                aria-pressed={t === "image" ? undefined : on}
                 onPointerDown={() => {
-                  if (t !== "select" && t !== "hand") return;
+                  if (t !== "select") return;
                   // ▷ 길게 누르면 ✋ 손바닥 (사용자)
                   longPressed.current = false;
                   pressTimer.current = setTimeout(() => {
@@ -293,31 +392,66 @@ export default function ToolDock({
                     longPressed.current = false;
                     return;
                   }
-                  pick(t === "hand" ? "select" : t);
+                  pick(t);
                 }}
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                className={`relative flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
                   on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <Icon name={t} />
-                {t === "pen" && (
-                  <span className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-1 ring-white" style={{ background: pen.color }} aria-hidden />
+                <span className="whitespace-nowrap text-[10px] leading-none">{LABEL[t][0]}</span>
+                {(t === "pen" || t === "marker") && (
+                  <span
+                    className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-1 ring-white"
+                    style={{ background: (t === "marker") === isMarker ? pen.color : penOf[t].color }}
+                    aria-hidden
+                  />
                 )}
                 {t === "note" && (
-                  <span className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-sm ring-1 ring-black/10" style={{ background: note.bg }} aria-hidden />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-sm ring-1 ring-black/10" style={{ background: note.bg }} aria-hidden />
                 )}
               </button>
             </div>
           );
         })}
+        {/* ↶ ↷ 는 접혀도 늘 보여요 (D74) */}
+        {(
+          [
+            ["undo", "되돌리기 (Ctrl+Z)", onUndo],
+            ["redo", "다시 하기 (Ctrl+Shift+Z)", onRedo],
+          ] as const
+        ).map(([name, label, run]) => (
+          <button
+            key={name}
+            type="button"
+            aria-label={label}
+            title={label}
+            disabled={!run}
+            onClick={() => run?.()}
+            className="flex h-11 w-9 items-center justify-center rounded-2xl text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300 disabled:hover:bg-transparent"
+          >
+            <Icon name={name} />
+          </button>
+        ))}
+        {wideOpen && (
+          <button
+            type="button"
+            aria-label={LABEL.hide[1]}
+            title={LABEL.hide[1]}
+            onClick={() => pick("hide")}
+            className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+          >
+            <Icon name="hide" />
+          </button>
+        )}
       </div>
       <button
         type="button"
         aria-label="구역 목록 · 전체 보기"
         title="구역 목록 · 전체 보기 (Shift+1)"
         aria-expanded={listOpen}
-        onClick={() => setListOpen((o) => !o)}
-        className={`flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${listOpen ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+        onClick={() => setListOpen(!listOpen)}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${listOpen ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
       >
         <Icon name="regions" />
       </button>

@@ -1,9 +1,9 @@
 "use client";
 
 // ✍️ 꾸미기 (slices S25b ① · decisions D28 · D39)
-// - DecorButton: 보드 위 막대의 [＋ 꾸미기] → [글] [스티커] [테이프] [최근] (② 2026-12-12)
+// - DecorPanel: 도구 막대의 [스티커] → [스티커] [테이프] [최근] (D39 ② · D74)
 // - LineBar: 화살표·🐷·밑줄 선 모양 (D40) · 펜 고르기는 도구 막대 ToolDock으로 옮김 (D41)
-// - TextBar: 글을 고르면 보드 위 막대 자리에 뜨는 글 막대 — 글꼴 · 두께 · 크기 · 색 · 정렬 · 포스트잇 색
+// - TextBar: 글을 누르면 글 바로 위에 뜨는 막대 — 색 · 글꼴 · 크기 · 굵게 · 취소선 · 체크박스 · 정렬 · 배경 · 역할 (D77)
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,6 +18,7 @@ import {
   fontOf,
   nearestWeight,
 } from "@/lib/fonts";
+import { getTextSizes, setTextSizes } from "@/lib/store";
 import type { DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
 import {
   INK_COLORS,
@@ -33,9 +34,8 @@ import {
 
 import NoteColors from "./NoteColors";
 
-type Tab = "text" | "sticker" | "tape" | "recent";
+type Tab = "sticker" | "tape" | "recent";
 const TABS: [Tab, string][] = [
-  ["text", "글"],
   ["sticker", "스티커"],
   ["tape", "테이프"],
   ["recent", "최근"],
@@ -65,48 +65,15 @@ function PresetTile({ p, onAdd }: { p: DecorPreset; onAdd: (p: DecorPreset) => v
   return null;
 }
 
-export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void; recent: DecorPreset[] }) {
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("text");
-  const [lined, setLined] = useState(false); // 🗒️ 줄 메모지 (D72)
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e.target instanceof Node && boxRef.current?.contains(e.target) && !(e instanceof KeyboardEvent)) return;
-      if (e.target instanceof Element && e.target.closest("[data-color-maker]")) return; // 🎨 색 만들기 창 (D73)
-      setOpen(false);
-    };
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", close);
-    return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  const add = (p: DecorPreset) => {
-    setOpen(false);
-    onAdd(p);
-  };
-
+/** 🏷️ 스티커 상자 (D74): 도구 막대 [스티커]를 누르면 떠요 */
+export function DecorPanel({ onAdd: add, recent }: { onAdd: (p: DecorPreset) => void; recent: DecorPreset[] }) {
+  const [tab, setTab] = useState<Tab>("sticker");
   return (
-    <div ref={boxRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex h-9 items-center gap-1 rounded-full bg-neutral-900 px-3 text-sm font-medium text-white hover:bg-neutral-700"
-      >
-        ＋ 꾸미기
-      </button>
-      {open && (
         <div
+          data-dock-panel
           role="dialog"
-          aria-label="꾸미기"
-          className="absolute left-0 top-11 z-40 flex w-[min(20rem,calc(100vw-2rem))] max-sm:-left-20 flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
+          aria-label="스티커 · 테이프"
+          className="flex w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
         >
           <div className="flex gap-1 text-sm" role="tablist">
             {TABS.map(([t, label]) => (
@@ -123,29 +90,8 @@ export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void
             ))}
           </div>
 
-          {tab === "text" && (
-            <>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-neutral-500">포스트잇</p>
-                  <PaperPick lined={lined} onLined={setLined} />
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  <NoteColors stack value={null} size="h-7 w-7" what={(n) => `${n} 포스트잇 넣기`} onPick={(c) => add({ kind: "text", bg: c, lined })} />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => add({ kind: "text", bg: null })}
-                className="flex h-10 items-center justify-center rounded-lg border border-dashed border-neutral-300 text-sm text-neutral-700 hover:bg-neutral-50"
-              >
-                <span className="font-semibold">T</span>&nbsp;글상자 넣기
-              </button>
-            </>
-          )}
-
           {tab === "sticker" && (
-            <div className="flex max-h-[min(22rem,60vh)] flex-col gap-2 overflow-y-auto">
+            <div className="flex max-h-[min(20rem,45vh)] flex-col gap-2 overflow-y-auto">
               {STICKER_GROUPS.map((g) => (
                 <div key={g} className="flex flex-col gap-1">
                   <p className="text-xs text-neutral-500">{g}</p>
@@ -185,8 +131,6 @@ export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void
               <p className="py-4 text-center text-xs text-neutral-500">붙인 스티커·테이프가 여기 모여요</p>
             ))}
         </div>
-      )}
-    </div>
   );
 }
 
@@ -232,11 +176,16 @@ export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLine
   );
 }
 
+type Pop = "color" | "font" | "size" | "align" | "bg" | "role";
+const POP_W: Record<Pop, number> = { color: 248, font: 224, size: 176, align: 124, bg: 264, role: 232 };
+
+/** ✍️ 글 막대 (D39 · D77): 글을 누르면 글 바로 위에 떠요. 자리는 Board의 FloatBar가 잡아요 */
 export function TextBar({
   item,
   onBoxes,
   onLined,
   onStyle,
+  onStrike,
   onBg,
   onRole,
   ownDrawer,
@@ -246,180 +195,294 @@ export function TextBar({
   onBoxes: () => void; // ☑ 지금 줄에 체크박스 넣기·빼기 (D72)
   onLined: (on: boolean) => void; // 🗒️ 일반 · 줄 메모지 (D72)
   onStyle: (patch: Partial<TextStyle>) => void;
+  onStrike: (on: boolean) => void;
   onBg: (bg: string | null) => void;
   onRole: (role: TextRole | null) => void; // 🅰️ 글 역할 (D48)
   ownDrawer: boolean; // 역할 스타일을 이 드로어만 따로 쓰는 중
   onScope: (drawer: boolean) => void;
 }) {
   const font = fontOf(item.font);
-  const [sizeText, setSizeText] = useState(String(item.size));
-  const [lastSize, setLastSize] = useState(item.size);
-  if (lastSize !== item.size) {
-    // 다른 글을 고르거나 A−/A+를 누르면 숫자 칸도 따라가요
-    setLastSize(item.size);
-    setSizeText(String(item.size));
-  }
-  const setSize = (n: number) => onStyle({ size: Math.min(Math.max(Math.round(n), SIZE_MIN), SIZE_MAX) });
-  const preset = SIZE_PRESETS.find(([n]) => n === item.size);
+  const [pop, setPop] = useState<{ id: Pop; left: number; up: boolean } | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState<number[]>(() => SIZE_PRESETS.map(([n]) => n));
+  useEffect(() => {
+    getTextSizes()
+      .then((s) => s && setSizes(s))
+      .catch(() => {});
+  }, []);
+  const clamp = (n: number) => Math.min(Math.max(Math.round(n), SIZE_MIN), SIZE_MAX);
+  const named = sizes.indexOf(item.size);
+  const bold = nearestWeight(item.font, item.weight) >= 600;
+  const canBold = font.weights.some(([w]) => w >= 600) && font.weights.some(([w]) => w < 600);
+
+  // 막대 밖을 누르면 펼친 칸을 닫아요
+  useEffect(() => {
+    if (!pop) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (barRef.current?.contains(t) || t?.closest?.("[data-color-maker]")) return;
+      setPop(null);
+    };
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, [pop]);
+
+  const toggle = (id: Pop) => (e: React.MouseEvent<HTMLButtonElement>) => {
+    const bar = barRef.current!;
+    const r = bar.getBoundingClientRect();
+    // 위에 자리가 있으면 위로 펼쳐요 (아래로 펼치면 쓰던 글을 가려요)
+    const left = Math.max(0, Math.min(e.currentTarget.offsetLeft, bar.offsetWidth - POP_W[id]));
+    setPop(pop?.id === id ? null : { id, left, up: r.top > 290 });
+  };
+  const btn = (on: boolean) =>
+    `flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-800 hover:bg-neutral-100"}`;
+  const opener = (id: Pop, label: string, face: React.ReactNode, cls = "") => (
+    <button type="button" aria-label={label} title={label} aria-haspopup="true" aria-expanded={pop?.id === id} onClick={toggle(id)} className={`${btn(false)} ${pop?.id === id ? "bg-neutral-100" : ""} ${cls}`}>
+      {face}
+      <span className="text-[9px] text-neutral-500" aria-hidden>
+        ▾
+      </span>
+    </button>
+  );
+  const line = <span className="mx-0.5 h-5 w-px shrink-0 bg-neutral-200" aria-hidden />;
 
   return (
-    <div role="toolbar" aria-label="글 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div
+      ref={barRef}
+      role="toolbar"
+      aria-label="글 막대"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && pop) {
+          e.stopPropagation();
+          setPop(null);
+        }
+      }}
+      className="relative flex flex-wrap items-center gap-0.5 rounded-xl bg-white p-1 shadow-lg ring-1 ring-neutral-200"
+    >
+      {opener("color", "글자 색", <span className="h-5 w-5 rounded-full ring-1 ring-black/15" style={{ background: item.color }} />)}
+      {opener("font", "글꼴 · 두께", <span className="max-w-24 truncate">{font.label}</span>)}
+      {opener("size", "글자 크기", <span className="whitespace-nowrap tabular-nums">{named >= 0 ? SIZE_PRESETS[named][1] : item.size}</span>)}
+      {line}
       <button
         type="button"
-        onClick={onBoxes}
-        title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에 [] 를 써도 돼요)"
-        className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2 text-sm text-neutral-800 hover:bg-neutral-100"
-      >
-        ☑ 체크박스
-      </button>
-      {item.bg !== null && <PaperPick lined={!!item.lined} onLined={onLined} />}
-      {/* 🅰️ 역할: 고르면 그 역할 스타일로. 역할 글의 글꼴·두께·크기·색을 바꾸면 같은 역할 글이 모두 바뀌어요 (D48) */}
-      <select
-        aria-label="글 역할"
-        title="역할을 고르면 그 스타일로 보여요. 역할 글을 고치면 같은 역할 글이 모두 바뀌어요"
-        value={item.role ?? ""}
-        onChange={(e) => onRole((e.target.value || null) as TextRole | null)}
-        className={`${sel} ${item.role ? "border-sky-400 bg-sky-50 font-medium text-sky-800" : ""}`}
-      >
-        <option value="">역할 없음</option>
-        {TEXT_ROLES.map(([r, label, hint]) => (
-          <option key={r} value={r}>
-            {label} — {hint}
-          </option>
-        ))}
-      </select>
-      {item.role && (
-        <button
-          type="button"
-          onClick={() => onScope(!ownDrawer)}
-          title={ownDrawer ? "이 프로젝트만 따로 쓰는 중 · 누르면 모든 프로젝트 공통으로 돌아가요" : "모든 프로젝트 공통 · 누르면 이 프로젝트만 따로 정해요"}
-          className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
-        >
-          {ownDrawer ? "📁 이 프로젝트만" : "🌐 공통"}
-        </button>
-      )}
-      <select
-        aria-label="글꼴"
-        value={item.font}
-        onChange={(e) => {
-          const id = e.target.value as FontId;
-          onStyle({ font: id, weight: nearestWeight(id, item.weight) });
+        aria-label="굵게"
+        title={canBold ? "굵게" : "이 글꼴은 두께가 하나예요"}
+        aria-pressed={bold}
+        disabled={!canBold}
+        onClick={() => {
+          setPop(null);
+          onStyle({ weight: nearestWeight(item.font, bold ? 400 : 700) });
         }}
-        className={sel}
+        className={`${btn(bold)} w-8 font-bold disabled:opacity-30`}
       >
-        {FONT_LANGS.flatMap((l) =>
-          FONT_GROUPS.map((g) => (
-            <optgroup key={`${l}-${g}`} label={`${l} · ${g}`}>
-              {FONTS.filter((f) => f.group === g && (f.lang ?? "한글") === l).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </optgroup>
-          )),
-        )}
-      </select>
-      <select
-        aria-label="두께"
-        value={item.weight}
-        onChange={(e) => onStyle({ weight: Number(e.target.value) })}
-        disabled={font.weights.length === 1}
-        className={`${sel} disabled:text-neutral-400`}
-      >
-        {font.weights.map(([w, label]) => (
-          <option key={w} value={w}>
-            {label}
-          </option>
-        ))}
-      </select>
+        B
+      </button>
+      <button type="button" aria-label="취소선" title="취소선" aria-pressed={!!item.strike} onClick={() => onStrike(!item.strike)} className={`${btn(!!item.strike)} w-8 line-through`}>
+        S
+      </button>
+      <button type="button" aria-label="체크박스" onClick={onBoxes} title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에서 ㅁ + 스페이스 · 어디서든 /ㅁ)" className={`${btn(false)} w-8`}>
+        ☑
+      </button>
+      {opener("align", "정렬", <AlignIcon align={item.align} />)}
+      {line}
+      {opener(
+        "bg",
+        "배경",
+        <span className="relative h-5 w-5 overflow-hidden rounded ring-1 ring-black/15" style={{ background: item.bg ?? "#fff" }}>
+          {item.bg === null && <span className="absolute left-1/2 top-[-2px] h-6 w-px origin-center rotate-45 bg-red-400" />}
+        </span>,
+      )}
+      {opener(
+        "role",
+        "글 역할",
+        <span className={`whitespace-nowrap ${item.role ? "font-medium text-sky-700" : ""}`}>{TEXT_ROLES.find(([r]) => r === item.role)?.[1] ?? "역할"}</span>,
+      )}
 
-      <div className="flex items-center rounded-lg border border-neutral-200">
-        <button type="button" aria-label="글씨 작게" onClick={() => setSize(item.size - (item.size > 40 ? 4 : 2))} className="h-8 w-7 text-sm text-neutral-700 hover:bg-neutral-100">
-          A−
-        </button>
-        <input
-          aria-label="글씨 크기"
-          inputMode="numeric"
-          value={sizeText}
-          onChange={(e) => setSizeText(e.target.value.replace(/\D/g, "").slice(0, 3))}
-          onBlur={() => (sizeText ? setSize(Number(sizeText)) : setSizeText(String(item.size)))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-          }}
-          className="h-8 w-10 border-x border-neutral-200 text-center text-sm outline-none focus-visible:bg-neutral-50"
-        />
-        <button type="button" aria-label="글씨 크게" onClick={() => setSize(item.size + (item.size >= 40 ? 4 : 2))} className="h-8 w-7 text-sm text-neutral-700 hover:bg-neutral-100">
-          A+
-        </button>
-      </div>
-      <select aria-label="크기 바로 고르기" value={preset ? preset[0] : ""} onChange={(e) => setSize(Number(e.target.value))} className={sel}>
-        {!preset && <option value="">크기</option>}
-        {SIZE_PRESETS.map(([n, label]) => (
-          <option key={n} value={n}>
-            {label}
-          </option>
-        ))}
-      </select>
-
-      <div className="flex items-center gap-1" role="group" aria-label="글자 색">
-        {TEXT_COLORS.map(([c, name]) => (
-          <button
-            key={c}
-            type="button"
-            aria-label={`글자 ${name}`}
-            aria-pressed={item.color === c}
-            onClick={() => onStyle({ color: c })}
-            className={`h-6 w-6 rounded-full ring-offset-1 ${item.color === c ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
-            style={{ background: c }}
-          />
-        ))}
-      </div>
-
-      <div className="flex items-center" role="group" aria-label="정렬">
-        {(
-          [
-            ["left", "왼쪽 정렬"],
-            ["center", "가운데 정렬"],
-            ["right", "오른쪽 정렬"],
-          ] as const
-        ).map(([a, label]) => (
-          <button key={a} type="button" aria-label={label} aria-pressed={item.align === a} onClick={() => onStyle({ align: a })} className={iconBtn(item.align === a)}>
-            <AlignIcon align={a} />
-          </button>
-        ))}
-      </div>
-
-      <div className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="배경">
-        <button
-          type="button"
-          aria-label="배경 없음 (글상자)"
-          aria-pressed={item.bg === null}
-          title="배경 없음"
-          onClick={() => onBg(null)}
-          className={`relative h-6 w-6 overflow-hidden rounded-md bg-white ${item.bg === null ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
+      {pop && (
+        <div
+          data-text-pop
+          className={`absolute z-10 flex flex-col gap-2 rounded-xl bg-white p-2 text-sm shadow-lg ring-1 ring-neutral-200 ${pop.up ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}
+          style={{ left: pop.left, width: POP_W[pop.id] }}
         >
-          <span className="absolute left-1/2 top-[-2px] h-[30px] w-px origin-center rotate-45 bg-red-400" aria-hidden />
-        </button>
-        <NoteColors value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
-      </div>
+          {pop.id === "color" && (
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="글자 색">
+              <NoteColors ink size="h-6 w-6" base={TEXT_COLORS} value={item.color} what={(n) => `글자 ${n}`} onPick={(color) => onStyle({ color })} />
+            </div>
+          )}
+
+          {pop.id === "font" && (
+            <>
+              <select
+                aria-label="글꼴"
+                value={item.font}
+                onChange={(e) => {
+                  const id = e.target.value as FontId;
+                  onStyle({ font: id, weight: nearestWeight(id, item.weight) });
+                }}
+                className={sel}
+              >
+                {FONT_LANGS.flatMap((l) =>
+                  FONT_GROUPS.map((g) => (
+                    <optgroup key={`${l}-${g}`} label={`${l} · ${g}`}>
+                      {FONTS.filter((f) => f.group === g && (f.lang ?? "한글") === l).map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )),
+                )}
+              </select>
+              <select aria-label="두께" value={item.weight} onChange={(e) => onStyle({ weight: Number(e.target.value) })} disabled={font.weights.length === 1} className={`${sel} disabled:text-neutral-400`}>
+                {font.weights.map(([w, label]) => (
+                  <option key={w} value={w}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {pop.id === "size" && (
+            <>
+              <ul className="flex flex-col" aria-label="크기 고르기">
+                {SIZE_PRESETS.map(([, label], i) => (
+                  <li key={label} className="flex items-center gap-1 rounded-lg hover:bg-neutral-50">
+                    <button
+                      type="button"
+                      aria-label={`크기 ${label}`}
+                      aria-pressed={named === i}
+                      onClick={() => {
+                        onStyle({ size: sizes[i] });
+                        setPop(null);
+                      }}
+                      className="flex h-9 min-w-0 flex-1 items-center gap-2 text-left"
+                    >
+                      <span className="w-4 shrink-0 text-center text-xs" aria-hidden>
+                        {named === i ? "✓" : ""}
+                      </span>
+                      <span style={{ fontSize: 12 + i * 2.5 }}>{label}</span>
+                    </button>
+                    {/* 이름마다 내 값으로: 바꾸면 이 이름의 크기가 바뀌고, 지금 글에도 바로 써요 (D77) */}
+                    <NumberBox
+                      label={`${label} 크기 값`}
+                      value={sizes[i]}
+                      onSet={(n) => {
+                        const next = sizes.map((s, j) => (j === i ? clamp(n) : s));
+                        setSizes(next);
+                        void setTextSizes(next);
+                        onStyle({ size: clamp(n) });
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center justify-between border-t border-neutral-100 pl-6 pt-2 text-xs text-neutral-500">
+                이 글만
+                <NumberBox label="이 글 크기" value={item.size} onSet={(n) => onStyle({ size: clamp(n) })} strong />
+              </div>
+            </>
+          )}
+
+          {pop.id === "align" && (
+            <div className="flex items-center justify-between" role="group" aria-label="정렬">
+              {(
+                [
+                  ["left", "왼쪽 정렬"],
+                  ["center", "가운데 정렬"],
+                  ["right", "오른쪽 정렬"],
+                ] as const
+              ).map(([a, label]) => (
+                <button key={a} type="button" aria-label={label} aria-pressed={item.align === a} onClick={() => onStyle({ align: a })} className={iconBtn(item.align === a)}>
+                  <AlignIcon align={a} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {pop.id === "bg" && (
+            <>
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="배경">
+                <button
+                  type="button"
+                  aria-label="배경 없음 (글상자)"
+                  aria-pressed={item.bg === null}
+                  title="배경 없음"
+                  onClick={() => onBg(null)}
+                  className={`relative h-6 w-6 overflow-hidden rounded-md bg-white ${item.bg === null ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
+                >
+                  <span className="absolute left-1/2 top-[-2px] h-[30px] w-px origin-center rotate-45 bg-red-400" aria-hidden />
+                </button>
+                <NoteColors value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
+              </div>
+              {item.bg !== null && <PaperPick lined={!!item.lined} onLined={onLined} />}
+            </>
+          )}
+
+          {/* 🅰️ 역할: 고르면 그 역할 스타일로. 역할 글을 고치면 같은 역할 글이 모두 바뀌어요 (D48) */}
+          {pop.id === "role" && (
+            <>
+              <ul className="flex flex-col" aria-label="글 역할">
+                {([[null, "역할 없음", ""], ...TEXT_ROLES] as [TextRole | null, string, string][]).map(([r, label, hint]) => (
+                  <li key={label}>
+                    <button type="button" aria-pressed={(item.role ?? null) === r} onClick={() => onRole(r)} className="flex h-8 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-neutral-100">
+                      <span className="w-4 text-center text-xs" aria-hidden>
+                        {(item.role ?? null) === r ? "✓" : ""}
+                      </span>
+                      <span className="whitespace-nowrap">{label}</span>
+                      <span className="truncate text-xs text-neutral-500">{hint}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {item.role && (
+                <button
+                  type="button"
+                  onClick={() => onScope(!ownDrawer)}
+                  title={ownDrawer ? "이 프로젝트만 따로 쓰는 중 · 누르면 모든 프로젝트 공통으로 돌아가요" : "모든 프로젝트 공통 · 누르면 이 프로젝트만 따로 정해요"}
+                  className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
+                >
+                  {ownDrawer ? "📁 이 프로젝트만" : "🌐 공통"}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function ColorDots({ colors, value, onPick, label }: { colors: [string, string][]; value: string; onPick: (c: string) => void; label: string }) {
+/** 숫자 칸: Enter나 다른 곳을 누르면 써요 */
+function NumberBox({ label, value, onSet, strong = false }: { label: string; value: number; onSet: (n: number) => void; strong?: boolean }) {
+  const [text, setText] = useState<string | null>(null);
+  const done = () => {
+    if (text && Number(text) !== value) onSet(Number(text));
+    setText(null);
+  };
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={label}>
-      {colors.map(([c, name]) => (
-        <button
-          key={c}
-          type="button"
-          aria-label={`${label} ${name}`}
-          aria-pressed={value === c}
-          onClick={() => onPick(c)}
-          className={`h-6 w-6 rounded-full ring-offset-1 ${value === c ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
-          style={{ background: c }}
-        />
-      ))}
+    <input
+      aria-label={label}
+      inputMode="numeric"
+      value={text ?? value}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 3))}
+      onBlur={done}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") setText(null);
+      }}
+      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-neutral-500 max-sm:text-base ${strong ? "border-neutral-300 text-neutral-900" : "border-transparent text-neutral-500 hover:border-neutral-200"}`}
+    />
+  );
+}
+
+/** 선 색 (D76): 기본색 + 내 팔레트 + [＋] 색 만들기 */
+function LineColors({ colors, value, onPick }: { colors: [string, string][]; value: string; onPick: (c: string) => void }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="선 색">
+      <NoteColors ink size="h-6 w-6" base={colors} value={value} what={(n) => `선 색 ${n}`} onPick={onPick} />
     </div>
   );
 }
@@ -464,7 +527,7 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
       <button type="button" aria-pressed={!!item.dash} onClick={() => onChange({ dash: !item.dash })} className={`rounded-lg border border-neutral-200 ${seg(!!item.dash)}`}>
         점선
       </button>
-      <ColorDots colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} label="선 색" />
+      <LineColors colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} />
       <button type="button" onClick={onLabel} className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
         ✍️ 글
       </button>
@@ -493,7 +556,7 @@ export function LineBar({ item, onChange }: { item: StickerItem; onChange: (patc
           </button>
         ))}
       </div>
-      <ColorDots colors={colors} value={item.color ?? colors[0][0]} onPick={(color) => onChange({ color })} label="선 색" />
+      <LineColors colors={colors} value={item.color ?? colors[0][0]} onPick={(color) => onChange({ color })} />
     </div>
   );
 }

@@ -152,10 +152,12 @@ export function ensureFont(id: FontId) {
 
 // 크기 (보드 칸 기준) — D28의 14·18·28·48을 보드가 줄어드는 만큼 키웠어요 (D39 [가정 — 만들며 조정])
 export const SIZE_PRESETS: [number, string][] = [
-  [16, "작게"],
-  [24, "보통"],
-  [36, "크게"],
-  [56, "제목"],
+  // 처음 값이에요. 이름마다 내 값으로 바꿀 수 있어요 (D77 · store의 textSizes)
+  [16, "소"],
+  [24, "중"],
+  [36, "대"],
+  [56, "특대"],
+  [80, "최대"],
 ];
 export const SIZE_MIN = 8;
 export const SIZE_MAX = 200;
