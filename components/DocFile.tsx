@@ -9,6 +9,7 @@ import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./PickTile";
 import { getDocViews, markOpened, setDocView, setPickThumb, type DocView } from "@/lib/store";
 import { ChangeList } from "./StageViews";
+import { canLookInside, officeLook, type OfficeLook } from "@/lib/office";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
 import type { Pick } from "@/lib/types";
 
@@ -82,9 +83,49 @@ export const docName = (p: Pick) => (p.kind === "file" ? p.fileName || "파일" 
 /** 앱 안에서 보여 줄 주소 (Google은 /preview) */
 const embedUrl = (url: string) => (/docs\.google\.com|drive\.google\.com/.test(url) ? url.replace(/\/(edit|view|htmlview)([?#].*)?$/, "/preview") : url);
 
+/** Google 문서 · 드라이브 링크 → Google이 주는 첫 화면 그림 주소 (D66). 공개 문서 · 이 브라우저가 볼 수 있는 문서만 떠요 */
+function googleThumb(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (!/^(docs|drive)\.google\.com$/.test(u.hostname)) return null;
+    const id = /\/d\/([\w-]{20,})/.exec(u.pathname)?.[1] ?? u.searchParams.get("id");
+    return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w800` : null;
+  } catch {
+    return null;
+  }
+}
+const linkPics = new Map<string, "ok" | "fail">();
+/** 링크 미리보기 그림을 받을 수 있는지 (한 번만 시험해요) */
+export function useLinkPicture(pick: Pick): [string | null, "ok" | "fail" | "wait"] {
+  const src = pick.kind === "link" ? googleThumb(pick.url) : null;
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!src || linkPics.has(src)) return;
+    const img = new Image();
+    img.onload = () => {
+      // 아주 작은 그림은 '볼 수 없음' 표시라서 실패로 봐요 [가정]
+      linkPics.set(src, img.naturalWidth > 60 ? "ok" : "fail");
+      redraw((n) => n + 1);
+    };
+    img.onerror = () => {
+      linkPics.set(src, "fail");
+      redraw((n) => n + 1);
+    };
+    img.referrerPolicy = "no-referrer";
+    img.src = src;
+  }, [src]);
+  if (!src) return [null, "fail"];
+  return [src, linkPics.get(src) ?? "wait"];
+}
+
 /** 🔗 문서 링크 카드 */
 function DocLinkCard({ pick, small }: { pick: Pick; small?: boolean }) {
   const [name, color, short] = docLinkKind(pick.url) ?? ["링크", "#737373", "LINK"];
+  const [pic, state] = useLinkPicture(pick);
+  if (pic && state === "ok") {
+    // eslint-disable-next-line @next/next/no-img-element -- Google이 주는 문서 첫 화면 그림
+    return <img src={pic} alt="" referrerPolicy="no-referrer" className="h-full w-full bg-white object-contain object-top" />;
+  }
   return (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-2 text-center" style={{ background: `${color}14` }}>
       <span className={`flex items-center justify-center rounded-lg font-bold text-white shadow-sm ${small ? "h-10 w-12 text-[9px]" : "h-16 w-20 text-xs"}`} style={{ background: color }}>
@@ -202,7 +243,7 @@ function TextPeek({ blob }: { blob: Blob }) {
       alive = false;
     };
   }, [blob]);
-  return <pre className="h-full w-full overflow-hidden bg-white p-3 text-left font-mono text-[10px] leading-snug whitespace-pre-wrap text-neutral-700">{text}</pre>;
+  return <pre className="h-full w-full overflow-hidden bg-white p-3 pt-7 text-left font-mono text-[10px] leading-snug whitespace-pre-wrap text-neutral-700">{text}</pre>;
 }
 
 /** 서류 미리보기 칸 */
@@ -214,10 +255,54 @@ export function DocPreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
 // 예전에 올린 PDF(미리보기 그림 없음)는 처음 보일 때 한 번만 만들어 저장해요 (D61)
 const making = new Set<string>();
 
+/** 엑셀 · 워드 · PPT · 한글 속 미리보기 (D66). 그림을 찾으면 미리보기 그림으로 저장해 다음엔 바로 떠요 */
+function OfficePeek({ pick, small, big }: { pick: Pick; small?: boolean; big?: boolean }) {
+  const [got, setGot] = useState<{ id: string; look: OfficeLook | null } | null>(null);
+  useEffect(() => {
+    if (!pick.file) return;
+    let alive = true;
+    void officeLook(pick.id, pick.file, extOf(pick)).then((look) => {
+      if (!alive) return;
+      setGot({ id: pick.id, look });
+      if (look?.image && !making.has(pick.id)) {
+        making.add(pick.id);
+        void setPickThumb(pick.id, look.image, 1);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pick]);
+  const look = got?.id === pick.id ? got.look : null;
+  if (look?.table) {
+    return (
+      <span className="block h-full w-full overflow-hidden bg-white p-1.5 pt-7 text-left">
+        <table className={`w-full table-fixed border-collapse leading-tight text-neutral-700 ${big ? "text-xs" : "text-[9px]"}`}>
+          <tbody>
+            {look.table.map((r, i) => (
+              <tr key={i} className={i === 0 ? "bg-emerald-50 font-medium" : ""}>
+                {r.map((c, j) => (
+                  <td key={j} className="truncate border border-neutral-200 px-1 py-0.5">
+                    {c}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </span>
+    );
+  }
+  if (look?.text) {
+    return <span className={`block h-full w-full overflow-hidden bg-white p-3 pt-7 text-left leading-snug whitespace-pre-wrap text-neutral-700 ${big ? "text-sm" : "text-[10px]"}`}>{look.text}</span>;
+  }
+  return <DocBadgeCard pick={pick} small={small} />;
+}
+
 function FilePreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
   const k = kindOfFile(pick);
   const url = useObjectUrl(k === "image" && pick.file ? typed(pick) : null);
-  const thumb = useObjectUrl(k === "pdf" ? pick.thumb : null);
+  const thumb = useObjectUrl(k === "pdf" || k === "other" ? pick.thumb : null);
   useEffect(() => {
     if (k !== "pdf" || pick.thumb || !pick.file || making.has(pick.id)) return;
     making.add(pick.id);
@@ -235,6 +320,11 @@ function FilePreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
     return <img src={thumb} alt="" className={`h-full w-full bg-white ${fit === "contain" ? "object-contain" : "object-cover object-top"}`} />;
   }
   if (k === "text") return <TextPeek blob={pick.file} />;
+  if (k === "other" && thumb) {
+    // eslint-disable-next-line @next/next/no-img-element -- 파일 안에 들어 있던 미리보기 그림 (D66)
+    return <img src={thumb} alt="" className="h-full w-full bg-white object-contain" />;
+  }
+  if (k === "other" && canLookInside(extOf(pick))) return <OfficePeek pick={pick} big={fit === "contain"} />;
   return <DocBadgeCard pick={pick} />;
 }
 
@@ -631,6 +721,7 @@ function DocStage({ pick }: { pick: Pick }) {
         <div className="mt-1">
           <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
         </div>
+        <QuietNote pick={pick} />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
           <button type="button" onClick={open} className="rounded-full bg-neutral-900 px-3 py-1 text-sm text-white">
             {openLabel}
@@ -643,6 +734,34 @@ function DocStage({ pick }: { pick: Pick }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** 그림을 못 받은 링크에만 작은 회색 한 줄 (D66) — 버튼 · 팝업 없이 */
+function QuietNote({ pick }: { pick: Pick }) {
+  const [, state] = useLinkPicture(pick);
+  if (pick.kind !== "link" || state !== "fail") return null;
+  const kind = docLinkKind(pick.url)?.[0] ?? "";
+  const who = kind.startsWith("Google") ? "Google" : kind === "노션" ? "노션" : kind === "MS 오피스" ? "Microsoft" : null;
+  if (!who) return null;
+  return <p className="mt-1 text-[11px] text-neutral-400">{who} 계정을 연결하면 여기서도 미리보기가 보여요 · 준비 중</p>;
+}
+
+/** 📖 아이콘에 마우스를 올리면 뜨는 작은 미리보기 창 (D66) */
+function HoverPeek({ pick, at }: { pick: Pick; at: DOMRect }) {
+  const W = 220;
+  const H = 250;
+  const left = Math.min(Math.max(8, at.left + at.width / 2 - W / 2), window.innerWidth - W - 8);
+  const top = at.top - H - 8 > 8 ? at.top - H - 8 : at.bottom + 8;
+  return (
+    <div role="tooltip" className="pointer-events-none fixed z-50 flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl" style={{ left, top, width: W, height: H }}>
+      <span className="relative block min-h-0 flex-1 overflow-hidden bg-neutral-100 p-2">
+        <span className="block h-full w-full overflow-hidden rounded bg-white shadow-sm">
+          <DocPreview pick={pick} fit="contain" />
+        </span>
+      </span>
+      <span className="truncate border-t border-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">{docName(pick)}</span>
+    </div>
   );
 }
 
@@ -662,6 +781,13 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   // 보기 방식: 드로어마다 기억 (전체 보기 안 5개 칸은 늘 ▦)
   const [view, setView] = useState<DocView>("grid");
   const [curId, setCurId] = useState<string | null>(highlight ?? null);
+  const [hover, setHover] = useState<{ id: string; at: DOMRect } | null>(null);
+  useEffect(() => {
+    if (!hover) return;
+    const off = () => setHover(null);
+    window.addEventListener("scroll", off, true);
+    return () => window.removeEventListener("scroll", off, true);
+  }, [hover]);
   useEffect(() => {
     if (!drawerId || max) return;
     let alive = true;
@@ -782,7 +908,9 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                     aria-selected={picking ? picked : on}
                     tabIndex={on ? 0 : -1}
                     onClick={() => press(p)}
-                    title={docName(p)}
+                    onPointerEnter={(e) => e.pointerType === "mouse" && setHover({ id: p.id, at: e.currentTarget.getBoundingClientRect() })}
+                    onPointerLeave={() => setHover(null)}
+                    aria-label={docName(p)}
                     className={`relative flex w-24 shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pt-3 pb-2 text-center ${
                       on && !picking ? "border-neutral-900 bg-neutral-50 ring-1 ring-neutral-900" : "border-neutral-200 bg-white hover:border-neutral-400"
                     } ${picked ? "ring-2 ring-neutral-900" : ""}`}
@@ -797,6 +925,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                   </button>
                 );
               })}
+              {hover && sorted.some((p) => p.id === hover.id) && <HoverPeek pick={sorted.find((p) => p.id === hover.id)!} at={hover.at} />}
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-neutral-200">
