@@ -337,7 +337,10 @@ function Shelf({
       {picks.length === 0 ? (
         <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
       ) : kept.length === 0 ? (
-        <p className="text-sm text-neutral-400">이 드로어엔 {stageName}{josa(stageName)} 없어요</p>
+        <p className="text-sm text-neutral-400">
+          {isAll ? "아직 어느 드로어에도" : "이 드로어엔"} {stageName}{josa(stageName)} 없어요. 사진 [⋯] → 🏷️ 자료 정보에서 종류를 바꾸면 여기 모여요
+          {isAll ? " (홈 아래 🎁 예시로 미리 볼 수도 있어요)" : ""}.
+        </p>
       ) : open ? (
         // 펼침: 그 자리에서 아래로 전부 — 은은한 필름 (D34)
         <FilmEdge>

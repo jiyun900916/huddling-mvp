@@ -16,7 +16,7 @@ import type { Drawer, Pick } from "@/lib/types";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
-import { createSampleDrawer } from "./sampleDrawer";
+import { SAMPLES, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -126,15 +126,15 @@ export default function HomeScreen() {
     },
     [router],
   );
-  const [making, setMaking] = useState(false); // 🎁 예시 드로어 (D55)
-  const makeSample = async () => {
-    setMaking(true);
+  const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
+  const makeSample = async (key: SampleKey) => {
+    setMaking(key);
     try {
-      const id = await createSampleDrawer();
+      const id = await createSampleDrawer(key);
       router.push(`/drawer/${id}`);
     } catch {
       alert("예시 드로어를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
-      setMaking(false);
+      setMaking(null);
     }
   };
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
@@ -188,16 +188,22 @@ export default function HomeScreen() {
         <DrawerShelves picks={picks} drawers={drawers} />
       )}
 
-      {/* 🎁 예시 드로어 만들기 (D55) — 예시가 있으면 안 보여요 */}
-      {picks !== null && !results && !drawers.some((d) => d.sample) && (
-        <button
-          type="button"
-          disabled={making}
-          onClick={() => void makeSample()}
-          className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-sm text-neutral-600 hover:border-neutral-600 hover:text-neutral-900 disabled:opacity-60"
-        >
-          {making ? "🎁 예시 그리는 중… (몇 초)" : "🎁 예시 드로어 만들기 · 레퍼런스 · 컨펌 · 최종본 보기"}
-        </button>
+      {/* 🎁 예시 드로어 만들기 (D55 · D57) — 이미 만든 예시는 안 보여요 */}
+      {picks !== null && !results && SAMPLES.some((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)) && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-500">
+          <span>🎁 예시 드로어 만들기</span>
+          {SAMPLES.filter((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)).map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              disabled={making !== null}
+              onClick={() => void makeSample(s.key)}
+              className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-neutral-600 hover:border-neutral-600 hover:text-neutral-900 disabled:opacity-60"
+            >
+              {making === s.key ? "그리는 중… (몇 초)" : s.label}
+            </button>
+          ))}
+        </div>
       )}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
