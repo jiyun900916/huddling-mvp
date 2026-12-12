@@ -22,6 +22,9 @@ import {
   getHomeView,
   getMemoShelves,
   getShelfSorts,
+  getShelfStages,
+  setShelfStage,
+  type ShelfStage,
   getOpenShelves,
   homeDrawerOrder,
   setDrawerPinned,
@@ -32,7 +35,7 @@ import {
   type HomeView,
   type PickSort,
 } from "@/lib/store";
-import type { Drawer, Pick } from "@/lib/types";
+import { PICK_STAGES, type Drawer, type Pick } from "@/lib/types";
 
 const GAP = 8; // D8
 const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
@@ -46,6 +49,13 @@ const SORTS: [PickSort, string][] = [
   ["oldest", "오래된순"],
   ["name", "가나다순"],
 ];
+// 🏷️ 종류 고르기 (D56)
+const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string])];
+/** 받침이 있으면 "이", 없으면 "가" (최종본이 · 레퍼런스가) */
+const josa = (w: string) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 !== 0 ? "이" : "가";
+};
 const nameOf = (p: Pick) => (p.memo || p.title || p.siteName || "캡처").trim();
 function sortPicks(picks: Pick[], sort: PickSort) {
   if (sort === "recent") return picks; // 원래 최근 것부터
@@ -119,6 +129,8 @@ function Shelf({
   onToggleMemo,
   sort,
   onSort,
+  stage,
+  onStage,
   drawer,
 }: {
   drawer?: Drawer; // 없으면 📚 전체
@@ -126,6 +138,8 @@ function Shelf({
   onToggleMemo: (id: string, on: boolean) => void;
   sort: PickSort;
   onSort: (id: string, sort: PickSort) => void;
+  stage: ShelfStage;
+  onStage: (id: string, stage: ShelfStage) => void;
   id: string;
   name: string;
   color?: string; // 없으면 📚 전체
@@ -141,10 +155,12 @@ function Shelf({
   const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
   const photo = drawer ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
-  const sorted = useMemo(() => sortPicks(picks, sort), [picks, sort]);
+  const kept = useMemo(() => (stage === "all" ? picks : picks.filter((p) => (p.stage ?? "ref") === stage)), [picks, stage]);
+  const sorted = useMemo(() => sortPicks(kept, sort), [kept, sort]);
+  const stageName = STAGES.find(([k]) => k === stage)?.[1] ?? "";
   const shown = useMemo(() => (open ? sorted : sorted.slice(0, SHELF_MAX)), [sorted, open]);
   const ratioOf = useRatios(shown);
-  const more = picks.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
+  const more = kept.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
   const endCard = !open && more > 0;
   const natW = (it: Item) =>
     it.kind === "end" ? Math.round(h * 0.9) : Math.round(Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratioOf(it.pick))) * h);
@@ -218,7 +234,10 @@ function Shelf({
           {isAll ? (
             <>
               <h2 className="shrink-0 font-semibold">{name}</h2>
-              <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+              <span className="shrink-0 text-sm text-neutral-400">
+                {picks.length}
+                {stage !== "all" && <span className="text-neutral-600"> · {stageName.split(" ")[1]} {kept.length}</span>}
+              </span>
             </>
           ) : (
             <Link
@@ -226,7 +245,10 @@ function Shelf({
               className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
             >
               <h2 className="min-w-0 truncate font-semibold">{name}</h2>
-              <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+              <span className="shrink-0 text-sm text-neutral-400">
+                {picks.length}
+                {stage !== "all" && <span className="text-neutral-600"> · {stageName.split(" ")[1]} {kept.length}</span>}
+              </span>
             </Link>
           )}
           {!isAll && (
@@ -247,7 +269,7 @@ function Shelf({
 
         {/* 드로어마다 똑같이, 늘 같은 자리: 📝 메모 · 정렬 · 펼치기 · 전체 보기 (D32).
             빈 드로어는 흐리게(누를 수 없게). 폰에서 좁으면 아랫줄로 내려가요 */}
-        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
               <button
                 type="button"
                 aria-pressed={showMemo}
@@ -259,6 +281,24 @@ function Shelf({
               >
                 📝<span className="hidden sm:inline"> 메모</span>
               </button>
+              <label className={`relative ${tool(stage !== "all")} px-0 py-0`}>
+                <span className="sr-only">{name} 종류</span>
+                <select
+                  value={stage}
+                  onChange={(e) => onStage(id, e.target.value as ShelfStage)}
+                  disabled={empty}
+                  className="cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3 pr-6 [color:inherit] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                >
+                  {STAGES.map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px]" aria-hidden>
+                  ▾
+                </span>
+              </label>
               <label className={`relative ${tool(sort !== "recent")} px-0 py-0`}>
                 <span className="sr-only">{name} 정렬</span>
                 <select
@@ -296,6 +336,8 @@ function Shelf({
 
       {picks.length === 0 ? (
         <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
+      ) : kept.length === 0 ? (
+        <p className="text-sm text-neutral-400">이 드로어엔 {stageName}{josa(stageName)} 없어요</p>
       ) : open ? (
         // 펼침: 그 자리에서 아래로 전부 — 은은한 필름 (D34)
         <FilmEdge>
@@ -323,7 +365,7 @@ function Shelf({
             name={name}
             color={color ?? "#737373"}
             href={drawer ? `/drawer/${id}` : undefined}
-            sub={drawer ? undefined : `${picks.length}장`}
+            sub={drawer ? undefined : `${kept.length}장`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
             info={drawer && hasInfo(drawer) ? <ProjectInfoLines drawer={drawer} noteLines={photo ? 2 : 4} /> : undefined}
             onEdit={drawer ? () => setEditing(true) : undefined}
@@ -463,12 +505,14 @@ export default function DrawerShelves({
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [sorts, setSorts] = useState<Record<string, PickSort>>({}); // 드로어마다 정렬
+  const [stages, setStages] = useState<Record<string, ShelfStage>>({}); // 🏷️ 드로어마다 종류 (D56)
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
     getShelfSorts().then(setSorts);
+    getShelfStages().then(setStages);
     getMemoShelves().then(setMemoIds);
     getHomeView()
       .then(setView)
@@ -491,6 +535,12 @@ export default function DrawerShelves({
     void setShelfSort(id, sort);
   }, []);
 
+  const changeStage = useCallback((id: string, stage: ShelfStage) => {
+    setStages((prev) => ({ ...prev, [id]: stage }));
+    savedScroll.delete(id); // 종류를 바꾸면 첫 쪽부터
+    void setShelfStage(id, stage);
+  }, []);
+
   const toggleMemo = useCallback((id: string, on: boolean) => {
     setMemoIds((prev) => (on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
     void setMemoShelf(id, on);
@@ -499,11 +549,14 @@ export default function DrawerShelves({
   // 드로어마다 같은 도구 (정렬을 바꾸면 key가 바뀌어 새로 그려서 첫 쪽부터)
   const shelfProps = (id: string) => {
     const sort = sorts[id] ?? "recent";
+    const stage = stages[id] ?? "all";
     return {
-      key: `${id}-${sort}`,
+      key: `${id}-${sort}-${stage}`,
       id,
       sort,
       onSort: changeSort,
+      stage,
+      onStage: changeStage,
       showMemo: memoIds.includes(id),
       onToggleMemo: toggleMemo,
       open: openIds.includes(id),

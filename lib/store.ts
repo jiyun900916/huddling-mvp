@@ -871,6 +871,26 @@ export async function setShelfSort(id: string, sort: PickSort): Promise<void> {
   }
 }
 
+/** 🏷️ 드로어 줄마다 종류 고르기 (D56): 없으면 전체 */
+export type ShelfStage = "all" | NonNullable<Pick["stage"]> | "ref";
+export async function getShelfStages(): Promise<Record<string, ShelfStage>> {
+  try {
+    return (await getSetting<Record<string, ShelfStage>>("shelfStages")) ?? {};
+  } catch {
+    return {};
+  }
+}
+export async function setShelfStage(id: string, stage: ShelfStage): Promise<void> {
+  try {
+    const map = await getShelfStages();
+    if (stage === "all") delete map[id];
+    else map[id] = stage;
+    await setSetting("shelfStages", map);
+  } catch {
+    // 기억 못 해도 골라 보기는 돼요
+  }
+}
+
 /** 📝 메모를 켜 둔 드로어 id 목록. 예전 "홈 전체 메모 켜기"가 켜져 있었으면 📚 전체를 켜 둬요 */
 export async function getMemoShelves(): Promise<string[]> {
   try {
