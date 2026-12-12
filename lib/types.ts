@@ -60,10 +60,28 @@ export const NOTE_MAX = 200; // 드로어 설명 [가정] D33
 // 🗺️ 보드 (D28 · D38, slices S25a) — 드로어마다 한 장. 자리는 1200칸 넓이 판 기준이에요
 export const BOARD_W = 1200;
 
-export interface BoardItem {
+export type FontId =
+  | "pretendard"
+  | "notoSans"
+  | "suit"
+  | "notoSerif"
+  | "maruBuri"
+  | "nanumMyeongjo"
+  | "nanumPen"
+  | "gaegu"
+  | "gamja";
+
+/** ✍️ 글 모양 (D28 · D39). size는 보드 칸 기준이에요 */
+export interface TextStyle {
+  font: FontId;
+  weight: number;
+  size: number;
+  color: string;
+  align: "left" | "center" | "right";
+}
+
+interface BoardItemBase {
   id: string; // 보드 위 칸 id (픽은 pickId와 같아요)
-  type: "pick"; // S25b에서 text · sticker가 더해져요
-  pickId: string;
   x: number;
   y: number;
   w: number;
@@ -71,6 +89,22 @@ export interface BoardItem {
   rotate: number; // 도 (deg)
   z: number; // 클수록 앞
 }
+
+export interface PickItem extends BoardItemBase {
+  type: "pick";
+  pickId: string;
+}
+
+/** 포스트잇(bg 있음) · 글상자(bg 없음) — S25b ① */
+export interface TextItem extends BoardItemBase, TextStyle {
+  type: "text";
+  text: string;
+  bg: string | null;
+  list?: boolean; // ☑ 투두 떡메모지: 줄마다 체크칸 (사용자 요청, D39)
+  done?: boolean[]; // 줄마다 체크했는지 (줄 순서대로)
+}
+
+export type BoardItem = PickItem | TextItem; // S25b ②에서 sticker가 더해져요
 
 export interface Board {
   drawerId: string;

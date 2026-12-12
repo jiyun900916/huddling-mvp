@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, Drawer, Pick } from "./types";
+import type { Board, BoardItem, Drawer, Pick, TextStyle } from "./types";
 import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -482,6 +482,15 @@ export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<v
   const tx = db.transaction("boards", "readwrite");
   tx.objectStore("boards").put({ drawerId, items, updatedAt: now() } satisfies Board);
   await finished(tx);
+}
+
+/** ✍️ 마지막에 쓴 글 모양 (D39). 없으면 undefined */
+export async function getTextStyle(): Promise<TextStyle | undefined> {
+  return getSetting<TextStyle>("textStyle");
+}
+
+export async function setTextStyle(style: TextStyle): Promise<void> {
+  await setSetting("textStyle", style);
 }
 
 /** 백업 권유(픽 20개째)를 띄운 적 있나요? 한 번만 띄워요 (D31-5) */

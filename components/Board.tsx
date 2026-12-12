@@ -5,41 +5,48 @@
 // - 아직 안 옮긴 픽은 맨 위(또는 놓인 것 아래)에 자동 줄 · 드로어에서 빠진 픽은 사라져요
 // - 끌기 = 옮기기 · 그냥 떼면 열기 (D26) · 모서리 = 크기(비율 유지) · 위 동그라미 = 돌리기
 // - [⋯] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
+// ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DecorButton, TextBar } from "./Decor";
 import { pickLabel, useObjectUrl } from "./PickTile";
 import { useRatios } from "./useRatios";
-import { getBoard, markOpened, saveBoard } from "@/lib/store";
-import { BOARD_W, type BoardItem, type Pick } from "@/lib/types";
+import { DEFAULT_TEXT_STYLE, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
+import { getBoard, getTextStyle, markOpened, saveBoard, setTextStyle } from "@/lib/store";
+import { BOARD_W, type BoardItem, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
 const AUTO_W = 200; // 자동으로 놓일 때 폭 (칸)
 const MIN_W = 60; // 가장 작은 폭 (칸)
+const MIN_TEXT = 40; // 글 상자 가장 작은 폭·높이 (칸)
 const MIN_H = 800; // 판 최소 높이 (칸)
 const HISTORY_MAX = 50;
 const SAVE_DELAY = 400;
 
-type MenuAct = "open" | "front" | "forward" | "backward" | "back" | "reset";
-const MENU: [string, MenuAct][] = [
-  ["열기", "open"],
+type MenuAct = "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete";
+const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
   ["뒤로", "backward"],
   ["맨 뒤로", "back"],
-  ["크기·돌리기 처음대로", "reset"],
 ];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
+
+type Patch = Partial<Omit<TextItem, "type" | "id">>;
 
 type Drag =
   | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean }
-  | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number }
+  | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean }
   | { kind: "turn"; id: string; cx: number; cy: number };
 
 /** 놓인 칸 + 아직 안 놓인 픽을 줄지어 붙인 목록 */
 function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
   const ids = new Set(picks.map((p) => p.id));
-  const kept = saved.filter((it) => ids.has(it.pickId));
-  const placed = new Set(kept.map((it) => it.pickId));
+  const kept = saved.filter((it) => it.type !== "pick" || ids.has(it.pickId));
+  const placed = new Set(kept.map((it) => (it.type === "pick" ? it.pickId : "")));
   const rest = picks.filter((p) => !placed.has(p.id));
   if (rest.length === 0) return kept;
   let y = kept.length ? Math.max(...kept.map((it) => it.y + it.h)) + GAP * 2 : PAD;
@@ -75,6 +82,9 @@ export default function Board({
   const [future, setFuture] = useState<BoardItem[][]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null); // 글을 쓰는 중인 칸
+  const [draft, setDraft] = useState("");
+  const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -82,6 +92,7 @@ export default function Board({
   const justDragged = useRef(false); // 방금 끌었거나 손으로 열었으면 뒤따르는 클릭은 무시
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<BoardItem[] | null>(null);
+  const finishRef = useRef<() => BoardItem[] | null>(() => null); // 떠날 때 쓰던 글 마무리용
   const ratioOf = useRatios(picks);
 
   useEffect(() => {
@@ -94,14 +105,26 @@ export default function Board({
     };
   }, [drawerId]);
 
-  // 화면을 떠날 때 못 한 저장을 마저 해요
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    getTextStyle()
+      .then((st) => st && setStyle({ ...DEFAULT_TEXT_STYLE, ...st }))
+      .catch(() => {});
+  }, []);
+
+  // 화면을 떠날 때 못 한 저장을 마저 해요 (쓰던 글도 함께)
+  useEffect(() => {
+    const flush = () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      if (pending.current) void saveBoard(drawerId, pending.current);
-    },
-    [drawerId],
-  );
+      const next = finishRef.current() ?? pending.current;
+      pending.current = null;
+      if (next) void saveBoard(drawerId, next);
+    };
+    window.addEventListener("pagehide", flush); // 새로고침 · 탭 닫기
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [drawerId]);
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -116,6 +139,12 @@ export default function Board({
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
   const scale = width > 0 ? width / BOARD_W : 0;
   const boardH = Math.max(MIN_H, ...items.map((it) => it.y + it.h + PAD * 4));
+
+  // 보드에 쓴 글꼴만 불러와요 (D39)
+  const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [it.font] : [])))].join(",");
+  useEffect(() => {
+    for (const f of usedFonts.split(",")) if (f) ensureFont(f as TextItem["font"]);
+  }, [usedFonts]);
 
   const scheduleSave = useCallback(
     (next: BoardItem[]) => {
@@ -193,13 +222,87 @@ export default function Board({
     };
   }, [menu]);
 
-  const update = (id: string, patch: Partial<BoardItem>) => items.map((it) => (it.id === id ? { ...it, ...patch } : it));
+  const update = (id: string, patch: Patch) => items.map((it) => (it.id === id ? ({ ...it, ...patch } as BoardItem) : it));
   const topZ = () => Math.max(0, ...items.map((it) => it.z)) + 1;
 
   const open = (p: Pick) => {
     void markOpened(p.id);
     if (p.kind === "image") onView(p);
     else window.open(p.url, "_blank", "noopener,noreferrer");
+  };
+
+  // ---------- ✍️ 글 (S25b ①) ----------
+  const startEdit = (it: TextItem) => {
+    setActive(it.id);
+    setEditing(it.id);
+    setDraft(it.text);
+    setMenu(null);
+  };
+
+  /** 쓰던 글을 마무리한 모습 (빈 글상자는 없어져요, D39). 바뀐 게 없으면 null */
+  const finished = (): BoardItem[] | null => {
+    const it = editing ? items.find((s) => s.id === editing) : undefined;
+    if (!it || it.type !== "text") return null;
+    if (it.bg === null && !draft.trim()) return items.filter((s) => s.id !== it.id);
+    return draft !== it.text ? update(it.id, { text: draft }) : null;
+  };
+
+  useEffect(() => {
+    finishRef.current = finished;
+  });
+
+  const finishEdit = () => {
+    if (!editing) return;
+    const next = finished();
+    const gone = next && !next.some((s) => s.id === editing);
+    setEditing(null);
+    if (next) commit(next);
+    if (gone) setActive(null);
+  };
+
+  const addText = (bg: string | null, list = false) => {
+    const box = boxRef.current?.getBoundingClientRect();
+    const w = bg ? 240 : 360;
+    const h = list ? 300 : bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
+    // 지금 보이는 곳 가운데에 (D39)
+    const midY = box && scale ? (window.innerHeight / 2 - box.top) / scale : PAD + h / 2;
+    const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
+    let y = Math.round(Math.min(Math.max(midY - h / 2, PAD / 2), boardH - h - PAD));
+    let x = Math.round(BOARD_W / 2 - w / 2);
+    // 같은 자리에 글이 있으면 조금씩 비켜 놓아요 (겹쳐서 안 보이지 않게)
+    for (let n = 0; n < 20 && base.some((s) => s.type === "text" && Math.abs(s.x - x) < 24 && Math.abs(s.y - y) < 24); n++) {
+      x += 40;
+      y += 40;
+    }
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), x, y, w, h, rotate: 0, z: topZ(), ...style };
+    commit([...base, it]);
+    ensureFont(it.font);
+    setActive(it.id);
+    setEditing(it.id);
+    setDraft("");
+  };
+
+  const restyle = (id: string, patch: Partial<TextStyle>) => {
+    commit(update(id, patch));
+    const it = items.find((s) => s.id === id);
+    if (!it || it.type !== "text") return;
+    const next: TextStyle = { font: it.font, weight: it.weight, size: it.size, color: it.color, align: it.align, ...patch };
+    if (patch.font) ensureFont(patch.font);
+    setStyle(next); // 다음 글도 이 모양으로 (D28)
+    void setTextStyle(next);
+  };
+
+  /** ☑ 떡메모지 줄 체크 (D39) */
+  const toggleLine = (it: TextItem, line: number) => {
+    const done = [...(it.done ?? [])];
+    done[line] = !done[line];
+    commit(update(it.id, { done }));
+  };
+
+  const remove = (id: string) => {
+    commit(items.filter((s) => s.id !== id));
+    setActive(null);
+    setEditing(null);
   };
 
   // ---------- 끌기 ----------
@@ -209,6 +312,7 @@ export default function Board({
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = d;
     before.current = items;
+    if (editing && editing !== d.id) finishEdit();
     setActive(d.id);
     setMenu(null);
   };
@@ -239,6 +343,16 @@ export default function Board({
       const ry = (e.clientY - d.py) / scale;
       const along = rx * Math.cos(rad) - ry * Math.sin(rad);
       const down = rx * Math.sin(rad) + ry * Math.cos(rad);
+      if (d.free) {
+        // 글은 상자 크기만 자유롭게 (글씨 크기는 막대에서만, D28)
+        setSaved(
+          update(d.id, {
+            w: Math.round(Math.min(Math.max(d.w + along, MIN_TEXT), BOARD_W)),
+            h: Math.round(Math.max(d.h + down, MIN_TEXT)),
+          }),
+        );
+        return;
+      }
       const grow = Math.max(along, down * (d.w / d.h));
       const w = Math.round(Math.min(Math.max(d.w + grow, MIN_W), BOARD_W));
       const h = Math.round((w * d.h) / d.w);
@@ -264,8 +378,11 @@ export default function Board({
       justDragged.current = true;
       setTimeout(() => (justDragged.current = false), 0);
       const it = items.find((s) => s.id === d.id);
-      const p = it && pickOf.get(it.pickId);
-      if (p) open(p);
+      if (it?.type === "text") startEdit(it); // 글은 그냥 누르면 쓰기 (D39)
+      else if (it) {
+        const p = pickOf.get(it.pickId);
+        if (p) open(p);
+      }
       return;
     }
     justDragged.current = true;
@@ -274,6 +391,16 @@ export default function Board({
   };
 
   const nudge = (it: BoardItem, e: React.KeyboardEvent) => {
+    if (it.type === "text" && (e.key === "Delete" || e.key === "Backspace")) {
+      e.preventDefault();
+      remove(it.id);
+      return;
+    }
+    if (it.type === "text" && e.key === "Enter") {
+      e.preventDefault();
+      startEdit(it);
+      return;
+    }
     const step = e.shiftKey ? 1 : 10;
     const dir: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -297,22 +424,30 @@ export default function Board({
     commit(items.map((s) => ({ ...s, z: zOf.get(s.id) ?? s.z })));
   };
 
-  const runMenu = (act: MenuAct, id: string, p: Pick) => {
-    if (act === "open") open(p);
-    else if (act === "reset") {
+  const runMenu = (act: MenuAct, it: BoardItem) => {
+    const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
+    if (act === "open") {
+      if (p) open(p);
+    } else if (act === "edit") {
+      if (it.type === "text") startEdit(it);
+    } else if (act === "reset") {
+      if (!p) return;
       const auto = arrange([], [p], ratioOf)[0];
-      commit(update(id, { w: auto.w, h: auto.h, rotate: 0 }));
-    } else reorder(id, act);
+      commit(update(it.id, { w: auto.w, h: auto.h, rotate: 0 }));
+    } else if (act === "turn0") commit(update(it.id, { rotate: 0 }));
+    else if (act === "delete") remove(it.id);
+    else reorder(it.id, act);
   };
 
   if (saved === null) return <p className="py-16 text-center text-sm text-neutral-400">보드 불러오는 중…</p>;
 
   const menuItem = menu && items.find((it) => it.id === menu.id);
-  const menuPick = menuItem && pickOf.get(menuItem.pickId);
+  const activeItem = items.find((it) => it.id === active);
+  const activeText = activeItem?.type === "text" ? activeItem : null;
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1 text-sm">
+      <div className="flex min-h-9 flex-wrap items-center gap-1 text-sm">
         <button
           type="button"
           onClick={undo}
@@ -333,10 +468,22 @@ export default function Board({
         >
           ↷
         </button>
-        <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
-          <span className="sm:hidden">끌어서 옮겨요 · 누르면 열려요</span>
-          <span className="hidden sm:inline">끌어서 옮겨요 · 모서리로 크기, 위 동그라미로 돌려요 · 그냥 누르면 열려요 · 자동 저장</span>
-        </p>
+        <DecorButton onAdd={addText} />
+        {activeText ? (
+          // 글을 고르면 이 자리가 글 막대가 돼요 (D39)
+          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+            <TextBar
+              item={activeText}
+              onStyle={(patch) => restyle(activeText.id, patch)}
+              onBg={(bg) => commit(update(activeText.id, { bg }))}
+            />
+          </div>
+        ) : (
+          <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
+            <span className="sm:hidden">끌어서 옮겨요 · 누르면 열려요</span>
+            <span className="hidden sm:inline">끌어서 옮겨요 · 모서리로 크기, 위 동그라미로 돌려요 · 그냥 누르면 열려요 · 자동 저장</span>
+          </p>
+        )}
       </div>
 
       <div
@@ -354,39 +501,65 @@ export default function Board({
         {scale > 0 &&
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
           items.map((it) => {
-              const p = pickOf.get(it.pickId);
-              if (!p) return null;
-              return (
-                <BoardPick
-                  key={it.id}
-                  item={it}
-                  pick={p}
-                  scale={scale}
-                  active={active === it.id}
-                  onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
-                  onSizeDown={(e) => start(e, { kind: "size", id: it.id, px: e.clientX, py: e.clientY, w: it.w, h: it.h, rotate: it.rotate })}
-                  onTurnDown={(e) => {
-                    const r = boxRef.current!.getBoundingClientRect();
-                    start(e, { kind: "turn", id: it.id, cx: r.left + (it.x + it.w / 2) * scale, cy: r.top + (it.y + it.h / 2) * scale });
-                  }}
-                  onMove={onMove}
-                  onUp={onUp}
-                  onOpen={() => {
-                    if (justDragged.current) return;
-                    open(p);
-                  }}
-                  onFocus={() => setActive(it.id)}
-                  onKeyDown={(e) => nudge(it, e)}
-                  onMenu={(x, y) => {
-                    setActive(it.id);
-                    setMenu({ id: it.id, x, y });
-                  }}
-                />
-              );
-            })}
+            const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
+            if (it.type === "pick" && !p) return null;
+            const isActive = active === it.id;
+            return (
+              <ItemFrame
+                key={it.id}
+                item={it}
+                scale={scale}
+                active={isActive}
+                label={p ? pickLabel(p) : "글"}
+                onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
+                onSizeDown={(e) =>
+                  start(e, { kind: "size", id: it.id, px: e.clientX, py: e.clientY, w: it.w, h: it.h, rotate: it.rotate, free: it.type === "text" })
+                }
+                onTurnDown={(e) => {
+                  const r = boxRef.current!.getBoundingClientRect();
+                  start(e, { kind: "turn", id: it.id, cx: r.left + (it.x + it.w / 2) * scale, cy: r.top + (it.y + it.h / 2) * scale });
+                }}
+                onMove={onMove}
+                onUp={onUp}
+                onMenu={(x, y) => {
+                  if (editing) finishEdit();
+                  setActive(it.id);
+                  setMenu({ id: it.id, x, y });
+                }}
+              >
+                {p ? (
+                  <PickFace
+                    pick={p}
+                    onOpen={() => {
+                      if (justDragged.current) return;
+                      open(p);
+                    }}
+                    onFocus={() => setActive(it.id)}
+                    onKeyDown={(e) => nudge(it, e)}
+                  />
+                ) : it.type === "text" ? (
+                  <TextFace
+                    item={it}
+                    scale={scale}
+                    editing={editing === it.id}
+                    draft={draft}
+                    onDraft={(t) => {
+                      // 쓰는 동안에도 0.4초마다 저장해요 (새로고침해도 글이 남게)
+                      setDraft(t);
+                      scheduleSave(update(it.id, { text: t }));
+                    }}
+                    onDone={finishEdit}
+                    onToggle={(line) => toggleLine(it, line)}
+                    onFocus={() => setActive(it.id)}
+                    onKeyDown={(e) => nudge(it, e)}
+                  />
+                ) : null}
+              </ItemFrame>
+            );
+          })}
       </div>
 
-      {menu && menuItem && menuPick && (
+      {menu && menuItem && (
         <div
           data-board-menu
           role="menu"
@@ -394,13 +567,13 @@ export default function Board({
           className="fixed z-50 flex w-48 flex-col rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 260) }}
         >
-          {MENU.map(([label, act]) => (
+          {(menuItem.type === "text" ? TEXT_MENU : PICK_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
               role="menuitem"
               onClick={() => {
-                runMenu(act, menu.id, menuPick);
+                runMenu(act, menuItem);
                 setMenu(null);
               }}
               className="px-4 py-2 text-left hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none"
@@ -414,65 +587,39 @@ export default function Board({
   );
 }
 
-function BoardPick({
+/** 보드 위 한 칸의 틀: 자리 · 돌리기 · 손잡이 · [⋯] (픽과 글이 같이 써요) */
+function ItemFrame({
   item,
-  pick,
   scale,
   active,
+  label,
+  children,
   onPointerDown,
   onSizeDown,
   onTurnDown,
   onMove,
   onUp,
-  onOpen,
-  onFocus,
-  onKeyDown,
   onMenu,
 }: {
   item: BoardItem;
-  pick: Pick;
   scale: number;
   active: boolean;
+  label: string;
+  children: React.ReactNode;
   onPointerDown: (e: React.PointerEvent) => void;
   onSizeDown: (e: React.PointerEvent) => void;
   onTurnDown: (e: React.PointerEvent) => void;
   onMove: (e: React.PointerEvent) => void;
   onUp: (e: React.SyntheticEvent) => void;
-  onOpen: () => void;
-  onFocus: () => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
   onMenu: (x: number, y: number) => void;
 }) {
-  const src = useObjectUrl(pick.thumb);
-  const label = pickLabel(pick);
   const show = active ? "opacity-100" : "opacity-0 [@media(hover:hover)]:group-hover/bp:opacity-100";
   // 안 보일 땐 눌리지도 않게 (폰에서 작은 그림 귀퉁이를 가려서 끌기가 안 됐어요)
   const hit = active ? "" : "pointer-events-none [@media(hover:hover)]:group-hover/bp:pointer-events-auto";
-  const inner = src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-    <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
-  ) : (
-    <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white p-2 text-center">
-      <span className="text-2xl font-semibold text-neutral-300">{pick.siteName.slice(0, 1).toUpperCase()}</span>
-      <span className="line-clamp-2 text-[11px] text-neutral-500">{label}</span>
-    </span>
-  );
-  const cls =
-    "block h-full w-full overflow-hidden rounded-md bg-neutral-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
-  const common = {
-    draggable: false,
-    onClick: (e: React.MouseEvent) => {
-      e.preventDefault();
-      onOpen();
-    },
-    onFocus,
-    onKeyDown,
-    className: cls,
-  };
-
   return (
     <div
       data-board-item={item.id}
+      data-board-type={item.type}
       className="group/bp absolute touch-none select-none"
       style={{
         left: item.x * scale,
@@ -488,19 +635,12 @@ function BoardPick({
       onPointerCancel={onUp}
       onLostPointerCapture={onUp}
       onContextMenu={(e) => {
+        if ((e.target as HTMLElement).closest("textarea")) return; // 글 쓰는 중엔 브라우저 메뉴 (붙여넣기 등)
         e.preventDefault();
         onMenu(e.clientX, e.clientY);
       }}
     >
-      {pick.kind === "image" ? (
-        <button type="button" aria-label={`캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>
-          {inner}
-        </button>
-      ) : (
-        <a href={pick.url} target="_blank" rel="noopener noreferrer" aria-label={`${label} — 새 탭으로 열기 (화살표로 옮기기)`} {...common}>
-          {inner}
-        </a>
-      )}
+      {children}
       {active && <span className="pointer-events-none absolute -inset-1 rounded-lg ring-2 ring-sky-500" aria-hidden />}
 
       {/* [⋯] 메뉴 */}
@@ -529,13 +669,209 @@ function BoardPick({
       {/* 크기 손잡이 */}
       <span
         role="presentation"
-        title="크기"
+        title={item.type === "text" ? "상자 크기" : "크기"}
         onPointerDown={onSizeDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
         className={`absolute -bottom-2 -right-2 h-5 w-5 cursor-nwse-resize rounded-full border-2 border-sky-500 bg-white shadow ${show} ${hit}`}
       />
+    </div>
+  );
+}
+
+function PickFace({
+  pick,
+  onOpen,
+  onFocus,
+  onKeyDown,
+}: {
+  pick: Pick;
+  onOpen: () => void;
+  onFocus: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  const src = useObjectUrl(pick.thumb);
+  const label = pickLabel(pick);
+  const inner = src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+    <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
+  ) : (
+    <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white p-2 text-center">
+      <span className="text-2xl font-semibold text-neutral-300">{pick.siteName.slice(0, 1).toUpperCase()}</span>
+      <span className="line-clamp-2 text-[11px] text-neutral-500">{label}</span>
+    </span>
+  );
+  const common = {
+    draggable: false,
+    onClick: (e: React.MouseEvent) => {
+      e.preventDefault();
+      onOpen();
+    },
+    onFocus,
+    onKeyDown,
+    className:
+      "block h-full w-full overflow-hidden rounded-md bg-neutral-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
+  };
+  return pick.kind === "image" ? (
+    <button type="button" aria-label={`캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>
+      {inner}
+    </button>
+  ) : (
+    <a href={pick.url} target="_blank" rel="noopener noreferrer" aria-label={`${label} — 새 탭으로 열기 (화살표로 옮기기)`} {...common}>
+      {inner}
+    </a>
+  );
+}
+
+/** ✍️ 포스트잇 · 글상자 (S25b ①) */
+function TextFace({
+  item,
+  scale,
+  editing,
+  draft,
+  onDraft,
+  onDone,
+  onToggle,
+  onFocus,
+  onKeyDown,
+}: {
+  onToggle: (line: number) => void;
+  item: TextItem;
+  scale: number;
+  editing: boolean;
+  draft: string;
+  onDraft: (t: string) => void;
+  onDone: () => void;
+  onFocus: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  const note = item.bg !== null;
+  const textStyle: React.CSSProperties = {
+    fontFamily: fontOf(item.font).family,
+    fontWeight: nearestWeight(item.font, item.weight),
+    fontSize: item.size * scale,
+    lineHeight: 1.35,
+    color: item.color,
+    textAlign: item.align,
+    padding: (note ? 16 : 4) * scale,
+  };
+  const boxCls = `h-full w-full overflow-hidden whitespace-pre-wrap break-words ${
+    note ? "rounded-sm shadow-md" : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-neutral-300" : ""
+  }`;
+  // ☑ 떡메모지: 위에 풀칠 띠 + 줄 간격마다 옅은 줄 (D39)
+  const lineH = item.size * 1.6 * scale;
+  const band = 22 * scale;
+  const bg = item.list
+    ? {
+        background: `linear-gradient(rgba(0,0,0,0.09) 0 0) top/100% ${band}px no-repeat, repeating-linear-gradient(transparent 0 ${lineH - 1}px, rgba(0,0,0,0.08) ${lineH - 1}px ${lineH}px) 0 ${band + 12 * scale}px/100% 100% no-repeat, ${item.bg}`,
+      }
+    : note
+      ? { background: item.bg! }
+      : undefined;
+  if (item.list) {
+    textStyle.lineHeight = `${lineH}px`;
+    textStyle.paddingTop = band + 12 * scale;
+    if (editing) textStyle.paddingLeft = (16 + item.size * 1.1) * scale; // 체크칸 자리만큼 맞춰요
+  }
+
+  // 폰처럼 보드가 많이 줄어든 화면: 아래에 큰 글쓰기 칸 (글씨 16px — 아이폰 확대 방지)
+  if (editing && scale < 0.5) {
+    return (
+      <>
+        <div className={boxCls} style={{ ...textStyle, ...bg }} aria-hidden />
+        {createPortal(
+          <div
+            className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 rounded-t-2xl bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium">{item.list ? "☑ 할 일 (한 줄에 하나)" : note ? "포스트잇 글" : "글상자 글"}</p>
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
+                완료
+              </button>
+            </div>
+            <textarea
+              autoFocus
+              aria-label={note ? "포스트잇 글" : "글상자 글"}
+              value={draft}
+              rows={4}
+              placeholder={item.list ? "할 일을 한 줄씩 써요" : "글을 써요"}
+              onChange={(e) => onDraft(e.target.value)}
+              onBlur={onDone}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
+                e.stopPropagation();
+              }}
+              className="w-full resize-none rounded-lg border border-neutral-200 p-2 text-base outline-none focus:border-neutral-400"
+              style={{ fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight }}
+            />
+          </div>,
+          document.body,
+        )}
+      </>
+    );
+  }
+
+  if (editing) {
+    return (
+      <textarea
+        autoFocus
+        aria-label={note ? "포스트잇 글" : "글상자 글"}
+        value={draft}
+        placeholder={item.list ? "할 일을 한 줄씩 써요" : "글을 써요"}
+        onChange={(e) => onDraft(e.target.value)}
+        onBlur={onDone}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
+          e.stopPropagation();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        className={`${boxCls} block resize-none outline-none placeholder:text-black/30`}
+        style={{ ...textStyle, ...bg }}
+      />
+    );
+  }
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${note ? "포스트잇" : "글상자"}: ${item.text || "빈 글"} (Enter로 고치기, 화살표로 옮기기, Delete로 지우기)`}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+      className={`${boxCls} cursor-text outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`}
+      style={{ ...textStyle, ...bg }}
+    >
+      {item.list ? (
+        item.text ? (
+          item.text.split("\n").map((line, i) => {
+            const on = !!item.done?.[i];
+            return (
+              <span key={i} className="flex items-start gap-[0.4em]" style={{ minHeight: lineH }}>
+                <span
+                  role="checkbox"
+                  aria-checked={on}
+                  aria-label={`${line || "빈 줄"} 체크`}
+                  tabIndex={-1}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onToggle(i);
+                  }}
+                  className="shrink-0 cursor-pointer"
+                  style={{ width: "1em" }}
+                >
+                  {on ? "☑" : "☐"}
+                </span>
+                <span className={`min-w-0 ${on ? "line-through opacity-50" : ""}`}>{line}</span>
+              </span>
+            );
+          })
+        ) : (
+          <span className="text-black/30">☐ 할 일을 한 줄씩 써요</span>
+        )
+      ) : (
+        item.text || <span className="text-black/30">{note ? "" : "글을 써요"}</span>
+      )}
     </div>
   );
 }
