@@ -33,10 +33,10 @@ const PALETTE: [string, string][] = [
   ["#7fbfdf", "하늘"],
   ["#aebc93", "세이지"],
 ];
-const TASK_COLORS = PALETTE.map(([c]) => c);
+export const TASK_COLORS = PALETTE.map(([c]) => c);
 const OLD_COLORS = ["#3b82f6", "#f97316", "#10b981", "#a855f7", "#ef4444", "#eab308", "#06b6d4", "#ec4899"]; // 처음 색 → 새 색
 /** 저장된 색 (처음 원색이면 같은 자리의 부드러운 색으로) */
-const colorOf = (c: string) => TASK_COLORS[OLD_COLORS.indexOf(c)] ?? c;
+export const colorOf = (c: string) => TASK_COLORS[OLD_COLORS.indexOf(c)] ?? c;
 /** 막대 위 글씨: 밝은 색엔 진한 글씨 */
 const inkOf = (c: string) => {
   const n = parseInt(c.slice(1), 16);

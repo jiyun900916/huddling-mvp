@@ -19,8 +19,12 @@ import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel,
 import PickTile from "./PickTile";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
-import type { Drawer, Pick } from "@/lib/types";
+import { StorageFullError, getSchedule, listDrawers, listPicks, onStoreChange, savePick } from "@/lib/store";
+import type { Drawer, Pick, PlanTask } from "@/lib/types";
+import { isImageFile, prepareImage } from "@/lib/image";
+import { usePickInfo } from "./PickMenu";
+import { stageOf } from "./PickInfo";
+import { RefGroups, StageBar, StageCards, type StageFilter } from "./StageViews";
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
@@ -34,6 +38,10 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [picks, setPicks] = useState<Pick[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
+  const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
+  const [tasks, setTasks] = useState<PlanTask[]>([]); // 📅 일정의 일 (작업 이름 · 색)
+  const [uploading, setUploading] = useState(false);
+  const openInfo = usePickInfo();
   const [width, setWidth] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +55,9 @@ export default function DrawerScreen({ id }: { id: string }) {
           setPicks(ps.filter((p) => p.drawerIds.includes(id)));
         })
         .catch(() => alive && setDrawer(null));
+      getSchedule(id)
+        .then((s) => alive && setTasks(s.tasks))
+        .catch(() => {});
     };
     load();
     const off = onStoreChange(load);
@@ -72,7 +83,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     ro.observe(el);
     setWidth(el.clientWidth);
     return () => ro.disconnect();
-  }, [drawer, picks.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [drawer, picks.length > 0, stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const layout =
     width > 0
@@ -104,6 +115,29 @@ export default function DrawerScreen({ id }: { id: string }) {
       </div>
     );
   }
+
+  // 🏷️ 종류별 개수 · ＋ 올리기 (D53)
+  const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0 };
+  for (const p of picks) counts[stageOf(p)]++;
+  const upload = async (files: File[]) => {
+    const st = stage === "all" ? "ref" : stage;
+    setUploading(true);
+    let first: Pick | null = null;
+    try {
+      for (const f of files) {
+        if (!isImageFile(f)) continue;
+        const prepared = await prepareImage(f);
+        const p = await savePick({ kind: "image", ...prepared, drawerId: id, stage: st });
+        first ??= p;
+      }
+    } catch (e) {
+      alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 픽을 지워 주세요." : "이 파일은 사진으로 못 읽었어요");
+    } finally {
+      setUploading(false);
+    }
+    if (first && st !== "ref") openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
+    else if (!first) alert("사진 파일만 올릴 수 있어요");
+  };
 
   const goPage = (n: number) => {
     router.push(n === 1 ? `/drawer/${id}` : `/drawer/${id}?page=${n}`);
@@ -168,8 +202,14 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
+      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} />}
+
       {onPlan ? (
         <Schedule drawer={drawer} />
+      ) : !onBoard && stage === "ref" ? (
+        <RefGroups drawerId={id} picks={picks.filter((p) => stageOf(p) === "ref")} onView={setViewing} />
+      ) : !onBoard && stage !== "all" ? (
+        <StageCards stage={stage} picks={picks.filter((p) => stageOf(p) === stage)} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : onBoard ? (
@@ -196,7 +236,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         </FilmEdge>
       )}
 
-      {!onBoard && !onPlan && pageCount > 1 && (
+      {!onBoard && !onPlan && stage === "all" && pageCount > 1 && (
         <nav className="flex flex-wrap justify-center gap-1 py-4" aria-label="페이지">
           {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
             <button

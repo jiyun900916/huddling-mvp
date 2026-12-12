@@ -3,7 +3,7 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, TextStyle } from "./types";
-import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX, isEmail } from "./types";
+import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -213,7 +213,9 @@ function isQuotaError(e: unknown) {
   return e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22);
 }
 
-export type PickInput =
+type PickExtra = { stage?: Pick["stage"]; topic?: string; taskId?: string | null }; // 🏷️ D53
+export type PickInput = PickExtra &
+  (
   | { kind: "link"; url: string; memo?: string; drawerId: string }
   | {
       kind: "image";
@@ -224,7 +226,8 @@ export type PickInput =
       height: number;
       memo?: string;
       drawerId: string;
-    };
+    }
+  );
 
 export async function savePick(input: PickInput): Promise<Pick> {
   const t = now();
@@ -233,6 +236,9 @@ export async function savePick(input: PickInput): Promise<Pick> {
     memo: (input.memo ?? "").trim().slice(0, MEMO_MAX),
     drawerIds: [input.drawerId],
     chips: [],
+    ...(input.stage && input.stage !== "ref" ? { stage: input.stage } : {}),
+    ...(input.topic ? { topic: input.topic.trim().slice(0, TOPIC_MAX) } : {}),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
     createdAt: t,
     updatedAt: t,
     deletedAt: null,
@@ -330,6 +336,47 @@ export async function updatePickMemo(id: string, rawMemo: string): Promise<void>
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
   store.put({ ...pick, memo: rawMemo.trim().slice(0, MEMO_MAX), updatedAt: now() } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** 🏷️ 자료 정보 고치기: 종류 · 주제 · 작업 · 시간 (D53) */
+export async function updatePickInfo(
+  id: string,
+  info: { stage: NonNullable<Pick["stage"]>; topic: string; taskId: string | null; stampAt: string | null },
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  const { stage: _s, topic: _t, taskId: _k, stampAt: _a, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const topic = info.topic.trim().slice(0, TOPIC_MAX);
+  store.put({
+    ...rest,
+    ...(info.stage !== "ref" ? { stage: info.stage } : {}),
+    ...(topic ? { topic } : {}),
+    ...(info.taskId ? { taskId: info.taskId } : {}),
+    ...(info.stampAt && info.stampAt !== pick.createdAt ? { stampAt: info.stampAt } : {}),
+    updatedAt: now(),
+  } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** 📌 레퍼런스 묶음 이름 한 번에 바꾸기 — 이 드로어에서 그 주제인 픽 모두 (D53) */
+export async function renameTopic(drawerId: string, from: string, rawTo: string): Promise<void> {
+  const to = rawTo.trim().slice(0, TOPIC_MAX);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const all = (await done(store.getAll())) as Pick[];
+  const t = now();
+  for (const p of all) {
+    if (p.deletedAt || !p.drawerIds.includes(drawerId) || (p.topic ?? "") !== from) continue;
+    const { topic: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    store.put({ ...rest, ...(to ? { topic: to } : {}), updatedAt: t } satisfies Pick);
+  }
   await finished(tx);
   emitChange();
 }
@@ -526,6 +573,7 @@ export async function getSchedule(drawerId: string): Promise<Schedule> {
 
 export async function saveSchedule(drawerId: string, schedule: Schedule): Promise<void> {
   await setSetting(`schedule:${drawerId}`, schedule);
+  emitChange(); // 모아 보기의 작업 이름도 따라 바뀌게 (D53)
 }
 
 /** 🅰️ 글 역할 스타일 — 모든 드로어 공통 (D48) */

@@ -1,0 +1,164 @@
+"use client";
+
+// 🏷️ 자료 정보 (decisions D53 · slices S26b)
+// 사진 [⋯] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
+
+import { useEffect, useState } from "react";
+import { TASK_COLORS } from "./Schedule";
+import { getSchedule, listPicks, saveSchedule, updatePickInfo } from "@/lib/store";
+import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const stageOf = (p: Pick): PickStage => p.stage ?? "ref";
+export const stampOf = (p: Pick) => p.stampAt ?? p.createdAt;
+/** "2026.12.12 14:03:27" (내 시간대) */
+export function stampText(iso: string) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+/** <input type="datetime-local" step="1"> 값 */
+const toLocal = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
+export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick; drawerId: string; onClose: () => void }) {
+  const [stage, setStage] = useState<PickStage>(stageOf(pick));
+  const [topic, setTopic] = useState(pick.topic ?? "");
+  const [taskId, setTaskId] = useState<string>(pick.taskId ?? "");
+  const [newTask, setNewTask] = useState("");
+  const [stamp, setStamp] = useState(toLocal(stampOf(pick)));
+  const [tasks, setTasks] = useState<PlanTask[]>([]);
+  const [topics, setTopics] = useState<string[]>([]);
+
+  useEffect(() => {
+    getSchedule(drawerId)
+      .then((s) => setTasks(s.tasks))
+      .catch(() => {});
+    listPicks()
+      .then((ps) => setTopics([...new Set(ps.filter((p) => p.drawerIds.includes(drawerId) && p.topic).map((p) => p.topic!))]))
+      .catch(() => {});
+  }, [drawerId]);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+
+  const save = async () => {
+    let tid = taskId === "__new" ? "" : taskId;
+    if (taskId === "__new" && newTask.trim()) {
+      // 새로 적은 일은 📅 일정에도 생겨요 (날짜 없이)
+      const s = await getSchedule(drawerId);
+      const t: PlanTask = { id: crypto.randomUUID(), name: newTask.trim().slice(0, 30), color: TASK_COLORS[s.tasks.length % TASK_COLORS.length], plan: null, actual: null };
+      await saveSchedule(drawerId, { ...s, tasks: [...s.tasks, t] });
+      tid = t.id;
+    }
+    const at = stamp ? new Date(stamp) : null;
+    await updatePickInfo(pick.id, {
+      stage,
+      topic,
+      taskId: tid || null,
+      stampAt: at && !Number.isNaN(at.getTime()) ? at.toISOString() : null,
+    });
+    onClose();
+  };
+
+  const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
+  const label = "mb-1.5 text-xs font-medium text-neutral-500";
+  return (
+    <div
+      data-over-viewer
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div role="dialog" aria-modal aria-label="자료 정보" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl">
+        <p className="font-semibold">🏷️ 자료 정보</p>
+
+        <section>
+          <p className={label}>종류</p>
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="자료 종류">
+            {PICK_STAGES.map(([k, icon, name]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={stage === k}
+                onClick={() => setStage(k)}
+                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+              >
+                {icon} {name}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {stage === "ref" ? (
+          <section>
+            <p className={label}>📌 어떤 것에 대한 레퍼런스인가요? (주제 제목)</p>
+            <input
+              aria-label="주제 제목"
+              list="topic-list"
+              value={topic}
+              maxLength={TOPIC_MAX}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="예: 포스터 숫자 레이아웃, 보라·주황 색 조합"
+              className={field}
+            />
+            <datalist id="topic-list">
+              {topics.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-xs text-neutral-400">같은 제목끼리 모아 보기에서 한 묶음으로 보여요</p>
+          </section>
+        ) : (
+          <section>
+            <p className={label}>🛠 어떤 작업인가요? (📅 일정의 일)</p>
+            <select aria-label="작업" value={taskId} onChange={(e) => setTaskId(e.target.value)} className={field}>
+              <option value="">작업 없음</option>
+              {tasks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+              <option value="__new">＋ 새 작업 적기…</option>
+            </select>
+            {taskId === "__new" && (
+              <input
+                autoFocus
+                aria-label="새 작업 이름"
+                value={newTask}
+                maxLength={30}
+                onChange={(e) => setNewTask(e.target.value)}
+                placeholder="예: 1차 시안, 로고 수정"
+                className={`${field} mt-2`}
+              />
+            )}
+            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-400">📅 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+          </section>
+        )}
+
+        <section>
+          <p className={`${label} flex items-center`}>
+            🕒 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(컨펌 받은 때)"}
+            <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-400 hover:text-neutral-900 hover:underline">
+              ↺ 올린 시간으로
+            </button>
+          </p>
+          <input type="datetime-local" step={1} aria-label="날짜 시간" value={stamp} onChange={(e) => setStamp(e.target.value)} className={field} />
+          <p className="mt-1 text-xs text-neutral-400">올린 시간: {stampText(pick.createdAt)}</p>
+        </section>
+
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+            취소
+          </button>
+          <button type="button" onClick={() => void save()} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            저장
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

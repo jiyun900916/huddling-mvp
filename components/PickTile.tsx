@@ -127,6 +127,15 @@ export default function PickTile({
   return (
     <div data-pick-id={pick.id} className={wrapCls} style={style} {...menuHandlers(openMenu, pick)}>
       {opener}
+      {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53) */}
+      {(pick.stage === "confirm" || pick.stage === "final") && (
+        <span
+          className={`pointer-events-none absolute top-1 left-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium shadow-sm ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
+          aria-label={pick.stage === "final" ? "최종본" : "컨펌 자료"}
+        >
+          {pick.stage === "final" ? "🏁 최종" : "✅ 컨펌"}
+        </span>
+      )}
       <PickMenuButton
         pick={pick}
         className="absolute right-1 top-1 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100 sm:group-focus-within/tile:opacity-100"

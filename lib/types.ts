@@ -22,10 +22,24 @@ export interface Pick {
   height?: number;
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
   chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
+  // 🏷️ 자료 정보 (D53) — 모두 선택
+  stage?: PickStage; // 없으면 📌 레퍼런스
+  topic?: string; // 📌 어떤 것에 대한 레퍼런스인지 (주제 제목)
+  taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
+  stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 }
+
+/** 🏷️ 자료 종류 (D53) */
+export const PICK_STAGES = [
+  ["ref", "📌", "레퍼런스"],
+  ["confirm", "✅", "컨펌 자료"],
+  ["final", "🏁", "최종본"],
+] as const;
+export type PickStage = (typeof PICK_STAGES)[number][0];
+export const TOPIC_MAX = 30;
 
 export const OWNER_KINDS = ["개인", "협업"] as const; // D49 (예전 주최·클라이언트·팀 = 협업으로 보여요)
 export type OwnerKind = (typeof OWNER_KINDS)[number];

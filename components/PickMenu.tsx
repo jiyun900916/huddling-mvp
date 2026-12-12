@@ -10,10 +10,23 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { deletePicks, listDrawers, restorePicks, setDrawerCover, updatePickMemo } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
+import PickInfoDialog from "./PickInfo";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
 const EditCtx = createContext<(pick: Pick) => void>(() => {});
+const InfoCtx = createContext<(pick: Pick) => void>(() => {});
+
+/** 🏷️ 자료 정보 창 열기 (D53) — 올린 뒤 바로 작업 고르기 */
+export function usePickInfo() {
+  return useContext(InfoCtx);
+}
+
+/** 지금 보고 있는 드로어 (주소 /drawer/아이디), 아니면 픽의 첫 드로어 */
+const drawerFor = (pick: Pick) => {
+  const m = window.location.pathname.match(/^\/drawer\/([^/?#]+)/);
+  return m && pick.drawerIds.includes(m[1]) ? m[1] : pick.drawerIds[0];
+};
 
 /** 메뉴 없이 바로 메모 고치기 창 열기 (크게 보기의 [📝 고치기]) */
 export function useEditMemo() {
@@ -60,6 +73,11 @@ const UNDO_MS = 5000; // D30
 export default function PickMenuProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<{ pick: Pick; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<Pick | null>(null);
+  const [info, setInfo] = useState<{ pick: Pick; drawerId: string } | null>(null); // 🏷️ D53
+  const openInfo = useCallback((pick: Pick) => {
+    setMenu(null);
+    setInfo({ pick, drawerId: drawerFor(pick) });
+  }, []);
   const [memo, setMemo] = useState("");
   const [confirming, setConfirming] = useState<Pick | null>(null);
   const [undo, setUndo] = useState<{ ids: string[]; key: number } | null>(null);
@@ -177,7 +195,9 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   return (
     <Ctx.Provider value={open}>
       <EditCtx.Provider value={editMemo}>
+      <InfoCtx.Provider value={openInfo}>
       {children}
+      {info && <PickInfoDialog key={info.pick.id} pick={info.pick} drawerId={info.drawerId} onClose={() => setInfo(null)} />}
 
       {menu && (
         <div
@@ -208,6 +228,9 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             }}
           >
             📝 메모 고치기
+          </button>
+          <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
+            🏷️ 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
           </button>
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
           {(() => {
@@ -343,6 +366,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           </button>
         </div>
       )}
+      </InfoCtx.Provider>
       </EditCtx.Provider>
     </Ctx.Provider>
   );
