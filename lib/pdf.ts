@@ -65,3 +65,27 @@ export async function pdfFirstLook(file: Blob): Promise<{ thumb: Blob | null; pa
     return null;
   }
 }
+
+/** 🔎 PDF 속 글자 (D70) — 문서 안 글자로 찾기. 못 읽으면(그림만 있는 PDF · 암호) 빈 글 */
+export async function pdfText(file: Blob, maxPages = 50, maxChars = 50000): Promise<string> {
+  try {
+    const doc = await openPdf(file);
+    try {
+      let out = "";
+      for (let n = 1; n <= Math.min(doc.numPages, maxPages) && out.length < maxChars; n++) {
+        const page = await doc.getPage(n);
+        const content = await page.getTextContent();
+        for (const it of content.items) {
+          const item = it as { str?: string; hasEOL?: boolean };
+          out += (item.str ?? "") + (item.hasEOL ? "\n" : "");
+        }
+        out += "\n";
+      }
+      return out.slice(0, maxChars);
+    } finally {
+      closePdf(doc);
+    }
+  } catch {
+    return "";
+  }
+}

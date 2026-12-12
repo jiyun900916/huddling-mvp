@@ -12,6 +12,7 @@ export interface PreparedImage {
   image: Blob;
   thumb: Blob;
   imageHash: string;
+  lookHash: string; // 🪞 생김새 지문 (D71)
   width: number;
   height: number;
 }
@@ -42,6 +43,54 @@ function draw(bitmap: ImageBitmap, w: number, h: number, cropH = h): HTMLCanvasE
   return canvas;
 }
 
+/** 🪞 생김새 지문 (D71): 8×8로 줄인 색 그림 (칸마다 빨강 · 초록 · 파랑) */
+const LOOK = 8;
+export const LOOK_LEN = LOOK * LOOK * 6; // 글자 수. 길이가 다르면 예전 방식이라 다시 만들어요
+export async function lookHashOf(blob: Blob): Promise<string> {
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = LOOK;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("지문을 못 만들었어요");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, LOOK, LOOK);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, LOOK, LOOK);
+    const d = ctx.getImageData(0, 0, LOOK, LOOK).data;
+    let hex = "";
+    for (let i = 0; i < d.length; i++) if (i % 4 !== 3) hex += d[i].toString(16).padStart(2, "0");
+    return hex;
+  } finally {
+    bitmap.close();
+  }
+}
+
+const SAME_COLOR = 16; // 칸마다 색 차이 평균 (0~255) [가정] D71
+const SAME_SHAPE = 0.95; // 무늬가 겹치는 정도 (1 = 똑같음) [가정] D71
+/** 두 그림이 얼마나 닮았나 (클수록 닮음). 색이나 무늬가 다르면 null */
+export function lookAlike(a: string, b: string): number | null {
+  if (a.length !== LOOK_LEN || b.length !== LOOK_LEN) return null;
+  const read = (h: string) => Array.from({ length: LOOK_LEN / 2 }, (_, i) => parseInt(h.slice(i * 2, i * 2 + 2), 16));
+  const x = read(a);
+  const y = read(b);
+  const n = x.length;
+  const gap = x.reduce((t, v, i) => t + Math.abs(v - y[i]), 0) / n;
+  if (gap > SAME_COLOR) return null;
+  // 무늬: 바탕색(평균)을 뺀 나머지가 같이 오르내리나. 흰 화면끼리도 글 자리가 다르면 달라요
+  const flat = (v: number[]) => {
+    const mean = [0, 1, 2].map((c) => v.reduce((t, w, i) => (i % 3 === c ? t + w : t), 0) / (n / 3));
+    return v.map((w, i) => w - mean[i % 3]);
+  };
+  const p = flat(x);
+  const q = flat(y);
+  const dot = (u: number[], v: number[]) => u.reduce((t, w, i) => t + w * v[i], 0);
+  const size = [Math.sqrt(dot(p, p) / n), Math.sqrt(dot(q, q) / n)];
+  if (Math.max(...size) < 2) return 1 - gap / 255; // 둘 다 무늬 없는 단색
+  const shape = dot(p, q) / (n * size[0] * size[1] || 1);
+  return shape >= SAME_SHAPE ? shape - gap / 255 : null;
+}
+
 async function sha256(file: Blob): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -65,7 +114,7 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
     const th = Math.max(1, Math.round(H * ts));
     const thumb = await toBlob(draw(bitmap, tw, th, Math.round(tw * 1.5)));
 
-    return { image, thumb, imageHash: await sha256(file), width: w, height: Math.min(h, CANVAS_MAX_H) };
+    return { image, thumb, imageHash: await sha256(file), lookHash: await lookHashOf(thumb), width: w, height: Math.min(h, CANVAS_MAX_H) };
   } finally {
     bitmap.close();
   }

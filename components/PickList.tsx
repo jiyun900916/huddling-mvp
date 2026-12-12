@@ -10,6 +10,7 @@ import ImageViewer from "./ImageViewer";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
+import type { FoundLine } from "@/lib/search";
 
 function Thumb({ pick }: { pick: Pick }) {
   if (isDoc(pick)) return <DocPreview pick={pick} />;
@@ -93,7 +94,9 @@ export default function PickList({
   drawers,
   onOpen,
   highlightId,
+  found,
 }: {
+  found?: Map<string, FoundLine>; // 🔎 문서 속 글자에서 찾은 곳 (D70)
   picks: Pick[];
   drawers: Drawer[];
   onOpen?: (pick: Pick) => void; // 디그 결과에서 열면 최근 디그에 남겨요 (S4)
@@ -151,6 +154,19 @@ export default function PickList({
               </a>
             )}
 
+            {found?.get(p.id) && (
+              <p className="border-t border-neutral-100 px-2.5 py-1.5 text-xs leading-snug text-neutral-500">
+                {p.hideLook ? (
+                  "🙈 문서 안에서 찾았어요"
+                ) : (
+                  <>
+                    🔎 {found.get(p.id)!.pre}
+                    <mark className="rounded-sm bg-amber-100 px-0.5 text-neutral-900">{found.get(p.id)!.hit}</mark>
+                    {found.get(p.id)!.post}
+                  </>
+                )}
+              </p>
+            )}
             {/* [⋯] 메뉴 (S31): 메모 고치기 · 지우기. 눌러도 카드가 열리지 않아요. 우클릭도 같은 메뉴 */}
             <PickMenuButton pick={p} className="absolute right-2 top-2" />
           </li>

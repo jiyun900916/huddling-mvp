@@ -4,6 +4,8 @@
  * 옛 한글(hwp)은 cfb(OLE) 형식 → cfb. 두 도구는 필요할 때만 불러와요.
  */
 
+import type { Pick } from "./types";
+
 export type OfficeLook = { image?: Blob; table?: string[][]; text?: string };
 
 const ZIP_EXT = ["docx", "xlsx", "pptx", "hwpx", "odt", "ods", "odp", "pages", "numbers", "key"];
@@ -146,4 +148,105 @@ export function officeLook(id: string, file: Blob, ext: string): Promise<OfficeL
     cache.set(id, p);
   }
   return p;
+}
+
+// ---------- 🔎 문서 안 글자 (D70) — 찾기용 ----------
+
+export const DOC_TEXT_MAX = 50000;
+const TEXT_EXTS = ["txt", "md", "csv", "json", "log", "tsv"];
+
+const numbered = (names: string[], re: RegExp) =>
+  names.filter((n) => re.test(n)).sort((a, b) => Number(re.exec(a)?.[1] ?? 0) - Number(re.exec(b)?.[1] ?? 0));
+
+const stripTags = (xml: string) =>
+  unxml(
+    xml
+      .replace(/<\/(text:p|text:h|table:table-row)>/g, "\n")
+      .replace(/<text:tab\/>|<text:s\/>/g, " ")
+      .replace(/<[^>]+>/g, ""),
+  );
+
+/** 한글(hwpx)은 글 칸 안에 탭 · 줄바꿈 · 형광펜 표시가 끼어 있어요 → 글자만 남겨요 */
+const flatHwpx = (xml: string) =>
+  xml.replace(/<hp:t(?:\s[^>/]*)?>([\s\S]*?)<\/hp:t>/g, (_, body: string) => `<hp:t>${body.replace(/<hp:(?:tab|lineBreak|nbSpace|fwSpace)\b[^>]*>/g, " ").replace(/<[^>]+>/g, "")}</hp:t>`);
+
+async function zipText(file: Blob, ext: string): Promise<string> {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(file);
+  const names = Object.keys(zip.files);
+  const read = async (n: string) => (await zip.file(n)?.async("string")) ?? "";
+  const parts: string[] = [];
+  const add = (t: string) => {
+    if (t.trim()) parts.push(t);
+  };
+  const full = () => parts.join("\n").length >= DOC_TEXT_MAX;
+  if (ext === "docx") add(paragraphs((await read("word/document.xml")).replace(/<w:(?:tab|br)\b[^>]*\/>/g, "<w:t> </w:t>"), "w:p", "w:t", DOC_TEXT_MAX)); // 탭 · 줄바꿈 = 띄어쓰기
+  if (ext === "pptx")
+    for (const n of numbered(names, /^ppt\/slides\/slide(\d+)\.xml$/)) {
+      add(paragraphs((await read(n)).replace(/<a:br\s*\/>/g, "<a:t> </a:t>"), "a:p", "a:t", DOC_TEXT_MAX));
+      if (full()) break;
+    }
+  if (ext === "xlsx") {
+    const ss = await read("xl/sharedStrings.xml");
+    add(ss.split("</si>").map((si) => paragraphs(si, "zz-none", "t").replace(/\n/g, "")).filter(Boolean).join("\n"));
+    for (const n of numbered(names, /^xl\/worksheets\/sheet(\d+)\.xml$/)) {
+      const xml = await read(n);
+      const cells: string[] = [];
+      for (const c of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const t = /\bt="(\w+)"/.exec(c[1])?.[1];
+        if (t === "s") continue; // 글자 칸은 위에서 모았어요
+        const body = c[2] ?? "";
+        const v = t === "inlineStr" ? paragraphs(body, "zz-none", "t") : /<v>([^<]*)<\/v>/.exec(body)?.[1];
+        if (v) cells.push(unxml(v));
+      }
+      add(cells.join(" "));
+      if (full()) break;
+    }
+  }
+  if (ext === "hwpx") {
+    for (const n of numbered(names, /^Contents\/section(\d+)\.xml$/)) {
+      add(paragraphs(flatHwpx(await read(n)), "hp:p", "hp:t", DOC_TEXT_MAX));
+      if (full()) break;
+    }
+    if (!parts.length) add(await read("Preview/PrvText.txt")); // 본문을 못 읽으면 미리보기 글이라도
+  }
+  if (ext === "odt" || ext === "ods" || ext === "odp") add(stripTags(await read("content.xml")));
+  return parts.join("\n").slice(0, DOC_TEXT_MAX);
+}
+
+async function hwpText(file: Blob): Promise<string> {
+  const CFB = await import("cfb");
+  const doc = CFB.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
+  const txt = CFB.find(doc, "PrvText");
+  if (!txt?.content?.length) return "";
+  return new TextDecoder("utf-16le").decode(Uint8Array.from(txt.content as ArrayLike<number>)).replace(/\0/g, "");
+}
+
+/** 문서 속 글자를 꺼내요 (찾기용, 5만 자까지). 못 꺼내면 빈 글 */
+export async function docTextOf(file: Blob, fileName: string): Promise<string> {
+  const ext = fileName.includes(".") ? (fileName.split(".").pop() ?? "").toLowerCase() : "";
+  try {
+    if (TEXT_EXTS.includes(ext) || file.type.startsWith("text/")) return (await file.slice(0, DOC_TEXT_MAX * 4).text()).slice(0, DOC_TEXT_MAX);
+    if (ext === "pdf" || file.type === "application/pdf") {
+      const { pdfText } = await import("./pdf");
+      return await pdfText(file);
+    }
+    if (ext === "hwp") return (await hwpText(file)).slice(0, DOC_TEXT_MAX);
+    if (ZIP_EXT.includes(ext)) return await zipText(file, ext);
+  } catch {
+    // 깨진 파일 · 암호 걸린 파일은 이름 · 메모로만 찾아요
+  }
+  return "";
+}
+
+const filling = new Set<string>();
+let fillQueue = Promise.resolve();
+/** 예전에 올린 문서 속 글자를 뒤에서 한 번씩 꺼내 둬요 (D70) */
+export function fillMissingDocText(picks: Pick[], save: (id: string, text: string) => Promise<void>): void {
+  for (const p of picks) {
+    if (p.kind !== "file" || !p.file || p.docText !== undefined || filling.has(p.id)) continue;
+    filling.add(p.id);
+    const file = p.file;
+    fillQueue = fillQueue.then(async () => save(p.id, await docTextOf(file, p.fileName ?? ""))).catch(() => {});
+  }
 }

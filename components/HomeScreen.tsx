@@ -9,8 +9,9 @@ import BigBox from "./BigBox";
 import PickDialog, { type Incoming } from "./PickDialog";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
-import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange } from "@/lib/store";
-import { buildDigIndex } from "@/lib/search";
+import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
+import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
+import { fillMissingDocText } from "@/lib/office";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
 import SaveToast, { type SavedNotice } from "./SaveToast";
@@ -40,6 +41,15 @@ export default function HomeScreen() {
     const byId = new Map(picks.map((p) => [p.id, p]));
     return index.search(query).flatMap((id) => byId.get(id) ?? []);
   }, [digging, index, picks, query]);
+  // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
+  const foundLines = useMemo(() => {
+    const m = new Map<string, FoundLine>();
+    for (const p of results ?? []) {
+      const f = foundInDoc(p, query);
+      if (f) m.set(p.id, f);
+    }
+    return m;
+  }, [results, query]);
 
   const rememberDig = useCallback((text: string) => {
     void addRecentDig(text).then(() => getRecentDigs().then(setRecentDigs));
@@ -73,6 +83,7 @@ export default function HomeScreen() {
           setPicks(p);
           setDrawers(d);
           fillMissingPreviews(p); // 제목·썸네일이 아직 없는 픽은 채워요 (S2)
+          fillMissingDocText(p, setPickDocText); // 🔎 예전 문서 속 글자도 한 번씩 (D70)
         })
         .catch(() => {
           if (!alive) return;
@@ -161,7 +172,7 @@ export default function HomeScreen() {
             <p className="text-sm text-neutral-500" role="status">
               🔍 ‘{query.trim()}’ {results.length}개
             </p>
-            <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} />
+            <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">

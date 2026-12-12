@@ -7,9 +7,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
-import { pickLabel } from "./PickTile";
-import { prepareImage, type PreparedImage } from "@/lib/image";
-import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, savePick, StorageFullError } from "@/lib/store";
+import { pickLabel, useObjectUrl } from "./PickTile";
+import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } from "@/lib/image";
+import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, savePick, setPickLookHash, StorageFullError } from "@/lib/store";
 import { isChosungOnly, toChosung } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
@@ -64,6 +64,33 @@ export default function PickDialog({
     [incoming, prepared],
   );
   const showDupes = !saveAnyway && !!dupes && dupes.length > 0;
+  // 🪞 비슷한 캡처 (D71) — 막지 않고 한 줄로 알려 줘요
+  const [similar, setSimilar] = useState<Pick[]>([]);
+  useEffect(() => {
+    if (!prepared?.lookHash) return;
+    let alive = true;
+    void (async () => {
+      const near: [Pick, number][] = [];
+      for (const p of await listPicks()) {
+        if (p.kind !== "image" || !p.thumb || p.imageHash === prepared.imageHash) continue;
+        let h = p.lookHash;
+        if (h?.length !== LOOK_LEN) {
+          try {
+            h = await lookHashOf(p.thumb);
+            void setPickLookHash(p.id, h); // 예전 캡처는 처음 비교할 때 한 번만 만들어 둬요
+          } catch {
+            continue;
+          }
+        }
+        const like = lookAlike(h, prepared.lookHash);
+        if (like !== null) near.push([p, like]);
+      }
+      if (alive) setSimilar(near.sort((a, b) => b[1] - a[1]).map(([p]) => p));
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [prepared]);
 
   // 알림이 화면에 나오면 첫 [바로 가기 →]에 손을 올려 둬요 (Enter = 바로 가기)
   useEffect(() => {
@@ -319,6 +346,35 @@ export default function PickDialog({
           </div>
         ) : (
           <>
+        {similar.length > 0 && (
+          <div className="mt-4 rounded-xl bg-neutral-50 px-3 py-2.5" role="status">
+            <p className="text-sm text-neutral-700">
+              🪞 비슷한 자료가 있어요 <span className="text-neutral-400">{similar.length}개</span>
+            </p>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {places(similar.slice(0, 3)).slice(0, 3).map(({ pick, drawer }) => (
+                <li key={`${pick.id}-${drawer?.id ?? "none"}`} className="flex items-center gap-2">
+                  <SimilarThumb pick={pick} />
+                  <span className="min-w-0 flex-1 truncate text-xs text-neutral-600">
+                    {drawer ? <b className="font-medium text-neutral-800">{drawer.name}</b> : "프로젝트 없음"} · {pickLabel(pick)}
+                  </span>
+                  {drawer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
+                        onClose();
+                      }}
+                      className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs hover:border-neutral-700"
+                    >
+                      보기 →
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="mt-5 text-sm font-medium">어느 프로젝트에 담을까요?</p>
 
         {drawers === null ? (
@@ -456,5 +512,16 @@ export default function PickDialog({
         <ImageViewer blob={prepared.image} alt="붙여 넣은 캡처" onClose={() => setViewing(false)} />
       )}
     </div>
+  );
+}
+
+/** 🪞 비슷한 자료 작은 그림 (D71) */
+function SimilarThumb({ pick }: { pick: Pick }) {
+  const src = useObjectUrl(pick.thumb);
+  return (
+    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-white">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
+      {src && <img src={src} alt="" className="h-full w-full object-cover object-top" />}
+    </span>
   );
 }

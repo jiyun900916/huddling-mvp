@@ -1,5 +1,5 @@
 // 🔍 디그 검색 장부 (slices S4 · S9 · decisions D9 · D25) — 브라우저 안에서만 찾아요.
-// 대상: 제목 · 설명 · 사이트 이름 · 📝 메모 · 드로어 이름
+// 대상: 제목 · 설명 · 사이트 이름 · 📝 메모 · 드로어 이름 · 🔎 문서 속 글자 (D70)
 // 초성(ㄱㅁㅈ → 공모전)과 조사 떼기(파랑을 → 파랑)로도 찾아요 (S9).
 
 import MiniSearch, { type Query } from "minisearch";
@@ -12,6 +12,7 @@ type Doc = {
   siteName: string;
   memo: string;
   drawers: string;
+  docText: string; // 🔎 문서 속 글자 (D70) — 초성 장부엔 안 넣어요 (너무 길어서)
   chosung: string; // 위 글자들의 초성 버전 (한글이 든 낱말만)
 };
 
@@ -69,16 +70,40 @@ export function stripParticle(term: string): string | null {
   return null;
 }
 
+// ---------- 🔎 찾은 곳 한 줄 (D70) ----------
+
+export type FoundLine = { pre: string; hit: string; post: string };
+/** 이름 · 메모엔 없고 문서 속 글자에서만 찾았을 때, 찾은 곳 앞뒤 한 줄 */
+export function foundInDoc(p: Pick, query: string): FoundLine | null {
+  if (!p.docText) return null;
+  const outside = `${p.title ?? ""} ${p.memo} ${p.fileName ?? ""}`.toLowerCase();
+  const body = p.docText.replace(/\s+/g, " ");
+  const lower = body.toLowerCase();
+  for (const t of query.trim().split(/\s+/)) {
+    if (!t || isChosungOnly(t)) continue;
+    for (const w of [t, stripParticle(t)].filter((x): x is string => !!x)) {
+      const k = w.toLowerCase();
+      if (outside.includes(k)) break;
+      const i = lower.indexOf(k);
+      if (i < 0) continue;
+      const a = Math.max(0, i - 18);
+      const b = Math.min(body.length, i + k.length + 28);
+      return { pre: (a > 0 ? "…" : "") + body.slice(a, i), hit: body.slice(i, i + k.length), post: body.slice(i + k.length, b) + (b < body.length ? "…" : "") };
+    }
+  }
+  return null;
+}
+
 // ---------- 장부 ----------
 
-const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers"];
+const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "docText"];
 
 export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
   const mini = new MiniSearch<Doc>({
     fields: [...TEXT_FIELDS, "chosung"],
     searchOptions: {
-      boost: { title: 2, memo: 2, drawers: 1.5 },
+      boost: { title: 2, memo: 2, drawers: 1.5, docText: 0.6 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
       fuzzy: (term) => (term.length >= 5 ? 0.2 : false), // 긴 영어 단어의 오타만 조금 봐줘요 [가정]
     },
@@ -93,7 +118,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         memo: p.memo,
         drawers: p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" "),
       };
-      return { ...doc, chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description) };
+      return { ...doc, docText: p.docText ?? "", chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description) };
     }),
   );
 
