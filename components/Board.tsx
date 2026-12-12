@@ -29,9 +29,9 @@ import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
-import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
+import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, STAMP_COLORS, decorLabel, isInkStamp, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
-import { DEFAULT_STAMP, StampBar, StampLayer, canStamp, stampSize, stampTilt } from "./Stamps";
+import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
@@ -67,7 +67,7 @@ import {
   StorageFullError,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type Talk, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -207,7 +207,7 @@ const PAPERS: [string, string][] = [
   ["#262626", "먹"],
 ];
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number };
+type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string; frame?: StickerItem["frame"] } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number };
 
 /** 보드에 저절로 놓이는 자료 원본. 지우면 다시 놓여서, 지우는 대신 숨겨요 (D89). Alt로 복제한 자료는 진짜로 지워요 (D88) */
 const isOwn = (it?: BoardItem) => it?.type === "pick" && it.id === it.pickId;
@@ -1784,7 +1784,9 @@ export default function Board({
         id,
         type: "sticker",
         name: stamp.name,
-        ...(stamp.name === "st-own" ? { text: stamp.text.trim(), color: stamp.color } : {}),
+        color: stampColor(stamp),
+        frame: stamp.frames?.[stamp.name],
+        ...(stamp.name === "st-own" ? { text: stampText(stamp) } : {}),
         x: Math.round(x - s / 2),
         y: Math.round(y - s / 2),
         w: s,
@@ -2200,6 +2202,7 @@ export default function Board({
     void setBoardPaper(drawerId, { noDots: on ? undefined : true }).catch(() => showHint("배경 도트을 저장하지 못했어요"));
   };
   const focusItem = (id: string) => edit && !(multi.length > 1 && multi.includes(id)) && setActive(id); // 여러 개 · 그룹을 잡았을 땐 하나만 고르지 않아요
+  const activeStamp = activeItem?.type === "sticker" && isInkStamp(activeItem.name) ? activeItem : null; // 🔖 찍은 도장 색 (D91)
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
   return (
@@ -2248,6 +2251,18 @@ export default function Board({
               onChange={(patch) => commit(update(activeLink.id, patch))}
               onLabel={() => setLabeling(activeLink.id)}
               onDelete={() => remove(activeLink.id)}
+            />
+          </div>
+        ) : edit && activeStamp ? (
+          <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1" role="group" aria-label="찍은 도장 모양 · 색">
+            <FramePick dot={activeStamp.name === "st-dot"} value={activeStamp.frame} onPick={(frame) => commit(update(activeStamp.id, { frame }))} />
+            <NoteColors
+              ink
+              size="h-6 w-6"
+              base={STAMP_COLORS}
+              value={activeStamp.color ?? stickerOf(activeStamp.name).rubber?.[1] ?? STAMP_COLORS[0][0]}
+              what={(n) => `찍은 도장 색 ${n}`}
+              onPick={(color) => commit(update(activeStamp.id, { color }))}
             />
           </div>
         ) : activeLine ? (
@@ -2907,7 +2922,7 @@ export default function Board({
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
-        stampBar={(tabIndex) => <StampBar value={stamp} tabIndex={tabIndex} onChange={changeStamp} />}
+        stampBar={(tabIndex, fold) => <StampBar value={stamp} tabIndex={tabIndex} onChange={changeStamp} onFold={fold} />}
         talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
         talkCount={talks.filter((t) => !t.doneAt).length}
       />
@@ -3204,7 +3219,7 @@ function DecorFace({
       className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${toggle ? "cursor-pointer" : "cursor-grab"}`}
       style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
     >
-      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} text={item.text} />}
+      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} text={item.text} frame={item.frame} />}
       {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} dash={item.dash} closed={item.closed} poly={item.poly} fillColor={item.fillColor} noLine={item.noLine} pts={item.pts} vw={item.vw} vh={item.vh} />}
     </div>
   );

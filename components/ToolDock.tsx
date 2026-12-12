@@ -97,6 +97,9 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
 
 export type RegionLink = { id: string; name: string; frame: boolean; x: number; y: number; w: number; h: number };
 
+/** 글자 칸에 쓰는 중인가요? (막대 · 버튼은 빼고) */
+const isTyping = (el: Element | null) => !!el?.matches("input:not([type=range]):not([type=file])") && !!el.closest("[data-dock-options]");
+
 export default function ToolDock({
   regions,
   onRegion,
@@ -124,7 +127,7 @@ export default function ToolDock({
   talkCount,
   stampBar,
 }: {
-  stampBar: (tabIndex: number) => React.ReactNode; // 🔖 도장 고르기 (D90)
+  stampBar: (tabIndex: number, fold: () => void) => React.ReactNode; // 🔖 도장 고르기 (D90)
   talkBar: (tabIndex: number) => React.ReactNode; // 💬 말풍선 목록 (D86)
   talkCount: number; // 남은 의견 수
   edit: boolean; // ✏️ 편집하기 중 (D74)
@@ -246,7 +249,11 @@ export default function ToolDock({
       ref={rootRef}
       className="fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2"
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+      // 글 쓰는 중에는 마우스가 나가도(이모지 창 · 한자 고르기) 안 접어요. 다 쓰고 다른 곳을 누르면 접혀요 (D91)
+      onPointerLeave={(e) => e.pointerType === "mouse" && !isTyping(document.activeElement) && setOpen(false)}
+      onBlur={(e) => {
+        if (pointerType.current === "mouse" && isTyping(e.target) && document.activeElement !== e.target && !e.currentTarget.matches(":hover")) setOpen(false);
+      }}
       onPointerDown={(e) => (pointerType.current = e.pointerType)}
     >
       {/* 🔭 구역 목록 (D42) */}
@@ -346,7 +353,7 @@ export default function ToolDock({
         ) : tool === "comment" ? (
           talkBar(showOptions ? 0 : -1)
         ) : tool === "stamp" ? (
-          stampBar(showOptions ? 0 : -1)
+          stampBar(showOptions ? 0 : -1, () => setOpen(false))
         ) : tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />

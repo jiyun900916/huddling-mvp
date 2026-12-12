@@ -4,17 +4,31 @@
 // - StampBar: 도구 막대 위에서 고르기 (결재 · 반응 · 내 도장 · 크기) · StampLayer: 누를 자리를 덮는 판 + 마우스를 따라오는 미리보기
 // - 그림은 Stickers.tsx의 StickerArt를 같이 써요 (이름이 "st-"로 시작)
 
-import { useState } from "react";
-import type { StampStyle } from "@/lib/types";
+import { useRef, useState } from "react";
+import type { StampFrame, StampStyle } from "@/lib/types";
+import NoteColors from "./NoteColors";
 import { Num } from "./PropBar";
-import { INK_COLORS, STAMPS, StickerArt } from "./Stickers";
+import { STAMPS, STAMP_COLORS, STAMP_FRAMES, StickerArt, letters, stickerOf } from "./Stickers";
 
 const SIZE_NAMES = ["소", "중", "대"];
-export const DEFAULT_STAMP: StampStyle = { name: "st-ok", sizes: [56, 88, 136], slot: 1, text: "", color: INK_COLORS[1][0] };
+export const DEFAULT_STAMP: StampStyle = { name: "st-ok", sizes: [56, 88, 136], slot: 1, text: "", colors: {} };
+const cut = (s: string) => letters(s).slice(0, TEXT_MAX).join("");
+// 😊 글자 칸에 눌러 넣는 것 (D92). 아이콘은 도장 색, 이모지는 제 색으로 찍혀요
+const ICONS = ["★", "♥", "✓", "✕", "●", "▲", "■", "◆", "→", "←", "↑", "↓", "!", "?", "※", "♪"];
+const EMOJIS = ["😊", "😍", "😎", "🤔", "😢", "👏", "🙏", "💪", "🔥", "✨", "🎉", "💡", "⏰", "📌", "🎨", "💰", "🚀", "🌱", "☕", "🍀", "👑", "💯", "🆕", "🚫"];
 const TEXT_MAX = 4; // 둥근 도장 안에 들어가는 글자 수 [가정]
+
+/** 그 도장의 지금 색 (이모지는 색을 못 바꿔요 → undefined) */
+export const stampColor = (s: StampStyle, name = s.name) => {
+  const first = stickerOf(name).rubber?.[1] ?? (name === "st-dot" ? STAMP_COLORS[0][0] : undefined);
+  return first && (s.colors?.[name] ?? first);
+};
 
 /** 지금 고른 크기 (보드 칸) */
 export const stampSize = (s: StampStyle) => s.sizes[s.slot];
+
+/** 찍을 글자 (4자까지) */
+export const stampText = (s: StampStyle) => cut(s.text.trim());
 
 /** 글자가 비어 있으면 아직 못 찍어요 */
 export const canStamp = (s: StampStyle) => s.name !== "st-own" || !!s.text.trim();
@@ -107,15 +121,57 @@ function SizeBar({ value, tabIndex, onChange }: { value: StampStyle; tabIndex: n
   );
 }
 
-export function StampBar({ value, tabIndex, onChange }: { value: StampStyle; tabIndex: number; onChange: (s: StampStyle) => void }) {
+/** 도장 테두리 모양 고르기 (D92): 원 · 네모 · 둥근 네모 · 별 · 하트 · 육각 · 팔각 */
+export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: boolean; value?: StampFrame; tabIndex?: number; onPick: (f: StampFrame) => void }) {
+  return (
+    <div className="flex max-w-full flex-wrap items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="도장 모양">
+      {/* 투표 점은 글자가 없어서 [테두리 없음]도 없어요 */}
+      {STAMP_FRAMES.filter((f) => f.d || !dot).map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          tabIndex={tabIndex}
+          aria-label={`도장 모양 ${f.label}`}
+          title={f.label}
+          aria-pressed={value === f.id}
+          onClick={() => onPick(f.id)}
+          className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+        >
+          {f.d ? (<svg viewBox="0 0 100 100" className="h-[18px] w-[18px] overflow-visible" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" aria-hidden>
+            <path d={f.d} />
+          </svg>) : <span className="text-[13px] font-black" aria-hidden>가</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function StampBar({ value, tabIndex, onChange, onFold }: { value: StampStyle; tabIndex: number; onChange: (s: StampStyle) => void; onFold: () => void }) {
   const own = value.name === "st-own";
+  const now = stampColor(value);
+  const field = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false); // 😊 펼침
+  const slim = own && picking ? "max-sm:hidden" : ""; // 📱 이모지를 펼친 동안 나머지는 잠깐 숨겨요
+  const full = letters(value.text).length >= TEXT_MAX;
+  /** 쓰던 자리에 넣고 이어서 쓰게 해요 */
+  const put = (ch: string) => {
+    const el = field.current;
+    const at = el?.selectionStart ?? value.text.length;
+    const end = el?.selectionEnd ?? at;
+    onChange({ ...value, text: cut(value.text.slice(0, at) + ch + value.text.slice(end)) });
+    requestAnimationFrame(() => el?.setSelectionRange(at + ch.length, at + ch.length));
+  };
   const tile = (on: boolean) => `flex h-11 w-11 items-center justify-center rounded-lg p-1 max-sm:h-10 max-sm:w-10 ${on ? "bg-sky-50 ring-2 ring-sky-500" : "hover:bg-neutral-100"}`;
   const row = (rubber: boolean) => (
     <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label={rubber ? "결재 도장" : "반응 도장"}>
       {STAMPS.filter((s) => !!s.rubber === rubber).map((s) => (
-        <button key={s.name} type="button" tabIndex={tabIndex} aria-label={`${s.label} 도장`} title={s.label} aria-pressed={value.name === s.name} onClick={() => onChange({ ...value, name: s.name })} className={tile(value.name === s.name)}>
+        <button key={s.name} type="button" tabIndex={tabIndex} aria-label={`${s.label} 도장`} title={s.label} aria-pressed={value.name === s.name} onClick={(e) => {
+            onChange({ ...value, name: s.name });
+            // 폰: 이모지는 고르면 바로 찍게 접어요. 나머지는 모양 · 색을 고를 수 있게 그대로 (보드를 누르면 접혀요)
+            if (s.emoji && ["touch", "pen"].includes((e.nativeEvent as PointerEvent).pointerType)) onFold();
+          }} className={tile(value.name === s.name)}>
           <span className="block h-full w-full">
-            <StickerArt name={s.name} text={value.text.trim() || "내 글"} color={s.name === "st-own" ? value.color : undefined} />
+            <StickerArt name={s.name} text={stampText(value) || "내 글"} color={stampColor(value, s.name)} frame={value.frames?.[s.name]} />
           </span>
         </button>
       ))}
@@ -123,39 +179,79 @@ export function StampBar({ value, tabIndex, onChange }: { value: StampStyle; tab
   );
   return (
     // 📱 폰에서 크기 조절을 끄면 소 · 중 · 대가 아래 한 줄로
-    <div className={`flex max-w-full items-stretch gap-2 ${value.noBar ? "max-sm:flex-col" : ""}`}>
+    // 판이 보드를 다 가리지 않게 화면 절반까지만, 넘치면 안에서 굴려요
+    <div className={`flex max-w-full items-stretch gap-2 max-sm:max-h-[50dvh] max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:p-0.5 ${value.noBar ? "max-sm:flex-col" : ""}`}>
       <div className="flex min-w-0 flex-col justify-center gap-1.5">
         {row(true)}
         {own && (
           // ✍️ 내 도장: 이름 · 회사 · 아무 말이나
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 max-sm:w-0 max-sm:min-w-full">
             <input
+              ref={field}
               value={value.text}
               tabIndex={tabIndex}
-              maxLength={TEXT_MAX}
-              placeholder={`글자 ${TEXT_MAX}자까지`}
+              placeholder={`글자 · 이모지 ${TEXT_MAX}자`}
               aria-label="내 도장 글자"
-              onChange={(e) => onChange({ ...value, text: e.target.value })}
+              title="이모지: Windows키 + . · 특수문자: ㅁ 쓰고 한자키"
+              // 한글 조합 · 한자키로 고르는 중에는 자르지 않고, 끝나면 넘친 만큼만 잘라요
+              onChange={(e) => onChange({ ...value, text: (e.nativeEvent as InputEvent).isComposing ? e.target.value : cut(e.target.value) })}
+              onCompositionEnd={(e) => onChange({ ...value, text: cut(e.currentTarget.value) })}
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
-              className="h-8 w-28 rounded-lg bg-neutral-100 px-2.5 text-sm outline-none focus:ring-1 focus:ring-sky-500 max-sm:text-base"
+              className="h-8 w-36 min-w-0 rounded-lg max-sm:flex-1 bg-neutral-100 px-2.5 text-sm outline-none focus:ring-1 focus:ring-sky-500 max-sm:text-base"
             />
-            <div className="flex gap-1" role="group" aria-label="내 도장 색">
-              {INK_COLORS.map(([c, label]) => (
-                <button
-                  key={c}
-                  type="button"
-                  tabIndex={tabIndex}
-                  aria-label={`도장 색 ${label}`}
-                  aria-pressed={value.color === c}
-                  onClick={() => onChange({ ...value, color: c })}
-                  className={`h-6 w-6 rounded-full ${value.color === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
-                  style={{ background: c }}
-                />
-              ))}
-            </div>
+            <button
+              type="button"
+              tabIndex={tabIndex}
+              aria-label="아이콘 · 이모지 넣기"
+              title="아이콘 · 이모지 넣기"
+              aria-expanded={picking}
+              onClick={() => setPicking(!picking)}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${picking ? "bg-sky-50 ring-2 ring-sky-500" : "bg-neutral-100 hover:bg-neutral-200"}`}
+            >
+              😊
+            </button>
+            {value.text && (
+              <button type="button" tabIndex={tabIndex} onClick={() => onChange({ ...value, text: "" })} className="h-8 shrink-0 rounded-lg px-2 text-xs max-sm:px-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+                비우기
+              </button>
+            )}
           </div>
         )}
-        {row(false)}
+        {own && picking && (
+          <div className="w-0 min-w-full rounded-lg bg-neutral-50 p-1" role="group" aria-label="아이콘 · 이모지">
+            <div className="flex max-h-28 flex-wrap overflow-y-auto overscroll-contain">
+              {[...ICONS, ...EMOJIS].map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  tabIndex={tabIndex}
+                  disabled={full}
+                  aria-label={`${ch} 넣기`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()} // 글자 칸에서 쓰던 자리를 잃지 않게
+                  onClick={() => put(ch)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none hover:bg-white disabled:opacity-30"
+                  style={ICONS.includes(ch) ? { color: now } : undefined}
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+            {full && <p className="px-1 pt-1 text-[11px] text-neutral-500">{TEXT_MAX}자가 다 찼어요 · 지우고 넣어요</p>}
+          </div>
+        )}
+        {now && (
+          <div className={`flex w-0 min-w-full ${slim}`}>
+            <FramePick dot={value.name === "st-dot"} value={value.frames?.[value.name]} tabIndex={tabIndex} onPick={(f) => onChange({ ...value, frames: { ...value.frames, [value.name]: f } })} />
+          </div>
+        )}
+        {now && (
+          // 🎨 도장마다 색: 기본색 · 내 팔레트 · [＋] 색 만들기 · 불투명도. 막대 폭은 도장 줄에 맞춰요
+          <div className={`flex w-0 min-w-full flex-wrap items-center gap-1 ${slim}`} role="group" aria-label="도장 색">
+            <NoteColors ink size="h-6 w-6" base={STAMP_COLORS} value={now} what={(n) => `도장 색 ${n}`} tabIndex={tabIndex} onPick={(c) => onChange({ ...value, colors: { ...value.colors, [value.name]: c } })} />
+          </div>
+        )}
+        <div className={slim}>{row(false)}</div>
       </div>
       <SizeBar value={value} tabIndex={tabIndex} onChange={onChange} />
     </div>
@@ -193,7 +289,7 @@ export function StampLayer({
     >
       {at && ready && (
         <div className="pointer-events-none absolute opacity-60" style={{ left: at[0] * scale - s / 2, top: at[1] * scale - s / 2, width: s, height: s }}>
-          <StickerArt name={style.name} text={style.text.trim()} color={style.name === "st-own" ? style.color : undefined} />
+          <StickerArt name={style.name} text={stampText(style)} color={stampColor(style)} frame={style.frames?.[style.name]} />
         </div>
       )}
     </div>

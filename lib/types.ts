@@ -233,6 +233,7 @@ export interface StickerItem extends BoardItemBase {
   line?: LineStyle; // 화살표 · 🐷 · 밑줄의 선 모양 (D40). 없으면 "pen"
   color?: string; // 선 색 (D40). 없으면 처음 색
   text?: string; // 🔖 내 도장 글자 (D90)
+  frame?: StampFrame; // 🔖 도장 테두리 모양. 없으면 원 (D92)
   pin?: string; // 🔖 도장이 찍힌 칸 id. 그 칸을 따라다녀요 (D90)
 }
 
@@ -266,13 +267,17 @@ export interface PenStyle {
   color: string;
 }
 
+/** 🔖 도장 테두리 모양 (D92). none = 테두리 없이 글자만 */
+export type StampFrame = "none" | "circle" | "square" | "round" | "star" | "heart" | "hexagon" | "octagon";
+
 /** 🔖 마지막에 쓴 도장 (D90) */
 export interface StampStyle {
   name: string; // Stickers.tsx의 STAMPS 이름
   sizes: [number, number, number]; // 소 · 중 · 대 크기 (보드 칸)
   slot: number; // 지금 쓰는 크기 (0 소 · 1 중 · 2 대)
   text: string; // 내 도장 글자
-  color: string; // 내 도장 색
+  colors: Record<string, string>; // 바꾼 도장 색 (도장 이름 → 색). 없으면 처음 색
+  frames?: Record<string, StampFrame>; // 고른 모양 (도장 이름 → 모양). 없으면 원
   noBar?: boolean; // 크기 막대 · 숫자를 껐나요? (소 · 중 · 대만 보기)
 }
 

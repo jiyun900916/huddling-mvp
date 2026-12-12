@@ -3,7 +3,7 @@
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
 import { useId, useMemo } from "react";
-import type { Dash, Brush, InkItem, LineStyle, ShapeItem, StickerItem, TapeItem, TapePattern } from "@/lib/types";
+import type { Brush, Dash, InkItem, LineStyle, ShapeItem, StampFrame, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
 type Group = "회의용" | "일상용" | "도장";
 
@@ -37,6 +37,36 @@ export const STAMPS: StickerDef[] = [
   E("st-ask", "❓", "궁금해요", "도장"),
   { name: "st-dot", label: "투표 점", group: "도장", w: 60, h: 60 },
 ];
+/** 도장 테두리 모양 (D92). 100 × 100 칸 안의 길 */
+const corners = (n: number, r: (i: number) => number, from: number) =>
+  `M${Array.from({ length: n }, (_, i) => {
+    const a = ((from + (360 / n) * i) * Math.PI) / 180;
+    return `${(50 + r(i) * Math.cos(a)).toFixed(1)} ${(50 + r(i) * Math.sin(a)).toFixed(1)}`;
+  }).join("L")}Z`;
+export const STAMP_FRAMES: { id: StampFrame; label: string; d: string; fit: number; mid?: number }[] = [
+  { id: "circle", label: "원", d: "M5 50a45 45 0 1 0 90 0a45 45 0 1 0 -90 0Z", fit: 1 },
+  { id: "square", label: "네모", d: "M8 8H92V92H8Z", fit: 1.15 },
+  { id: "round", label: "둥근 네모", d: "M26 8H74A18 18 0 0 1 92 26V74A18 18 0 0 1 74 92H26A18 18 0 0 1 8 74V26A18 18 0 0 1 26 8Z", fit: 1.12 },
+  { id: "star", label: "별", d: corners(10, (i) => (i % 2 ? 30 : 50), -90), fit: 0.68, mid: 3 }, // 글자는 가운데 넓은 곳에
+  { id: "heart", label: "하트", d: "M50 92C20 72 5 55 5 34A23 23 0 0 1 50 24A23 23 0 0 1 95 34C95 55 80 72 50 92Z", fit: 0.85, mid: -4 },
+  { id: "hexagon", label: "육각", d: corners(6, () => 48, 0), fit: 1 },
+  { id: "octagon", label: "팔각", d: corners(8, () => 48, 22.5), fit: 1 },
+  { id: "none", label: "테두리 없이 글자만", d: "", fit: 1.4 },
+];
+const frameOf = (id?: StampFrame) => STAMP_FRAMES.find((f) => f.id === id) ?? STAMP_FRAMES[0];
+/** 눈에 보이는 글자로 나누기: 이모지 하나 = 한 글자 (👨‍👩‍👧 · 🇰🇷 · ❤️도) */
+export const letters = (s: string): string[] => ("Segmenter" in Intl ? [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(s)].map((g) => g.segment) : [...s]);
+/** 도장 기본색: 결재 도장 다섯 색 + 보라 */
+export const STAMP_COLORS: [string, string][] = [
+  ["#dc2626", "빨강"],
+  ["#ea580c", "주황"],
+  ["#2563eb", "파랑"],
+  ["#15803d", "초록"],
+  ["#525252", "먹색"],
+  ["#7c3aed", "보라"],
+];
+/** 색을 바꿀 수 있는 도장 (이모지는 안 돼요) */
+export const isInkStamp = (name: string) => isStamp(name) && !stickerOf(name).emoji;
 export const isStamp = (name: string) => name.startsWith("st-");
 
 export const STICKERS: StickerDef[] = [
@@ -241,7 +271,7 @@ export function InkArt({ brush, color, size, dash, closed, poly, fillColor, noLi
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 /** 스티커 그림 하나 (보드 위 · 꾸미기 상자 미리보기 같이 써요) */
-export function StickerArt({ name, on, date, line = "pen", color, text }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string; text?: string }) {
+export function StickerArt({ name, on, date, line = "pen", color, text, frame }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string; text?: string; frame?: StampFrame }) {
   const fid = useId().replace(/:/g, "");
   const s = stickerOf(name);
   const defs = line === "pencil" && (
@@ -263,8 +293,9 @@ export function StickerArt({ name, on, date, line = "pen", color, text }: { name
     );
   if (s.rubber) {
     // 🔖 고무도장: 겹테 + 굵은 글자, 잉크가 덜 묻은 것처럼 거칠게
-    const word = [...(name === "st-own" ? text || "도장" : s.rubber[0])];
+    const word = letters(name === "st-own" ? text || "도장" : s.rubber[0]);
     const ink = color ?? s.rubber[1];
+    const { d, fit, mid = 0 } = frameOf(frame);
     return svg(
       "0 0 100 100",
       <>
@@ -277,22 +308,26 @@ export function StickerArt({ name, on, date, line = "pen", color, text }: { name
             <feComposite in="rough" in2="grain" operator="in" />
           </filter>
         </defs>
-        <circle cx="50" cy="50" r="47" fill="#fff" fillOpacity="0.92" />
+        {d && <path d={d} fill="#fff" fillOpacity="0.92" />}
         <g filter={`url(#${fid})`}>
-          <circle cx="50" cy="50" r="45" fill="none" stroke={ink} strokeWidth="5.5" />
-          <circle cx="50" cy="50" r="38" fill="none" stroke={ink} strokeWidth="1.8" />
+          {d && (
+            <>
+              <path d={d} fill="none" stroke={ink} strokeWidth="5.5" strokeLinejoin="round" />
+              <path d={d} transform="translate(50 50) scale(0.84) translate(-50 -50)" fill="none" stroke={ink} strokeWidth="2.1" strokeLinejoin="round" />
+            </>
+          )}
           {/* 네 글자는 두 줄로 (인감처럼) */}
           {(word.length > 3 ? [word.slice(0, 2), word.slice(2)] : [word]).map((line, i, all) => (
             <text
               key={i}
               x="50"
-              y={all.length > 1 ? 37.5 + i * 27 : 51.5}
-              fontSize={all.length > 1 ? 26 : word.length > 2 ? 23 : 32}
+              y={all.length > 1 ? 51 + mid + (i - 0.5) * 27 * fit : 51.5 + mid}
+              fontSize={(all.length > 1 ? 26 : word.length > 2 ? 23 : word.length > 1 ? 32 : 46) * fit}
               fontWeight="900"
               fill={ink}
               textAnchor="middle"
               dominantBaseline="central"
-              fontFamily="Pretendard, system-ui, sans-serif"
+              fontFamily={`Pretendard, system-ui, ${EMOJI_FONT}, sans-serif`}
             >
               {line.join("")}
             </text>
@@ -312,8 +347,9 @@ export function StickerArt({ name, on, date, line = "pen", color, text }: { name
       </>,
     );
   switch (name) {
-    case "vote":
     case "st-dot":
+      return svg("0 0 100 100", <path d={frameOf(frame).d || STAMP_FRAMES[0].d} fill={color ?? STAMP_COLORS[0][0]} />);
+    case "vote":
       return svg("0 0 100 100", <circle cx="50" cy="50" r="44" fill="#ef4444" />);
     case "n1":
     case "n2":
