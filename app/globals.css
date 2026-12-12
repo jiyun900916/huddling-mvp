@@ -28,3 +28,18 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 📖 노트 넘기기 (D58) — 다음 장은 오른쪽에서, 이전 장은 왼쪽에서 넘어와요 */
+@keyframes page-next {
+  from { transform: perspective(1600px) rotateY(-16deg) translateX(28px); opacity: 0.25; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes page-prev {
+  from { transform: perspective(1600px) rotateY(16deg) translateX(-28px); opacity: 0.25; }
+  to { transform: none; opacity: 1; }
+}
+.page-next { animation: page-next 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: left center; }
+.page-prev { animation: page-prev 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: right center; }
+@media (prefers-reduced-motion: reduce) {
+  .page-next, .page-prev { animation: none; }
+}

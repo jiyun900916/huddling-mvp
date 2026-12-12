@@ -421,20 +421,169 @@ function NoteSpread({
   );
 }
 
-/** ✅ 컨펌 자료: 📖 노트(기본) · ▦ 카드 */
+// ---------- 📖 노트 넘기기 (D58) ----------
+
+type Dir = "next" | "prev" | null;
+
+/** 노트 한 장을 넘겨 보는 틀: 뒤에 겹친 종이 · 넘김 움직임 · ‹ 이전 장 n / N 다음 장 › · 폰 스와이프 */
+function FlipBook({ count, index, dir, onGo, children }: { count: number; index: number; dir: Dir; onGo: (i: number) => void; children: React.ReactNode }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <div className="flex flex-col">
+      <div
+        className="relative"
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse") start.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const s0 = start.current;
+          start.current = null;
+          if (!s0) return;
+          const dx = e.clientX - s0.x;
+          const dy = e.clientY - s0.y;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) onGo(index + (dx < 0 ? 1 : -1));
+        }}
+        onPointerCancel={() => (start.current = null)}
+      >
+        {count > 2 && <div aria-hidden className="absolute inset-x-6 top-4 -bottom-4 rounded-2xl border border-neutral-200 bg-[#e9e5db]" />}
+        {count > 1 && <div aria-hidden className="absolute inset-x-3 top-2 -bottom-2 rounded-2xl border border-neutral-200 bg-[#f1eee6]" />}
+        <div key={index} className={`relative ${dir === "next" ? "page-next" : dir === "prev" ? "page-prev" : ""}`}>
+          {children}
+        </div>
+      </div>
+      {count > 1 && (
+        <nav aria-label="노트 넘기기" className="mt-5 flex items-center justify-center gap-2 text-sm">
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => onGo(index - 1)}
+            className="rounded-full px-3 py-1.5 text-neutral-700 hover:bg-neutral-200/60 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            ‹ 이전 장
+          </button>
+          <span className="min-w-12 text-center text-neutral-500 tabular-nums" aria-live="polite">
+            {index + 1} / {count}
+          </span>
+          <button
+            type="button"
+            disabled={index === count - 1}
+            onClick={() => onGo(index + 1)}
+            className="rounded-full px-3 py-1.5 text-neutral-700 hover:bg-neutral-200/60 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            다음 장 ›
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+/** 넘겨 볼 장들 중 지금 장 · 넘기기 (처음엔 first) */
+function usePages(ps: Pick[], first: Pick) {
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [dir, setDir] = useState<Dir>(null);
+  const cur = ps.find((p) => p.id === pickedId) ?? first;
+  const index = ps.indexOf(cur);
+  const go = (i: number) => {
+    if (i < 0 || i >= ps.length || i === index) return;
+    setDir(i > index ? "next" : "prev");
+    setPickedId(ps[i].id);
+  };
+  return { cur, index, dir, go };
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const dayKey = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
+};
+const dayLabel = (iso: string) => `${dayKey(iso)} (${"일월화수목금토"[new Date(iso).getDay()]})`;
+const hm = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+/** 하루치 컨펌 자료: 표지 줄 + 넘겨 보는 노트 */
+function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask[]; labels: Map<string, string>; onView: (p: Pick) => void }) {
+  const { cur, index, dir, go } = usePages(ps, ps[ps.length - 1]);
+  const at = stampOf(cur);
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 컨펌 자료`}>
+      <header className="flex items-center gap-2">
+        <h2 className="font-semibold">📅 {dayLabel(at)}</h2>
+        <span className="text-sm text-neutral-400">시안 {ps.length}장</span>
+      </header>
+      {ps.length > 1 && (
+        <ol
+          ref={(el) => {
+            if (el && !el.dataset.init) {
+              el.dataset.init = "1";
+              el.scrollLeft = el.scrollWidth; // 처음 보는 장(마지막)이 보이게
+            }
+          }}
+          className="flex items-center gap-2 overflow-x-auto px-1 py-2"
+          aria-label="이날 시안"
+        >
+          {ps.map((p, i) => (
+            <li key={p.id} className="flex items-center gap-2">
+              {i > 0 && (
+                <span className="text-neutral-300" aria-hidden>
+                  →
+                </span>
+              )}
+              <VersionTab pick={p} label={hm(stampOf(p))} latest={false} selected={p.id === cur.id} onSelect={() => go(i)} />
+            </li>
+          ))}
+        </ol>
+      )}
+      <FlipBook count={ps.length} index={index} dir={dir} onGo={go}>
+        <NoteSpread
+          pick={cur}
+          onView={onView}
+          changesTitle="바뀐 점"
+          heading={
+            <>
+              <TaskChip task={tasks.find((t) => t.id === cur.taskId)} />
+              <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600">✅ {labels.get(cur.id)}</span>
+            </>
+          }
+        />
+      </FlipBook>
+    </section>
+  );
+}
+
+/** ✅ 컨펌 자료: 📖 노트(기본, 날짜별 묶음) · ▦ 카드 */
 export function ConfirmNotes({ picks, tasks, onView }: { picks: Pick[]; tasks: PlanTask[]; onView: (p: Pick) => void }) {
   const [mode, setMode] = useState<"note" | "card">("note");
   if (!picks.length) return <Empty stage="confirm" />;
-  const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a)));
-  // 작업마다 몇 번째 컨펌인지 (오래된 것부터 1차)
-  const nth = new Map<string, number>();
-  const seen = new Map<string, number>();
-  for (const p of [...sorted].reverse()) {
+  const asc = [...picks].sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
+  // 작업마다 차수: 날짜가 바뀌면 다음 차수, 같은 날 여러 장이면 A안 · B안 (D58)
+  const round = new Map<string, number>();
+  const runs = new Map<string, string[]>(); // "작업|차수" → 픽 id들
+  const last = new Map<string, string>();
+  for (const p of asc) {
     const k = p.taskId ?? "";
-    const n = (seen.get(k) ?? 0) + 1;
-    seen.set(k, n);
-    nth.set(p.id, n);
+    const d = dayKey(stampOf(p));
+    if (last.get(k) !== d) {
+      round.set(k, (round.get(k) ?? 0) + 1);
+      last.set(k, d);
+    }
+    const rk = `${k}|${round.get(k)}`;
+    runs.set(rk, [...(runs.get(rk) ?? []), p.id]);
   }
+  const labels = new Map<string, string>();
+  for (const [rk, ids] of runs) {
+    const n = rk.split("|")[1];
+    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 컨펌 · ${String.fromCharCode(65 + i)}안` : `${n}차 컨펌`));
+  }
+  // 날짜별 묶음 (최근 날짜 위, 안은 시간순)
+  const days = new Map<string, Pick[]>();
+  for (const p of asc) {
+    const d = dayKey(stampOf(p));
+    days.set(d, [...(days.get(d) ?? []), p]);
+  }
+  const dayList = [...days.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   return (
     <div className="flex flex-col gap-4">
       <div role="group" aria-label="보기 모양" className="flex gap-0.5 self-end rounded-full bg-neutral-100 p-0.5 text-xs">
@@ -458,23 +607,7 @@ export function ConfirmNotes({ picks, tasks, onView }: { picks: Pick[]; tasks: P
       {mode === "card" ? (
         <StageCards stage="confirm" picks={picks} tasks={tasks} onView={onView} />
       ) : (
-        sorted.map((p) => {
-          const task = tasks.find((t) => t.id === p.taskId);
-          return (
-            <NoteSpread
-              key={p.id}
-              pick={p}
-              onView={onView}
-              changesTitle="바뀐 점"
-              heading={
-                <>
-                  <TaskChip task={task} />
-                  <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600">✅ {nth.get(p.id)}차 컨펌</span>
-                </>
-              }
-            />
-          );
-        })
+        dayList.map(([d, ps]) => <ConfirmDay key={d} ps={ps} tasks={tasks} labels={labels} onView={onView} />)
       )}
     </div>
   );
@@ -551,13 +684,12 @@ function FinalGroup({
   onView: (p: Pick) => void;
   onUpload: (files: File[]) => void;
 }) {
-  const [pickedId, setPickedId] = useState<string | null>(null);
   const ids = ps.map((p) => p.id);
-  // 처음엔 ⭐ 확정본, 없으면 최신
-  const cur = ps.find((p) => p.id === pickedId) ?? ps.find((p) => p.approved) ?? ps[ps.length - 1];
-  const n = ps.indexOf(cur) + 1;
+  // 처음엔 ⭐ 확정본, 없으면 최신 · 넘기기 (D58)
+  const { cur, index, dir, go } = usePages(ps, ps.find((p) => p.approved) ?? ps[ps.length - 1]);
+  const n = index + 1;
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 sm:p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4">
       <header className="flex items-center gap-2">
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
         <h2 className="truncate font-semibold">{task ? task.name : <span className="font-normal text-neutral-500">작업 없음</span>}</h2>
@@ -582,12 +714,12 @@ function FinalGroup({
                 →
               </span>
             )}
-            <VersionTab pick={p} label={`v${i + 1}`} latest={i === ps.length - 1} selected={p.id === cur.id} onSelect={() => setPickedId(p.id)} />
+            <VersionTab pick={p} label={`v${i + 1}`} latest={i === ps.length - 1} selected={p.id === cur.id} onSelect={() => go(i)} />
           </li>
         ))}
       </ol>
+      <FlipBook count={ps.length} index={index} dir={dir} onGo={go}>
       <NoteSpread
-        key={cur.id}
         pick={cur}
         onView={onView}
         changesTitle={n > 1 ? `v${n - 1}에서 바뀐 점` : "처음 버전 — 담은 것"}
@@ -610,6 +742,7 @@ function FinalGroup({
           </button>
         }
       />
+      </FlipBook>
     </section>
   );
 }
