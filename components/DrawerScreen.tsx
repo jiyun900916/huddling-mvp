@@ -27,6 +27,7 @@ import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
 import { toPickableUrl } from "@/lib/url";
 import { FILE_MAX } from "@/lib/types";
+import { pdfFirstLook } from "@/lib/pdf";
 /** 📄 서류는 따로 (D60) */
 const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
 import { ConfirmNotes, FinalVersions, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
@@ -135,7 +136,12 @@ export default function DrawerScreen({ id }: { id: string }) {
       // 📄 서류: 어떤 파일이든 그대로 (D60)
       const big = files.filter((f) => f.size > FILE_MAX);
       try {
-        for (const f of files) if (f.size <= FILE_MAX) await savePick({ kind: "file", file: f, fileName: f.name, drawerId: id });
+        for (const f of files) {
+          if (f.size > FILE_MAX) continue;
+          // PDF는 첫 쪽을 그림으로 같이 저장 → 폰에서도 미리보기 (D61)
+          const look = f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? await pdfFirstLook(f) : null;
+          await savePick({ kind: "file", file: f, fileName: f.name, drawerId: id, thumb: look?.thumb ?? null, pageCount: look?.pageCount });
+        }
       } catch (e) {
         alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 파일을 지워 주세요." : "파일을 저장하지 못했어요");
       } finally {

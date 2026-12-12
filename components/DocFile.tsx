@@ -3,11 +3,12 @@
 // 📄 서류 (decisions D60 · slices S27)
 // 어떤 파일이든: 미리보기(사진 · PDF 첫 쪽 · 글 앞부분 · 그 밖은 형식 카드) · 누르면 열기(새 탭) 또는 원래 이름으로 내려받기
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./PickTile";
-import { markOpened } from "@/lib/store";
+import { markOpened, setPickThumb } from "@/lib/store";
+import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
 import type { Pick } from "@/lib/types";
 
 export const extOf = (p: Pick) => {
@@ -117,8 +118,24 @@ export function downloadFile(p: Pick) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** 누르면: 브라우저가 볼 수 있으면 새 탭, 아니면 내려받기 */
+export const isPdf = (p: Pick) => p.kind === "file" && kindOfFile(p) === "pdf";
+
+/** 📑 리픽 안 보기 창으로 서류 열기 (앱 어디서든 — DocViewerHost가 받아요) (D61) */
+export function openDocs(picks: Pick[]) {
+  if (!picks.length) return;
+  for (const p of picks) void markOpened(p.id);
+  window.dispatchEvent(new CustomEvent<Pick[]>("repick:docs", { detail: picks }));
+}
+
+/** 누르면: PDF는 리픽 보기 창(쪽 넘기기 · 미리보기 장 고르기), 그 밖은 새 탭 또는 내려받기 */
 export function openFile(p: Pick) {
+  if (!p.file) return;
+  if (isPdf(p)) return openDocs([p]);
+  openFileTab(p);
+}
+
+/** 새 탭에서 열기 (브라우저가 못 여는 형식은 내려받기) */
+export function openFileTab(p: Pick) {
   if (!p.file) return;
   void markOpened(p.id);
   if (kindOfFile(p) === "other") return downloadFile(p);
@@ -128,9 +145,9 @@ export function openFile(p: Pick) {
   setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
 
-/** 서류 열기: 파일은 새 탭/내려받기, 문서 링크는 새 탭 */
-export function openDoc(p: Pick) {
-  if (p.kind === "file") return openFile(p);
+/** 서류를 새 탭으로: 파일은 새 탭/내려받기, 문서 링크는 새 탭 */
+export function openDocTab(p: Pick) {
+  if (p.kind === "file") return openFileTab(p);
   void markOpened(p.id);
   window.open(p.url, "_blank", "noopener,noreferrer");
 }
@@ -184,27 +201,28 @@ export function DocPreview({ pick }: { pick: Pick }) {
   return <FilePreview pick={pick} />;
 }
 
+// 예전에 올린 PDF(미리보기 그림 없음)는 처음 보일 때 한 번만 만들어 저장해요 (D61)
+const making = new Set<string>();
+
 function FilePreview({ pick }: { pick: Pick }) {
   const k = kindOfFile(pick);
-  const url = useObjectUrl(k === "image" || k === "pdf" ? (pick.file ? typed(pick) : null) : null);
-  const [canPdf] = useState(() => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  const url = useObjectUrl(k === "image" && pick.file ? typed(pick) : null);
+  const thumb = useObjectUrl(k === "pdf" ? pick.thumb : null);
+  useEffect(() => {
+    if (k !== "pdf" || pick.thumb || !pick.file || making.has(pick.id)) return;
+    making.add(pick.id);
+    void pdfFirstLook(pick.file).then((r) => {
+      if (r?.thumb) void setPickThumb(pick.id, r.thumb, 1, r.pageCount);
+    });
+  }, [k, pick.id, pick.thumb, pick.file]);
   if (!pick.file) return <DocBadgeCard pick={pick} />;
   if (k === "image" && url) {
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
     return <img src={url} alt="" className="h-full w-full bg-white object-contain" />;
   }
-  if (k === "pdf" && url && canPdf) {
-    return (
-      <span className="relative block h-full w-full overflow-hidden bg-white">
-        <iframe
-          src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-          title={`${pick.fileName} 미리보기`}
-          loading="lazy"
-          tabIndex={-1}
-          className="pointer-events-none absolute inset-0 h-[140%] w-full border-0"
-        />
-      </span>
-    );
+  if (k === "pdf" && thumb) {
+    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob (PDF 미리보기 장 그림)
+    return <img src={thumb} alt="" className="h-full w-full bg-white object-cover object-top" />;
   }
   if (k === "text") return <TextPeek blob={pick.file} />;
   return <DocBadgeCard pick={pick} />;
@@ -227,10 +245,16 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
     >
       <button
         type="button"
-        onClick={() => (picking ? onPick?.() : openDoc(pick))}
+        onClick={() => (picking ? onPick?.() : pick.kind === "file" ? openFile(pick) : openDocTab(pick))}
         aria-label={picking ? `${title} ${picked ? "고르기 풀기" : "고르기"}` : `${title} 열기`}
         aria-pressed={picking ? !!picked : undefined}
-        title={pick.kind === "file" && kindOfFile(pick) === "other" ? "누르면 내려받아 컴퓨터 프로그램(한글 · 워드 · 엑셀 등)으로 열어요" : "누르면 새 탭에서 열어요"}
+        title={
+          isPdf(pick)
+            ? "누르면 리픽 안에서 쪽을 넘기며 봐요"
+            : pick.kind === "file" && kindOfFile(pick) === "other"
+              ? "누르면 내려받아 컴퓨터 프로그램(한글 · 워드 · 엑셀 등)으로 열어요"
+              : "누르면 새 탭에서 열어요"
+        }
         className="relative block aspect-[4/5] w-full overflow-hidden border-b border-neutral-100 bg-neutral-50"
       >
         <DocPreview pick={pick} />
@@ -251,7 +275,8 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           {title}
         </p>
         <p className="text-[11px] text-neutral-500">
-          {name} · {link ? "🔗 링크" : fileSize(pick.fileSize)}
+          {name} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
+          {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
         </p>
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
           🕒 {stampText(stampOf(pick))}
@@ -272,26 +297,179 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
   );
 }
 
-/** 📑 여러 서류 함께 열기: 왼쪽(폰은 위) 목록 · 오른쪽 크게 보기 (D60) */
+/** 📄 PDF 쪽 넘기며 보기 + 🖼️ 미리보기 장 고르기 (D61) */
+function PdfPages({ pick }: { pick: Pick }) {
+  const [doc, setDoc] = useState<PdfDoc | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(1);
+  const [thumbPage, setThumbPage] = useState(pick.thumbPage ?? 1);
+  const [skipped, setSkipped] = useState<number | null>(null); // "그대로 두기"를 누른 쪽
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    let opened: PdfDoc | null = null;
+    openPdf(pick.file!)
+      .then((d) => {
+        opened = d;
+        if (alive) setDoc(d);
+        else closePdf(d);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+      if (opened) closePdf(opened);
+    };
+  }, [pick.file]);
+
+  // 지금 쪽 그리기 (상자 폭에 맞춰 · 선명하게)
+  useEffect(() => {
+    if (!doc) return;
+    let alive = true;
+    const paint = () => {
+      const box = boxRef.current;
+      const out = canvasRef.current;
+      if (!box || !out) return;
+      const css = Math.min(box.clientWidth - 24, 900);
+      void drawPage(doc, page, Math.round(css * Math.min(2, window.devicePixelRatio || 1))).then((c) => {
+        if (!alive) return;
+        out.width = c.width;
+        out.height = c.height;
+        out.style.width = `${css}px`;
+        out.getContext("2d")?.drawImage(c, 0, 0);
+      });
+    };
+    paint();
+    const ro = new ResizeObserver(paint);
+    if (boxRef.current) ro.observe(boxRef.current);
+    return () => {
+      alive = false;
+      ro.disconnect();
+    };
+  }, [doc, page]);
+
+  const total = doc?.numPages ?? pick.pageCount ?? 1;
+  const go = useCallback((n: number) => setPage(Math.min(Math.max(1, n), total)), [total]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown") go(page + 1);
+      if (e.key === "ArrowLeft" || e.key === "PageUp") go(page - 1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [go, page]);
+  useEffect(() => {
+    boxRef.current?.scrollTo({ top: 0 });
+  }, [page]);
+
+  const choose = async (n: number) => {
+    if (!doc || n === thumbPage) return setSkipped(page);
+    setSaving(true);
+    try {
+      const b = await pagePicture(doc, n);
+      if (b) {
+        await setPickThumb(pick.id, b, n, doc.numPages);
+        setThumbPage(n);
+        setSaved(n);
+        setTimeout(() => setSaved(null), 2500);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (failed) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-600">
+        이 PDF는 리픽 안에서 못 그렸어요 (암호가 걸렸거나 손상된 파일일 수 있어요).
+        <button type="button" onClick={() => openFileTab(pick)} className="rounded-full bg-neutral-900 px-4 py-2 text-white">
+          ↗ 새 탭에서 열기
+        </button>
+      </div>
+    );
+  }
+  const ask = doc && page !== thumbPage && skipped !== page;
+  return (
+    <div className="absolute inset-0 flex flex-col">
+      <div ref={boxRef} className="min-h-0 flex-1 overflow-auto p-3">
+        {!doc && <p className="py-20 text-center text-sm text-neutral-500">PDF 여는 중…</p>}
+        <canvas ref={canvasRef} aria-label={`${pick.fileName} ${page}쪽`} className={`mx-auto block bg-white shadow-md ${doc ? "" : "hidden"}`} />
+      </div>
+      {ask && (
+        <div role="group" aria-label="미리보기 장 고르기" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+          <span className="w-full text-center text-amber-900 sm:w-auto">🖼️ 미리보기를 어떤 장으로 할까요?</span>
+          <button type="button" disabled={saving} onClick={() => void choose(1)} className="rounded-full border border-amber-300 bg-white px-3 py-1 hover:border-amber-600 disabled:opacity-50">
+            {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
+          </button>
+          {page !== 1 && (
+            <button type="button" disabled={saving} onClick={() => void choose(page)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-50">
+              보던 장 ({page}쪽)으로
+            </button>
+          )}
+          {thumbPage !== 1 && (
+            <button type="button" disabled={saving} onClick={() => setSkipped(page)} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-amber-100">
+              지금대로 ({thumbPage}쪽)
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex items-center justify-center gap-2 border-t border-neutral-200 bg-white px-3 py-2 text-sm">
+        <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
+          ‹ 이전 쪽
+        </button>
+        <span className="tabular-nums text-neutral-600" aria-live="polite">
+          {page} / {total}쪽
+        </span>
+        <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
+          다음 쪽 ›
+        </button>
+        <span className="ml-1 hidden text-xs text-neutral-400 sm:inline">🖼️ 미리보기 {thumbPage}쪽</span>
+      </div>
+      {saved && (
+        <p role="status" className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white shadow-lg">
+          ✅ 미리보기를 {saved}쪽으로 바꿨어요
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 📑 서류 보기 창이 앱 어디서든 뜨게 (layout에 한 번) (D61) */
+export function DocViewerHost() {
+  const [picks, setPicks] = useState<Pick[] | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setPicks((e as CustomEvent<Pick[]>).detail);
+    window.addEventListener("repick:docs", on);
+    return () => window.removeEventListener("repick:docs", on);
+  }, []);
+  const close = useCallback(() => setPicks(null), []);
+  return picks ? <DocViewer key={picks.map((p) => p.id).join()} picks={picks} onClose={close} /> : null;
+}
+
+/** 📑 서류 보기 창: 여러 개면 왼쪽(폰은 위) 목록 · 오른쪽 크게 보기 (D60 · D61) */
 function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
   const [i, setI] = useState(0);
   const cur = picks[Math.min(i, picks.length - 1)];
   const isLink = cur.kind === "link";
   const k = isLink ? "other" : kindOfFile(cur);
-  const url = useObjectUrl(!isLink && cur.file && k !== "other" ? typed(cur) : null);
+  const url = useObjectUrl(!isLink && cur.file && k !== "other" && k !== "pdf" ? typed(cur) : null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (k === "pdf") return; // PDF에선 ← → 가 쪽 넘기기
       if (e.key === "ArrowRight") setI((n) => Math.min(picks.length - 1, n + 1));
       if (e.key === "ArrowLeft") setI((n) => Math.max(0, n - 1));
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onClose, picks.length]);
+  }, [onClose, picks.length, k]);
   return (
-    <div data-over-viewer className="fixed inset-0 z-[70] flex flex-col bg-neutral-900/80 p-2 sm:p-4" role="dialog" aria-modal aria-label="서류 함께 보기">
+    <div data-over-viewer className="fixed inset-0 z-[70] flex flex-col bg-neutral-900/80 p-2 sm:p-4" role="dialog" aria-modal aria-label="서류 보기">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white sm:flex-row">
-        <ol className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-200 p-2 sm:w-60 sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label="고른 서류">
+        <ol hidden={picks.length < 2} className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-200 p-2 sm:w-60 sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label="고른 서류">
           {picks.map((p, n) => (
             <li key={p.id} className="shrink-0">
               <button
@@ -313,10 +491,12 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
             <p className="min-w-0 flex-1 truncate text-sm font-medium" title={docName(cur)}>
               {docName(cur)} <span className="font-normal text-neutral-400">· {isLink ? docLinkKind(cur.url)?.[0] : fileSize(cur.fileSize)}</span>
             </p>
-            <span className="text-xs text-neutral-400 tabular-nums">
-              {i + 1} / {picks.length}
-            </span>
-            <button type="button" onClick={() => openDoc(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
+            {picks.length > 1 && (
+              <span className="text-xs text-neutral-400 tabular-nums">
+                {i + 1} / {picks.length}
+              </span>
+            )}
+            <button type="button" onClick={() => openDocTab(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
               ↗ 새 탭
             </button>
             {!isLink && (
@@ -337,7 +517,9 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
             ) : k === "image" && url ? (
               // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
               <img src={url} alt={cur.fileName} className="absolute inset-0 h-full w-full object-contain p-3" />
-            ) : (k === "pdf" || k === "text" || k === "media") && url ? (
+            ) : k === "pdf" && cur.file ? (
+              <PdfPages key={cur.id} pick={cur} />
+            ) : (k === "text" || k === "media") && url ? (
               <iframe key={cur.id} src={url} title={cur.fileName} style={{ colorScheme: "light" }} className="absolute inset-0 h-full w-full border-0 bg-white" />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
@@ -361,7 +543,6 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
 export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?: string | null; max?: number }) {
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [viewing, setViewing] = useState<Pick[] | null>(null);
   if (!picks.length) {
     return (
       <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
@@ -394,7 +575,7 @@ export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?:
             >
               ⬇ 내려받기
             </button>
-            <button type="button" disabled={!sel.length} onClick={() => setViewing(sel)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-40">
+            <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-40">
               📑 함께 열기
             </button>
             <button type="button" onClick={stop} className="rounded-full px-3 py-1 text-neutral-500 hover:bg-neutral-100">
@@ -421,7 +602,6 @@ export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?:
           />
         ))}
       </div>
-      {viewing && <DocViewer picks={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

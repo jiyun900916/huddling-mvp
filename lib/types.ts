@@ -25,6 +25,8 @@ export interface Pick {
   fileName?: string; // 원래 파일 이름 (내려받을 때 이 이름으로)
   fileType?: string; // MIME (없으면 빈 값)
   fileSize?: number;
+  thumbPage?: number; // 📄 PDF 미리보기로 쓰는 쪽 (1부터, 없으면 1) (D61)
+  pageCount?: number; // 📄 PDF 전체 쪽 수 (D61)
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
   chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
   // 🏷️ 자료 정보 (D53) — 모두 선택

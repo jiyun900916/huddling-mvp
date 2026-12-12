@@ -227,7 +227,7 @@ export type PickInput = PickExtra &
       memo?: string;
       drawerId: string;
     }
-  | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string } // 📄 서류 (D60)
+  | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string; thumb?: Blob | null; pageCount?: number } // 📄 서류 (D60 · D61 PDF 첫 쪽 그림)
   );
 
 export async function savePick(input: PickInput): Promise<Pick> {
@@ -254,7 +254,9 @@ export async function savePick(input: PickInput): Promise<Pick> {
           urlKey: "",
           siteName: ext(input.fileName),
           title: input.fileName.slice(0, 200),
-          thumb: null,
+          thumb: input.thumb ?? null,
+          ...(input.thumb ? { thumbPage: 1 } : {}),
+          ...(input.pageCount ? { pageCount: input.pageCount } : {}),
           previewAt: t,
           file: input.file,
           fileName: input.fileName.slice(0, 200),
@@ -324,6 +326,18 @@ export async function setPickPreview(
     previewAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
+/** 📄 PDF 미리보기 그림을 n쪽으로 바꿔요 (D61). 화면이 바뀌었다고 알리지만 순서는 그대로예요 */
+export async function setPickThumb(id: string, thumb: Blob, page: number, pageCount?: number): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put({ ...pick, thumb, thumbPage: page, ...(pageCount ? { pageCount } : {}) } satisfies Pick);
   await finished(tx);
   emitChange();
 }

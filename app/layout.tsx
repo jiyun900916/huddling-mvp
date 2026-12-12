@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import GuestBar from "@/components/GuestBar";
 import PickMenuProvider from "@/components/PickMenu";
+import { DocViewerHost } from "@/components/DocFile";
 import Remote from "@/components/Remote";
 
 const geistSans = Geist({
@@ -31,6 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PickMenuProvider>
           <GuestBar />
           {children}
+          {/* 📑 서류 보기 창 (PDF 쪽 넘기기 · 미리보기 장 고르기) — 앱 어디서든 (D61) */}
+          <DocViewerHost />
           {/* 리모컨은 지금 주소(usePathname)를 읽어서 Suspense로 감싸요 — 안 감싸면 배포 빌드가 멈춰요 (Next.js 16) */}
           <Suspense fallback={null}>
             <Remote />
