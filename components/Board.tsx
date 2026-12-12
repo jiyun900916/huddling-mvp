@@ -14,6 +14,7 @@
 // 👁 숨기기 · ▤ 레이어 (D44): 레이어 목록 눈 · 칸 메뉴 · Ctrl+Shift+H. 숨긴 것은 안 보이고 안 눌려요
 // 🔗 연결선 (D43): 도구 막대 L 또는 고른 칸 옆 ● 점을 끌어 다른 칸에 놓기 · 칸을 옮기면 따라와요
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
+// 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
 import { DocPreview, isDoc, openPick } from "./DocFile";
@@ -30,6 +31,7 @@ import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
+import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
@@ -51,6 +53,7 @@ import {
   getToolbarHidden,
   markBoardBackupShown,
   saveBoard,
+  saveTalks,
   savePick,
   setBoardPaper,
   setPenStyle,
@@ -59,7 +62,7 @@ import {
   StorageFullError,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type Talk, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -77,19 +80,20 @@ const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto";
+type MenuAct = "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
   ["뒤로", "backward"],
   ["맨 뒤로", "back"],
 ];
+const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
 const HIDE: [string, MenuAct] = ["👁 숨기기 (Ctrl+Shift+H)", "hide"];
 const MULTI: [string, MenuAct] = ["☑ 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
-const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], MULTI, HIDE];
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], MULTI, HIDE, ["🗑️ 지우기", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], MULTI, HIDE, ["🗑️ 지우기", "delete"]];
-const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], MULTI, HIDE, ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], COPY, MULTI, HIDE, ["🗑️ 보드에서 빼기 (Delete)", "delete"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Region = Box & { id: string; name: string; frame: boolean };
@@ -200,6 +204,29 @@ const PAPERS: [string, string][] = [
 
 type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number };
 
+/** 보드에 저절로 놓이는 자료 원본. 지우면 다시 놓여서, 지우는 대신 숨겨요 (D89). Alt로 복제한 자료는 진짜로 지워요 (D88) */
+const isOwn = (it?: BoardItem) => it?.type === "pick" && it.id === it.pickId;
+
+/** ⧉ ids를 복제해요: 묶음 · 사이 연결선까지 (D88). idOf = 원래 id → 새 id */
+function cloneItems(list: BoardItem[], ids: string[], by = 0): { list: BoardItem[]; idOf: Map<string, string> } {
+  const picked = list.filter((it) => ids.includes(it.id) && it.type !== "link").sort((a, b) => a.z - b.z);
+  const idOf = new Map(picked.map((it) => [it.id, crypto.randomUUID() as string]));
+  const groups = new Map<string, string>();
+  const top = Math.max(0, ...list.map((it) => it.z)) + 1;
+  const copies = picked.map((it, i): BoardItem => {
+    if (it.group && !groups.has(it.group)) groups.set(it.group, crypto.randomUUID());
+    return { ...it, id: idOf.get(it.id)!, x: it.x + by, y: it.y + by, z: top + i, group: it.group && groups.get(it.group) };
+  });
+  const links = list.flatMap((l) =>
+    l.type === "link" && idOf.has(l.from) && idOf.has(l.to) ? [{ ...l, id: crypto.randomUUID(), from: idOf.get(l.from)!, to: idOf.get(l.to)! }] : [],
+  );
+  return { list: [...list, ...copies, ...links], idOf };
+}
+
+/** ⌗ 구역을 다루면 안에 든 것도 같이 (D42) */
+const kidsOf = (it: BoardItem | undefined, list: BoardItem[]) =>
+  it?.type === "frame" ? list.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)) : [];
+
 const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR);
 
 /** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
@@ -209,9 +236,22 @@ const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== i
 const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "sticker" && !!stickerOf(it.name).free);
 
 type Drag =
-  | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean; kids?: { id: string; x: number; y: number }[]; grouped?: boolean }
+  | {
+      kind: "move";
+      id: string;
+      px: number;
+      py: number;
+      x: number;
+      y: number;
+      moved: boolean;
+      kids?: { id: string; x: number; y: number }[];
+      grouped?: boolean;
+      base?: string[]; // Shift로 눌렀을 때 그 전에 고른 것 (안 끌고 떼면 넣기 · 빼기)
+      sel?: string[]; // 같이 고른 칸들 (나 포함)
+      copied?: boolean; // Alt로 복제했어요 (D88)
+    }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
-  | { kind: "turn"; id: string; cx: number; cy: number };
+  | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number }; // from = 잡은 쪽 각도
 
 /** 놓인 칸 + 아직 안 놓인 픽을 줄지어 붙인 목록 */
 function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
@@ -244,9 +284,11 @@ const BAR_H = 36; // 위쪽 막대 한 줄
 export default function Board({
   drawerId,
   picks,
+  people,
   onView,
 }: {
   drawerId: string;
+  people: string[]; // 💬 누구 말인지 고를 담당자 (D86)
   picks: Pick[];
   onView: (p: Pick) => void;
 }) {
@@ -264,6 +306,13 @@ export default function Board({
   const [edit, setEdit] = useState(false); // ✏️ 편집하기 (D74). 꺼져 있으면 배치가 잠겨요
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
+  const [talks, setTalks] = useState<Talk[]>([]); // 💬 말풍선 (D86)
+  const talksRef = useRef<Talk[]>([]); // 저장할 최신 목록
+  const [talking, setTalking] = useState<Talking | null>(null); // 열린 말풍선
+  const [talkWho, setTalkWho] = useState("나");
+  const [talkShow, setTalkShow] = useState<TalkShow>("open");
+  const endTalk = useRef(() => {}); // 떠날 때 쓰던 의견 마무리용
+  const [hintDo, setHintDo] = useState<{ label: string; run: () => void } | null>(null); // 안내 옆 단추
   const [hint, setHint] = useState(""); // 잠깐 뜨는 안내
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fresh = useRef<string | null>(null); // 방금 만들어 아직 안 쓴 글상자 (D75)
@@ -295,6 +344,7 @@ export default function Board({
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [paper, setPaper] = useState<string | undefined>(undefined); // 🎨 보드 배경색 (D84)
+  const [dots, setDots] = useState(true); // 배경 점 (D87)
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [neat, setNeat] = useState<Neat | null>(null); // 꾹 눌러 반듯해진 모습 (D83)
   const drawn = useRef<number[]>([]);
@@ -325,6 +375,9 @@ export default function Board({
         if (!alive) return;
         setSaved(upgradeNotes(b.items));
         setPaper(b.paper);
+        setDots(!b.noDots);
+        talksRef.current = b.comments ?? [];
+        setTalks(b.comments ?? []);
         setEdit(b.items.length === 0); // 아직 안 꾸민 보드는 바로 편집 (D74)
       })
       .catch(() => alive && setSaved([]));
@@ -357,6 +410,7 @@ export default function Board({
   // 화면을 떠날 때 못 한 저장을 마저 해요 (쓰던 글도 함께)
   useEffect(() => {
     const flush = () => {
+      endTalk.current();
       if (saveTimer.current) clearTimeout(saveTimer.current);
       const next = finishRef.current() ?? pending.current;
       pending.current = null;
@@ -435,8 +489,21 @@ export default function Board({
     for (const f of usedFonts.split(",")) if (f) ensureFont(f as TextItem["font"]);
   }, [usedFonts]);
 
+  const latest = useRef(items); // 사진을 담는 동안 바뀐 보드까지 (D74)
+  const putTalks = useCallback(
+    (next: Talk[]) => {
+      talksRef.current = next;
+      setTalks(next);
+      void saveTalks(drawerId, next).catch(() => setHint("의견을 저장하지 못했어요"));
+    },
+    [drawerId],
+  );
+
   const scheduleSave = useCallback(
     (next: BoardItem[]) => {
+      // 💬 꽂힌 칸이 움직이거나 지워지면 말풍선의 마지막 자리도 고쳐요 (D86)
+      const settled = settle(talksRef.current, latest.current, next);
+      if (settled !== talksRef.current) putTalks(settled);
       pending.current = next;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
@@ -444,7 +511,7 @@ export default function Board({
         void saveBoard(drawerId, next);
       }, SAVE_DELAY);
     },
-    [drawerId],
+    [drawerId, putTalks],
   );
 
   /** 바뀐 모습을 확정: 실행 취소 기록에 이전 모습을 넣고 저장해요 */
@@ -495,7 +562,6 @@ export default function Board({
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
-  const latest = useRef(items); // 사진을 담는 동안 바뀐 보드까지 (D74)
   useEffect(() => {
     latest.current = items;
   }, [items]);
@@ -506,32 +572,6 @@ export default function Board({
     [],
   );
 
-  // 고른 글·스티커·테이프는 Delete로 지워요 (손잡이를 끈 뒤처럼 초점이 없어도)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || (e.key !== "Delete" && e.key !== "Backspace")) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
-      if (multi.length > 1 && !editing) {
-        // ☑ 여러 개: 픽은 보드에서 못 지워서 빼고 지워요 (D45)
-        e.preventDefault();
-        let next = items;
-        for (const id of multi) if (next.find((s) => s.id === id)?.type !== "pick") next = without(next, id);
-        if (next !== items) commit(next);
-        setMulti([]);
-        return;
-      }
-      const id = active ?? hoverLink; // 마우스를 올린 선은 고르지 않아도 지워요 (D43)
-      const it = id ? items.find((s) => s.id === id) : undefined;
-      if (!it || it.type === "pick" || editing || (!active && it.type !== "link")) return;
-      e.preventDefault();
-      commit(without(items, it.id));
-      setActive(null);
-      setHoverLink(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active, hoverLink, multi, items, editing, commit]);
 
   // 메뉴 바깥을 누르거나 Esc면 닫아요
   useEffect(() => {
@@ -620,8 +660,8 @@ export default function Board({
     return items.filter((it) => !it.hidden && (ids.includes(it.id) || (it.group && groups.has(it.group)))).map((it) => it.id);
   };
 
-  const toggleMulti = (id: string) => {
-    const base = multi.length ? multi : active && active !== id ? [active] : [];
+  const chosenBut = (id: string) => (multi.length ? multi : active && active !== id ? [active] : []);
+  const toggleMulti = (id: string, base = chosenBut(id)) => {
     const set = withMates([id]); // ⧉ 묶음은 통째로 넣고 빼요 (D80)
     const next = base.includes(id) ? base.filter((x) => !set.includes(x)) : [...new Set([...base, ...set])];
     setMulti(next);
@@ -693,11 +733,142 @@ export default function Board({
   };
 
   // ---------- ✏️ 편집하기 (D74) ----------
-  const showHint = (t: string) => {
+  const showHint = (t: string, act?: { label: string; run: () => void }) => {
     if (hintTimer.current) clearTimeout(hintTimer.current);
     setHint(t);
-    hintTimer.current = setTimeout(() => setHint(""), 3500);
+    setHintDo(act ?? null);
+    hintTimer.current = setTimeout(() => setHint(""), act ? 6000 : 3500);
   };
+
+  // ---------- 💬 말풍선 (D86) ----------
+  /** 쓴 말을 남겨요. 빈 칸이면 아무것도 안 해요 → 남긴 말풍선 id */
+  const sendTalk = (): string | null => {
+    const text = talking?.text.trim();
+    if (!talking || !text) return talking?.id ?? null;
+    const list = talksRef.current;
+    const swap = (of: (t: Talk) => Talk) => putTalks(list.map((t) => (t.id === talking.id ? of(t) : t)));
+    if (talking.editing) {
+      swap((t) => ({ ...t, remarks: t.remarks.map((r) => (r.id === talking.editing && r.text !== text ? { ...r, text, edited: true } : r)) }));
+      return talking.id;
+    }
+    const remark = { id: crypto.randomUUID(), who: talkWho.trim() || "나", text, at: new Date().toISOString() };
+    if (talking.id) {
+      swap((t) => ({ ...t, remarks: [...t.remarks, remark] }));
+      return talking.id;
+    }
+    const id = crypto.randomUUID();
+    putTalks([...list, { ...talking.spot, id, remarks: [remark] }]);
+    return id;
+  };
+  const closeTalk = () => {
+    if (!talking) return;
+    sendTalk(); // 쓰던 글은 그대로 남겨요 (글상자와 같아요)
+    setTalking(null);
+  };
+  const openTalk = (t: Talk) => {
+    if (editing) finishEdit();
+    sendTalk();
+    setActive(null);
+    setMulti([]);
+    setMenu(null);
+    setTalking(talking?.id === t.id ? null : { id: t.id, spot: t, text: "" });
+  };
+  const talkDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !scale) return;
+    e.stopPropagation();
+    e.preventDefault(); // 눌러서 쓰는 칸의 초점이 빠지지 않게
+    const [x, y] = toBoard(e);
+    if (talkShow === "none") setTalkShow("open");
+    setTalking({ id: null, spot: pinAt(x, y, items), text: "" });
+    setTool("select");
+  };
+  /** 바꾸고, 잠깐 [되돌리기]를 띄워요 */
+  const changeTalks = (next: Talk[], said: string) => {
+    const was = talksRef.current;
+    putTalks(next);
+    showHint(said, {
+      label: "되돌리기",
+      run: () => {
+        putTalks(settle(was, latest.current, latest.current));
+        setHint("");
+      },
+    });
+  };
+  /** 🗑️ 지우기 (D89). 레퍼런스 원본은 보드에서만 빠져요 = 숨기기 (자료는 모아 보기에 그대로) */
+  const erase = (ids: string[]) => {
+    let next = items;
+    let kept = 0;
+    for (const id of ids) {
+      const it = next.find((s) => s.id === id);
+      if (!it) continue;
+      if (isOwn(it)) {
+        kept++;
+        next = next.map((s) => (s.id === id ? { ...s, hidden: true } : s));
+      } else next = without(next, id);
+    }
+    if (next === items) return;
+    const was = items;
+    commit(next);
+    setActive(null);
+    setMulti([]);
+    setHoverLink(null);
+    if (kept) {
+      showHint("보드에서 뺐어요 · 자료는 모아 보기에 그대로 있어요", {
+        label: "되돌리기",
+        run: () => {
+          commit(was, latest.current);
+          setHint("");
+        },
+      });
+    }
+  };
+  // 고른 것은 Delete로 지워요 (손잡이를 끈 뒤처럼 초점이 없어도)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !edit || editing || (e.key !== "Delete" && e.key !== "Backspace")) return;
+      if (e.target instanceof Element && e.target.closest("input:not([type=range]), textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const ids = multi.length > 1 ? multi : [active ?? hoverLink].filter((id) => id !== null); // 마우스를 올린 선은 고르지 않아도 지워요 (D43)
+      if (!ids.length) return;
+      e.preventDefault();
+      erase(ids);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const liveTalk = talking?.id ? talks.find((t) => t.id === talking.id) : undefined;
+  const talkAt = talking && (!talking.id || liveTalk) ? spotOf(liveTalk ?? talking.spot, items) : null;
+  const postTalk = () => {
+    if (!talking || !sendTalk()) return;
+    // 새로 남겼으면 닫고, 답글이면 이어서 볼 수 있게 열어 둬요
+    setTalking(talking.id ? { ...talking, text: "", editing: undefined } : null);
+  };
+  const deleteRemark = (r: Remark) => {
+    if (!talking || !liveTalk) return;
+    const whole = liveTalk.remarks[0].id === r.id; // 첫 말을 지우면 통째로
+    setTalking(whole ? null : { ...talking, text: talking.editing ? "" : talking.text, editing: undefined });
+    changeTalks(
+      whole ? talks.filter((t) => t.id !== liveTalk.id) : talks.map((t) => (t.id === liveTalk.id ? { ...t, remarks: t.remarks.filter((x) => x.id !== r.id) } : t)),
+      whole ? "말풍선을 지웠어요" : "답글을 지웠어요",
+    );
+  };
+  const toggleDone = () => {
+    if (!liveTalk) return;
+    const doneAt = liveTalk.doneAt ? null : new Date().toISOString();
+    closeTalk(); // 쓰던 답글부터 남기고
+    changeTalks(talksRef.current.map((t) => (t.id === liveTalk.id ? { ...t, doneAt } : t)), doneAt ? "해결했어요" : "다시 열었어요");
+  };
+  const goTalk = (t: Talk) => {
+    const p = spotOf(t, items);
+    if (p.hidden) return showHint("숨긴 자료에 달린 의견이에요 · 레이어에서 자료를 켜 주세요", { label: "확인", run: () => setHint("") });
+    flyTo(zoom, width / 2 - p.x * scale, viewH * 0.4 - p.y * scale);
+    setTool("select");
+    setDockOpen(false);
+    setTalking({ id: t.id, spot: t, text: "" });
+  };
+  useEffect(() => {
+    endTalk.current = () => void sendTalk();
+  });
 
   const toggleEdit = (on: boolean) => {
     if (editing) finishEdit();
@@ -1438,6 +1609,7 @@ export default function Board({
 
   const chooseTool = (t: Tool) => {
     if (editing) finishEdit();
+    closeTalk();
     setMenu(null);
     if (t !== "select") {
       setActive(null);
@@ -1462,6 +1634,7 @@ export default function Board({
   useEffect(() => {
     const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
     const onDown = (e: KeyboardEvent) => {
+      if (e.key === "Alt" && edit && !typing(e)) e.preventDefault(); // Alt+끌기 뒤에 브라우저 메뉴로 안 가게 (D88)
       // Ctrl+Shift+H = 고른 것 숨기기 (D44)
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyH" && !typing(e)) {
         e.preventDefault();
@@ -1534,7 +1707,7 @@ export default function Board({
         }
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame", l: "link", e: "eraser", k: "laser", s: "shape", q: "lasso" };
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame", l: "link", e: "eraser", k: "laser", s: "shape", q: "lasso", c: "comment" };
       const t = map[e.key.toLowerCase()];
       if (t === "pen") {
         // P = 펜 종류 고르기 (사용자): 펜을 쥐고 종류를 펼쳐요. 펜을 쥔 채 또 누르면 다음 종류로 [가정]
@@ -1549,8 +1722,9 @@ export default function Board({
       } else if (t) {
         e.preventDefault();
         chooseTool(t);
-        if (t === "shape" || t === "text") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
+        if (t === "shape" || t === "text" || t === "comment") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
       } else if (e.key === "Escape") {
+        if (talking) return closeTalk();
         if (overview) setOverview(false);
         if (multi.length) setMulti([]);
         if (active && !menu && !editing) setActive(null); // 고른 하나도 풀어요
@@ -1559,6 +1733,7 @@ export default function Board({
     };
     const onUp = (e: KeyboardEvent) => {
       if (e.key === " ") setSpaceHand(false);
+      if (e.key === "Alt" && edit && !typing(e)) e.preventDefault();
     };
     const onBlur = () => setSpaceHand(false);
     window.addEventListener("keydown", onDown);
@@ -1697,9 +1872,19 @@ export default function Board({
   const start = (e: React.PointerEvent, d: Drag) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    // Shift+클릭 = 여러 개 고르기에 넣기·빼기 (D45)
+    // Shift+클릭 = 여러 개 고르기에 넣기·빼기 (D45) · Shift+끌기 = 반듯하게 옮기기 (D88). 뗄 때 · 끌 때 정해요
     if (e.shiftKey && d.kind === "move") {
-      toggleMulti(d.id);
+      const base = chosenBut(d.id);
+      const all = base.includes(d.id) ? base : [...new Set([...base, ...withMates([d.id])])];
+      d.base = base;
+      d.sel = all;
+      const going = items.filter((s) => all.includes(s.id));
+      const kids = [...new Set([...going, ...going.flatMap((s) => kidsOf(s, items))])].filter((s) => s.id !== d.id);
+      if (kids.length) d.kids = kids.map((s) => ({ id: s.id, x: s.x, y: s.y }));
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      drag.current = d;
+      before.current = items;
+      if (editing && editing !== d.id) finishEdit();
       setMenu(null);
       return;
     }
@@ -1716,6 +1901,7 @@ export default function Board({
       }
     }
     const inMulti = chosen.length > 1 && chosen.includes(d.id);
+    if (d.kind === "move") d.sel = inMulti ? chosen : [d.id];
     if (!inMulti) setMulti([]);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     // ⌗ 구역을 옮기면 안에 든 것도 같이 (D42)
@@ -1724,7 +1910,7 @@ export default function Board({
       // ☑ 고른 것 모두 같이 옮겨요 (D45)
       d.kids = items.filter((s) => chosen.includes(s.id) && s.id !== d.id).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     else if (d.kind === "move" && it?.type === "frame")
-      d.kids = items.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)).map((s) => ({ id: s.id, x: s.x, y: s.y }));
+      d.kids = kidsOf(it, items).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     drag.current = d;
     before.current = items;
     if (editing && editing !== d.id) finishEdit();
@@ -1736,13 +1922,36 @@ export default function Board({
     const d = drag.current;
     if (!d || !scale) return;
     if (d.kind === "move") {
-      const dx = (e.clientX - d.px) / scale;
-      const dy = (e.clientY - d.py) / scale;
+      let dx = (e.clientX - d.px) / scale;
+      let dy = (e.clientY - d.py) / scale;
       if (!d.moved) {
         if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < 5) return;
         d.moved = true;
+        if (d.base) {
+          // Shift로 끌기 시작: 고른 것에 넣고 같이 옮겨요
+          const many = (d.sel?.length ?? 0) > 1;
+          setMulti(many ? d.sel! : []);
+          setActive(many ? null : d.id);
+        }
       }
-      const it = items.find((s) => s.id === d.id);
+      // Shift = 가로 · 세로로만 (D88). 끄는 도중에 눌러도 돼요
+      if (e.shiftKey) {
+        if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+        else dx = 0;
+      }
+      // Alt = 원본은 제자리에 두고 복제한 것을 옮겨요 (D88)
+      let list = items;
+      if (e.altKey && !d.copied) {
+        d.copied = true;
+        const c = cloneItems(before.current ?? items, [d.id, ...(d.kids ?? []).map((k) => k.id)]);
+        list = c.list;
+        const now = (id: string) => c.idOf.get(id) ?? id;
+        d.id = now(d.id);
+        d.kids = d.kids?.map((k) => ({ ...k, id: now(k.id) }));
+        if (d.sel && d.sel.length > 1) setMulti(d.sel.map(now));
+        else setActive(d.id);
+      }
+      const it = list.find((s) => s.id === d.id);
       if (!it) return;
       if (d.kids) {
         const kid = new Map(d.kids.map((k) => [k.id, k]));
@@ -1750,7 +1959,7 @@ export default function Board({
         const fx = Math.max(dx, -d.x);
         const fy = Math.max(dy, (it.type === "frame" ? 40 : 0) - d.y);
         setSaved(
-          items.map((s) => {
+          list.map((s) => {
             if (s.id === d.id) return { ...s, x: Math.round(d.x + fx), y: Math.round(d.y + fy) };
             const k = kid.get(s.id);
             return k ? { ...s, x: Math.round(k.x + fx), y: Math.round(k.y + fy) } : s;
@@ -1758,13 +1967,12 @@ export default function Board({
         );
         return;
       }
-      setSaved(
-        update(d.id, {
-          x: Math.round(Math.min(Math.max(d.x + dx, -it.w / 2), BOARD_W - it.w / 2)),
-          y: Math.round(Math.max(d.y + dy, 0)),
-          z: it.z === topZ() - 1 && it.z > 0 ? it.z : topZ(), // 끌면 맨 앞으로
-        }),
-      );
+      const to = {
+        x: Math.round(Math.min(Math.max(d.x + dx, -it.w / 2), BOARD_W - it.w / 2)),
+        y: Math.round(Math.max(d.y + dy, 0)),
+        z: d.copied || (it.z === topZ() - 1 && it.z > 0) ? it.z : topZ(), // 끌면 맨 앞으로
+      };
+      setSaved(list === items ? update(d.id, to) : list.map((s) => (s.id === d.id ? { ...s, ...to } : s)));
     } else if (d.kind === "size") {
       // 돌린 칸이면 손 움직임을 칸 방향으로 바꿔서 재요
       const rad = (-d.rotate * Math.PI) / 180;
@@ -1793,10 +2001,12 @@ export default function Board({
       const h = Math.round((w * d.h) / d.w);
       setSaved(update(d.id, { w, h }));
     } else {
-      let deg = (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI + 90;
-      deg = ((deg + 540) % 360) - 180;
-      if (e.shiftKey) deg = Math.round(deg / 15) * 15;
-      else if (Math.abs(deg) < 4) deg = 0; // 똑바로 근처면 딱 맞춰요
+      // 잡은 쪽에서 얼마나 돌았나 (네 귀퉁이 · 위 동그라미 모두 같은 셈)
+      let deg = d.rotate + (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI - d.from;
+      if (e.shiftKey) deg = Math.round(deg / 45) * 45; // Shift = 45도씩 (D88)
+      deg = ((((deg + 180) % 360) + 360) % 360) - 180;
+      if (Math.abs(deg) < 1.5) deg = 0; // 똑바로 근처면 딱 맞춰요
+      if (deg === -180) deg = 180;
       setSaved(update(d.id, { rotate: Math.round(deg) }));
     }
   };
@@ -1809,6 +2019,13 @@ export default function Board({
     before.current = null;
     if (d.kind === "move" && !d.moved) {
       if (e.type !== "pointerup") return; // 취소·놓침이면 열지 않아요
+      if (d.base) {
+        // Shift+클릭 = 넣기 · 빼기. 뒤따르는 클릭은 열기가 아니에요
+        toggleMulti(d.id, d.base);
+        justDragged.current = true;
+        setTimeout(() => (justDragged.current = false), 0);
+        return;
+      }
       if (d.grouped) return; // ⧉ 첫 누름 = 묶음 통째로 고르기 (D80)
       if (multi.length) {
         // 고른 묶음 안의 하나를 그냥 누르면 그것만 골라요
@@ -1838,11 +2055,6 @@ export default function Board({
     if (!edit) {
       // 🔒 평소엔 글 · ☐ 만 Enter가 먹어요 (자료 열기는 단추가 알아서)
       if (it.type !== "pick" && e.key === "Enter") tapItem(it.id);
-      return;
-    }
-    if (it.type !== "pick" && (e.key === "Delete" || e.key === "Backspace")) {
-      e.preventDefault();
-      remove(it.id);
       return;
     }
     if (it.type === "text" && e.key === "Enter") {
@@ -1895,7 +2107,16 @@ export default function Board({
       const auto = arrange([], [p], ratioOf)[0];
       commit(update(it.id, { w: auto.w, h: auto.h, rotate: 0 }));
     } else if (act === "turn0") commit(update(it.id, { rotate: 0 }));
-    else if (act === "delete") remove(it.id);
+    else if (act === "delete") erase([it.id]);
+    else if (act === "copy") {
+      // 폰에서도 복제: 조금 옆에 (D88). 여러 개 · 그룹을 골랐으면 모두
+      const many = multi.includes(it.id) ? multi : [it.id];
+      const c = cloneItems(items, [...many, ...kidsOf(it, items).map((s) => s.id)], 24);
+      commit(c.list);
+      const next = many.flatMap((id) => c.idOf.get(id) ?? []);
+      setMulti(next.length > 1 ? next : []);
+      setActive(next.length > 1 ? null : next[0]);
+    }
     else if (act === "hide") setHidden(it.id, true);
     else if (act === "multi") toggleMulti(it.id);
     else if (act === "rename") setRenaming(it.id);
@@ -1915,7 +2136,11 @@ export default function Board({
   const changePaper = (c: string) => {
     const next = c === PAPER ? undefined : c;
     setPaper(next);
-    void setBoardPaper(drawerId, next).catch(() => showHint("배경색을 저장하지 못했어요"));
+    void setBoardPaper(drawerId, { paper: next }).catch(() => showHint("배경색을 저장하지 못했어요"));
+  };
+  const changeDots = (on: boolean) => {
+    setDots(on);
+    void setBoardPaper(drawerId, { noDots: on ? undefined : true }).catch(() => showHint("배경 점을 저장하지 못했어요"));
   };
   const focusItem = (id: string) => edit && !(multi.length > 1 && multi.includes(id)) && setActive(id); // 여러 개 · 그룹을 잡았을 땐 하나만 고르지 않아요
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
@@ -2000,7 +2225,7 @@ export default function Board({
             <span className="sm:hidden">{edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
-              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기"
+              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
             >
               {drawing
                 ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
@@ -2010,6 +2235,8 @@ export default function Board({
                     ? "펜 선을 문질러 지워요 · Esc로 끝내기"
                   : tool === "laser"
                     ? "그으면 잠시 뒤 사라져요 · 저장 안 돼요"
+                  : tool === "comment"
+                    ? "의견을 남길 자리를 콕 눌러요 · Esc로 끝내기"
                   : tool === "lasso"
                     ? "둘러서 여러 개 골라요"
                   : tool === "shape"
@@ -2031,7 +2258,7 @@ export default function Board({
                           : "누르면 크게 보기 · 끌면 화면 이동 · ⌨️ 단축키"}
             </span>
           </p>
-          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} />}
+          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
           </>
         )}
       </div>
@@ -2043,6 +2270,7 @@ export default function Board({
         style={{ height: `calc(100dvh - ${Math.round(boxTop + barMore) + 16}px)`, minHeight: 420 }}
         onPointerDownCapture={(e) => {
           if (e.pointerType !== "mouse") setDockOpen(false); // 폰: 보드를 만지면 펼친 막대를 접어요
+          if (talking && !(e.target instanceof Element && e.target.closest("[data-talk]"))) closeTalk(); // 💬 바깥을 누르면 닫아요 (D86)
           const on = document.activeElement;
           if (on instanceof HTMLElement && on.closest("[data-text-bar], [data-prop-bar]") && on.matches("input, select")) {
             on.blur(); // 글 막대 숫자 칸에 쓰던 값부터 적용 (첫 누름은 여기까지, D77)
@@ -2054,14 +2282,14 @@ export default function Board({
         onPointerDown={(e) => {
           // 고른 것 · 쓰는 글 · 열린 상자가 있었으면 첫 누름은 그걸 닫는 데만 써요 (D75)
           blankTap.current =
-            edit && e.button === 0 && !active && !multi.length && !editing && !menu && !renaming && !labeling && !overview && !document.querySelector("[data-dock-panel], [data-color-maker]");
+            edit && e.button === 0 && !active && !multi.length && !editing && !talking && !menu && !renaming && !labeling && !overview && !document.querySelector("[data-dock-panel], [data-color-maker]");
           setActive(null);
           if (!e.shiftKey) setMulti([]);
           if (renaming) setRenaming(null);
           if (!edit) {
             // 🔒 평소: 어디를 끌어도 화면 이동 · 그냥 누르면 그 자료 열기 (D74)
             const on = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-board-item]") : null;
-            tap.current = e.button === 0 ? { id: on?.dataset.boardItem ?? null, x: e.clientX, y: e.clientY, moved: false } : null;
+            tap.current = e.button === 0 ? { id: talking ? null : (on?.dataset.boardItem ?? null), x: e.clientX, y: e.clientY, moved: false } : null;
             gDown(e);
             return;
           }
@@ -2111,7 +2339,7 @@ export default function Board({
             height: boardH * scale,
             transform: `translate(${ox}px, ${oy - lift}px)`,
             backgroundColor: paper ?? PAPER,
-            backgroundImage: `radial-gradient(circle, ${readableOn(paper ?? PAPER, "#171717") === "#FFFFFF" ? "#ffffff30" : paper ? "#00000026" : "#d4d4d4"} 1px, transparent 1px)`,
+            backgroundImage: !dots ? undefined : `radial-gradient(circle, ${readableOn(paper ?? PAPER, "#171717") === "#FFFFFF" ? "#ffffff30" : paper ? "#00000026" : "#d4d4d4"} 1px, transparent 1px)`,
             backgroundSize: scale ? `${40 * scale}px ${40 * scale}px` : undefined,
           }}
         >
@@ -2278,7 +2506,9 @@ export default function Board({
                 onLinkUp={linkEnd}
                 onTurnDown={(e) => {
                   const r = canvasRef.current!.getBoundingClientRect();
-                  start(e, { kind: "turn", id: it.id, cx: r.left + (it.x + it.w / 2) * scale, cy: r.top + (it.y + it.h / 2) * scale });
+                  const cx = r.left + (it.x + it.w / 2) * scale;
+                  const cy = r.top + (it.y + it.h / 2) * scale;
+                  start(e, { kind: "turn", id: it.id, cx, cy, from: (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI, rotate: it.rotate });
                 }}
                 onMove={onMove}
                 onUp={onUp}
@@ -2374,6 +2604,22 @@ export default function Board({
         {tool === "note" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
         )}
+        {tool === "comment" && !handOn && scale > 0 && (
+          <div className="absolute inset-0 cursor-crosshair" style={{ zIndex: 100000 }} onPointerDown={talkDown} aria-label="누른 자리에 의견 남기기" />
+        )}
+        {scale > 0 && (
+          <TalkPins
+            talks={talks}
+            items={items}
+            talking={talking}
+            who={talkWho}
+            show={talkShow}
+            scale={scale}
+            still={!(tool === "select" || tool === "comment")}
+            onOpen={openTalk}
+            onMove={(id, x, y) => putTalks(talksRef.current.map((t) => (t.id === id ? { id, remarks: t.remarks, doneAt: t.doneAt, ...pinAt(x, y, items) } : t)))}
+          />
+        )}
         {marquee && (
           // ☑ 네모로 고르기 (D45)
           <div
@@ -2456,6 +2702,25 @@ export default function Board({
             style={{ zIndex: 100001 }}
             onPointerDown={gDown}
             aria-label="손바닥 (끌어서 화면 옮기기)"
+          />
+        )}
+        {talking && talkAt && scale > 0 && (
+          // 💬 열린 말풍선 (D86)
+          <TalkCard
+            key={talking.id ?? "new"}
+            talking={talking}
+            talk={liveTalk}
+            at={{ x: ox + talkAt.x * scale, y: oy - lift + talkAt.y * scale }}
+            box={{ w: width, h: viewH }}
+            who={talkWho}
+            names={[...people, ...talks.flatMap((t) => t.remarks.map((r) => r.who))]}
+            onWho={setTalkWho}
+            onText={(text) => setTalking({ ...talking, text })}
+            onSend={postTalk}
+            onEdit={(r) => setTalking({ ...talking, text: r?.text ?? "", editing: r?.id })}
+            onDelete={deleteRemark}
+            onDone={toggleDone}
+            onClose={closeTalk}
           />
         )}
         {fit > 0 && (
@@ -2582,6 +2847,8 @@ export default function Board({
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
+        talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
+        talkCount={talks.filter((t) => !t.doneAt).length}
       />
 
       {/* 🔒 잠깐 뜨는 안내 (D74) */}
@@ -2589,7 +2856,12 @@ export default function Board({
         {hint && (
           <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-neutral-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg">
             <span className="pr-2">{hint}</span>
-            {!edit && (
+            {hintDo && (
+              <button type="button" onClick={hintDo.run} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
+                {hintDo.label}
+              </button>
+            )}
+            {!edit && !hintDo && (
               <button type="button" onClick={() => toggleEdit(true)} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
                 편집하기
               </button>
@@ -2633,8 +2905,8 @@ export default function Board({
           data-board-menu
           role="menu"
           aria-label="보드 메뉴"
-          className="fixed z-50 flex w-48 flex-col rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
-          style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 260) }}
+          className="fixed z-50 flex w-48 max-h-[calc(100dvh-1rem)] flex-col overflow-y-auto rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
+          style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.max(8, Math.min(menu.y, window.innerHeight - 430)) }}
         >
           {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : DECOR_MENU).map(([label, act]) => (
             <button
@@ -2878,7 +3150,7 @@ function DecorFace({
 }
 
 /** 🎨 보드 배경색 단추 (D84) */
-function PaperButton({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+function PaperButton({ value, onPick, dots, onDots }: { value: string; onPick: (c: string) => void; dots: boolean; onDots: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2897,11 +3169,24 @@ function PaperButton({ value, onPick }: { value: string; onPick: (c: string) => 
   return (
     <div ref={rootRef} className="relative ml-auto shrink-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
-        <span className="h-4 w-4 rounded-sm ring-1 ring-black/15" style={{ background: value }} aria-hidden /> 배경색
+        <span className="h-4 w-4 rounded-sm ring-1 ring-black/15" style={{ background: value }} aria-hidden /> 배경
       </button>
       {open && (
-        <div data-dock-panel role="group" aria-label="보드 배경색" className="absolute right-0 top-full z-40 mt-1.5 flex w-64 flex-wrap items-center gap-1.5 rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-neutral-200">
+        <div data-dock-panel role="group" aria-label="보드 배경" className="absolute right-0 top-full z-40 mt-1.5 flex w-64 flex-wrap items-center gap-1.5 rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-neutral-200">
           <NoteColors size="h-6 w-6" base={PAPERS} value={value} what={(n) => `배경색 ${n}`} onPick={onPick} />
+          {/* 배경 점 (D87) */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={dots}
+            onClick={() => onDots(!dots)}
+            className="mt-1 flex w-full items-center justify-between rounded-lg border-t border-neutral-100 px-1 pt-2 text-xs text-neutral-700"
+          >
+            배경 점
+            <span className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${dots ? "bg-sky-600" : "bg-neutral-300"}`} aria-hidden>
+              <span className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${dots ? "translate-x-4" : ""}`} />
+            </span>
+          </button>
         </div>
       )}
     </div>
@@ -2954,6 +3239,12 @@ function FloatBar({
     </div>
   );
 }
+
+const TURN_CORNERS = ["-left-7 -top-7", "-right-7 -top-7", "-left-7 -bottom-7", "-right-7 -bottom-7"];
+/** ↻ 마우스 모양 */
+const TURN_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="5"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 3v4.4h-4.4"/></g><g stroke="#171717" stroke-width="2"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 3v4.4h-4.4"/></g></svg>',
+)}") 12 12, grab`;
 
 /** 보드 위 한 칸의 틀: 자리 · 돌리기 · 손잡이 · [⋯] (픽과 글이 같이 써요) */
 function ItemFrame({
@@ -3042,6 +3333,22 @@ function ItemFrame({
 
       {!locked && (
         <>
+      {/* ↻ 네 귀퉁이 바깥을 끌어도 돌아요 (D88). 고른 것만 · 안 보이고 마우스 모양만 바뀌어요 */}
+      {active &&
+        item.type !== "frame" &&
+        TURN_CORNERS.map((at) => (
+          <span
+            key={at}
+            role="presentation"
+            data-turn
+            onPointerDown={onTurnDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            className={`pointer-events-auto absolute h-7 w-7 ${at}`}
+            style={{ cursor: TURN_CURSOR }}
+          />
+        ))}
       {/* [⋯] 메뉴 */}
       <button
         type="button"
@@ -3059,7 +3366,7 @@ function ItemFrame({
       {item.type !== "frame" && (
         <span
           role="presentation"
-          title="돌리기 (Shift: 15°씩)"
+          title="돌리기 (Shift: 45°씩)"
           onPointerDown={onTurnDown}
           onPointerMove={onMove}
           onPointerUp={onUp}

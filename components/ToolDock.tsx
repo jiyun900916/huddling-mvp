@@ -1,8 +1,8 @@
 "use client";
 
 // 🧰 보드 도구 막대 (slices S25f · S41 · decisions D41 · D74) — 화면 아래 가운데에 떠 있어요
-// - 평소: 선택 · 손바닥 | 펜 · 형광펜 · 지우개 · 레이저 | ↶ ↷
-// - ✏️ 편집: 선택 · 올가미 | 펜 · 형광펜 · 지우개 | 포스트잇 · 글상자 · 스티커 · 이미지 · 도형 | 구역 · 연결선 | ↶ ↷
+// - 평소: 선택 · 손바닥 | 펜 · 형광펜 · 지우개 · 레이저 | 💬 말풍선 (D86) | ↶ ↷
+// - ✏️ 편집: 선택 · 올가미 | 펜 · 형광펜 · 지우개 | 포스트잇 · 글상자 · 스티커 · 이미지 · 도형 | 구역 · 연결선 · 💬 말풍선 | ↶ ↷
 // - 평소엔 지금 도구만 보이고 PC는 마우스를 올리면, 폰은 누르면 펼쳐져요. 편집 중 PC에서는 늘 펼쳐 둬요
 
 import { useEffect, useRef, useState } from "react";
@@ -13,13 +13,13 @@ import { ShapeBar } from "./Shapes";
 import { BRUSHES, colorsOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 
-export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link";
+export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link" | "comment";
 /** 편집하기를 눌러야 쓰는 도구 (D74) */
 export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "path", "shape", "frame", "link"]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 누르면 바로 열려요 */
 type Slot = Tool | "marker" | "sticker" | "image" | "hide" | "|";
-const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|"];
-const EDIT_SLOTS: Slot[] = ["select", "lasso", "|", "pen", "marker", "eraser", "|", "note", "text", "sticker", "image", "shape", "|", "frame", "link", "|"];
+const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|", "comment", "|"];
+const EDIT_SLOTS: Slot[] = ["select", "lasso", "|", "pen", "marker", "eraser", "|", "note", "text", "sticker", "image", "shape", "|", "frame", "link", "comment", "|"];
 export type NoteChoice = { bg: string; lined?: boolean };
 
 const LONG_PRESS = 450; // ms
@@ -60,6 +60,7 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
           <path d="M7.5 17C9 10 13 7 19 6.5M15.5 4.5L19 6.5l-2.3 3.2" {...p} />
         </>
       )}
+      {name === "comment" && <path d="M12 4.5a7.5 7.5 0 1 1-3.6 14.1L4.5 19.5l.9-3.9A7.5 7.5 0 0 1 12 4.5zM9 11h6M9 14h3.5" {...p} />}
       {name === "regions" && (
         <>
           <rect x="3.5" y="4.5" width="7" height="6" rx="1.5" {...p} />
@@ -88,6 +89,7 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
   link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
+  comment: ["말풍선", "말풍선 (C) · 보드를 누른 자리에 의견 남기기"],
   hide: ["숨기기", "도구 막대 숨기기"],
 };
 
@@ -116,7 +118,11 @@ export default function ToolDock({
   onImages,
   onUndo,
   onRedo,
+  talkBar,
+  talkCount,
 }: {
+  talkBar: (tabIndex: number) => React.ReactNode; // 💬 말풍선 목록 (D86)
+  talkCount: number; // 남은 의견 수
   edit: boolean; // ✏️ 편집하기 중 (D74)
   wide: boolean; // 넓은 화면 = 편집 중 늘 펼침
   shape: ShapeStyle;
@@ -229,7 +235,7 @@ export default function ToolDock({
   };
 
   const isText = tool === "text" || tool === "path";
-  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || isText);
+  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || isText);
 
   return (
     <div
@@ -308,7 +314,7 @@ export default function ToolDock({
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={isText ? "글상자 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
+        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
       >
         {isText ? (
           // 〰️ 글상자 · 경로 글자 (D78)
@@ -333,6 +339,8 @@ export default function ToolDock({
               {label}
             </button>
           ))
+        ) : tool === "comment" ? (
+          talkBar(showOptions ? 0 : -1)
         ) : tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
@@ -418,6 +426,11 @@ export default function ToolDock({
                     style={{ background: (t === "marker") === isMarker ? pen.color : penOf[t].color }}
                     aria-hidden
                   />
+                )}
+                {t === "comment" && talkCount > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] font-semibold leading-none text-white" aria-hidden>
+                    {talkCount > 99 ? "99+" : talkCount}
+                  </span>
                 )}
                 {t === "note" && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-sm ring-1 ring-black/10" style={{ background: note.bg }} aria-hidden />

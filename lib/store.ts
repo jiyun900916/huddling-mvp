@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -666,13 +666,23 @@ export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<v
   store.put({ ...was, drawerId, items, updatedAt: now() } satisfies Board); // 배경색은 그대로 (D84)
   await finished(tx);
 }
-/** 🎨 보드 배경색 (D84). undefined = 처음 색 */
-export async function setBoardPaper(drawerId: string, paper: string | undefined): Promise<void> {
+/** 🎨 보드 배경색 (D84, undefined = 처음 색) · 배경 점 (D87). 준 것만 바꿔요 */
+export async function setBoardPaper(drawerId: string, look: { paper?: string; noDots?: boolean }): Promise<void> {
   const db = await openDb();
   const tx = db.transaction("boards", "readwrite");
   const store = tx.objectStore("boards");
   const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
-  store.put({ drawerId, items: [], ...was, updatedAt: now(), paper } satisfies Board);
+  store.put({ drawerId, items: [], ...was, updatedAt: now(), ...look } satisfies Board);
+  await finished(tx);
+}
+
+/** 💬 말풍선 (D86). 보드 되돌리기와 따로 저장해요 */
+export async function saveTalks(drawerId: string, comments: Talk[]): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("boards", "readwrite");
+  const store = tx.objectStore("boards");
+  const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
+  store.put({ drawerId, items: [], ...was, updatedAt: now(), comments } satisfies Board);
   await finished(tx);
 }
 

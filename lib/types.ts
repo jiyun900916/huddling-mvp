@@ -314,9 +314,31 @@ export type DecorPreset =
   | { kind: "sticker"; name: string }
   | { kind: "tape"; pattern: TapePattern; color: string };
 
+/** 💬 말 한마디 (D86) */
+export interface Remark {
+  id: string;
+  who: string; // "나" · 담당자 "직함 이름" · 직접 쓴 이름
+  text: string;
+  at: string; // 쓴 때 (ISO)
+  edited?: boolean;
+}
+/** 💬 보드에 꽂은 말풍선 (D86). 첫 말 + 답글 */
+export interface Talk {
+  id: string;
+  x: number; // 보드 칸
+  y: number;
+  on?: string; // 꽂힌 칸 id. 있으면 그 칸을 따라가요
+  fx?: number; // 칸 안 자리: 가운데에서 폭 · 높이의 몇 배 (돌리기 전 방향)
+  fy?: number;
+  remarks: Remark[];
+  doneAt?: string | null; // ✓ 해결한 때
+}
+
 export interface Board {
   drawerId: string;
   items: BoardItem[];
   updatedAt: string;
+  comments?: Talk[]; // 💬 말풍선 (D86)
+  noDots?: boolean; // 배경 점 끄기 (D87)
   paper?: string; // 보드 배경색 (D84). 없으면 기본 #FAFAFA
 }
