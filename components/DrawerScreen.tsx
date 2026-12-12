@@ -24,7 +24,7 @@ import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { usePickInfo } from "./PickMenu";
 import { stageOf } from "./PickInfo";
-import { ConfirmNotes, FinalVersions, RefGroups, StageBar, type StageFilter } from "./StageViews";
+import { ConfirmNotes, FinalVersions, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
@@ -67,12 +67,15 @@ export default function DrawerScreen({ id }: { id: string }) {
     };
   }, [id]);
 
+  // 🧹 전체 보기 = 🏁 최종본 · ✅ 컨펌 자료 칸 + 📌 레퍼런스 줄 맞춤 (D59). 페이지는 레퍼런스만
+  const refs = useMemo(() => picks.filter((p) => stageOf(p) === "ref"), [picks]);
+  const multiKind = refs.length < picks.length;
   // 페이지: ?page=2. [보러 가기]로 온 픽이 있으면 그 픽이 있는 페이지
-  const pageCount = Math.max(1, Math.ceil(picks.length / PER_PAGE));
-  const pickIndex = pickParam ? picks.findIndex((p) => p.id === pickParam) : -1;
+  const pageCount = Math.max(1, Math.ceil(refs.length / PER_PAGE));
+  const pickIndex = pickParam ? refs.findIndex((p) => p.id === pickParam) : -1;
   const requested = Number(search.get("page")) || (pickIndex >= 0 ? Math.floor(pickIndex / PER_PAGE) + 1 : 1);
   const page = Math.min(Math.max(1, requested), pageCount);
-  const shown = useMemo(() => picks.slice((page - 1) * PER_PAGE, page * PER_PAGE), [picks, page]);
+  const shown = useMemo(() => refs.slice((page - 1) * PER_PAGE, page * PER_PAGE), [refs, page]);
   const ratioOf = useRatios(shown);
 
   // 화면 폭이 바뀌면 줄 맞춤을 다시 계산해요
@@ -83,7 +86,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     ro.observe(el);
     setWidth(el.clientWidth);
     return () => ro.disconnect();
-  }, [drawer, picks.length > 0, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [drawer, refs.length > 0, stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const layout =
     width > 0
@@ -233,7 +236,17 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : onBoard ? (
         <Board drawerId={id} picks={picks} onView={setViewing} />
       ) : (
-        // 드로어 화면 = 은은한 필름 (D34)
+        <div className="flex flex-col gap-8">
+          {multiKind && page === 1 && (
+            <>
+              <StageSection stage="final" picks={picks.filter((p) => stageOf(p) === "final")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
+              <StageSection stage="confirm" picks={picks.filter((p) => stageOf(p) === "confirm")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
+            </>
+          )}
+          {refs.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="레퍼런스">
+        {multiKind && <StageHead stage="ref" count={refs.length} onMore={() => setStage("ref")} />}
+        {/* 드로어 화면 = 은은한 필름 (D34) */}
         <FilmEdge>
         <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
           {layout &&
@@ -252,6 +265,9 @@ export default function DrawerScreen({ id }: { id: string }) {
             })}
         </div>
         </FilmEdge>
+        </section>
+          )}
+        </div>
       )}
 
       {!onBoard && !onPlan && stage === "all" && pageCount > 1 && (

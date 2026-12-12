@@ -9,7 +9,7 @@ import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState } from "react";
 import PickTile, { pickLabel, useObjectUrl } from "./PickTile";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
-import { stampOf, stampText } from "./PickInfo";
+import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { useRatios } from "./useRatios";
 import { markOpened, renameTopic, setApproved, updatePickChanges } from "@/lib/store";
@@ -74,8 +74,21 @@ export function StageBar({
   );
 }
 
+/** 좁은 사진엔 배지를 짧게: "⭐ 키비주얼 v2" → "⭐ v2" · "지하철 광고 · 2차 A안" → "2차 A안" (D59) */
+const shortLabel = (l: string | null | undefined) => (l ? (l.includes(" · ") ? l.split(" · ").pop()! : l.replace(/^(⭐ )?.* (v\d+)$/, "$1$2")) : l);
+
 /** 줄 맞춤 한 묶음 (모아 보기와 같은 모양) */
-function JustifiedGroup({ picks, onView }: { picks: Pick[]; onView: (p: Pick) => void }) {
+function JustifiedGroup({
+  picks,
+  onView,
+  labelOf,
+  highlight,
+}: {
+  picks: Pick[];
+  onView: (p: Pick) => void;
+  labelOf?: (p: Pick) => string | null | undefined;
+  highlight?: string | null;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const ratioOf = useRatios(picks);
@@ -102,7 +115,17 @@ function JustifiedGroup({ picks, onView }: { picks: Pick[]; onView: (p: Pick) =>
       {layout &&
         picks.map((p, i) => {
           const b = layout.boxes[i];
-          return <PickTile key={p.id} pick={p} mode="box" onView={onView} style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />;
+          return (
+            <PickTile
+              key={p.id}
+              pick={p}
+              mode="box"
+              onView={onView}
+              label={b.width < 120 ? shortLabel(labelOf?.(p)) : labelOf?.(p)}
+              highlight={p.id === highlight}
+              style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
+            />
+          );
         })}
     </div>
   );
@@ -558,25 +581,7 @@ export function ConfirmNotes({ picks, tasks, onView }: { picks: Pick[]; tasks: P
   const [mode, setMode] = useState<"note" | "card">("note");
   if (!picks.length) return <Empty stage="confirm" />;
   const asc = [...picks].sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
-  // 작업마다 차수: 날짜가 바뀌면 다음 차수, 같은 날 여러 장이면 A안 · B안 (D58)
-  const round = new Map<string, number>();
-  const runs = new Map<string, string[]>(); // "작업|차수" → 픽 id들
-  const last = new Map<string, string>();
-  for (const p of asc) {
-    const k = p.taskId ?? "";
-    const d = dayKey(stampOf(p));
-    if (last.get(k) !== d) {
-      round.set(k, (round.get(k) ?? 0) + 1);
-      last.set(k, d);
-    }
-    const rk = `${k}|${round.get(k)}`;
-    runs.set(rk, [...(runs.get(rk) ?? []), p.id]);
-  }
-  const labels = new Map<string, string>();
-  for (const [rk, ids] of runs) {
-    const n = rk.split("|")[1];
-    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 컨펌 · ${String.fromCharCode(65 + i)}안` : `${n}차 컨펌`));
-  }
+  const labels = confirmRounds(picks);
   // 날짜별 묶음 (최근 날짜 위, 안은 시간순)
   const days = new Map<string, Pick[]>();
   for (const p of asc) {
@@ -610,6 +615,111 @@ export function ConfirmNotes({ picks, tasks, onView }: { picks: Pick[]; tasks: P
         dayList.map(([d, ps]) => <ConfirmDay key={d} ps={ps} tasks={tasks} labels={labels} onView={onView} />)
       )}
     </div>
+  );
+}
+
+/** ✅ 차수: 작업마다 날짜가 바뀌면 다음 차수, 같은 날 여러 장이면 A안 · B안 (D58) → "2차 컨펌 · B안" */
+export function confirmRounds(picks: Pick[]): Map<string, string> {
+  const asc = picks.filter((p) => stageOf(p) === "confirm").sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
+  const round = new Map<string, number>();
+  const runs = new Map<string, string[]>(); // "작업|차수" → 픽 id들
+  const last = new Map<string, string>();
+  for (const p of asc) {
+    const k = p.taskId ?? "";
+    const d = dayKey(stampOf(p));
+    if (last.get(k) !== d) {
+      round.set(k, (round.get(k) ?? 0) + 1);
+      last.set(k, d);
+    }
+    const rk = `${k}|${round.get(k)}`;
+    runs.set(rk, [...(runs.get(rk) ?? []), p.id]);
+  }
+  const labels = new Map<string, string>();
+  for (const [rk, ids] of runs) {
+    const n = rk.split("|")[1];
+    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 컨펌 · ${String.fromCharCode(65 + i)}안` : `${n}차 컨펌`));
+  }
+  return labels;
+}
+
+/** 🏁 버전: 작업별 시간순 v1 · v2 (D54) → "키비주얼 v2" · 확정본이면 "⭐ 키비주얼 v2" */
+export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, string> {
+  const groups = new Map<string, Pick[]>();
+  for (const p of picks) {
+    if (stageOf(p) !== "final") continue;
+    const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  const out = new Map<string, string>();
+  for (const [k, ps] of groups) {
+    const name = tasks.find((t) => t.id === k)?.name ?? "작업 없음";
+    [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))).forEach((p, i) => out.set(p.id, `${p.approved ? "⭐ " : ""}${name} v${i + 1}`));
+  }
+  return out;
+}
+
+const SECTION_MAX = 12; // 최종본 · 컨펌 칸에 보일 장 수 [가정] D59
+
+/** 🧹 전체 보기의 종류 칸 머리 (D59) */
+export function StageHead({ stage, count, onMore }: { stage: PickStage; count: number; onMore: () => void }) {
+  const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
+  return (
+    <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+      <h2 className="font-semibold">
+        <span aria-hidden>{icon}</span> {name}
+      </h2>
+      <span className="text-sm text-neutral-400">{count}</span>
+      <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+        {name}만 보기 →
+      </button>
+    </div>
+  );
+}
+
+/** 🧹 전체 보기: 🏁 최종본 · ✅ 컨펌 자료 칸 (최근 것부터 12장) */
+export function StageSection({
+  stage,
+  picks,
+  tasks,
+  highlight,
+  onView,
+  onMore,
+}: {
+  stage: "final" | "confirm";
+  picks: Pick[];
+  tasks: PlanTask[];
+  highlight?: string | null;
+  onView: (p: Pick) => void;
+  onMore: () => void;
+}) {
+  if (!picks.length) return null;
+  const labels =
+    stage === "final"
+      ? finalVersions(picks, tasks)
+      : new Map(
+          [...confirmRounds(picks)].map(([id, r]) => {
+            const p = picks.find((x) => x.id === id)!;
+            const task = tasks.find((t) => t.id === p.taskId);
+            return [id, `${task ? `${task.name} · ` : ""}${r.replace(" 컨펌 · ", " ").replace(" 컨펌", "")}`];
+          }),
+        );
+  // 작업끼리 모아서 (최근에 손댄 작업 먼저), 작업 안은 v1 → v2 · 1차 → 2차 순서
+  const keyOf = (p: Pick) => (p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "");
+  const latest = new Map<string, string>();
+  for (const p of picks) if (stampOf(p) > (latest.get(keyOf(p)) ?? "")) latest.set(keyOf(p), stampOf(p));
+  const shown = [...picks]
+    .sort((a, b) => latest.get(keyOf(b))!.localeCompare(latest.get(keyOf(a))!) || keyOf(a).localeCompare(keyOf(b)) || stampOf(a).localeCompare(stampOf(b)))
+    .slice(0, SECTION_MAX);
+  return (
+    <section className="flex flex-col gap-3" aria-label={stage === "final" ? "최종본" : "컨펌 자료"}>
+      <StageHead stage={stage} count={picks.length} onMore={onMore} />
+      <JustifiedGroup picks={shown} onView={onView} labelOf={(p) => labels.get(p.id)} highlight={highlight} />
+      {picks.length > SECTION_MAX && (
+        <button type="button" onClick={onMore} className="self-center rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100">
+          ＋ {picks.length - SECTION_MAX}장 더 보기
+        </button>
+      )}
+    </section>
   );
 }
 

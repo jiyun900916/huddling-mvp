@@ -33,7 +33,9 @@ export default function PickTile({
   mode,
   style,
   showMemo,
+  label,
 }: {
+  label?: string | null; // 🏷️ 왼쪽 위 배지 글 (D59). 안 주면 종류(✅ 컨펌 · 🏁 최종), null이면 없음
   showMemo?: boolean; // 메모를 늘 보여 주기 (홈 [📝 메모] 켜기)
   pick: Pick;
   highlight?: boolean;
@@ -127,13 +129,13 @@ export default function PickTile({
   return (
     <div data-pick-id={pick.id} className={wrapCls} style={style} {...menuHandlers(openMenu, pick)}>
       {opener}
-      {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53) */}
-      {(pick.stage === "confirm" || pick.stage === "final") && (
+      {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53 · D59: 작업 + 버전) */}
+      {(pick.stage === "confirm" || pick.stage === "final") && label !== null && (
         <span
-          className={`pointer-events-none absolute top-1 left-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium shadow-sm ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
-          aria-label={pick.stage === "final" ? "최종본" : "컨펌 자료"}
+          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-2.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:max-w-[calc(100%-0.5rem)] sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
+          aria-label={label ?? (pick.stage === "final" ? "최종본" : "컨펌 자료")}
         >
-          {pick.stage === "final" ? "🏁 최종" : "✅ 컨펌"}
+          {label ?? (pick.stage === "final" ? "🏁 최종" : "✅ 컨펌")}
         </span>
       )}
       <PickMenuButton
