@@ -14,7 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
-import { LabelPhoto, ProjectInfoEditor, ProjectInfoLines, hasInfo, labelPhotoOf } from "./ProjectInfo";
+import { LabelPhoto, ProjectInfoEditor, periodLabel, StatusPill, labelPhotoOf } from "./ProjectInfo";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
@@ -373,7 +373,7 @@ function Shelf({
             href={drawer ? `/drawer/${id}` : undefined}
             sub={drawer ? undefined : `${kept.length}장`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
-            info={drawer && hasInfo(drawer) ? <ProjectInfoLines drawer={drawer} noteLines={photo ? 2 : 4} /> : undefined}
+            info={drawer && (drawer.status || periodLabel(drawer)) ? <CanisterInfo drawer={drawer} /> : undefined}
             onEdit={drawer ? () => setEditing(true) : undefined}
           />
           <FilmStrip attached>
@@ -655,5 +655,16 @@ export default function DrawerShelves({
         />
       )}
     </div>
+  );
+}
+
+/** 🎞️ 필름통 이름표: 상태 · 기간만 (D63) — 협업 · 담당자 · 설명은 드로어 화면에서 */
+function CanisterInfo({ drawer }: { drawer: Drawer }) {
+  const period = periodLabel(drawer);
+  return (
+    <>
+      {drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
+      {period && <p className="truncate text-neutral-500">🗓️ {period}</p>}
+    </>
   );
 }
