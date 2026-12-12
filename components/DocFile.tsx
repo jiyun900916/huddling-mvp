@@ -30,12 +30,20 @@ const kindOfFile = (p: Pick): "image" | "pdf" | "text" | "media" | "other" => {
 /** 형식마다 색 (카드 · 배지) */
 function look(e: string): [string, string] {
   if (e === "pdf") return ["#e5484d", "PDF"];
+  // 구글 드라이브 PC 앱이 만드는 바로가기 파일 (D60)
+  if (e === "gdoc") return ["#4285f4", "Google 문서"];
+  if (e === "gsheet") return ["#0f9d58", "Google 시트"];
+  if (e === "gslides") return ["#f4b400", "Google 슬라이드"];
+  if (e === "gform") return ["#7248b9", "Google 설문"];
   if (["hwp", "hwpx", "hwt"].includes(e)) return ["#3b9be8", "한글"];
   if (["cell", "nxl"].includes(e)) return ["#1f9d55", "한셀"];
   if (["show", "nxt"].includes(e)) return ["#e8743b", "한쇼"];
-  if (["doc", "docx", "rtf", "odt", "pages"].includes(e)) return ["#2f6fdb", "워드"];
-  if (["xls", "xlsx", "csv", "ods", "numbers"].includes(e)) return ["#1f9d55", "엑셀"];
-  if (["ppt", "pptx", "key", "odp"].includes(e)) return ["#e8743b", "PPT"];
+  if (["doc", "docx", "docm", "dotx", "rtf", "odt"].includes(e)) return ["#2f6fdb", "워드"];
+  if (e === "pages") return ["#f59e0b", "Pages"];
+  if (e === "numbers") return ["#16a34a", "Numbers"];
+  if (e === "key") return ["#2563eb", "Keynote"];
+  if (["xls", "xlsx", "xlsm", "csv", "ods"].includes(e)) return ["#1f9d55", "엑셀"];
+  if (["ppt", "pptx", "pps", "ppsx", "odp"].includes(e)) return ["#e8743b", "PPT"];
   if (["zip", "rar", "7z", "tar", "gz"].includes(e)) return ["#6b7280", "압축"];
   if (["ai", "psd", "fig", "sketch", "indd", "xd"].includes(e)) return ["#8b5cf6", "디자인"];
   if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(e)) return ["#0ea5a4", "사진"];
@@ -165,16 +173,17 @@ export function DocBadgeCard({ pick, small }: { pick: Pick; small?: boolean }) {
   const e = extOf(pick);
   const [color, name] = look(e);
   return (
-    <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-neutral-50 p-2 text-center">
+    // 칸이 작으면(홈 줄 · 폰) 그림을 줄이고 [⋯] 아래로 내려요 — 확장자가 잘리지 않게 (D60)
+    <span className="@container flex h-full w-full flex-col items-center justify-center gap-1.5 bg-neutral-50 p-2 text-center @max-[140px]:gap-0.5 @max-[140px]:p-1 @max-[140px]:pt-6">
       <span
-        className={`relative flex items-end justify-center rounded-md pb-1.5 font-bold text-white shadow-sm ${small ? "h-12 w-10 text-[10px]" : "h-20 w-16 text-xs"}`}
+        className={`relative flex shrink-0 items-end justify-center rounded-md pb-1.5 font-bold text-white shadow-sm @max-[140px]:h-10 @max-[140px]:pb-1 ${(e || "file").length > 4 ? "@max-[140px]:w-auto @max-[140px]:max-w-full @max-[140px]:min-w-9 @max-[140px]:px-1" : "@max-[140px]:w-9"} ${small ? "h-12 w-10 text-[10px]" : "h-20 w-16 text-xs"}`}
         style={{ background: color }}
       >
-        <span aria-hidden className="absolute top-0 right-0 h-3 w-3 rounded-bl-md bg-white/40" />
-        {(e || "file").toUpperCase().slice(0, 5)}
+        <span aria-hidden className="absolute top-0 right-0 h-3 w-3 rounded-bl-md bg-white/40 @max-[140px]:h-2 @max-[140px]:w-2" />
+        <span className={`max-w-full px-0.5 leading-none whitespace-nowrap ${(e || "file").length > 6 ? "text-[8px] @max-[140px]:text-[7px]" : (e || "file").length > 4 ? "text-[9px] @max-[140px]:text-[8px]" : "@max-[140px]:text-[9px]"}`}>{(e || "file").toUpperCase()}</span>
       </span>
-      <span className={`line-clamp-2 break-all text-neutral-600 ${small ? "text-[10px]" : "text-xs"}`}>{pick.fileName}</span>
-      {!small && <span className="text-[10px] text-neutral-400">{name}</span>}
+      <span className={`line-clamp-2 max-w-full break-all text-neutral-600 @max-[140px]:line-clamp-1 @max-[140px]:text-[9px] ${small ? "text-[10px]" : "text-xs"}`}>{pick.fileName}</span>
+      {!small && <span className="text-[10px] text-neutral-400 @max-[140px]:hidden">{name}</span>}
     </span>
   );
 }
@@ -275,7 +284,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           {title}
         </p>
         <p className="text-[11px] text-neutral-500">
-          {name} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
+          {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
           {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
         </p>
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
@@ -479,7 +488,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 className={`flex w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs sm:w-full ${n === i ? "bg-neutral-900 text-white" : "hover:bg-neutral-100"}`}
               >
                 <span className="shrink-0 rounded px-1 text-[9px] font-bold text-white" style={{ background: p.kind === "link" ? (docLinkKind(p.url)?.[1] ?? "#737373") : look(extOf(p))[0] }}>
-                  {p.kind === "link" ? (docLinkKind(p.url)?.[2] ?? "LINK").slice(0, 6) : (extOf(p) || "file").toUpperCase().slice(0, 4)}
+                  {p.kind === "link" ? (docLinkKind(p.url)?.[2] ?? "LINK") : (extOf(p) || "file").toUpperCase()}
                 </span>
                 <span className="line-clamp-2 break-all">{docName(p)}</span>
               </button>
