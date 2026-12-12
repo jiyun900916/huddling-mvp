@@ -42,6 +42,28 @@ export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export const PEOPLE_MAX = 12;
 export const ROLE_HINTS = ["대표", "기획", "디자인", "개발", "마케팅", "회계", "운영"];
 
+/** 📅 드로어 일정 (D52) — 날짜는 "YYYY-MM-DD" */
+export interface DateRange {
+  start: string;
+  end: string; // 마지막 날 (그날 포함)
+}
+export interface PlanTask {
+  id: string;
+  name: string;
+  color: string;
+  plan: DateRange | null; // ◻ 계획
+  actual: DateRange | null; // ■ 실제
+}
+export interface DayCheck {
+  id: string;
+  text: string;
+  done: boolean;
+}
+export interface Schedule {
+  tasks: PlanTask[];
+  days: Record<string, DayCheck[]>; // 날짜 → 그날 할 일
+}
+
 /** 📌 드로어 진행 상태 (D49) */
 export const DRAWER_STATUSES = [
   ["todo", "시작 전"],

@@ -149,12 +149,14 @@ export function ProjectInfoLines({
   dark,
   noStatus,
   chips,
+  onPeriod,
 }: {
   drawer: Drawer;
   noteLines?: 2 | 3 | 4;
   dark?: boolean;
   noStatus?: boolean; // 드로어 화면은 이름 옆에 따로 있어요
   chips?: boolean; // 🤝 담당자를 사람 칩으로 (드로어 화면 · 폰 카드)
+  onPeriod?: () => void; // 🗓️ 기간을 누르면 📅 일정으로 (D52)
 }) {
   const people = peopleOf(drawer);
   const period = periodLabel(drawer);
@@ -165,7 +167,14 @@ export function ProjectInfoLines({
   return (
     <>
       {!noStatus && drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
-      {period && <p className={`truncate ${muted}`}>🗓️ {period}</p>}
+      {period &&
+        (onPeriod ? (
+          <button type="button" onClick={onPeriod} title="📅 일정 보기" className={`w-fit truncate text-left hover:text-neutral-900 hover:underline ${muted}`}>
+            🗓️ {period} <span className="text-xs">→ 일정</span>
+          </button>
+        ) : (
+          <p className={`truncate ${muted}`}>🗓️ {period}</p>
+        ))}
       {who && <p className={`truncate ${muted}`}>👤 {who}</p>}
       {people.length > 0 &&
         (chips ? (

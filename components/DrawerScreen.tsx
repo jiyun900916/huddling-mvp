@@ -17,6 +17,7 @@ import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
+import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
@@ -28,6 +29,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const search = useSearchParams();
   const pickParam = search.get("pick");
   const onBoard = search.get("view") === "board";
+  const onPlan = search.get("view") === "plan"; // 📅 일정 (D52)
   const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
   const [picks, setPicks] = useState<Pick[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
@@ -129,7 +131,13 @@ export default function DrawerScreen({ id }: { id: string }) {
       {/* 🎞️ 프로젝트 정보 (D35) */}
       {(periodLabel(drawer) || ownerLabel(drawer) || drawer.note) && (
         <div className="-mt-2 flex flex-col gap-0.5 pl-[4.5rem] text-sm text-neutral-700">
-          <ProjectInfoLines drawer={drawer} noteLines={4} noStatus chips />
+          <ProjectInfoLines
+            drawer={drawer}
+            noteLines={4}
+            noStatus
+            chips
+            onPeriod={() => router.replace(`/drawer/${id}?view=plan`, { scroll: false })}
+          />
         </div>
       )}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
@@ -138,18 +146,19 @@ export default function DrawerScreen({ id }: { id: string }) {
       <div role="tablist" aria-label="드로어 보기" className="flex gap-1 border-b border-neutral-200">
         {(
           [
-            [false, "🧱 모아 보기", `/drawer/${id}`],
-            [true, "🗺️ 보드", `/drawer/${id}?view=board`],
+            ["grid", "🧱 모아 보기", `/drawer/${id}`],
+            ["board", "🗺️ 보드", `/drawer/${id}?view=board`],
+            ["plan", "📅 일정", `/drawer/${id}?view=plan`],
           ] as const
-        ).map(([board, label, href]) => (
+        ).map(([key, label, href]) => (
           <button
             key={label}
             type="button"
             role="tab"
-            aria-selected={onBoard === board}
+            aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
             onClick={() => router.replace(href, { scroll: false })}
             className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-              onBoard === board
+              (onPlan ? "plan" : onBoard ? "board" : "grid") === key
                 ? "border-neutral-900 font-medium text-neutral-900"
                 : "border-transparent text-neutral-500 hover:text-neutral-900"
             }`}
@@ -159,7 +168,9 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
-      {picks.length === 0 ? (
+      {onPlan ? (
+        <Schedule drawer={drawer} />
+      ) : picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : onBoard ? (
         <Board drawerId={id} picks={picks} onView={setViewing} />
@@ -185,7 +196,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         </FilmEdge>
       )}
 
-      {!onBoard && pageCount > 1 && (
+      {!onBoard && !onPlan && pageCount > 1 && (
         <nav className="flex flex-wrap justify-center gap-1 py-4" aria-label="페이지">
           {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
             <button

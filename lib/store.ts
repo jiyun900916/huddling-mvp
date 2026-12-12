@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, TextStyle } from "./types";
 import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -516,6 +516,16 @@ export async function getToolbarHidden(): Promise<boolean> {
 
 export async function setToolbarHidden(hidden: boolean): Promise<void> {
   await setSetting("toolbarHidden", hidden);
+}
+
+/** 📅 드로어 일정 (D52) */
+export async function getSchedule(drawerId: string): Promise<Schedule> {
+  const s = await getSetting<Schedule>(`schedule:${drawerId}`);
+  return { tasks: s?.tasks ?? [], days: s?.days ?? {} };
+}
+
+export async function saveSchedule(drawerId: string, schedule: Schedule): Promise<void> {
+  await setSetting(`schedule:${drawerId}`, schedule);
 }
 
 /** 🅰️ 글 역할 스타일 — 모든 드로어 공통 (D48) */
