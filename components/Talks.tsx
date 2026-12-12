@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toBoardSpot, toInside } from "@/lib/follow";
 import type { BoardItem, Remark, Talk } from "@/lib/types";
 
 export type TalkShow = "open" | "all" | "none";
@@ -19,19 +20,12 @@ const tintOf = (who: string) => (who === ME ? "#171717" : TINTS[[...who].reduce(
 /** "마케팅 팀장 최다은" → 최 */
 const initialOf = (who: string) => [...(who.trim().split(/\s+/).pop() || ME)][0];
 
-const turn = (x: number, y: number, deg: number) => {
-  const a = (deg * Math.PI) / 180;
-  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)] as const;
-};
-
 /** 누른 자리에 있는 맨 앞 칸에 꽂아요. 구역은 다른 게 없을 때만 */
 export function pinAt(x: number, y: number, items: BoardItem[]): Talking["spot"] {
   const rank = (it: BoardItem) => (it.type === "frame" ? -1 : it.z);
   const hits = items.flatMap((it) => {
     if (it.hidden || it.type === "link" || !it.w || !it.h) return [];
-    const [dx, dy] = turn(x - it.x - it.w / 2, y - it.y - it.h / 2, -it.rotate);
-    const fx = dx / it.w;
-    const fy = dy / it.h;
+    const [fx, fy] = toInside(x, y, it);
     return Math.abs(fx) <= 0.5 && Math.abs(fy) <= 0.5 ? [{ it, fx, fy }] : [];
   });
   const top = hits.sort((a, b) => rank(b.it) - rank(a.it))[0];
@@ -42,8 +36,8 @@ export function pinAt(x: number, y: number, items: BoardItem[]): Talking["spot"]
 export function spotOf(t: Talking["spot"], items: BoardItem[]): { x: number; y: number; hidden: boolean } {
   const it = t.on ? items.find((s) => s.id === t.on) : undefined;
   if (!it) return { x: t.x, y: t.y, hidden: false };
-  const [dx, dy] = turn((t.fx ?? 0) * it.w, (t.fy ?? 0) * it.h, it.rotate);
-  return { x: it.x + it.w / 2 + dx, y: it.y + it.h / 2 + dy, hidden: !!it.hidden };
+  const [x, y] = toBoardSpot(t.fx ?? 0, t.fy ?? 0, it);
+  return { x, y, hidden: !!it.hidden };
 }
 
 /** 칸이 움직였거나 지워졌으면 마지막 자리를 고쳐 둬요. 바뀐 게 없으면 받은 목록 그대로 */

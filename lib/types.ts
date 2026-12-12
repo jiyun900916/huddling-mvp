@@ -232,6 +232,8 @@ export interface StickerItem extends BoardItemBase {
   date?: string; // 📆 날짜 도장: 붙인 날 (2026.12.12)
   line?: LineStyle; // 화살표 · 🐷 · 밑줄의 선 모양 (D40). 없으면 "pen"
   color?: string; // 선 색 (D40). 없으면 처음 색
+  text?: string; // 🔖 내 도장 글자 (D90)
+  pin?: string; // 🔖 도장이 찍힌 칸 id. 그 칸을 따라다녀요 (D90)
 }
 
 /** ✏️ 선 모양 (D40): pen = 처음 모양(밑줄은 형광펜) · pencil = 색연필 · marker = 보드마카 */
@@ -262,6 +264,16 @@ export interface PenStyle {
   size: number;
   dash?: Dash;
   color: string;
+}
+
+/** 🔖 마지막에 쓴 도장 (D90) */
+export interface StampStyle {
+  name: string; // Stickers.tsx의 STAMPS 이름
+  sizes: [number, number, number]; // 소 · 중 · 대 크기 (보드 칸)
+  slot: number; // 지금 쓰는 크기 (0 소 · 1 중 · 2 대)
+  text: string; // 내 도장 글자
+  color: string; // 내 도장 색
+  noBar?: boolean; // 크기 막대 · 숫자를 껐나요? (소 · 중 · 대만 보기)
 }
 
 /** ◇ 도형 (D74). 선 · 화살표는 "가로로 누운 칸 + rotate"로 담아요 */
@@ -339,6 +351,6 @@ export interface Board {
   items: BoardItem[];
   updatedAt: string;
   comments?: Talk[]; // 💬 말풍선 (D86)
-  noDots?: boolean; // 배경 점 끄기 (D87)
+  noDots?: boolean; // 배경 도트 끄기 (D87)
   paper?: string; // 보드 배경색 (D84). 없으면 기본 #FAFAFA
 }

@@ -5,7 +5,7 @@
 import { useId, useMemo } from "react";
 import type { Dash, Brush, InkItem, LineStyle, ShapeItem, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
-type Group = "회의용" | "일상용";
+type Group = "회의용" | "일상용" | "도장";
 
 export interface StickerDef {
   name: string;
@@ -16,9 +16,28 @@ export interface StickerDef {
   emoji?: string; // 기기 이모지
   free?: boolean; // 비율 안 지키고 늘리기 (형광펜 밑줄)
   toggle?: boolean; // 누르면 ☐ ↔ ☑
+  rubber?: [string, string]; // 🔖 결재 도장 [글자, 색] (D90)
 }
 
 const E = (name: string, emoji: string, label: string, group: Group): StickerDef => ({ name, emoji, label, group, w: 90, h: 90 });
+
+/** 🔖 도장 (D90) — 스티커 상자에는 안 나오고 도장 도구에서만 골라요 */
+const R = (name: string, label: string, color: string): StickerDef => ({ name, label, group: "도장", w: 88, h: 88, rubber: [label, color] });
+export const STAMPS: StickerDef[] = [
+  R("st-ok", "확정", "#dc2626"),
+  R("st-fix", "수정", "#ea580c"),
+  R("st-hold", "보류", "#2563eb"),
+  R("st-drop", "탈락", "#525252"),
+  R("st-done", "완료", "#15803d"),
+  R("st-own", "내 도장", "#dc2626"),
+  E("st-good", "👍", "좋아요", "도장"),
+  E("st-heart", "❤️", "마음에 들어요", "도장"),
+  E("st-star", "⭐", "중요해요", "도장"),
+  E("st-eyes", "👀", "봤어요", "도장"),
+  E("st-ask", "❓", "궁금해요", "도장"),
+  { name: "st-dot", label: "투표 점", group: "도장", w: 60, h: 60 },
+];
+export const isStamp = (name: string) => name.startsWith("st-");
 
 export const STICKERS: StickerDef[] = [
   // 회의용 (D28)
@@ -56,7 +75,7 @@ export const STICKERS: StickerDef[] = [
 
 export const STICKER_GROUPS: Group[] = ["회의용", "일상용"];
 
-const byName = new Map(STICKERS.map((s) => [s.name, s]));
+const byName = new Map([...STICKERS, ...STAMPS].map((s) => [s.name, s]));
 export const stickerOf = (name: string): StickerDef => byName.get(name) ?? STICKERS[0];
 
 /** 오늘 날짜 "2026.12.12" (📆 날짜 도장은 붙인 날을 기억해요) */
@@ -222,7 +241,7 @@ export function InkArt({ brush, color, size, dash, closed, poly, fillColor, noLi
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 /** 스티커 그림 하나 (보드 위 · 꾸미기 상자 미리보기 같이 써요) */
-export function StickerArt({ name, on, date, line = "pen", color }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string }) {
+export function StickerArt({ name, on, date, line = "pen", color, text }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string; text?: string }) {
   const fid = useId().replace(/:/g, "");
   const s = stickerOf(name);
   const defs = line === "pencil" && (
@@ -242,6 +261,46 @@ export function StickerArt({ name, on, date, line = "pen", color }: { name: stri
         {s.emoji}
       </text>,
     );
+  if (s.rubber) {
+    // 🔖 고무도장: 겹테 + 굵은 글자, 잉크가 덜 묻은 것처럼 거칠게
+    const word = [...(name === "st-own" ? text || "도장" : s.rubber[0])];
+    const ink = color ?? s.rubber[1];
+    return svg(
+      "0 0 100 100",
+      <>
+        <defs>
+          {/* 잉크가 군데군데 덜 묻은 느낌. 작아도 글자는 또렷하게 */}
+          <filter id={fid} x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="2" seed="4" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+            <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -0.85" result="grain" />
+            <feComposite in="rough" in2="grain" operator="in" />
+          </filter>
+        </defs>
+        <circle cx="50" cy="50" r="47" fill="#fff" fillOpacity="0.92" />
+        <g filter={`url(#${fid})`}>
+          <circle cx="50" cy="50" r="45" fill="none" stroke={ink} strokeWidth="5.5" />
+          <circle cx="50" cy="50" r="38" fill="none" stroke={ink} strokeWidth="1.8" />
+          {/* 네 글자는 두 줄로 (인감처럼) */}
+          {(word.length > 3 ? [word.slice(0, 2), word.slice(2)] : [word]).map((line, i, all) => (
+            <text
+              key={i}
+              x="50"
+              y={all.length > 1 ? 37.5 + i * 27 : 51.5}
+              fontSize={all.length > 1 ? 26 : word.length > 2 ? 23 : 32}
+              fontWeight="900"
+              fill={ink}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontFamily="Pretendard, system-ui, sans-serif"
+            >
+              {line.join("")}
+            </text>
+          ))}
+        </g>
+      </>,
+    );
+  }
   const badge = (text: string, fill: string, round: boolean) =>
     svg(
       "0 0 100 100",
@@ -254,6 +313,7 @@ export function StickerArt({ name, on, date, line = "pen", color }: { name: stri
     );
   switch (name) {
     case "vote":
+    case "st-dot":
       return svg("0 0 100 100", <circle cx="50" cy="50" r="44" fill="#ef4444" />);
     case "n1":
     case "n2":
@@ -382,5 +442,6 @@ export function decorLabel(it: StickerItem | TapeItem | InkItem | ShapeItem): st
   const s = stickerOf(it.name);
   if (s.toggle) return `체크칸 ${it.on ? "☑" : "☐"}`;
   if (s.name === "date") return `날짜 도장 ${it.date ?? ""}`;
+  if (isStamp(s.name)) return `${s.name === "st-own" && it.text ? it.text : s.label} 도장`;
   return `${s.label} 스티커`;
 }

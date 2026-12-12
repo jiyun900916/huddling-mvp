@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, Talk, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -666,7 +666,7 @@ export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<v
   store.put({ ...was, drawerId, items, updatedAt: now() } satisfies Board); // 배경색은 그대로 (D84)
   await finished(tx);
 }
-/** 🎨 보드 배경색 (D84, undefined = 처음 색) · 배경 점 (D87). 준 것만 바꿔요 */
+/** 🎨 보드 배경색 (D84, undefined = 처음 색) · 배경 도트 (D87). 준 것만 바꿔요 */
 export async function setBoardPaper(drawerId: string, look: { paper?: string; noDots?: boolean }): Promise<void> {
   const db = await openDb();
   const tx = db.transaction("boards", "readwrite");
@@ -779,6 +779,15 @@ export async function getPenStyle(): Promise<PenStyle | undefined> {
 
 export async function setPenStyle(style: PenStyle): Promise<void> {
   await setSetting("penStyle", style);
+}
+
+/** 🔖 마지막에 쓴 도장 (D90) */
+export async function getStampStyle(): Promise<StampStyle | undefined> {
+  return getSetting<StampStyle>("stampStyle");
+}
+
+export async function setStampStyle(style: StampStyle): Promise<void> {
+  await setSetting("stampStyle", style);
 }
 
 /** 보드를 처음 꾸밀 때 백업 권유를 띄운 적 있나요? 한 번만 (D31-5 · D39 ②) */

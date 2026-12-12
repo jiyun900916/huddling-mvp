@@ -75,7 +75,7 @@ export default function PropBar({
 }
 
 /** 숫자 칸: Enter · 다른 곳 누르기 = 적용 · ↑↓ = 1씩 (Shift 10씩) · Esc = 그만두기 */
-export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex }: { label: string; face: string; unit?: string; value: number | null; onSet: (n: number) => void; decimal?: boolean; tabIndex?: number }) {
+export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex, slim }: { label: string; face: string; unit?: string; value: number | null; onSet: (n: number) => void; decimal?: boolean; tabIndex?: number; slim?: boolean }) {
   const read = (s: string | null) => (decimal ? Math.round(parseFloat(s ?? "") * 10) / 10 : parseInt(s ?? "", 10)); // decimal = 0.1까지
   const [text, setText] = useState<string | null>(null);
   const done = () => {
@@ -84,8 +84,8 @@ export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex }:
     setText(null);
   };
   return (
-    <label title={label} className="flex h-8 items-center gap-1 rounded-lg bg-neutral-100 pl-2 pr-1 text-xs text-neutral-500 ring-sky-500 focus-within:ring-1">
-      <span aria-hidden>{face}</span>
+    <label title={label} className={`flex items-center rounded-lg bg-neutral-100 ${slim ? "h-7" : "h-8 gap-1 pl-2 pr-1"} text-xs text-neutral-500 ring-sky-500 focus-within:ring-1`}>
+      {!slim && <span aria-hidden>{face}</span>}
       <input
         aria-label={label}
         inputMode={decimal ? "decimal" : "numeric"}
@@ -110,7 +110,7 @@ export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex }:
             onSet(n);
           }
         }}
-        className={`w-10 bg-transparent tabular-nums text-neutral-900 outline-none max-sm:text-base ${value === null ? "max-sm:w-12 sm:text-xs" : "text-sm"}`}
+        className={`w-10 ${slim ? "text-center" : ""} bg-transparent tabular-nums text-neutral-900 outline-none max-sm:text-base ${value === null ? "max-sm:w-12 sm:text-xs" : "text-sm"}`}
       />
     </label>
   );

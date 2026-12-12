@@ -14,6 +14,7 @@
 // 👁 숨기기 · ▤ 레이어 (D44): 레이어 목록 눈 · 칸 메뉴 · Ctrl+Shift+H. 숨긴 것은 안 보이고 안 눌려요
 // 🔗 연결선 (D43): 도구 막대 L 또는 고른 칸 옆 ● 점을 끌어 다른 칸에 놓기 · 칸을 옮기면 따라와요
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
+// 🔖 도장 (D90): D를 누르고 콕콕 · 찍힌 칸을 따라다녀요 (lib/follow.ts)
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
@@ -28,8 +29,9 @@ import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
-import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
+import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
+import { DEFAULT_STAMP, StampBar, StampLayer, canStamp, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
@@ -37,6 +39,7 @@ import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
 import { drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
 import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
+import { follow } from "@/lib/follow";
 import { readableOn, splitAlpha } from "@/lib/color";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { afterTyping, boxAt, checkLine, lineOf, plainText, toggleBoxes, upgradeNotes } from "@/lib/noteText";
@@ -44,6 +47,7 @@ import {
   addRecentDecor,
   getBoard,
   getPenStyle,
+  getStampStyle,
   getTextRoles,
   getDrawerTextRoles,
   setTextRoles,
@@ -57,12 +61,13 @@ import {
   savePick,
   setBoardPaper,
   setPenStyle,
+  setStampStyle,
   setTextStyle,
   setToolbarHidden,
   StorageFullError,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type Talk, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type Talk, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -209,13 +214,14 @@ const isOwn = (it?: BoardItem) => it?.type === "pick" && it.id === it.pickId;
 
 /** ⧉ ids를 복제해요: 묶음 · 사이 연결선까지 (D88). idOf = 원래 id → 새 id */
 function cloneItems(list: BoardItem[], ids: string[], by = 0): { list: BoardItem[]; idOf: Map<string, string> } {
-  const picked = list.filter((it) => ids.includes(it.id) && it.type !== "link").sort((a, b) => a.z - b.z);
+  const withPin = (it: BoardItem) => it.type === "sticker" && !!it.pin && ids.includes(it.pin); // 🔖 찍힌 도장도 같이 (D90)
+  const picked = list.filter((it) => (ids.includes(it.id) || withPin(it)) && it.type !== "link").sort((a, b) => a.z - b.z);
   const idOf = new Map(picked.map((it) => [it.id, crypto.randomUUID() as string]));
   const groups = new Map<string, string>();
   const top = Math.max(0, ...list.map((it) => it.z)) + 1;
   const copies = picked.map((it, i): BoardItem => {
     if (it.group && !groups.has(it.group)) groups.set(it.group, crypto.randomUUID());
-    return { ...it, id: idOf.get(it.id)!, x: it.x + by, y: it.y + by, z: top + i, group: it.group && groups.get(it.group) };
+    return { ...it, id: idOf.get(it.id)!, x: it.x + by, y: it.y + by, z: top + i, group: it.group && groups.get(it.group), ...(it.type === "sticker" && it.pin ? { pin: idOf.get(it.pin) ?? it.pin } : {}) };
   });
   const links = list.flatMap((l) =>
     l.type === "link" && idOf.has(l.from) && idOf.has(l.to) ? [{ ...l, id: crypto.randomUUID(), from: idOf.get(l.from)!, to: idOf.get(l.to)! }] : [],
@@ -306,6 +312,7 @@ export default function Board({
   const [edit, setEdit] = useState(false); // ✏️ 편집하기 (D74). 꺼져 있으면 배치가 잠겨요
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
+  const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
   const [talks, setTalks] = useState<Talk[]>([]); // 💬 말풍선 (D86)
   const talksRef = useRef<Talk[]>([]); // 저장할 최신 목록
   const [talking, setTalking] = useState<Talking | null>(null); // 열린 말풍선
@@ -344,7 +351,7 @@ export default function Board({
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [paper, setPaper] = useState<string | undefined>(undefined); // 🎨 보드 배경색 (D84)
-  const [dots, setDots] = useState(true); // 배경 점 (D87)
+  const [dots, setDots] = useState(true); // 배경 도트 (D87)
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [neat, setNeat] = useState<Neat | null>(null); // 꾹 눌러 반듯해진 모습 (D83)
   const drawn = useRef<number[]>([]);
@@ -398,6 +405,9 @@ export default function Board({
       .catch(() => {});
     getRecentDecor()
       .then(setRecent)
+      .catch(() => {});
+    getStampStyle()
+      .then((s) => s && setStamp({ ...DEFAULT_STAMP, ...s }))
       .catch(() => {});
     getPenStyle()
       .then((p) => p && setPen(p))
@@ -516,7 +526,8 @@ export default function Board({
 
   /** 바뀐 모습을 확정: 실행 취소 기록에 이전 모습을 넣고 저장해요 */
   const commit = useCallback(
-    (next: BoardItem[], prev: BoardItem[] = items) => {
+    (to: BoardItem[], prev: BoardItem[] = items) => {
+      const next = follow(prev, to); // 🔖 도장은 찍힌 칸을 따라가요 (D90)
       setPast((p) => [...p, prev].slice(-HISTORY_MAX));
       setFuture([]);
       setSaved(next);
@@ -1707,7 +1718,7 @@ export default function Board({
         }
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame", l: "link", e: "eraser", k: "laser", s: "shape", q: "lasso", c: "comment" };
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame", l: "link", e: "eraser", k: "laser", s: "shape", q: "lasso", c: "comment", d: "stamp" };
       const t = map[e.key.toLowerCase()];
       if (t === "pen") {
         // P = 펜 종류 고르기 (사용자): 펜을 쥐고 종류를 펼쳐요. 펜을 쥔 채 또 누르면 다음 종류로 [가정]
@@ -1722,7 +1733,7 @@ export default function Board({
       } else if (t) {
         e.preventDefault();
         chooseTool(t);
-        if (t === "shape" || t === "text" || t === "comment") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
+        if (t === "shape" || t === "text" || t === "comment" || t === "stamp") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
       } else if (e.key === "Escape") {
         if (talking) return closeTalk();
         if (overview) setOverview(false);
@@ -1755,6 +1766,41 @@ export default function Board({
     addText(note.bg, !!note.lined, { x: bx, y: by });
     askBackupOnce();
     setTool("select");
+  };
+
+  // ---------- 🔖 도장 (D90) ----------
+  /** 이 자리에 있는 맨 앞 칸 (구역 · 다른 도장은 빼고) */
+  const underStamp = (x: number, y: number) => pinAt(x, y, items.filter((s) => s.type !== "frame" && !(s.type === "sticker" && isStamp(s.name)))).on;
+  const stampAt = (x: number, y: number) => {
+    if (!canStamp(stamp)) {
+      setDockOpen(true);
+      return showHint("내 도장에 넣을 글자를 먼저 써 주세요", { label: "확인", run: () => setHint("") });
+    }
+    const s = stampSize(stamp);
+    const id = crypto.randomUUID();
+    commit([
+      ...items,
+      {
+        id,
+        type: "sticker",
+        name: stamp.name,
+        ...(stamp.name === "st-own" ? { text: stamp.text.trim(), color: stamp.color } : {}),
+        x: Math.round(x - s / 2),
+        y: Math.round(y - s / 2),
+        w: s,
+        h: s,
+        rotate: stampTilt(),
+        z: topZ(),
+        pin: underStamp(x, y),
+      },
+    ]);
+    askBackupOnce();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      requestAnimationFrame(() => document.querySelector(`[data-board-item="${id}"] > div`)?.animate([{ scale: 1.7, opacity: 0.2 }, { scale: 0.94, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }], { duration: 180, easing: "ease-out" }));
+  };
+  const changeStamp = (s: StampStyle) => {
+    setStamp(s);
+    void setStampStyle(s).catch(() => {});
   };
 
   // ---------- ✏️ 그리기 (D40) ----------
@@ -1918,6 +1964,9 @@ export default function Board({
     setMenu(null);
   };
 
+  /** 끄는 동안 보여 주기: 도장도 같이 (D90) */
+  const glide = (next: BoardItem[], from = items) => setSaved(follow(from, next));
+
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || !scale) return;
@@ -1958,12 +2007,13 @@ export default function Board({
         // 구역이 멈추는 곳에서 안의 것도 같이 멈춰요
         const fx = Math.max(dx, -d.x);
         const fy = Math.max(dy, (it.type === "frame" ? 40 : 0) - d.y);
-        setSaved(
+        glide(
           list.map((s) => {
             if (s.id === d.id) return { ...s, x: Math.round(d.x + fx), y: Math.round(d.y + fy) };
             const k = kid.get(s.id);
             return k ? { ...s, x: Math.round(k.x + fx), y: Math.round(k.y + fy) } : s;
           }),
+          list,
         );
         return;
       }
@@ -1972,7 +2022,7 @@ export default function Board({
         y: Math.round(Math.max(d.y + dy, 0)),
         z: d.copied || (it.z === topZ() - 1 && it.z > 0) ? it.z : topZ(), // 끌면 맨 앞으로
       };
-      setSaved(list === items ? update(d.id, to) : list.map((s) => (s.id === d.id ? { ...s, ...to } : s)));
+      glide(list === items ? update(d.id, to) : list.map((s) => (s.id === d.id ? { ...s, ...to } : s)), list);
     } else if (d.kind === "size") {
       // 돌린 칸이면 손 움직임을 칸 방향으로 바꿔서 재요
       const rad = (-d.rotate * Math.PI) / 180;
@@ -1982,12 +2032,12 @@ export default function Board({
       const down = rx * Math.sin(rad) + ry * Math.cos(rad);
       const line = items.find((s) => s.id === d.id);
       if (line?.type === "shape" && isLine(line.kind)) {
-        setSaved(update(d.id, stretchLine(line, Math.max(d.w + along, d.min))));
+        glide(update(d.id, stretchLine(line, Math.max(d.w + along, d.min))));
         return;
       }
       if (d.free) {
         // 글은 상자 크기만 자유롭게 (글씨 크기는 막대에서만, D28) · 테이프·밑줄은 길이·두께 자유롭게
-        setSaved(
+        glide(
           update(d.id, {
             w: Math.round(Math.min(Math.max(d.w + along, d.min), BOARD_W)),
             h: Math.round(Math.max(d.h + down, d.min)),
@@ -1999,7 +2049,7 @@ export default function Board({
       const grow = Math.max(along, down * (d.w / d.h));
       const w = Math.round(Math.min(Math.max(d.w + grow, d.min), BOARD_W));
       const h = Math.round((w * d.h) / d.w);
-      setSaved(update(d.id, { w, h }));
+      glide(update(d.id, { w, h }));
     } else {
       // 잡은 쪽에서 얼마나 돌았나 (네 귀퉁이 · 위 동그라미 모두 같은 셈)
       let deg = d.rotate + (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI - d.from;
@@ -2007,7 +2057,7 @@ export default function Board({
       deg = ((((deg + 180) % 360) + 360) % 360) - 180;
       if (Math.abs(deg) < 1.5) deg = 0; // 똑바로 근처면 딱 맞춰요
       if (deg === -180) deg = 180;
-      setSaved(update(d.id, { rotate: Math.round(deg) }));
+      glide(update(d.id, { rotate: Math.round(deg) }));
     }
   };
 
@@ -2048,7 +2098,14 @@ export default function Board({
     }
     justDragged.current = true;
     setTimeout(() => (justDragged.current = false), 0);
-    commit(items, prev);
+    // 🔖 도장을 옮기면 새로 놓인 칸에 다시 붙어요. 찍힌 칸과 같이 옮긴 도장은 그대로 (D90)
+    const went = new Set([d.id, ...(d.kind === "move" ? (d.kids ?? []).map((k) => k.id) : [])]);
+    commit(
+      d.kind === "move" && items.some((s) => went.has(s.id) && s.type === "sticker" && isStamp(s.name) && !(s.pin && went.has(s.pin)))
+        ? items.map((s) => (went.has(s.id) && s.type === "sticker" && isStamp(s.name) && !(s.pin && went.has(s.pin)) ? { ...s, pin: underStamp(s.x + s.w / 2, s.y + s.h / 2) } : s))
+        : items,
+      prev,
+    );
   };
 
   const nudge = (it: BoardItem, e: React.KeyboardEvent) => {
@@ -2140,7 +2197,7 @@ export default function Board({
   };
   const changeDots = (on: boolean) => {
     setDots(on);
-    void setBoardPaper(drawerId, { noDots: on ? undefined : true }).catch(() => showHint("배경 점을 저장하지 못했어요"));
+    void setBoardPaper(drawerId, { noDots: on ? undefined : true }).catch(() => showHint("배경 도트을 저장하지 못했어요"));
   };
   const focusItem = (id: string) => edit && !(multi.length > 1 && multi.includes(id)) && setActive(id); // 여러 개 · 그룹을 잡았을 땐 하나만 고르지 않아요
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
@@ -2225,7 +2282,7 @@ export default function Board({
             <span className="sm:hidden">{edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
-              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
+              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
             >
               {drawing
                 ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
@@ -2235,6 +2292,8 @@ export default function Board({
                     ? "펜 선을 문질러 지워요 · Esc로 끝내기"
                   : tool === "laser"
                     ? "그으면 잠시 뒤 사라져요 · 저장 안 돼요"
+                  : tool === "stamp"
+                    ? "누를 때마다 도장을 찍어요 · Esc로 끝내기"
                   : tool === "comment"
                     ? "의견을 남길 자리를 콕 눌러요 · Esc로 끝내기"
                   : tool === "lasso"
@@ -2604,6 +2663,7 @@ export default function Board({
         {tool === "note" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
         )}
+        {tool === "stamp" && !handOn && scale > 0 && <StampLayer style={stamp} scale={scale} toBoard={toBoard} onStamp={stampAt} />}
         {tool === "comment" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-crosshair" style={{ zIndex: 100000 }} onPointerDown={talkDown} aria-label="누른 자리에 의견 남기기" />
         )}
@@ -2847,6 +2907,7 @@ export default function Board({
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
+        stampBar={(tabIndex) => <StampBar value={stamp} tabIndex={tabIndex} onChange={changeStamp} />}
         talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
         talkCount={talks.filter((t) => !t.doneAt).length}
       />
@@ -3143,7 +3204,7 @@ function DecorFace({
       className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${toggle ? "cursor-pointer" : "cursor-grab"}`}
       style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
     >
-      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} />}
+      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} text={item.text} />}
       {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} dash={item.dash} closed={item.closed} poly={item.poly} fillColor={item.fillColor} noLine={item.noLine} pts={item.pts} vw={item.vw} vh={item.vh} />}
     </div>
   );
@@ -3174,7 +3235,7 @@ function PaperButton({ value, onPick, dots, onDots }: { value: string; onPick: (
       {open && (
         <div data-dock-panel role="group" aria-label="보드 배경" className="absolute right-0 top-full z-40 mt-1.5 flex w-64 flex-wrap items-center gap-1.5 rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-neutral-200">
           <NoteColors size="h-6 w-6" base={PAPERS} value={value} what={(n) => `배경색 ${n}`} onPick={onPick} />
-          {/* 배경 점 (D87) */}
+          {/* 배경 도트 (D87) */}
           <button
             type="button"
             role="switch"
@@ -3182,7 +3243,7 @@ function PaperButton({ value, onPick, dots, onDots }: { value: string; onPick: (
             onClick={() => onDots(!dots)}
             className="mt-1 flex w-full items-center justify-between rounded-lg border-t border-neutral-100 px-1 pt-2 text-xs text-neutral-700"
           >
-            배경 점
+            배경 도트
             <span className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${dots ? "bg-sky-600" : "bg-neutral-300"}`} aria-hidden>
               <span className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${dots ? "translate-x-4" : ""}`} />
             </span>
@@ -3290,7 +3351,7 @@ function ItemFrame({
   // 안 보일 땐 눌리지도 않게 (폰에서 작은 그림 귀퉁이를 가려서 끌기가 안 됐어요)
   const hit = active ? "pointer-events-auto" : "pointer-events-none [@media(hover:hover)]:group-hover/bp:pointer-events-auto";
   // 평소엔 펜 선 · 도형 · 테이프 · 구역을 뚫고 아래 자료가 눌려요. 편집 중 도형은 테두리만 (ShapeArt)
-  const through = item.type === "shape" || (locked && (item.type === "ink" || item.type === "tape" || item.type === "frame"));
+  const through = item.type === "shape" || (locked && (item.type === "ink" || item.type === "tape" || item.type === "frame" || (item.type === "sticker" && isStamp(item.name))));
   return (
     <div
       data-board-item={item.id}

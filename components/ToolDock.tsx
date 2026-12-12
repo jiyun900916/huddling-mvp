@@ -1,8 +1,8 @@
 "use client";
 
 // 🧰 보드 도구 막대 (slices S25f · S41 · decisions D41 · D74) — 화면 아래 가운데에 떠 있어요
-// - 평소: 선택 · 손바닥 | 펜 · 형광펜 · 지우개 · 레이저 | 💬 말풍선 (D86) | ↶ ↷
-// - ✏️ 편집: 선택 · 올가미 | 펜 · 형광펜 · 지우개 | 포스트잇 · 글상자 · 스티커 · 이미지 · 도형 | 구역 · 연결선 · 💬 말풍선 | ↶ ↷
+// - 평소: 선택 · 손바닥 | 펜 · 형광펜 · 지우개 · 레이저 | 도장 (D90) · 💬 말풍선 (D86) | ↶ ↷
+// - ✏️ 편집: 선택 · 올가미 | 펜 · 형광펜 · 지우개 | 포스트잇 · 글상자 · 스티커 · 도장 · 이미지 · 도형 | 구역 · 연결선 · 💬 말풍선 | ↶ ↷
 // - 평소엔 지금 도구만 보이고 PC는 마우스를 올리면, 폰은 누르면 펼쳐져요. 편집 중 PC에서는 늘 펼쳐 둬요
 
 import { useEffect, useRef, useState } from "react";
@@ -13,13 +13,13 @@ import { ShapeBar } from "./Shapes";
 import { BRUSHES, colorsOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 
-export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link" | "comment";
+export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link" | "stamp" | "comment";
 /** 편집하기를 눌러야 쓰는 도구 (D74) */
 export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "path", "shape", "frame", "link"]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 누르면 바로 열려요 */
 type Slot = Tool | "marker" | "sticker" | "image" | "hide" | "|";
-const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|", "comment", "|"];
-const EDIT_SLOTS: Slot[] = ["select", "lasso", "|", "pen", "marker", "eraser", "|", "note", "text", "sticker", "image", "shape", "|", "frame", "link", "comment", "|"];
+const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "marker", "eraser", "laser", "|", "stamp", "comment", "|"];
+const EDIT_SLOTS: Slot[] = ["select", "lasso", "|", "pen", "marker", "eraser", "|", "note", "text", "sticker", "stamp", "image", "shape", "|", "frame", "link", "comment", "|"];
 export type NoteChoice = { bg: string; lined?: boolean };
 
 const LONG_PRESS = 450; // ms
@@ -60,6 +60,7 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
           <path d="M7.5 17C9 10 13 7 19 6.5M15.5 4.5L19 6.5l-2.3 3.2" {...p} />
         </>
       )}
+      {name === "stamp" && <path d="M9.8 13.5c.5-2-1.6-3.6-1.6-6a3.8 3.8 0 0 1 7.6 0c0 2.4-2.1 4-1.6 6M5 17.5v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2zM5 20.5h14" {...p} />}
       {name === "comment" && <path d="M12 4.5a7.5 7.5 0 1 1-3.6 14.1L4.5 19.5l.9-3.9A7.5 7.5 0 0 1 12 4.5zM9 11h6M9 14h3.5" {...p} />}
       {name === "regions" && (
         <>
@@ -89,6 +90,7 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
   link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
+  stamp: ["도장", "도장 (D) · 누를 때마다 콕콕 찍기"],
   comment: ["말풍선", "말풍선 (C) · 보드를 누른 자리에 의견 남기기"],
   hide: ["숨기기", "도구 막대 숨기기"],
 };
@@ -120,7 +122,9 @@ export default function ToolDock({
   onRedo,
   talkBar,
   talkCount,
+  stampBar,
 }: {
+  stampBar: (tabIndex: number) => React.ReactNode; // 🔖 도장 고르기 (D90)
   talkBar: (tabIndex: number) => React.ReactNode; // 💬 말풍선 목록 (D86)
   talkCount: number; // 남은 의견 수
   edit: boolean; // ✏️ 편집하기 중 (D74)
@@ -231,11 +235,11 @@ export default function ToolDock({
     if (t === "pen" || t === "marker") grip(t);
     else onTool(t);
     // 펜·포스트잇·도형은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
-    if (touch) setOpen(t === "pen" || t === "marker" || t === "note" || t === "shape" || t === "text");
+    if (touch) setOpen(t === "pen" || t === "marker" || t === "note" || t === "shape" || t === "text" || t === "stamp");
   };
 
   const isText = tool === "text" || tool === "path";
-  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || isText);
+  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || tool === "stamp" || isText);
 
   return (
     <div
@@ -314,7 +318,7 @@ export default function ToolDock({
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
+        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "stamp" ? "도장 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
       >
         {isText ? (
           // 〰️ 글상자 · 경로 글자 (D78)
@@ -341,6 +345,8 @@ export default function ToolDock({
           ))
         ) : tool === "comment" ? (
           talkBar(showOptions ? 0 : -1)
+        ) : tool === "stamp" ? (
+          stampBar(showOptions ? 0 : -1)
         ) : tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
