@@ -8,6 +8,7 @@
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
 // ✏️ 색연필 · 보드마카 (D40): 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
+// 👁 숨기기 · ▤ 레이어 (D44): 레이어 목록 눈 · 칸 메뉴 · Ctrl+Shift+H. 숨긴 것은 안 보이고 안 눌려요
 // 🔗 연결선 (D43): 도구 막대 L 또는 고른 칸 옆 ● 점을 끌어 다른 칸에 놓기 · 칸을 옮기면 따라와요
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
@@ -54,17 +55,18 @@ const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto";
+type MenuAct = "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
   ["뒤로", "backward"],
   ["맨 뒤로", "back"],
 ];
-const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"]];
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
-const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
+const HIDE: [string, MenuAct] = ["👁 숨기기 (Ctrl+Shift+H)", "hide"];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], HIDE];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], HIDE, ["🗑️ 지우기", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], HIDE, ["🗑️ 지우기", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], HIDE, ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Region = Box & { id: string; name: string; frame: boolean };
@@ -136,6 +138,7 @@ function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null
     .map((f) => ({ id: f.id, name: f.type === "frame" ? f.name || "이름 없는 구역" : "", frame: true, x: f.x, y: f.y, w: f.w, h: f.h }))
     .sort((a, b) => a.y - b.y || a.x - b.x);
   const loose = items.filter((it) => it.type !== "frame" && it.type !== "link" && !frames.some((f) => inside(it, f)));
+  // (숨긴 것은 regionsOf에 넘기기 전에 빼요)
   // 가까운 것끼리 묶기 (서로 CLUSTER_GAP 안이면 같은 무리)
   const parent = loose.map((_, i) => i);
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
@@ -161,7 +164,7 @@ function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null
   return [...named, ...auto];
 }
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; label?: string };
+type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle; name?: string } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; label?: string; hidden?: boolean };
 
 /** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
 const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
@@ -232,6 +235,7 @@ export default function Board({
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
   const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
   const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
+  const [layersOpen, setLayersOpen] = useState(false); // ▤ 레이어 목록 (D44)
   const [hoverLink, setHoverLink] = useState<string | null>(null); // 🔗 마우스가 올라간 선 (⊖ · Delete)
   const hoverTimer = useRef<number | null>(null);
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -311,10 +315,11 @@ export default function Board({
 
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
+  const shown = useMemo(() => items.filter((it) => !it.hidden), [items]); // 👁 숨긴 것 빼고 (D44)
   // 🔭 구역 목록 (D42): 이름 구역 + 자동 묶음. 자동 묶음 이름 = 첫 글 → 첫 픽 제목
   const regions = useMemo(
     () =>
-      regionsOf(items, (it) => {
+      regionsOf(shown, (it) => {
         if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 12) || null;
         if (it.type === "pick") {
           const p = pickOf.get(it.pickId);
@@ -322,7 +327,7 @@ export default function Board({
         }
         return null;
       }),
-    [items, pickOf],
+    [shown, pickOf],
   );
   const fit = width > 0 ? width / BOARD_W : 0; // 확대 안 했을 때 (판이 화면 폭에 딱)
   const scale = fit * zoom;
@@ -449,7 +454,7 @@ export default function Board({
   /** 보드 (x, y)에 있는 맨 앞 칸 (구역·선은 빼고) */
   const itemAt = (x: number, y: number) =>
     items
-      .filter((s) => s.type !== "frame" && s.type !== "link" && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h)
+      .filter((s) => !s.hidden && s.type !== "frame" && s.type !== "link" && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h)
       .sort((a, b) => b.z - a.z)[0];
 
   const linkStart = (e: React.PointerEvent, from?: string) => {
@@ -497,6 +502,32 @@ export default function Board({
     const next = label.trim();
     if (it?.type === "link" && next !== (it.label ?? "")) commit(update(id, { label: next || undefined }));
   };
+
+  // ---------- 👁 숨기기 · ▤ 레이어 (D44) ----------
+  const setHidden = (id: string, hide: boolean) => {
+    commit(update(id, { hidden: hide || undefined }));
+    if (hide) setActive(null); // 숨긴 것(또는 거기 이어진 선)을 고른 채로 두지 않아요
+    setMenu(null);
+  };
+
+  /** 레이어 목록에 보일 이름 */
+  const nameOf = (it: BoardItem): string => {
+    if (it.type === "pick") {
+      const p = pickOf.get(it.pickId);
+      return p ? pickLabel(p) : "픽";
+    }
+    if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 24) || (it.bg ? "빈 포스트잇" : "빈 글상자");
+    if (it.type === "frame") return it.name || "이름 없는 구역";
+    if (it.type === "link") {
+      const a = items.find((s) => s.id === it.from);
+      const b = items.find((s) => s.id === it.to);
+      return `${a ? nameOf(a).slice(0, 10) : "?"} → ${b ? nameOf(b).slice(0, 10) : "?"}${it.label ? ` · ${it.label}` : ""}`;
+    }
+    return decorLabel(it);
+  };
+
+  const iconOf = (it: BoardItem) =>
+    it.type === "pick" ? "🖼️" : it.type === "text" ? (it.bg ? "🗒️" : "T") : it.type === "frame" ? "⌗" : it.type === "link" ? "🔗" : it.type === "ink" ? "✏️" : it.type === "tape" ? "🎀" : "🏷️";
 
   // 선에서 ⊖ 버튼으로 옮겨 가는 동안 사라지지 않게 잠깐 기다려요
   const linkHover = (id: string | null) => {
@@ -735,7 +766,7 @@ export default function Board({
   const showAll = () => {
     if (editing) finishEdit();
     setActive(null);
-    const things = items.filter((s) => s.type !== "link");
+    const things = shown.filter((s) => s.type !== "link");
     if (things.length) fitBox(boundsOf(things));
     setOverview(true);
   };
@@ -849,6 +880,12 @@ export default function Board({
   useEffect(() => {
     const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
     const onDown = (e: KeyboardEvent) => {
+      // Ctrl+Shift+H = 고른 것 숨기기 (D44)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === "KeyH" && !typing(e)) {
+        e.preventDefault();
+        if (active) setHidden(active, true);
+        return;
+      }
       // Ctrl + ↑ / ↓ = 확대 / 축소 · 방향키 = 손바닥처럼 화면 이동 (고른 게 있으면 그걸 옮겨요) · Ctrl+0 = 100% (사용자)
       if (!e.altKey && !typing(e) && (e.ctrlKey || e.metaKey) && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         e.preventDefault();
@@ -1154,6 +1191,7 @@ export default function Board({
       commit(update(it.id, { w: auto.w, h: auto.h, rotate: 0 }));
     } else if (act === "turn0") commit(update(it.id, { rotate: 0 }));
     else if (act === "delete") remove(it.id);
+    else if (act === "hide") setHidden(it.id, true);
     else if (act === "rename") setRenaming(it.id);
     else if (act === "zoomto") goRegion(it);
     else reorder(it.id, act);
@@ -1272,7 +1310,7 @@ export default function Board({
                 if (l.type !== "link") return null;
                 const a = items.find((s) => s.id === l.from);
                 const b = items.find((s) => s.id === l.to);
-                if (!a || !b || (a.type === "pick" && !pickOf.get(a.pickId)) || (b.type === "pick" && !pickOf.get(b.pickId))) return null;
+                if (!a || !b || l.hidden || a.hidden || b.hidden || (a.type === "pick" && !pickOf.get(a.pickId)) || (b.type === "pick" && !pickOf.get(b.pickId))) return null;
                 const g = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3);
                 const color = l.color ?? INK_COLORS[0][0];
                 const on = active === l.id || hoverLink === l.id;
@@ -1325,7 +1363,7 @@ export default function Board({
               if (l.type !== "link" || (hoverLink !== l.id && active !== l.id) || labeling === l.id || linkDraft) return null;
               const a = items.find((s) => s.id === l.from);
               const b = items.find((s) => s.id === l.to);
-              if (!a || !b) return null;
+              if (!a || !b || l.hidden || a.hidden || b.hidden) return null;
               const [mx, my] = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3).mid;
               return (
                 <button
@@ -1352,7 +1390,7 @@ export default function Board({
               if (l.type !== "link" || (!l.label && labeling !== l.id)) return null;
               const a = items.find((s) => s.id === l.from);
               const b = items.find((s) => s.id === l.to);
-              if (!a || !b) return null;
+              if (!a || !b || l.hidden || a.hidden || b.hidden) return null;
               const [mx, my] = linkGeo(a, b, l.shape ?? "curve", l.ends ?? "end", 3).mid;
               return (
                 <div key={l.id} className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2" style={{ left: mx * scale, top: my * scale }}>
@@ -1395,7 +1433,7 @@ export default function Board({
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
           items.map((it) => {
             const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
-            if ((it.type === "pick" && !p) || it.type === "link") return null;
+            if ((it.type === "pick" && !p) || it.type === "link" || it.hidden) return null;
             const isActive = active === it.id;
             return (
               <ItemFrame
@@ -1557,6 +1595,77 @@ export default function Board({
           />
         )}
         {fit > 0 && (
+          // ▤ 레이어 목록: 👁로 개체별 숨기기 · 줄을 누르면 그 칸으로 (D44)
+          <div className="absolute left-2 top-2 flex max-h-[calc(100%-1rem)] flex-col items-start gap-1.5" style={{ zIndex: 100002 }} onPointerDown={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-expanded={layersOpen}
+              onClick={() => setLayersOpen((o) => !o)}
+              className={`flex h-7 items-center gap-1 rounded-full px-3 text-xs shadow ring-1 ring-neutral-200 ${layersOpen ? "bg-neutral-900 text-white" : "bg-white/95 text-neutral-700 hover:bg-neutral-100"}`}
+            >
+              ▤ 레이어
+              {items.some((s) => s.hidden) && <span className={layersOpen ? "text-neutral-300" : "text-neutral-400"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
+            </button>
+            {layersOpen && (
+              <div role="list" aria-label="레이어 목록" className="flex min-h-0 w-64 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-xl bg-white p-1 text-sm shadow-lg ring-1 ring-neutral-200">
+                {items.some((s) => s.hidden) && (
+                  <button
+                    type="button"
+                    onClick={() => commit(items.map((s) => (s.hidden ? { ...s, hidden: undefined } : s)))}
+                    className="mb-1 rounded-lg px-3 py-1.5 text-left text-xs text-sky-700 hover:bg-sky-50"
+                  >
+                    👁 모두 보이기
+                  </button>
+                )}
+                {items.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
+                {[...items]
+                  .filter((it) => it.type !== "pick" || pickOf.has(it.pickId))
+                  // 앞에 있는 것부터 · 선은 그 위 · 구역은 맨 아래
+                  .sort((a, b) => {
+                    const rank = (it: BoardItem) => (it.type === "link" ? 2 : it.type === "frame" ? 0 : 1);
+                    return rank(b) - rank(a) || b.z - a.z;
+                  })
+                  .map((it) => (
+                    <div
+                      key={it.id}
+                      role="listitem"
+                      className={`group/ly flex items-center gap-1 rounded-lg pr-1 ${active === it.id ? "bg-sky-50" : "hover:bg-neutral-100"}`}
+                    >
+                      <button
+                        type="button"
+                        disabled={it.hidden}
+                        onClick={() => {
+                          setActive(it.id);
+                          if (it.type === "link") {
+                            const a = items.find((s) => s.id === it.from);
+                            const b = items.find((s) => s.id === it.to);
+                            if (a && b) goRegion(boundsOf([a, b]));
+                          } else goRegion(it);
+                        }}
+                        className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left ${it.hidden ? "cursor-default text-neutral-400" : ""}`}
+                      >
+                        <span className="w-5 shrink-0 text-center text-xs" aria-hidden>
+                          {iconOf(it)}
+                        </span>
+                        <span className={`min-w-0 truncate ${it.hidden ? "line-through decoration-neutral-300" : ""}`}>{nameOf(it)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${nameOf(it)} ${it.hidden ? "보이기" : "숨기기"}`}
+                        aria-pressed={!it.hidden}
+                        title={it.hidden ? "보이기" : "숨기기"}
+                        onClick={() => setHidden(it.id, !it.hidden)}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.hidden ? "text-neutral-400" : "text-neutral-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
+                      >
+                        <EyeIcon off={!!it.hidden} />
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+        {fit > 0 && (
           <div
             className="absolute right-2 top-2 flex items-center rounded-full bg-white/95 text-xs text-neutral-700 shadow ring-1 ring-neutral-200"
             style={{ zIndex: 100002 }}
@@ -1656,6 +1765,16 @@ export default function Board({
         </div>
       )}
     </div>
+  );
+}
+
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+      {off && <path d="M4 20L20 4" />}
+    </svg>
   );
 }
 

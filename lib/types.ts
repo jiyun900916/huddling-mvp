@@ -88,6 +88,7 @@ interface BoardItemBase {
   h: number;
   rotate: number; // 도 (deg)
   z: number; // 클수록 앞
+  hidden?: boolean; // 👁 눈 끄기 — 보드에서 안 보여요, 레이어 목록에서 다시 켜요 (D44)
 }
 
 export interface PickItem extends BoardItemBase {
