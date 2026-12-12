@@ -16,6 +16,7 @@ import {
   OWNER_KINDS,
   PEOPLE_MAX,
   ROLE_HINTS,
+  isEmail,
   type Drawer,
   type DrawerStatus,
   type OwnerKind,
@@ -28,6 +29,27 @@ export function peopleOf(d: Drawer): Person[] {
   const list = d.people?.length ? d.people : d.withWhom ? [{ role: "", name: d.withWhom }] : [];
   return [...list.filter((p) => p.confirm), ...list.filter((p) => !p.confirm)];
 }
+/** ✉️ 이메일 주소 복사 (기본 메일 앱이 없는 PC용, D51) */
+function CopyEmail({ email, light }: { email: string; light: boolean }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      title={done ? "복사했어요" : `${email} 복사`}
+      aria-label={`${email} 주소 복사`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(email).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        });
+      }}
+      className={`rounded-full px-1 text-[11px] ${light ? "text-white/70 hover:text-white" : "text-neutral-400 hover:text-neutral-900"}`}
+    >
+      {done ? "✓" : "⧉"}
+    </button>
+  );
+}
+
 const personText = (p: Person) => `${p.confirm ? "✅" : ""}${p.role ? `${p.role} ` : ""}${p.name}`;
 
 /** 📌 진행 상태 색 (D49) */
@@ -159,6 +181,25 @@ export function ProjectInfoLines({
                 {p.role && <span className={p.confirm ? "text-white/70" : "text-neutral-400"}>{p.role}</span>}
                 <span className="truncate font-medium">{p.name}</span>
                 {p.confirm && <span className="text-white/70">· 최종 컨펌</span>}
+                {/* ✉️ 누르면 내 메일 앱 · 📞 누르면 전화 (D51) */}
+                {p.email && (
+                  <>
+                    <a
+                      href={`mailto:${p.email}?subject=${encodeURIComponent(`[${drawer.name}] `)}`}
+                      title={`${p.email} 로 메일 쓰기`}
+                      aria-label={`${p.name}에게 이메일 쓰기`}
+                      className="ml-0.5 rounded-full hover:scale-110"
+                    >
+                      ✉️
+                    </a>
+                    <CopyEmail email={p.email} light={!!p.confirm} />
+                  </>
+                )}
+                {p.phone && (
+                  <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} title={`${p.phone} 전화 걸기`} aria-label={`${p.name}에게 전화 걸기`} className="rounded-full hover:scale-110">
+                    📞
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -246,8 +287,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const [ptext, setPtext] = useState(drawer.periodText ?? "");
   const [kind, setKind] = useState<OwnerKind | null>(kindOf(drawer));
   const [owner, setOwner] = useState(drawer.owner ?? "");
-  const [people, setPeople] = useState<Person[]>(() => (drawer.people?.length ? drawer.people : drawer.withWhom ? [{ role: "", name: drawer.withWhom }] : []));
-  const setPerson = (i: number, patch: Partial<Person>) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  // open = 연락처 칸을 펼쳤나요 (창 안에서만 써요, 저장 안 함 · 사용자: 추가할 때만 보이게)
+  const [people, setPeople] = useState<(Person & { open?: boolean })[]>(() => (drawer.people?.length ? drawer.people : drawer.withWhom ? [{ role: "", name: drawer.withWhom }] : []));
+  const setPerson = (i: number, patch: Partial<Person & { open?: boolean }>) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const [status, setStatus] = useState<DrawerStatus | null>(drawer.status ?? null);
   const [note, setNote] = useState(drawer.note ?? "");
   const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
@@ -459,7 +501,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             </datalist>
             <ul className="flex flex-col gap-1.5">
               {people.map((p, i) => (
-                <li key={i} className="flex items-center gap-1.5">
+                <li key={i} className="flex flex-col gap-1 rounded-lg bg-neutral-50 p-1.5">
+                  <div className="flex items-center gap-1.5">
                   <input
                     aria-label={`${i + 1}번째 역할`}
                     list="role-hints"
@@ -496,6 +539,37 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   >
                     ✕
                   </button>
+                  </div>
+                  {/* ✉️ · 📞 (D51) — 적어 둔 게 있거나 [＋ 연락처]를 눌렀을 때만 */}
+                  {!(p.open || p.email || p.phone) ? (
+                    <button type="button" onClick={() => setPerson(i, { open: true })} className="w-fit px-1 text-xs text-neutral-500 hover:underline">
+                      ＋ 연락처 (✉️ 이메일 · 📞 전화)
+                    </button>
+                  ) : (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="email"
+                      inputMode="email"
+                      aria-label={`${i + 1}번째 이메일`}
+                      value={p.email ?? ""}
+                      maxLength={80}
+                      onChange={(e) => setPerson(i, { email: e.target.value })}
+                      placeholder="✉️ 이메일"
+                      aria-invalid={!!p.email && !isEmail(p.email.trim())}
+                      className={`${cell} min-w-0 flex-[3] ${p.email && !isEmail(p.email.trim()) ? "border-red-400" : ""}`}
+                    />
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      aria-label={`${i + 1}번째 전화`}
+                      value={p.phone ?? ""}
+                      maxLength={20}
+                      onChange={(e) => setPerson(i, { phone: e.target.value })}
+                      placeholder="📞 전화"
+                      className={`${cell} min-w-0 flex-[2]`}
+                    />
+                  </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -509,6 +583,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               </button>
             )}
             {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO ✅ 컨펌 · 디자인 민지 · 회계 준호</p>}
+            {people.some((p) => p.email || p.phone) && (
+              <p className="mt-1 text-xs text-neutral-400">연락처는 이 브라우저에만 저장돼요. 백업 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
+            )}
           </section>
 
           {/* 설명 (D33) */}

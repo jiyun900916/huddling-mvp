@@ -35,7 +35,10 @@ export interface Person {
   role: string; // 디자인 · 회계 · 대표 …
   name: string;
   confirm?: boolean; // ✅ 최종 컨펌
+  email?: string; // ✉️ (D51)
+  phone?: string; // 📞 (D51)
 }
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export const PEOPLE_MAX = 12;
 export const ROLE_HINTS = ["대표", "기획", "디자인", "개발", "마케팅", "회계", "운영"];
 

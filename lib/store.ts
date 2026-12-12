@@ -3,7 +3,7 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, TextStyle } from "./types";
-import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX } from "./types";
+import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX, isEmail } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -666,7 +666,17 @@ export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise
     owner: (info.owner ?? "").trim().slice(0, 40),
     withWhom: info.people ? "" : (drawer.withWhom ?? ""), // 사람 목록으로 옮겼어요 (D50)
     people: (info.people ?? drawer.people ?? [])
-      .map((p) => ({ role: p.role.trim().slice(0, 12), name: p.name.trim().slice(0, 20), ...(p.confirm ? { confirm: true } : {}) }))
+      .map((p) => {
+        const email = (p.email ?? "").trim().slice(0, 80);
+        const phone = (p.phone ?? "").trim().slice(0, 20);
+        return {
+          role: p.role.trim().slice(0, 12),
+          name: p.name.trim().slice(0, 20),
+          ...(p.confirm ? { confirm: true } : {}),
+          ...(isEmail(email) ? { email } : {}), // 모양이 틀린 이메일은 빼요 (D51)
+          ...(phone ? { phone } : {}),
+        };
+      })
       .filter((p) => p.name)
       .slice(0, PEOPLE_MAX),
     periodText: (info.periodText ?? "").trim().slice(0, 30),
