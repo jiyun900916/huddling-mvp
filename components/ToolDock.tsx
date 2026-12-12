@@ -4,17 +4,17 @@
 // - ▷ 선택(V, 길게 누르면 ✋ 손바닥) · ✏️ 펜(P) · □ 포스트잇(N) · T 글상자(T) · ✕ 숨기기
 // - 평소엔 지금 도구 아이콘 하나만. PC는 마우스를 올리면, 폰은 누르면 샤라락 펼쳐져요
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NOTE_COLORS } from "@/lib/fonts";
 import type { PenStyle } from "@/lib/types";
 import { BRUSHES, PEN_SIZES, colorsOf } from "./Stickers";
 
-export type Tool = "select" | "hand" | "pen" | "note" | "text";
+export type Tool = "select" | "hand" | "pen" | "note" | "text" | "frame";
 export type NoteChoice = { bg: string; list?: boolean };
 
 const LONG_PRESS = 450; // ms
 
-function Icon({ name }: { name: Tool | "hide" }) {
+function Icon({ name }: { name: Tool | "hide" | "regions" }) {
   const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
@@ -29,6 +29,14 @@ function Icon({ name }: { name: Tool | "hide" }) {
       {name === "note" && <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" {...p} />}
       {name === "text" && <path d="M6 6h12M12 6v13M9.5 19h5" {...p} />}
       {name === "hide" && <path d="M7 7l10 10M17 7L7 17" {...p} />}
+      {name === "frame" && <path d="M8 4v16M16 4v16M4 8h16M4 16h16" {...p} />}
+      {name === "regions" && (
+        <>
+          <rect x="3.5" y="4.5" width="7" height="6" rx="1.5" {...p} />
+          <rect x="13.5" y="4.5" width="7" height="6" rx="1.5" {...p} />
+          <rect x="3.5" y="13.5" width="17" height="6" rx="1.5" {...p} />
+        </>
+      )}
     </svg>
   );
 }
@@ -39,9 +47,15 @@ const LABEL: Record<Tool, string> = {
   pen: "펜 (P · 또 누르면 다음 펜)",
   note: "포스트잇 (M) · 보드를 누른 자리에",
   text: "글상자 (T) · 보드를 누른 자리에",
+  frame: "구역 (F) · 끌어서 네모를 그리고 이름 붙이기",
 };
 
+export type RegionLink = { id: string; name: string; frame: boolean; x: number; y: number; w: number; h: number };
+
 export default function ToolDock({
+  regions,
+  onRegion,
+  onOverview,
   open,
   onOpen: setOpen,
   tool,
@@ -53,6 +67,9 @@ export default function ToolDock({
   hidden,
   onHidden,
 }: {
+  regions: RegionLink[];
+  onRegion: (r: RegionLink) => void;
+  onOverview: () => void;
   open: boolean;
   onOpen: (o: boolean) => void;
   tool: Tool;
@@ -67,9 +84,27 @@ export default function ToolDock({
   const pointerType = useRef("mouse");
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
+  const [listOpen, setListOpen] = useState(false); // 🔭 구역 목록
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // 목록 바깥을 누르거나 Esc면 닫아요
+  useEffect(() => {
+    if (!listOpen) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (!(e instanceof KeyboardEvent) && e.target instanceof Node && rootRef.current?.contains(e.target)) return;
+      setListOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, [listOpen]);
 
   const slot: Tool = tool === "hand" ? "hand" : "select";
-  const slots: (Tool | "hide")[] = [slot, "pen", "note", "text", "hide"];
+  const slots: (Tool | "hide")[] = [slot, "pen", "note", "text", "frame", "hide"];
   const current: Tool = tool;
 
   if (hidden) {
@@ -104,16 +139,53 @@ export default function ToolDock({
     if (pointerType.current !== "mouse" && t !== "pen" && t !== "note") setOpen(false);
   };
 
-  const showOptions = open && (tool === "pen" || tool === "note");
+  const showOptions = open && !listOpen && (tool === "pen" || tool === "note");
   const colors = colorsOf(pen.brush);
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2"
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
       onPointerDown={(e) => (pointerType.current = e.pointerType)}
     >
+      {/* 🔭 구역 목록 (D42) */}
+      {listOpen && (
+        <div role="menu" aria-label="구역 목록" className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setListOpen(false);
+              onOverview();
+            }}
+            className="flex items-center justify-between rounded-lg px-3 py-2 text-left font-medium hover:bg-neutral-100"
+          >
+            🔭 전체 보기 <span className="text-xs font-normal text-neutral-400">Shift+1</span>
+          </button>
+          {regions.length > 0 && <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">구역 {regions.length}개</p>}
+          {regions.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setListOpen(false);
+                onRegion(r);
+              }}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100"
+            >
+              <span className="w-4 shrink-0 text-neutral-400" aria-hidden>
+                {r.frame ? "⌗" : "◦"}
+              </span>
+              <span className="min-w-0 truncate">{r.name}</span>
+            </button>
+          ))}
+          {regions.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
+        </div>
+      )}
+
       {/* 펜 · 포스트잇 고르기 (위로 펼쳐져요) */}
       <div
         className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
@@ -198,7 +270,8 @@ export default function ToolDock({
         )}
       </div>
 
-      {/* 도구 줄: 지금 도구 하나 → 펼치면 다섯 개 */}
+      {/* 도구 줄: 지금 도구 하나 → 펼치면 여섯 개 · 옆에 🔭 구역 목록 */}
+      <div className="flex items-center gap-2">
       <div role="toolbar" aria-label="보드 도구" className="flex items-center rounded-full bg-white p-1 shadow-lg ring-1 ring-neutral-200">
         {slots.map((t, i) => {
           const on = t === current;
@@ -249,6 +322,17 @@ export default function ToolDock({
             </div>
           );
         })}
+      </div>
+      <button
+        type="button"
+        aria-label="구역 목록 · 전체 보기"
+        title="구역 목록 · 전체 보기 (Shift+1)"
+        aria-expanded={listOpen}
+        onClick={() => setListOpen((o) => !o)}
+        className={`flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${listOpen ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+      >
+        <Icon name="regions" />
+      </button>
       </div>
     </div>
   );

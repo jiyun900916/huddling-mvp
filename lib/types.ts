@@ -144,7 +144,13 @@ export interface TapeItem extends BoardItemBase {
   color: string;
 }
 
-export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem;
+/** ⌗ 이름 붙은 구역 (프레임) — 늘 다른 것 뒤에 깔려요 (D42) */
+export interface FrameItem extends BoardItemBase {
+  type: "frame";
+  name: string;
+}
+
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | FrameItem;
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =

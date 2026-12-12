@@ -8,6 +8,7 @@
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
 // ✏️ 색연필 · 보드마카 (D40): 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
+// 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -44,12 +45,15 @@ const MIN_TEXT = 40; // 글 상자 가장 작은 폭·높이 (칸)
 const MIN_DECOR = 24; // 스티커 가장 작은 폭 · 테이프·밑줄 가장 얇은 두께 (칸)
 const MIN_H = 800; // 판 최소 높이 (칸)
 const HISTORY_MAX = 50;
-const ZOOM_MIN = 0.5;
+const ZOOM_MIN = 0.1; // 전체 보기에서 많이 줄어들 수 있게 (D42)
+const FLY_MS = 320; // 구역으로 날아가는 시간
+const CLUSTER_GAP = 80; // 이만큼 가까우면 한 구역 (칸)
+const MIN_FRAME = 80;
 const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete";
+type MenuAct = "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
@@ -59,14 +63,62 @@ const ORDER: [string, MenuAct][] = [
 const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"]];
 const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
 const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle };
+type Box = { x: number; y: number; w: number; h: number };
+export type Region = Box & { id: string; name: string; frame: boolean };
+
+const inside = (it: Box, f: Box) => {
+  const cx = it.x + it.w / 2;
+  const cy = it.y + it.h / 2;
+  return cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h;
+};
+
+const boundsOf = (list: Box[]): Box => {
+  const x = Math.min(...list.map((b) => b.x));
+  const y = Math.min(...list.map((b) => b.y));
+  return { x, y, w: Math.max(...list.map((b) => b.x + b.w)) - x, h: Math.max(...list.map((b) => b.y + b.h)) - y };
+};
+
+/** 🔭 구역 = ⌗ 이름 구역 + 가까이 모인 것끼리 자동 묶음 (D42) */
+function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null): Region[] {
+  const frames = items.filter((it) => it.type === "frame");
+  const named: Region[] = frames
+    .map((f) => ({ id: f.id, name: f.type === "frame" ? f.name || "이름 없는 구역" : "", frame: true, x: f.x, y: f.y, w: f.w, h: f.h }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  const loose = items.filter((it) => it.type !== "frame" && !frames.some((f) => inside(it, f)));
+  // 가까운 것끼리 묶기 (서로 CLUSTER_GAP 안이면 같은 무리)
+  const parent = loose.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let i = 0; i < loose.length; i++)
+    for (let j = i + 1; j < loose.length; j++) {
+      const a = loose[i];
+      const b = loose[j];
+      const gapX = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+      const gapY = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+      if (gapX < CLUSTER_GAP && gapY < CLUSTER_GAP) parent[root(i)] = root(j);
+    }
+  const groups = new Map<number, BoardItem[]>();
+  loose.forEach((it, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), it]));
+  const auto = [...groups.values()]
+    .map((g) => ({ g, b: boundsOf(g) }))
+    .sort((a, b) => a.b.y - b.b.y || a.b.x - b.b.x)
+    .map(({ g, b }, n) => {
+      // 이름: 첫 글 → 첫 픽 제목 → "구역 N"
+      const sorted = [...g].sort((a, c) => a.y - c.y || a.x - c.x);
+      const name = sorted.map(labelOf).find((t) => t) ?? `구역 ${n + 1}`;
+      return { id: `auto-${sorted[0].id}`, name, frame: false, ...b };
+    });
+  return [...named, ...auto];
+}
+
+type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle; name?: string };
 
 /** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
-const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || (it.type === "sticker" && !!stickerOf(it.name).free);
+const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || (it.type === "sticker" && !!stickerOf(it.name).free);
 
 type Drag =
-  | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean }
+  | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean; kids?: { id: string; x: number; y: number }[] }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
   | { kind: "turn"; id: string; cx: number; cy: number };
 
@@ -122,14 +174,23 @@ export default function Board({
   const [dockOpen, setDockOpen] = useState(false); // 도구 막대 펼침
   const [panning, setPanning] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [boxH, setBoxH] = useState(0);
+  const [boxTop, setBoxTop] = useState(260); // 페이지 맨 위에서 보드 창까지 (창이 화면 끝에 딱 맞게) // 보드 창 높이 (화면 높이에 맞춤, D42)
+  const [overview, setOverview] = useState(false); // 🔭 전체 보기 중 (구역 이름표가 떠요)
+  const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
+  const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null); // 확대·밀림이 들어간 안쪽 판
-  const pan = useRef<{ x: number; y: number } | null>(null);
   const zoomRef = useRef<(factor: number, cx: number, cy: number) => void>(() => {});
+  const wheelRef = useRef<(e: WheelEvent) => boolean>(() => false);
+  const fingers = useRef(new Map<number, { x: number; y: number }>()); // 빈 곳을 누른 손가락들
+  const pinch = useRef<{ d: number; z: number; bx: number; by: number } | null>(null);
+  const viewRef = useRef({ zoom: 1, ox: 0, oy: 0 });
+  const flyAnim = useRef<number | null>(null);
   const drag = useRef<Drag | null>(null);
   const before = useRef<BoardItem[] | null>(null); // 끌기 시작 전 모습 (실행 취소용)
   const justDragged = useRef(false); // 방금 끌었거나 손으로 열었으면 뒤따르는 클릭은 무시
@@ -181,18 +242,36 @@ export default function Board({
   useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    const measure = () => {
+      setWidth(el.clientWidth);
+      setBoxH(el.clientHeight);
+      setBoxTop(el.getBoundingClientRect().top + window.scrollY);
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(el.clientWidth);
+    measure();
     return () => ro.disconnect();
   }, [saved === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
+  // 🔭 구역 목록 (D42): 이름 구역 + 자동 묶음. 자동 묶음 이름 = 첫 글 → 첫 픽 제목
+  const regions = useMemo(
+    () =>
+      regionsOf(items, (it) => {
+        if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 12) || null;
+        if (it.type === "pick") {
+          const p = pickOf.get(it.pickId);
+          return p ? pickLabel(p).slice(0, 14) : null;
+        }
+        return null;
+      }),
+    [items, pickOf],
+  );
   const fit = width > 0 ? width / BOARD_W : 0; // 확대 안 했을 때 (판이 화면 폭에 딱)
   const scale = fit * zoom;
   const boardH = Math.max(MIN_H, ...items.map((it) => it.y + it.h + PAD * 4));
-  const viewH = boardH * fit; // 보드 틀 높이는 확대해도 그대로 (D41)
+  const viewH = boxH || 400; // 보드 창 높이 = 화면 높이에 맞춘 창 (D42)
   // ✋ 손바닥으로 상하좌우 어디로든 (사용자): 보드 가장자리 밖으로 화면 절반까지 밀 수 있어요
   const clampX = (x: number) => Math.min(width / 2, Math.max(x, width / 2 - BOARD_W * scale));
   const clampY = (y: number) => Math.min(viewH / 2, Math.max(y, viewH / 2 - boardH * scale));
@@ -306,6 +385,57 @@ export default function Board({
     void markOpened(p.id);
     if (p.kind === "image") onView(p);
     else window.open(p.url, "_blank", "noopener,noreferrer");
+  };
+
+  /** ⌗ 구역: 끌어서 네모를 그려요. 그냥 누르면 기본 크기 (D42) */
+  const frameDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 계속해요
+    }
+    const [x, y] = toBoard(e);
+    setFrameDraft({ x0: x, y0: y, x1: x, y1: y });
+  };
+
+  const frameMove = (e: React.PointerEvent) => {
+    if (!frameDraft) return;
+    const [x, y] = toBoard(e);
+    setFrameDraft({ ...frameDraft, x1: x, y1: y });
+  };
+
+  const frameUp = () => {
+    const d = frameDraft;
+    if (!d) return;
+    setFrameDraft(null);
+    let x = Math.min(d.x0, d.x1);
+    let y = Math.min(d.y0, d.y1);
+    let w = Math.abs(d.x1 - d.x0);
+    let h = Math.abs(d.y1 - d.y0);
+    if (w < 20 && h < 20) {
+      w = 480;
+      h = 320;
+      x = d.x0 - w / 2;
+      y = d.y0 - h / 2;
+    }
+    w = Math.max(w, MIN_FRAME);
+    h = Math.max(h, MIN_FRAME);
+    const n = items.filter((s) => s.type === "frame").length + 1;
+    const it: BoardItem = { id: crypto.randomUUID(), type: "frame", name: `구역 ${n}`, x: Math.round(Math.max(x, 0)), y: Math.round(Math.max(y, 40)), w: Math.round(w), h: Math.round(h), rotate: 0, z: 0 }; // 위 40칸 = 이름표 자리
+    commit([...items, it]);
+    askBackupOnce();
+    setTool("select");
+    setActive(it.id);
+    setRenaming(it.id); // 바로 이름을 써요
+  };
+
+  const rename = (id: string, name: string) => {
+    setRenaming(null);
+    const it = items.find((s) => s.id === id);
+    const next = name.trim();
+    if (it?.type === "frame" && next && next !== it.name) commit(update(id, { name: next }));
   };
 
   // ---------- ✍️ 글 (S25b ①) ----------
@@ -449,6 +579,50 @@ export default function Board({
     const by = (cy - oy) / scale;
     setZoom(z);
     setOff({ x: cx - bx * fit * z, y: cy - by * fit * z });
+    setOverview(false);
+  };
+
+  // ---------- 🔭 날아가기 · 전체 보기 (D42) ----------
+  useEffect(() => {
+    viewRef.current = { zoom, ox, oy };
+  });
+  useEffect(() => () => {
+    if (flyAnim.current) cancelAnimationFrame(flyAnim.current);
+  }, []);
+
+  /** 부드럽게 (z, x, y)로 옮겨요 */
+  const flyTo = (z: number, x: number, y: number) => {
+    if (flyAnim.current) cancelAnimationFrame(flyAnim.current);
+    const from = viewRef.current;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min((t - t0) / FLY_MS, 1);
+      const e = 1 - Math.pow(1 - k, 3); // 끝에서 천천히
+      setZoom(from.zoom + (z - from.zoom) * e);
+      setOff({ x: from.ox + (x - from.ox) * e, y: from.oy + (y - from.oy) * e });
+      flyAnim.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    flyAnim.current = requestAnimationFrame(step);
+  };
+
+  /** 보드의 b 부분이 창에 꽉 차게 */
+  const fitBox = (b: Box, pad = 48, max = ZOOM_MAX) => {
+    if (!fit || b.w <= 0 || b.h <= 0) return;
+    const z = Math.min(max, Math.max(ZOOM_MIN, Math.min((width - pad * 2) / (b.w * fit), (viewH - pad * 2) / (b.h * fit))));
+    const sc = fit * z;
+    flyTo(z, width / 2 - (b.x + b.w / 2) * sc, viewH / 2 - (b.y + b.h / 2) * sc);
+  };
+
+  const showAll = () => {
+    if (editing) finishEdit();
+    setActive(null);
+    if (items.length) fitBox(boundsOf(items));
+    setOverview(true);
+  };
+
+  const goRegion = (r: Box) => {
+    setOverview(false);
+    fitBox(r, 32, 2); // 작은 구역이 너무 커지지 않게 200%까지
   };
   const zoomStep = (dir: 1 | -1) => zoomAt(zoom * (dir > 0 ? 1.25 : 0.8), width / 2, viewH / 2);
 
@@ -459,12 +633,33 @@ export default function Board({
     };
   });
 
-  // Ctrl+휠 (노트북 두 손가락 벌리기도 이걸로 와요) = 마우스 자리 기준 확대·축소
+  useEffect(() => {
+    wheelRef.current = (e) => {
+      const k = e.deltaMode === 1 ? 16 : 1;
+      let dx = e.deltaX * k;
+      let dy = e.deltaY * k;
+      if (e.shiftKey && !dx) {
+        dx = dy;
+        dy = 0;
+      }
+      const nx = clampX(ox - dx);
+      const ny = clampY(oy - dy);
+      if (Math.abs(nx - ox) < 0.5 && Math.abs(ny - oy) < 0.5) return false; // 더 갈 데가 없으면 페이지가 굴러요
+      setOff({ x: nx, y: ny });
+      setOverview(false);
+      return true;
+    };
+  });
+
+  // 휠 = 보드 창 안에서 위아래(Shift = 옆) · Ctrl+휠(노트북 두 손가락 벌리기) = 마우스 자리 기준 확대·축소 (D41 · D42)
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        if (wheelRef.current(e)) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       zoomRef.current(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
     };
@@ -472,30 +667,50 @@ export default function Board({
     return () => el.removeEventListener("wheel", onWheel);
   }, [saved === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const panDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+  /** 빈 곳 · ✋ 손바닥: 한 손가락(마우스) = 옮기기, 두 손가락 = 확대·축소 (D42) */
+  const gDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     e.stopPropagation();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // 붙잡기를 못 해도 계속해요
     }
-    pan.current = { x: e.clientX, y: e.clientY };
+    if (flyAnim.current) cancelAnimationFrame(flyAnim.current);
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 2) {
+      const [p, q] = [...fingers.current.values()];
+      const r = boxRef.current!.getBoundingClientRect();
+      const mx = (p.x + q.x) / 2 - r.left;
+      const my = (p.y + q.y) / 2 - r.top;
+      pinch.current = { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, z: zoom, bx: (mx - ox) / scale, by: (my - oy) / scale };
+    }
     setPanning(true);
+    setOverview(false);
   };
 
-  const panMove = (e: React.PointerEvent) => {
-    const last = pan.current;
+  const gMove = (e: React.PointerEvent) => {
+    const last = fingers.current.get(e.pointerId);
     if (!last) return;
-    const dx = e.clientX - last.x;
-    const dy = e.clientY - last.y;
-    pan.current = { x: e.clientX, y: e.clientY };
-    setOff({ x: clampX(ox + dx), y: clampY(oy + dy) });
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pc = pinch.current;
+    if (fingers.current.size >= 2 && pc) {
+      const [p, q] = [...fingers.current.values()];
+      const r = boxRef.current!.getBoundingClientRect();
+      const mx = (p.x + q.x) / 2 - r.left;
+      const my = (p.y + q.y) / 2 - r.top;
+      const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (pc.z * Math.hypot(p.x - q.x, p.y - q.y)) / pc.d));
+      setZoom(z);
+      setOff({ x: mx - pc.bx * fit * z, y: my - pc.by * fit * z });
+      return;
+    }
+    setOff({ x: clampX(ox + e.clientX - last.x), y: clampY(oy + e.clientY - last.y) });
   };
 
-  const panUp = () => {
-    pan.current = null;
-    setPanning(false);
+  const gUp = (e: React.PointerEvent) => {
+    if (!fingers.current.delete(e.pointerId)) return;
+    if (fingers.current.size < 2) pinch.current = null;
+    if (fingers.current.size === 0) setPanning(false);
   };
 
   const chooseTool = (t: Tool) => {
@@ -514,6 +729,27 @@ export default function Board({
   useEffect(() => {
     const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
     const onDown = (e: KeyboardEvent) => {
+      // Ctrl + ↑ / ↓ = 확대 / 축소 · 방향키 = 손바닥처럼 화면 이동 (고른 게 있으면 그걸 옮겨요) · Ctrl+0 = 100% (사용자)
+      if (!e.altKey && !typing(e) && (e.ctrlKey || e.metaKey) && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        zoomStep(e.key === "ArrowUp" ? 1 : -1);
+        return;
+      }
+      const arrow: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [1, 0], ArrowRight: [-1, 0] };
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && !typing(e) && !active && arrow[e.key]) {
+        e.preventDefault();
+        const k = e.shiftKey ? 240 : 80;
+        const [ax, ay] = arrow[e.key];
+        setOff({ x: clampX(ox + ax * k), y: clampY(oy + ay * k) });
+        setOverview(false);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !typing(e) && (e.code === "Digit0" || e.code === "Numpad0")) {
+        e.preventDefault();
+        flyTo(1, 0, 0);
+        setOverview(false);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
       if (e.key === " ") {
         if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) return;
@@ -521,7 +757,17 @@ export default function Board({
         if (!e.repeat) setSpaceHand(true);
         return;
       }
-      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text" };
+      // 🔭 Shift+1 = 전체 보기 · Shift+2 = 고른 것 크게 (D42)
+      if (e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
+        e.preventDefault();
+        if (e.code === "Digit1") showAll();
+        else {
+          const it = items.find((x) => x.id === active);
+          if (it) goRegion(it);
+        }
+        return;
+      }
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text", f: "frame" };
       const t = map[e.key.toLowerCase()];
       if (t === "pen") {
         // P = 펜 종류 고르기 (사용자): 펜을 쥐고 종류를 펼쳐요. 펜을 쥔 채 또 누르면 다음 종류로 [가정]
@@ -536,7 +782,10 @@ export default function Board({
       } else if (t) {
         e.preventDefault();
         chooseTool(t);
-      } else if (e.key === "Escape" && tool !== "select") chooseTool("select");
+      } else if (e.key === "Escape") {
+        if (overview) setOverview(false);
+        if (tool !== "select") chooseTool("select");
+      }
     };
     const onUp = (e: KeyboardEvent) => {
       if (e.key === " ") setSpaceHand(false);
@@ -628,6 +877,10 @@ export default function Board({
     if (e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // ⌗ 구역을 옮기면 안에 든 것도 같이 (D42)
+    const it = items.find((s) => s.id === d.id);
+    if (d.kind === "move" && it?.type === "frame")
+      d.kids = items.filter((s) => s.type !== "frame" && inside(s, it)).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     drag.current = d;
     before.current = items;
     if (editing && editing !== d.id) finishEdit();
@@ -647,6 +900,20 @@ export default function Board({
       }
       const it = items.find((s) => s.id === d.id);
       if (!it) return;
+      if (d.kids) {
+        const kid = new Map(d.kids.map((k) => [k.id, k]));
+        // 구역이 멈추는 곳에서 안의 것도 같이 멈춰요
+        const fx = Math.max(dx, -d.x);
+        const fy = Math.max(dy, 40 - d.y);
+        setSaved(
+          items.map((s) => {
+            if (s.id === d.id) return { ...s, x: Math.round(d.x + fx), y: Math.round(d.y + fy) };
+            const k = kid.get(s.id);
+            return k ? { ...s, x: Math.round(k.x + fx), y: Math.round(k.y + fy) } : s;
+          }),
+        );
+        return;
+      }
       setSaved(
         update(d.id, {
           x: Math.round(Math.min(Math.max(d.x + dx, -it.w / 2), BOARD_W - it.w / 2)),
@@ -721,11 +988,17 @@ export default function Board({
       startEdit(it);
       return;
     }
+    if (it.type === "frame" && e.key === "Enter") {
+      e.preventDefault();
+      setRenaming(it.id);
+      return;
+    }
     if (it.type === "sticker" && stickerOf(it.name).toggle && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
       commit(update(it.id, { on: !it.on }));
       return;
     }
+    if (e.ctrlKey || e.metaKey) return; // Ctrl+↑↓ = 확대·축소 (D42)
     const step = e.shiftKey ? 1 : 10;
     const dir: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -761,12 +1034,15 @@ export default function Board({
       commit(update(it.id, { w: auto.w, h: auto.h, rotate: 0 }));
     } else if (act === "turn0") commit(update(it.id, { rotate: 0 }));
     else if (act === "delete") remove(it.id);
+    else if (act === "rename") setRenaming(it.id);
+    else if (act === "zoomto") goRegion(it);
     else reorder(it.id, act);
   };
 
   if (saved === null) return <p className="py-16 text-center text-sm text-neutral-400">보드 불러오는 중…</p>;
 
   const menuItem = menu && items.find((it) => it.id === menu.id);
+  const fd = frameDraft;
   const activeItem = items.find((it) => it.id === active);
   const activeText = activeItem?.type === "text" ? activeItem : null;
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
@@ -810,7 +1086,7 @@ export default function Board({
           </div>
         ) : (
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
-            <span className="sm:hidden">끌어서 옮겨요 · 누르면 열려요 · 아래 도구 막대</span>
+            <span className="sm:hidden">빈 곳을 끌면 이동 · 두 손가락 확대 · 🔭 구역</span>
             <span className="hidden sm:inline">
               {drawing
                 ? "끌어서 그려요 · Esc 또는 V로 선택으로"
@@ -818,7 +1094,11 @@ export default function Board({
                   ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
                   : tool === "note" || tool === "text"
                     ? "보드를 누른 자리에 생겨요"
-                    : "끌어서 옮겨요 · 모서리로 크기, 위 동그라미로 돌려요 · 스페이스바 손바닥 · P 펜 · M 포스트잇 · T 글상자"}
+                    : tool === "frame"
+                      ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
+                      : overview
+                        ? "🔭 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"
+                        : "빈 곳 끌기·방향키 화면 이동 · Ctrl+↑↓·Ctrl+휠 확대 · Shift+1 전체 보기 · P 펜 · M 포스트잇 · T 글상자 · F 구역"}
             </span>
           </p>
         )}
@@ -826,15 +1106,24 @@ export default function Board({
 
       <div
         ref={boxRef}
-        className="relative isolate w-full overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-neutral-200"
-        style={{ height: fit ? viewH : 400 }}
-        onPointerDown={() => setActive(null)}
+        className="relative isolate w-full touch-none overflow-hidden rounded-xl bg-neutral-100 ring-1 ring-neutral-200"
+        // 보드 = 화면 높이에 맞춘 창 (D42). 안에서만 움직여요
+        style={{ height: `calc(100dvh - ${Math.round(boxTop) + 16}px)`, minHeight: 420 }}
+        onPointerDown={(e) => {
+          setActive(null);
+          if (renaming) setRenaming(null);
+          // 빈 곳을 누르면 화면 옮기기 · 두 손가락 확대 (D42)
+          if (e.target === boxRef.current || e.target === canvasRef.current) gDown(e);
+        }}
+        onPointerMove={gMove}
+        onPointerUp={gUp}
+        onPointerCancel={gUp}
         aria-label="보드"
         role="region"
       >
         <div
           ref={canvasRef}
-          className="absolute left-0 top-0"
+          className="absolute left-0 top-0 isolate bg-neutral-50 shadow-sm"
           style={{
             width: BOARD_W * scale,
             height: boardH * scale,
@@ -855,7 +1144,7 @@ export default function Board({
                 item={it}
                 scale={scale}
                 active={isActive}
-                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "픽" : decorLabel(it)}
+                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "픽" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
                 onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
                 onSizeDown={(e) =>
                   start(e, {
@@ -867,7 +1156,7 @@ export default function Board({
                     h: it.h,
                     rotate: it.rotate,
                     free: isFree(it),
-                    min: it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : MIN_DECOR,
+                    min: it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR,
                   })
                 }
                 onTurnDown={(e) => {
@@ -910,6 +1199,15 @@ export default function Board({
                   />
                 ) : it.type === "sticker" || it.type === "tape" || it.type === "ink" ? (
                   <DecorFace item={it} scale={scale} onFocus={() => setActive(it.id)} onKeyDown={(e) => nudge(it, e)} />
+                ) : it.type === "frame" ? (
+                  <FrameFace
+                    item={it}
+                    renaming={renaming === it.id}
+                    onRename={(name) => rename(it.id, name)}
+                    onStartRename={() => setRenaming(it.id)}
+                    onFocus={() => setActive(it.id)}
+                    onKeyDown={(e) => nudge(it, e)}
+                  />
                 ) : null}
               </ItemFrame>
             );
@@ -936,17 +1234,51 @@ export default function Board({
         {(tool === "note" || tool === "text") && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
         )}
+        {tool === "frame" && !handOn && scale > 0 && (
+          // ⌗ 구역 그리기 (D42)
+          <div
+            className="absolute inset-0 cursor-crosshair touch-none"
+            style={{ zIndex: 100000 }}
+            onPointerDown={frameDown}
+            onPointerMove={frameMove}
+            onPointerUp={frameUp}
+            onPointerCancel={frameUp}
+            aria-label="구역 그리기 (끌어서 네모)"
+          >
+            {fd && (
+              <div
+                className="pointer-events-none absolute rounded-lg border-2 border-dashed border-sky-500 bg-sky-500/5"
+                style={{ left: Math.min(fd.x0, fd.x1) * scale, top: Math.min(fd.y0, fd.y1) * scale, width: Math.abs(fd.x1 - fd.x0) * scale, height: Math.abs(fd.y1 - fd.y0) * scale }}
+              />
+            )}
+          </div>
+        )}
+        {overview &&
+          scale > 0 &&
+          // 🔭 전체 보기: 구역마다 테두리 + 이름표. 누르면 그 구역을 크게 (D42)
+          regions.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => goRegion(r)}
+              aria-label={`${r.name} 구역 크게 보기`}
+              className="group/rg absolute rounded-xl border-2 border-dashed border-sky-400/70 bg-sky-400/5 hover:border-sky-500 hover:bg-sky-400/15"
+              style={{ zIndex: 100000, left: (r.x - 16) * scale, top: (r.y - 16) * scale, width: (r.w + 32) * scale, height: (r.h + 32) * scale }}
+            >
+              <span className="absolute -top-3 left-2 max-w-[90%] truncate rounded-full bg-sky-500 px-2.5 py-0.5 text-xs font-medium text-white shadow group-hover/rg:bg-sky-600">
+                {r.frame ? "⌗ " : ""}
+                {r.name}
+              </span>
+            </button>
+          ))}
         </div>
         {handOn && scale > 0 && (
           // ✋ 손바닥: 끌면 화면이 움직여요 (D41)
           <div
             className={`absolute inset-0 touch-none ${panning ? "cursor-grabbing" : "cursor-grab"}`}
             style={{ zIndex: 100001 }}
-            onPointerDown={panDown}
-            onPointerMove={panMove}
-            onPointerUp={panUp}
-            onPointerCancel={panUp}
-            onLostPointerCapture={panUp}
+            onPointerDown={gDown}
             aria-label="손바닥 (끌어서 화면 옮기기)"
           />
         )}
@@ -958,29 +1290,36 @@ export default function Board({
             role="group"
             aria-label="확대 · 축소"
           >
-            <button type="button" aria-label="축소" title="축소 (Ctrl+휠)" onClick={() => zoomStep(-1)} disabled={zoom <= ZOOM_MIN} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
+            <button type="button" aria-label="축소" title="축소 (Ctrl+↓ · Ctrl+휠)" onClick={() => zoomStep(-1)} disabled={zoom <= ZOOM_MIN} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
               −
             </button>
             <button
               type="button"
               aria-label="처음 크기로"
-              title="처음 크기로"
+              title="처음 크기로 (Ctrl + 0)"
               onClick={() => {
-                setZoom(1);
-                setOff({ x: 0, y: 0 });
+                flyTo(1, 0, 0);
+                setOverview(false);
               }}
               className="h-7 min-w-11 rounded-full px-1 tabular-nums hover:bg-neutral-100"
             >
               {Math.round(zoom * 100)}%
             </button>
-            <button type="button" aria-label="확대" title="확대 (Ctrl+휠)" onClick={() => zoomStep(1)} disabled={zoom >= ZOOM_MAX} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
+            <button type="button" aria-label="확대" title="확대 (Ctrl+↑ · Ctrl+휠)" onClick={() => zoomStep(1)} disabled={zoom >= ZOOM_MAX} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
               ＋
             </button>
           </div>
         )}
       </div>
 
-      <ToolDock open={dockOpen} onOpen={setDockOpen} tool={tool} onTool={chooseTool} pen={pen} onPen={changePen} note={note} onNote={setNote} hidden={dockHidden} onHidden={hideDock} />
+      <ToolDock
+        regions={regions}
+        onRegion={goRegion}
+        onOverview={showAll}
+        open={dockOpen}
+        onOpen={setDockOpen}
+        tool={tool}
+        onTool={chooseTool} pen={pen} onPen={changePen} note={note} onNote={setNote} hidden={dockHidden} onHidden={hideDock} />
 
       {menu && menuItem && (
         <div
@@ -990,7 +1329,7 @@ export default function Board({
           className="fixed z-50 flex w-48 flex-col rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 260) }}
         >
-          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -1042,6 +1381,56 @@ export default function Board({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** ⌗ 이름 붙은 구역 (D42): 점선 네모 + 위에 이름표. 이름표 두 번 누르면 이름 바꾸기 */
+function FrameFace({
+  item,
+  renaming,
+  onRename,
+  onStartRename,
+  onFocus,
+  onKeyDown,
+}: {
+  item: Extract<BoardItem, { type: "frame" }>;
+  renaming: boolean;
+  onRename: (name: string) => void;
+  onStartRename: () => void;
+  onFocus: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`구역 ${item.name} (끌면 안에 든 것도 같이 옮겨요, Enter로 이름 바꾸기)`}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+      className="h-full w-full cursor-grab rounded-xl border-2 border-dashed border-neutral-300 bg-white/50 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+    >
+      <div className="absolute bottom-full left-0 mb-1 flex max-w-full items-center" onDoubleClick={onStartRename}>
+        {renaming ? (
+          <input
+            autoFocus
+            defaultValue={item.name}
+            aria-label="구역 이름"
+            maxLength={30}
+            onPointerDown={(e) => e.stopPropagation()}
+            onBlur={(e) => onRename(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+              if (e.key === "Escape") onRename(item.name);
+            }}
+            onFocus={(e) => e.target.select()}
+            className="h-7 w-44 rounded-md border border-sky-400 bg-white px-2 text-sm outline-none"
+          />
+        ) : (
+          <span className="truncate rounded-md bg-neutral-800/80 px-2 py-0.5 text-xs font-medium text-white">⌗ {item.name}</span>
+        )}
+      </div>
     </div>
   );
 }
@@ -1116,7 +1505,8 @@ function ItemFrame({
         width: item.w * scale,
         height: item.h * scale,
         transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
-        zIndex: item.z,
+        // ⌗ 구역은 늘 다른 것 뒤에 (D42)
+        zIndex: item.type === "frame" ? item.z - 100000 : item.z,
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onMove}
@@ -1145,16 +1535,18 @@ function ItemFrame({
       >
         ⋯
       </button>
-      {/* 돌리기 손잡이 */}
-      <span
-        role="presentation"
-        title="돌리기 (Shift: 15°씩)"
-        onPointerDown={onTurnDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        className={`absolute -top-7 left-1/2 -ml-2.5 h-5 w-5 cursor-grab rounded-full border-2 border-sky-500 bg-white shadow ${show} ${hit}`}
-      />
+      {/* 돌리기 손잡이 (⌗ 구역은 안 돌려요) */}
+      {item.type !== "frame" && (
+        <span
+          role="presentation"
+          title="돌리기 (Shift: 15°씩)"
+          onPointerDown={onTurnDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          className={`absolute -top-7 left-1/2 -ml-2.5 h-5 w-5 cursor-grab rounded-full border-2 border-sky-500 bg-white shadow ${show} ${hit}`}
+        />
+      )}
       {/* 크기 손잡이 */}
       <span
         role="presentation"
