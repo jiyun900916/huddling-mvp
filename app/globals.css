@@ -17,6 +17,12 @@
   color-scheme: light;
 }
 
+/* 스크롤바 자리를 늘 비워 둬요 — 스크롤바가 생겼다 사라졌다 하며 화면 폭이 바뀌고
+   사진 줄이 다시 배치되는 떨림을 막아요 (사용자: "브라우저가 떨림현상") */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
