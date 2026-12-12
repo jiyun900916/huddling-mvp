@@ -56,3 +56,24 @@ export interface Drawer {
 
 export const MEMO_MAX = 100; // [가정] D25
 export const NOTE_MAX = 200; // 드로어 설명 [가정] D33
+
+// 🗺️ 보드 (D28 · D38, slices S25a) — 드로어마다 한 장. 자리는 1200칸 넓이 판 기준이에요
+export const BOARD_W = 1200;
+
+export interface BoardItem {
+  id: string; // 보드 위 칸 id (픽은 pickId와 같아요)
+  type: "pick"; // S25b에서 text · sticker가 더해져요
+  pickId: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotate: number; // 도 (deg)
+  z: number; // 클수록 앞
+}
+
+export interface Board {
+  drawerId: string;
+  items: BoardItem[];
+  updatedAt: string;
+}

@@ -2,13 +2,13 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Drawer, Pick } from "./types";
+import type { Board, BoardItem, Drawer, Pick } from "./types";
 import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
-const DB_VERSION = 1;
-export const SCHEMA_VERSION = 1; // 형식 번호 (slices S1)
+const DB_VERSION = 2; // 2: 🗺️ boards 칸 추가 (D38)
+export const SCHEMA_VERSION = 2; // 형식 번호 (slices S1 · 2 = 보드 포함, D38)
 
 const DRAWER_COLORS = [
   "#4F7CFF",
@@ -46,11 +46,22 @@ function openDb(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings", { keyPath: "key" });
         }
+        if (!db.objectStoreNames.contains("boards")) {
+          db.createObjectStore("boards", { keyPath: "drawerId" });
+        }
         req.transaction
           ?.objectStore("settings")
           .put({ key: "schemaVersion", value: SCHEMA_VERSION } satisfies SettingRow);
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // 다른 탭이 새 버전으로 열려고 하면 비켜 줘요 (다음 부를 때 다시 열어요)
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
       req.onerror = () => {
         dbPromise = null;
         reject(req.error);
@@ -415,11 +426,12 @@ export async function countPicks(): Promise<number> {
  */
 export async function exportBackup(): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
   const db = await openDb();
-  const tx = db.transaction(["picks", "drawers", "settings"]);
-  const [picks, drawers, settings] = await Promise.all([
+  const tx = db.transaction(["picks", "drawers", "settings", "boards"]);
+  const [picks, drawers, settings, boards] = await Promise.all([
     done(tx.objectStore("picks").getAll() as IDBRequest<Pick[]>),
     done(tx.objectStore("drawers").getAll() as IDBRequest<Drawer[]>),
     done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
+    done(tx.objectStore("boards").getAll() as IDBRequest<Board[]>),
   ]);
   const livePicks = picks.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const liveDrawers = await Promise.all(
@@ -444,6 +456,7 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     counts: { picks: outPicks.length, drawers: liveDrawers.length },
     drawers: liveDrawers,
     picks: outPicks,
+    boards: boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)), // 🗺️ (D38)
     settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
   };
   return {
@@ -452,6 +465,23 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     picks: outPicks.length,
     drawers: liveDrawers.length,
   };
+}
+
+// ---------- 🗺️ 보드 (D28 · D38, S25a) ----------
+
+/** 드로어의 보드. 아직 한 번도 안 옮겼으면 빈 보드예요 */
+export async function getBoard(drawerId: string): Promise<Board> {
+  const db = await openDb();
+  const row = await done(db.transaction("boards").objectStore("boards").get(drawerId) as IDBRequest<Board | undefined>);
+  return row ?? { drawerId, items: [], updatedAt: "" };
+}
+
+/** 보드 자동 저장. 화면이 이미 그려 둔 상태라 바뀜 알림은 보내지 않아요 */
+export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("boards", "readwrite");
+  tx.objectStore("boards").put({ drawerId, items, updatedAt: now() } satisfies Board);
+  await finished(tx);
 }
 
 /** 백업 권유(픽 20개째)를 띄운 적 있나요? 한 번만 띄워요 (D31-5) */

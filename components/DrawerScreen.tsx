@@ -6,11 +6,13 @@
 // - 한 번 누르면 열기 (D26). slices의 "더블클릭"은 D26으로 바뀌었어요
 // - 다른 브라우저에서 이 주소를 열면 "이 브라우저에는 없는 드로어예요"
 // - 저장 알림 [보러 가기]는 ?pick=<id>로 와서 그 픽을 잠깐 반짝여요 (S1b)
+// - 탭 [🧱 모아 보기] [🗺️ 보드] (D28 · D38): ?view=board면 보드
 
 import justifiedLayout from "justified-layout";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Board from "./Board";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, hasInfo } from "./ProjectInfo";
@@ -25,6 +27,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const router = useRouter();
   const search = useSearchParams();
   const pickParam = search.get("pick");
+  const onBoard = search.get("view") === "board";
   const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
   const [picks, setPicks] = useState<Pick[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
@@ -130,8 +133,35 @@ export default function DrawerScreen({ id }: { id: string }) {
       )}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
+      {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
+      <div role="tablist" aria-label="드로어 보기" className="flex gap-1 border-b border-neutral-200">
+        {(
+          [
+            [false, "🧱 모아 보기", `/drawer/${id}`],
+            [true, "🗺️ 보드", `/drawer/${id}?view=board`],
+          ] as const
+        ).map(([board, label, href]) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={onBoard === board}
+            onClick={() => router.replace(href, { scroll: false })}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+              onBoard === board
+                ? "border-neutral-900 font-medium text-neutral-900"
+                : "border-transparent text-neutral-500 hover:text-neutral-900"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
+      ) : onBoard ? (
+        <Board drawerId={id} picks={picks} onView={setViewing} />
       ) : (
         // 드로어 화면 = 은은한 필름 (D34)
         <FilmEdge>
@@ -154,7 +184,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         </FilmEdge>
       )}
 
-      {pageCount > 1 && (
+      {!onBoard && pageCount > 1 && (
         <nav className="flex flex-wrap justify-center gap-1 py-4" aria-label="페이지">
           {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
             <button
