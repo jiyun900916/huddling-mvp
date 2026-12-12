@@ -327,7 +327,7 @@ export function StageCards({ stage, picks, tasks, onView }: { stage: PickStage; 
 // ---------- 📖 노트 한 장 (D55) ----------
 
 /** ✍️ 바뀐 점 목록: 적고 Enter = 한 줄 추가 · 줄 누르면 고치기 · ✕ 지우기 */
-function ChangeList({ pick, title }: { pick: Pick; title: string }) {
+export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 100% (Enter)" }: { pick: Pick; title: string; hint?: string }) {
   const stored = pick.changes ?? [];
   const [lines, setLines] = useState<string[]>(stored);
   const [seen, setSeen] = useState(stored.join("\n"));
@@ -416,7 +416,7 @@ function ChangeList({ pick, title }: { pick: Pick; title: string }) {
               value={draft}
               maxLength={CHANGE_LEN}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : "예: 로고 크기 120% → 100% (Enter)"}
+              placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : hint}
               className="h-7 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:text-sm"
             />
           </form>

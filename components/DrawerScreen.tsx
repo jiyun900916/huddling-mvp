@@ -264,7 +264,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage === "ref" ? (
         <RefGroups drawerId={id} picks={picks.filter((p) => kindOf(p) === "ref")} onView={setViewing} />
       ) : !onBoard && stage === "doc" ? (
-        <DocCards picks={picks.filter(isDoc)} highlight={pickParam} />
+        <DocCards picks={picks.filter(isDoc)} highlight={pickParam} drawerId={id} />
       ) : !onBoard && stage === "final" ? (
         <FinalVersions picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (

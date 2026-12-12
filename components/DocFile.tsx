@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./PickTile";
-import { markOpened, setPickThumb } from "@/lib/store";
+import { getDocViews, markOpened, setDocView, setPickThumb, type DocView } from "@/lib/store";
+import { ChangeList } from "./StageViews";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
 import type { Pick } from "@/lib/types";
 
@@ -205,15 +206,15 @@ function TextPeek({ blob }: { blob: Blob }) {
 }
 
 /** 서류 미리보기 칸 */
-export function DocPreview({ pick }: { pick: Pick }) {
+export function DocPreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
   if (pick.kind === "link") return <DocLinkCard pick={pick} />;
-  return <FilePreview pick={pick} />;
+  return <FilePreview pick={pick} fit={fit} />;
 }
 
 // 예전에 올린 PDF(미리보기 그림 없음)는 처음 보일 때 한 번만 만들어 저장해요 (D61)
 const making = new Set<string>();
 
-function FilePreview({ pick }: { pick: Pick }) {
+function FilePreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
   const k = kindOfFile(pick);
   const url = useObjectUrl(k === "image" && pick.file ? typed(pick) : null);
   const thumb = useObjectUrl(k === "pdf" ? pick.thumb : null);
@@ -231,7 +232,7 @@ function FilePreview({ pick }: { pick: Pick }) {
   }
   if (k === "pdf" && thumb) {
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob (PDF 미리보기 장 그림)
-    return <img src={thumb} alt="" className="h-full w-full bg-white object-cover object-top" />;
+    return <img src={thumb} alt="" className={`h-full w-full bg-white ${fit === "contain" ? "object-contain" : "object-cover object-top"}`} />;
   }
   if (k === "text") return <TextPeek blob={pick.file} />;
   return <DocBadgeCard pick={pick} />;
@@ -548,10 +549,129 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
   );
 }
 
-/** 📄 서류 모아 보기 (최근 것부터) · ☑ 여러 개 골라 함께 열기 · 모두 내려받기 */
-export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?: string | null; max?: number }) {
+/** 형식 딱지 색 · 글자 · 종류 이름 (파일은 확장자, 링크는 DOCS · SHEETS …) */
+function tagOf(p: Pick): [string, string, string] {
+  if (p.kind === "link") {
+    const k = docLinkKind(p.url);
+    return [k?.[1] ?? "#737373", k?.[2] ?? "LINK", k?.[0] ?? "링크"];
+  }
+  const e = extOf(p);
+  const [color, name] = look(e);
+  return [color, (e || "file").toUpperCase(), name];
+}
+
+/** 작은 형식 아이콘 (📖 아이콘 줄 · ☰ 목록) */
+function TypeIcon({ pick, big }: { pick: Pick; big?: boolean }) {
+  const [color, tag] = tagOf(pick);
+  return (
+    <span
+      aria-hidden
+      className={`relative flex shrink-0 items-end justify-center rounded-md font-bold whitespace-nowrap text-white shadow-sm ${
+        big ? "h-14 min-w-11 px-1 pb-1.5" : "h-7 min-w-6 px-0.5 pb-0.5"
+      } ${tag.length > 4 ? (big ? "text-[8px]" : "text-[6px]") : big ? "text-[10px]" : "text-[7px]"}`}
+      style={{ background: color }}
+    >
+      <span className={`absolute top-0 right-0 rounded-bl-md bg-white/40 ${big ? "h-2.5 w-2.5" : "h-1.5 w-1.5"}`} />
+      {tag}
+    </span>
+  );
+}
+
+const dayText = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** 📖 · ☰ 위 고정 칸: 왼쪽 큰 미리보기 그림 · 오른쪽 설명 (D65) */
+function DocStage({ pick }: { pick: Pick }) {
+  const openMenu = usePickMenu();
+  const [color, tag, name] = tagOf(pick);
+  const isLink = pick.kind === "link";
+  const open = () => (isLink ? openDocTab(pick) : openFile(pick));
+  const openLabel = isPdf(pick) ? "📖 넘겨 보기" : "↗ 열기";
+  return (
+    <section
+      aria-label={`고른 서류: ${docName(pick)}`}
+      className="z-[5] grid overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm sm:sticky sm:top-2 sm:h-[clamp(260px,44vh,440px)] sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+      {...menuHandlers(openMenu, pick)}
+    >
+      <button
+        type="button"
+        onClick={open}
+        aria-label={`${docName(pick)} 열기`}
+        title={isPdf(pick) ? "누르면 리픽 안에서 쪽을 넘기며 봐요" : "누르면 열어요"}
+        className="group/stage relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-neutral-100 sm:aspect-auto sm:h-full sm:border-r sm:border-b-0"
+      >
+        <span className="absolute inset-3 block overflow-hidden rounded-md bg-white shadow-md">
+          <DocPreview key={pick.id} pick={pick} fit="contain" />
+        </span>
+        <span className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
+          {tag}
+        </span>
+        <span className="absolute right-2 bottom-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs text-white">{openLabel}</span>
+      </button>
+      <div className="flex min-h-0 min-w-0 flex-col gap-1.5 p-4 sm:overflow-y-auto">
+        <div className="flex items-start gap-2">
+          <h3 className="min-w-0 flex-1 text-base leading-snug font-semibold break-all" title={docName(pick)}>
+            {docName(pick)}
+          </h3>
+          <PickMenuButton pick={pick} className="h-7 w-7 shrink-0 text-sm" />
+        </div>
+        <p className="text-xs text-neutral-500">
+          {name}
+          {!isLink && extOf(pick) ? ` · .${extOf(pick)}` : ""}
+          {isLink ? " · 🔗 링크" : ` · ${fileSize(pick.fileSize)}`}
+          {pick.pageCount ? ` · ${pick.pageCount}쪽` : ""}
+          {(pick.thumbPage ?? 1) > 1 ? ` · 🖼️ ${pick.thumbPage}쪽 그림` : ""}
+        </p>
+        <time dateTime={stampOf(pick)} className="text-xs text-neutral-500 tabular-nums">
+          🕒 {stampText(stampOf(pick))}
+        </time>
+        {pick.memo && !isLink && <p className="text-sm text-neutral-700">📝 {pick.memo}</p>}
+        <div className="mt-1">
+          <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
+        </div>
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+          <button type="button" onClick={open} className="rounded-full bg-neutral-900 px-3 py-1 text-sm text-white">
+            {openLabel}
+          </button>
+          {!isLink && (
+            <button type="button" onClick={() => downloadFile(pick)} className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700">
+              ⬇ 내려받기
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const VIEWS: [DocView, string, string][] = [
+  ["grid", "▦", "전체 미리보기"],
+  ["icons", "📖", "아이콘"],
+  ["list", "☰", "목록"],
+];
+
+const checkBox = (picked: boolean) =>
+  `flex h-5 w-5 items-center justify-center rounded border-2 text-xs ${picked ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-transparent"}`;
+
+/** 📄 서류 모아 보기 (최근 것부터) · ▦ 전체 미리보기 / 📖 아이콘 / ☰ 목록 (D65) · ☑ 여러 개 골라 함께 열기 · 모두 내려받기 */
+export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; highlight?: string | null; max?: number; drawerId?: string }) {
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
+  // 보기 방식: 드로어마다 기억 (전체 보기 안 5개 칸은 늘 ▦)
+  const [view, setView] = useState<DocView>("grid");
+  const [curId, setCurId] = useState<string | null>(highlight ?? null);
+  useEffect(() => {
+    if (!drawerId || max) return;
+    let alive = true;
+    void getDocViews().then((m) => {
+      if (alive && m[drawerId]) setView(m[drawerId]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [drawerId, max]);
   if (!picks.length) {
     return (
       <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
@@ -561,18 +681,57 @@ export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?:
       </p>
     );
   }
+  const pickView = (v: DocView) => {
+    setView(v);
+    if (drawerId) void setDocView(drawerId, v);
+  };
   const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a))).slice(0, max ?? picks.length);
   const sel = sorted.filter((p) => chosen.includes(p.id));
+  const cur = sorted.find((p) => p.id === curId) ?? sorted[0];
+  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const press = (p: Pick) => (picking ? toggle(p.id) : setCurId(p.id));
+  const step = (d: number) => {
+    const i = sorted.findIndex((p) => p.id === cur.id);
+    const next = sorted[Math.min(Math.max(0, i + d), sorted.length - 1)];
+    setCurId(next.id);
+    document.getElementById(`doc-nav-${next.id}`)?.focus();
+  };
+  const navKeys = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      step(1);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      step(-1);
+    }
+  };
   const stop = () => {
     setPicking(false);
     setChosen([]);
   };
+  const dark = (on: boolean) => (on && !picking ? "text-white/70" : "text-neutral-500");
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
+        {!max && (
+          <div role="group" aria-label="서류 보기 방식" className="mr-auto flex rounded-full bg-neutral-100 p-0.5">
+            {VIEWS.map(([k, icon, name]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={view === k}
+                onClick={() => pickView(k)}
+                className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${view === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+              >
+                <span aria-hidden>{icon}</span> {name}
+              </button>
+            ))}
+          </div>
+        )}
         {picking ? (
           <>
-            <span className="mr-auto text-neutral-600">{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 서류를 눌러 골라요"}</span>
+            <span className={`text-neutral-600 ${max ? "mr-auto" : ""}`}>{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 서류를 눌러 골라요"}</span>
             <button type="button" onClick={() => setChosen(sel.length === sorted.length ? [] : sorted.map((p) => p.id))} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
               {sel.length === sorted.length ? "모두 풀기" : "모두 고르기"}
             </button>
@@ -599,18 +758,95 @@ export function DocCards({ picks, highlight, max }: { picks: Pick[]; highlight?:
           )
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-        {sorted.map((p) => (
-          <DocCard
-            key={p.id}
-            pick={p}
-            highlight={p.id === highlight}
-            picking={picking}
-            picked={chosen.includes(p.id)}
-            onPick={() => setChosen((c) => (c.includes(p.id) ? c.filter((x) => x !== p.id) : [...c, p.id]))}
-          />
-        ))}
-      </div>
+      {view === "grid" || max ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+          {sorted.map((p) => (
+            <DocCard key={p.id} pick={p} highlight={p.id === highlight} picking={picking} picked={chosen.includes(p.id)} onPick={() => toggle(p.id)} />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* 위 고정: 미리보기 그림 + 설명 (📖 · ☰ 같은 자리 · 같은 크기) */}
+          <DocStage pick={cur} />
+          {view === "icons" ? (
+            <div role="listbox" aria-label="서류 아이콘" aria-orientation="horizontal" onKeyDown={navKeys} className="flex gap-2 overflow-x-auto px-0.5 pt-1 pb-2">
+              {sorted.map((p) => {
+                const on = p.id === cur.id;
+                const picked = chosen.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    id={`doc-nav-${p.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={picking ? picked : on}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => press(p)}
+                    title={docName(p)}
+                    className={`relative flex w-24 shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pt-3 pb-2 text-center ${
+                      on && !picking ? "border-neutral-900 bg-neutral-50 ring-1 ring-neutral-900" : "border-neutral-200 bg-white hover:border-neutral-400"
+                    } ${picked ? "ring-2 ring-neutral-900" : ""}`}
+                  >
+                    <TypeIcon pick={p} big />
+                    <span className="line-clamp-2 w-full text-[11px] leading-tight break-all text-neutral-700">{docName(p)}</span>
+                    {picking && (
+                      <span aria-hidden className={`absolute top-1 right-1 ${checkBox(picked)}`}>
+                        ✓
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+              <div aria-hidden className="hidden grid-cols-[2rem_minmax(0,1fr)_6rem_5rem_6.5rem] gap-3 border-b border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs text-neutral-500 sm:grid">
+                <span />
+                <span>이름</span>
+                <span>종류</span>
+                <span className="text-right">크기</span>
+                <span className="text-right">올린 날</span>
+              </div>
+              <div role="listbox" aria-label="서류 목록" onKeyDown={navKeys}>
+                {sorted.map((p) => {
+                  const on = p.id === cur.id;
+                  const picked = chosen.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      id={`doc-nav-${p.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={picking ? picked : on}
+                      tabIndex={on ? 0 : -1}
+                      onClick={() => press(p)}
+                      className={`grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-neutral-100 px-3 py-2 text-left text-sm last:border-b-0 sm:grid-cols-[2rem_minmax(0,1fr)_6rem_5rem_6.5rem] ${
+                        on && !picking ? "bg-neutral-900 text-white" : picked ? "bg-neutral-100" : "hover:bg-neutral-50"
+                      }`}
+                    >
+                      <span className="flex justify-center">
+                        {picking ? (
+                          <span aria-hidden className={checkBox(picked)}>
+                            ✓
+                          </span>
+                        ) : (
+                          <TypeIcon pick={p} />
+                        )}
+                      </span>
+                      <span className="truncate" title={docName(p)}>
+                        {docName(p)}
+                      </span>
+                      <span className={`hidden truncate text-xs sm:block ${dark(on)}`}>{tagOf(p)[2]}</span>
+                      <span className={`hidden text-right text-xs tabular-nums sm:block ${dark(on)}`}>{p.kind === "link" ? "링크" : fileSize(p.fileSize)}</span>
+                      <span className={`text-right text-xs tabular-nums ${dark(on)}`}>{dayText(stampOf(p))}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
