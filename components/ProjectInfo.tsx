@@ -308,6 +308,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const fileRef = useRef<HTMLInputElement>(null);
   const withThumb = picks.filter((p) => p.thumb);
   const shown = photo ?? (pickId ? (picks.find((p) => p.id === pickId)?.thumb ?? null) : null);
+  // 🔤 글씨만 / 🖼️ 사진 넣기 (D64) — 오가도 고른 사진은 기억, 저장할 때 반영
+  const [look, setLook] = useState<"text" | "photo">(shown ? "photo" : "text");
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -340,8 +342,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       people,
       status,
       note,
-      labelPhoto: photo,
-      labelPickId: photo ? null : pickId,
+      labelPhoto: look === "photo" ? photo : null,
+      labelPickId: look === "photo" && !photo ? pickId : null,
     });
     onClose();
   };
@@ -394,9 +396,36 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           {/* 대표 사진 (선택) */}
           <section>
             <p className={label}>대표 사진</p>
+            <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="이름표 모양">
+              {(
+                [
+                  ["text", "🔤 글씨만"],
+                  ["photo", "🖼️ 사진 넣기"],
+                ] as const
+              ).map(([k, name]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={look === k}
+                  onClick={() => {
+                    setLook(k);
+                    if (k === "text") setChoosing(false);
+                  }}
+                  className={`rounded-full border px-3 py-1 text-sm ${
+                    look === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            {look === "text" ? (
+              <p className="text-xs text-neutral-500">필름통 이름표에 이름 · 상태 · 기간만 보여요.</p>
+            ) : (
+            <>
             <div className="flex items-start gap-3">
-              <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-xs text-neutral-400">
-                {shown ? <LabelPhoto blob={shown} className="h-full" /> : "글씨만"}
+              <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 text-center text-xs text-neutral-400">
+                {shown ? <LabelPhoto blob={shown} className="h-full" /> : "사진을 골라 주세요"}
               </div>
               <div className="flex flex-col items-start gap-1">
                 {withThumb.length > 0 && (
@@ -407,18 +436,6 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
                   📁 {busy ? "줄이는 중…" : "새 사진 올리기"}
                 </button>
-                {shown && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhoto(null);
-                      setPickId(null);
-                    }}
-                    className="text-sm text-neutral-400 hover:underline"
-                  >
-                    ✕ 사진 빼기
-                  </button>
-                )}
                 <input
                   ref={fileRef}
                   type="file"
@@ -446,6 +463,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   />
                 ))}
               </div>
+            )}
+            </>
             )}
           </section>
 
