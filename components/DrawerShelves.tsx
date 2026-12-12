@@ -14,7 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
-import { LabelPhoto, ProjectInfoEditor, ProjectInfoLines, ProjectInfoSheet, hasInfo, labelPhotoOf } from "./ProjectInfo";
+import { LabelPhoto, ProjectInfoEditor, ProjectInfoLines, hasInfo, labelPhotoOf } from "./ProjectInfo";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
 import DrawerBundles from "./DrawerBundles";
@@ -152,7 +152,6 @@ function Shelf({
   onView: (p: Pick) => void;
 }) {
   const isAll = !color;
-  const [sheet, setSheet] = useState(false); // 폰: 필름통 정보 카드
   const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
   const photo = drawer ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
@@ -376,7 +375,6 @@ function Shelf({
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
             info={drawer && hasInfo(drawer) ? <ProjectInfoLines drawer={drawer} noteLines={photo ? 2 : 4} /> : undefined}
             onEdit={drawer ? () => setEditing(true) : undefined}
-            onTap={drawer ? () => setSheet(true) : undefined}
           />
           <FilmStrip attached>
           <div className="group/shelf relative">
@@ -482,17 +480,6 @@ function Shelf({
               </p>
             ))}
         </>
-      )}
-      {drawer && sheet && (
-        <ProjectInfoSheet
-          drawer={drawer}
-          picks={picks}
-          onClose={() => setSheet(false)}
-          onEdit={() => {
-            setSheet(false);
-            setEditing(true);
-          }}
-        />
       )}
       {drawer && editing && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditing(false)} />}
     </section>

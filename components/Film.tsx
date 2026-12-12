@@ -8,8 +8,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** 두 줄 왼쪽 큰 필름통 (D34·D35) — 모든 드로어가 같은 크기
- *  넓은 화면: 흰 이름표 카드에 대표 사진 · 이름 · 기간 · 주체 · 설명, 누르면 드로어 화면, [✏️]로 정보 적기
- *  폰: 좁게 세로 이름, 누르면 onTap (정보 카드) */
+ *  넓은 화면: 흰 이름표 카드에 대표 사진 · 이름 · 기간 · 주체 · 설명, [✏️]로 정보 적기
+ *  폰: 좁게 세로 이름
+ *  href가 있으면 필름통 어디를 눌러도 드로어 화면 (D62) · 없으면 폰에서 onTap */
 export function FilmCanister({
   name,
   color,
@@ -32,24 +33,34 @@ export function FilmCanister({
   const cap = "pointer-events-none absolute inset-x-1 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-2 sm:h-2.5";
   return (
     <div
-      className="group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl shadow-sm sm:w-40"
+      className={`group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl shadow-sm sm:w-40 ${
+        href ? "transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0" : ""
+      }`}
       style={{ background: color }}
     >
       <span aria-hidden className={`${cap} -top-0.5`} />
       <span aria-hidden className={`${cap} -bottom-0.5`} />
 
-      {/* 폰: 세로 이름 */}
-      <button
-        type="button"
-        onClick={onTap}
-        disabled={!onTap}
-        aria-label={onTap ? `${name} 프로젝트 정보` : name}
-        className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
-      >
-        <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
-          {name}
+      {/* 폰: 세로 이름 (href가 있으면 아래 통 전체 링크가 받아요) */}
+      {href ? (
+        <span aria-hidden className="flex flex-1 items-center justify-center py-4 sm:hidden">
+          <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
+            {name}
+          </span>
         </span>
-      </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onTap}
+          disabled={!onTap}
+          aria-label={onTap ? `${name} 프로젝트 정보` : name}
+          className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
+        >
+          <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
+            {name}
+          </span>
+        </button>
+      )}
 
       {/* 넓은 화면: 이름표 카드 */}
       <div className="hidden min-h-0 flex-1 flex-col justify-center px-2 py-5 sm:flex">
@@ -62,9 +73,17 @@ export function FilmCanister({
         <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
         {sub && <p className="shrink-0 text-neutral-400">{sub}</p>}
         {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
-        {href && <Link href={href} aria-label={`${name} 드로어 열기`} className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-neutral-900" />}
       </div>
       </div>
+      {/* 🎞️ 필름통 전체 = 드로어 링크 (D62) — 색 통 · 뚜껑 · 이름표 어디를 눌러도 */}
+      {href && (
+        <Link
+          href={href}
+          aria-label={`${name} 드로어 열기`}
+          title={`${name} 드로어 열기`}
+          className="absolute -inset-y-1 inset-x-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+        />
+      )}
       {/* ✏️ 연필: 마우스를 올릴 때만, 필름통 위쪽 */}
       {onEdit && (
         <button
@@ -72,7 +91,7 @@ export function FilmCanister({
           onClick={onEdit}
           aria-label={`${name} 프로젝트 정보 ${info || photo ? "고치기" : "적기"}`}
           title={info || photo ? "정보 고치기" : "정보 적기"}
-          className="absolute right-1.5 top-3 hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
+          className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
           ✏️
         </button>
