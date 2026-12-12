@@ -24,7 +24,7 @@ import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { usePickInfo } from "./PickMenu";
 import { stageOf } from "./PickInfo";
-import { RefGroups, StageBar, StageCards, type StageFilter } from "./StageViews";
+import { FinalVersions, RefGroups, StageBar, StageCards, type StageFilter } from "./StageViews";
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
@@ -119,15 +119,15 @@ export default function DrawerScreen({ id }: { id: string }) {
   // 🏷️ 종류별 개수 · ＋ 올리기 (D53)
   const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0 };
   for (const p of picks) counts[stageOf(p)]++;
-  const upload = async (files: File[]) => {
-    const st = stage === "all" ? "ref" : stage;
+  const upload = async (files: File[], toTask?: string | null) => {
+    const st = toTask !== undefined ? "final" : stage === "all" ? "ref" : stage; // toTask = 🏁 새 버전 (D54)
     setUploading(true);
     let first: Pick | null = null;
     try {
       for (const f of files) {
         if (!isImageFile(f)) continue;
         const prepared = await prepareImage(f);
-        const p = await savePick({ kind: "image", ...prepared, drawerId: id, stage: st });
+        const p = await savePick({ kind: "image", ...prepared, drawerId: id, stage: st, taskId: toTask ?? null });
         first ??= p;
       }
     } catch (e) {
@@ -135,7 +135,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     } finally {
       setUploading(false);
     }
-    if (first && st !== "ref") openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
+    if (first && st !== "ref" && toTask === undefined) openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
     else if (!first) alert("사진 파일만 올릴 수 있어요");
   };
 
@@ -208,6 +208,8 @@ export default function DrawerScreen({ id }: { id: string }) {
         <Schedule drawer={drawer} />
       ) : !onBoard && stage === "ref" ? (
         <RefGroups drawerId={id} picks={picks.filter((p) => stageOf(p) === "ref")} onView={setViewing} />
+      ) : !onBoard && stage === "final" ? (
+        <FinalVersions picks={picks.filter((p) => stageOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (
         <StageCards stage={stage} picks={picks.filter((p) => stageOf(p) === stage)} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (

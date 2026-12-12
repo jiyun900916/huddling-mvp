@@ -27,6 +27,7 @@ export interface Pick {
   topic?: string; // 📌 어떤 것에 대한 레퍼런스인지 (주제 제목)
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
+  approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

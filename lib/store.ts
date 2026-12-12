@@ -364,6 +364,23 @@ export async function updatePickInfo(
   emitChange();
 }
 
+/** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */
+export async function setApproved(groupIds: string[], approvedId: string | null): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  for (const id of groupIds) {
+    const p = (await done(store.get(id))) as Pick | undefined;
+    if (!p) continue;
+    const on = id === approvedId;
+    if (!!p.approved === on) continue;
+    const { approved: _a, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    store.put({ ...rest, ...(on ? { approved: true } : {}), updatedAt: now() } satisfies Pick);
+  }
+  await finished(tx);
+  emitChange();
+}
+
 /** 📌 레퍼런스 묶음 이름 한 번에 바꾸기 — 이 드로어에서 그 주제인 픽 모두 (D53) */
 export async function renameTopic(drawerId: string, from: string, rawTo: string): Promise<void> {
   const to = rawTo.trim().slice(0, TOPIC_MAX);

@@ -12,7 +12,7 @@ import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { useRatios } from "./useRatios";
-import { markOpened, renameTopic } from "@/lib/store";
+import { markOpened, renameTopic, setApproved } from "@/lib/store";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
 export type StageFilter = "all" | PickStage;
@@ -242,6 +242,160 @@ export function StageCards({ stage, picks, tasks, onView }: { stage: PickStage; 
       {sorted.map((p) => (
         <StageCard key={p.id} pick={p} task={tasks.find((t) => t.id === p.taskId)} onView={onView} />
       ))}
+    </div>
+  );
+}
+
+// ---------- 🏁 최종본 버전 관리 (D54) ----------
+
+function VersionCard({
+  pick,
+  label,
+  latest,
+  onApprove,
+  onView,
+}: {
+  pick: Pick;
+  label: string;
+  latest: boolean;
+  onApprove: () => void;
+  onView: (p: Pick) => void;
+}) {
+  const src = useObjectUrl(pick.thumb);
+  const openMenu = usePickMenu();
+  const on = !!pick.approved;
+  const open = () => {
+    void markOpened(pick.id);
+    if (pick.kind === "image") onView(pick);
+    else window.open(pick.url, "_blank", "noopener,noreferrer");
+  };
+  return (
+    <article
+      data-pick-id={pick.id}
+      className={`group/tile relative flex w-44 shrink-0 flex-col overflow-hidden rounded-xl border bg-white sm:w-52 ${on ? "border-neutral-900 shadow-md ring-2 ring-neutral-900" : "border-neutral-200"}`}
+      {...menuHandlers(openMenu, pick)}
+    >
+      <button type="button" onClick={open} aria-label={`${label} 크게 보기`} className="relative block aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
+          <img src={src} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex h-full items-center justify-center text-sm text-neutral-400">{pickLabel(pick)}</span>
+        )}
+        <span className="absolute top-1.5 left-1.5 flex gap-1">
+          <span className="rounded-full bg-white/95 px-2 py-0.5 text-xs font-bold text-neutral-900 shadow-sm">{label}</span>
+          {on && <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white shadow-sm">⭐ 확정본</span>}
+          {latest && !on && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-medium text-white shadow-sm">최신</span>}
+        </span>
+      </button>
+      <div className="flex flex-col gap-1 p-2.5">
+        <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-600 tabular-nums sm:text-xs">
+          🕒 {stampText(stampOf(pick))}
+        </time>
+        {pick.memo && <p className="line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
+        <button
+          type="button"
+          aria-pressed={on}
+          onClick={onApprove}
+          className={`mt-0.5 w-fit rounded-full border px-2 py-0.5 text-xs ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-600"}`}
+        >
+          {on ? "⭐ 확정 풀기" : "☆ 확정본으로"}
+        </button>
+      </div>
+      <PickMenuButton pick={pick} className="absolute top-1.5 right-1.5 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100" />
+    </article>
+  );
+}
+
+function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => ref.current?.click()}
+        className="ml-auto shrink-0 rounded-full bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+      >
+        {busy ? "올리는 중…" : "＋ 새 버전 올리기"}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="새 버전 사진"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (files.length) onFiles(files);
+        }}
+      />
+    </>
+  );
+}
+
+/** 🏁 최종본: 작업별 묶음 · 시간순 v1 → v2 → v3 · 최신 · ⭐ 확정본 */
+export function FinalVersions({
+  picks,
+  tasks,
+  busy,
+  onView,
+  onUpload,
+}: {
+  picks: Pick[];
+  tasks: PlanTask[];
+  busy: boolean;
+  onView: (p: Pick) => void;
+  onUpload: (files: File[], taskId: string | null) => void;
+}) {
+  if (!picks.length) return <Empty stage="final" />;
+  const groups = new Map<string, Pick[]>();
+  for (const p of picks) {
+    const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  const list = [...groups.entries()].map(([k, ps]) => ({ k, ps: [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))) }));
+  list.sort((a, b) => stampOf(b.ps[b.ps.length - 1]).localeCompare(stampOf(a.ps[a.ps.length - 1])));
+  return (
+    <div className="flex flex-col gap-6">
+      {list.map(({ k, ps }) => {
+        const task = tasks.find((t) => t.id === k);
+        const ids = ps.map((p) => p.id);
+        return (
+          <section key={k || "_none"} className="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3">
+            <header className="flex items-center gap-2">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
+              <h2 className="truncate font-semibold">{task ? task.name : <span className="font-normal text-neutral-500">작업 없음</span>}</h2>
+              <span className="shrink-0 text-sm text-neutral-400">버전 {ps.length}개</span>
+              <UploadVersion busy={busy} onFiles={(f) => onUpload(f, k || null)} />
+            </header>
+            <ol
+              // 처음엔 최신 버전이 보이게 오른쪽 끝으로 (폰에서 넘치면)
+              ref={(el) => {
+                if (el && !el.dataset.init) {
+                  el.dataset.init = "1";
+                  el.scrollLeft = el.scrollWidth;
+                }
+              }}
+              className="flex items-stretch gap-2 overflow-x-auto pb-1"
+              aria-label={`${task?.name ?? "작업 없음"} 버전`}>
+              {ps.map((p, i) => (
+                <li key={p.id} className="flex items-center gap-2">
+                  {i > 0 && <span className="text-neutral-300" aria-hidden>→</span>}
+                  <VersionCard
+                    pick={p}
+                    label={`v${i + 1}`}
+                    latest={i === ps.length - 1}
+                    onApprove={() => void setApproved(ids, p.approved ? null : p.id)}
+                    onView={onView}
+                  />
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }
