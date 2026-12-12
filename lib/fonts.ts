@@ -2,7 +2,7 @@
 // 글꼴은 공개 서버에서 "쓴 것만" 불러와요. 글꼴 CSS를 붙여도 실제 파일은 그 글자가 화면에 나올 때만 내려받아져요.
 // 저장소가 아니라 화면 꾸미기용이라 store.ts 밖에 둬요.
 
-import type { FontId, TextStyle } from "./types";
+import type { FontId, RoleStyles, TextRole, TextStyle } from "./types";
 
 export type FontGroup = "산세리프" | "세리프" | "필기체";
 export type FontLang = "한글" | "영문";
@@ -177,6 +177,29 @@ export const NOTE_COLORS: [string, string][] = [
   ["#CDEBFF", "하늘"],
   ["#E6DBFF", "보라"],
 ];
+
+/** 🅰️ 글 역할 (D48): 처음 값 — 바꿀 수 있어요 */
+export const TEXT_ROLES: [TextRole, string, string][] = [
+  ["title", "제목", "크고 굵게 · 보드 제목"],
+  ["subtitle", "소제목", "구역·묶음 이름"],
+  ["body", "본문", "메모·설명 글"],
+  ["caption", "설명", "작게 · 레퍼런스 캡션"],
+];
+
+export const DEFAULT_ROLES: RoleStyles = {
+  title: { font: "pretendard", weight: 700, size: 56, color: "#171717" },
+  subtitle: { font: "pretendard", weight: 600, size: 36, color: "#171717" },
+  body: { font: "pretendard", weight: 400, size: 24, color: "#171717" },
+  caption: { font: "pretendard", weight: 400, size: 16, color: "#737373" },
+};
+
+/** 저장된 값에 빠진 역할이 있으면 처음 값으로 채워요 */
+export const fillRoles = (r?: Partial<RoleStyles> | null): RoleStyles => ({
+  title: { ...DEFAULT_ROLES.title, ...r?.title },
+  subtitle: { ...DEFAULT_ROLES.subtitle, ...r?.subtitle },
+  body: { ...DEFAULT_ROLES.body, ...r?.body },
+  caption: { ...DEFAULT_ROLES.caption, ...r?.caption },
+});
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   font: "pretendard",

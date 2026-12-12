@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, TextStyle } from "./types";
 import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -516,6 +516,24 @@ export async function getToolbarHidden(): Promise<boolean> {
 
 export async function setToolbarHidden(hidden: boolean): Promise<void> {
   await setSetting("toolbarHidden", hidden);
+}
+
+/** 🅰️ 글 역할 스타일 — 모든 드로어 공통 (D48) */
+export async function getTextRoles(): Promise<Partial<RoleStyles> | undefined> {
+  return getSetting<Partial<RoleStyles>>("textRoles");
+}
+
+export async function setTextRoles(roles: RoleStyles): Promise<void> {
+  await setSetting("textRoles", roles);
+}
+
+/** 🅰️ 이 드로어만 따로 쓰는 글 역할 스타일. null = 공통을 따라요 (D48) */
+export async function getDrawerTextRoles(drawerId: string): Promise<Partial<RoleStyles> | null> {
+  return (await getSetting<Partial<RoleStyles> | null>(`textRoles:${drawerId}`)) ?? null;
+}
+
+export async function setDrawerTextRoles(drawerId: string, roles: RoleStyles | null): Promise<void> {
+  await setSetting(`textRoles:${drawerId}`, roles);
 }
 
 /** ✏️ 마지막에 쓴 펜 · 굵기 · 색 (D40) */

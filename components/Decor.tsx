@@ -10,6 +10,7 @@ import {
   FONTS,
   FONT_GROUPS,
   FONT_LANGS,
+  TEXT_ROLES,
   NOTE_COLORS,
   SIZE_MAX,
   SIZE_MIN,
@@ -18,7 +19,7 @@ import {
   fontOf,
   nearestWeight,
 } from "@/lib/fonts";
-import type { DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextStyle } from "@/lib/types";
+import type { DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
 import {
   INK_COLORS,
   MARK_COLORS,
@@ -221,10 +222,16 @@ export function TextBar({
   item,
   onStyle,
   onBg,
+  onRole,
+  ownDrawer,
+  onScope,
 }: {
   item: TextItem;
   onStyle: (patch: Partial<TextStyle>) => void;
   onBg: (bg: string | null) => void;
+  onRole: (role: TextRole | null) => void; // 🅰️ 글 역할 (D48)
+  ownDrawer: boolean; // 역할 스타일을 이 드로어만 따로 쓰는 중
+  onScope: (drawer: boolean) => void;
 }) {
   const font = fontOf(item.font);
   const [sizeText, setSizeText] = useState(String(item.size));
@@ -239,6 +246,31 @@ export function TextBar({
 
   return (
     <div role="toolbar" aria-label="글 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {/* 🅰️ 역할: 고르면 그 역할 스타일로. 역할 글의 글꼴·두께·크기·색을 바꾸면 같은 역할 글이 모두 바뀌어요 (D48) */}
+      <select
+        aria-label="글 역할"
+        title="역할을 고르면 그 스타일로 보여요. 역할 글을 고치면 같은 역할 글이 모두 바뀌어요"
+        value={item.role ?? ""}
+        onChange={(e) => onRole((e.target.value || null) as TextRole | null)}
+        className={`${sel} ${item.role ? "border-sky-400 bg-sky-50 font-medium text-sky-800" : ""}`}
+      >
+        <option value="">역할 없음</option>
+        {TEXT_ROLES.map(([r, label, hint]) => (
+          <option key={r} value={r}>
+            {label} — {hint}
+          </option>
+        ))}
+      </select>
+      {item.role && (
+        <button
+          type="button"
+          onClick={() => onScope(!ownDrawer)}
+          title={ownDrawer ? "이 드로어만 따로 쓰는 중 · 누르면 모든 드로어 공통으로 돌아가요" : "모든 드로어 공통 · 누르면 이 드로어만 따로 정해요"}
+          className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
+        >
+          {ownDrawer ? "📁 이 드로어만" : "🌐 공통"}
+        </button>
+      )}
       <select
         aria-label="글꼴"
         value={item.font}

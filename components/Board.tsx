@@ -22,11 +22,15 @@ import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_
 import { pickLabel, useObjectUrl } from "./PickTile";
 import ToolDock, { type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
-import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
+import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
 import {
   addRecentDecor,
   getBoard,
   getPenStyle,
+  getTextRoles,
+  getDrawerTextRoles,
+  setTextRoles,
+  setDrawerTextRoles,
   getRecentDecor,
   getTextStyle,
   getToolbarHidden,
@@ -38,7 +42,7 @@ import {
   setToolbarHidden,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type LinkItem, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type TextRole, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -237,6 +241,8 @@ export default function Board({
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
   const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
   const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
+  const [roles, setRoles] = useState<RoleStyles>(() => fillRoles()); // 🅰️ 공통 역할 스타일 (D48)
+  const [drawerRoles, setDrawerRolesState] = useState<RoleStyles | null>(null); // 이 드로어만 따로 (없으면 공통)
   const [multi, setMulti] = useState<string[]>([]); // ☑ 여러 개 고른 칸들 (D45)
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number; add: boolean } | null>(null);
   const [layersOpen, setLayersOpen] = useState(false); // ▤ 레이어 목록 (D44)
@@ -268,6 +274,9 @@ export default function Board({
     getBoard(drawerId)
       .then((b) => alive && setSaved(b.items))
       .catch(() => alive && setSaved([]));
+    getDrawerTextRoles(drawerId)
+      .then((r) => alive && setDrawerRolesState(r ? fillRoles(r) : null))
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -276,6 +285,9 @@ export default function Board({
   useEffect(() => {
     getTextStyle()
       .then((st) => st && setStyle({ ...DEFAULT_TEXT_STYLE, ...st }))
+      .catch(() => {});
+    getTextRoles()
+      .then((r) => setRoles(fillRoles(r)))
       .catch(() => {});
     getRecentDecor()
       .then(setRecent)
@@ -346,7 +358,10 @@ export default function Board({
   const handOn = tool === "hand" || spaceHand;
 
   // 보드에 쓴 글꼴만 불러와요 (D39)
-  const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [it.font] : [])))].join(",");
+  const roleLooks = drawerRoles ?? roles; // 🅰️ 지금 이 드로어에 쓰는 역할 스타일 (D48)
+  /** 역할 글은 역할 스타일로 보여줘요 */
+  const looked = (it: TextItem): TextItem => (it.role ? { ...it, ...roleLooks[it.role] } : it);
+  const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [looked(it).font] : [])))].join(",");
   useEffect(() => {
     for (const f of usedFonts.split(",")) if (f) ensureFont(f as TextItem["font"]);
   }, [usedFonts]);
@@ -454,7 +469,11 @@ export default function Board({
     };
   }, [menu]);
 
-  const update = (id: string, patch: Patch) => items.map((it) => (it.id === id ? ({ ...it, ...patch } as BoardItem) : it));
+  // 쓰는 중인 글은 지금 쓴 글(draft)도 같이 담아요 — 쓰는 도중 역할·글꼴을 바꿔도 글이 날아가지 않게
+  const update = (id: string, patch: Patch) =>
+    items.map((it) =>
+      it.id === id ? ({ ...it, ...(it.id === editing && it.type === "text" ? { text: draft } : {}), ...patch } as BoardItem) : it,
+    );
   const topZ = () => Math.max(0, ...items.map((it) => it.z)) + 1;
 
   const open = (p: Pick) => {
@@ -779,9 +798,50 @@ export default function Board({
     }
   };
 
-  const restyle = (id: string, patch: Partial<TextStyle>) => {
-    commit(update(id, patch));
+  /** 🅰️ 역할 스타일 고치기 → 그 역할 글이 모두 바뀌어요. 이 드로어만 따로면 거기에 (D48) */
+  const saveRoles = (next: RoleStyles) => {
+    if (drawerRoles) {
+      setDrawerRolesState(next);
+      void setDrawerTextRoles(drawerId, next);
+    } else {
+      setRoles(next);
+      void setTextRoles(next);
+    }
+  };
+
+  const setRole = (id: string, role: TextRole | null) => {
     const it = items.find((s) => s.id === id);
+    if (!it || it.type !== "text") return;
+    if (role) {
+      commit(update(id, { role }));
+      ensureFont(roleLooks[role].font);
+    } else if (it.role) {
+      // 역할을 풀면 지금 모습 그대로 자기 글꼴로 남겨요
+      commit(update(id, { ...roleLooks[it.role], role: undefined }));
+    }
+  };
+
+  const setRoleScope = (own: boolean) => {
+    if (own) {
+      const copy = { ...roles };
+      setDrawerRolesState(copy);
+      void setDrawerTextRoles(drawerId, copy);
+    } else {
+      setDrawerRolesState(null);
+      void setDrawerTextRoles(drawerId, null);
+    }
+  };
+
+  const restyle = (id: string, patch: Partial<TextStyle>) => {
+    const it = items.find((s) => s.id === id);
+    if (it?.type === "text" && it.role) {
+      const { align, ...look } = patch;
+      if (align) commit(update(id, { align }));
+      if (Object.keys(look).length) saveRoles({ ...roleLooks, [it.role]: { ...roleLooks[it.role], ...look } });
+      if (look.font) ensureFont(look.font);
+      return;
+    }
+    commit(update(id, patch));
     if (!it || it.type !== "text") return;
     const next: TextStyle = { font: it.font, weight: it.weight, size: it.size, color: it.color, align: it.align, ...patch };
     if (patch.font) ensureFont(patch.font);
@@ -1366,9 +1426,12 @@ export default function Board({
           // 글을 고르면 이 자리가 글 막대가 돼요 (D39)
           <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
             <TextBar
-              item={activeText}
+              item={looked(activeText)}
               onStyle={(patch) => restyle(activeText.id, patch)}
               onBg={(bg) => commit(update(activeText.id, { bg }))}
+              onRole={(r) => setRole(activeText.id, r)}
+              ownDrawer={!!drawerRoles}
+              onScope={setRoleScope}
             />
           </div>
         ) : (
@@ -1618,7 +1681,7 @@ export default function Board({
                   />
                 ) : it.type === "text" ? (
                   <TextFace
-                    item={it}
+                    item={looked(it)}
                     scale={scale}
                     editing={editing === it.id}
                     draft={draft}

@@ -120,8 +120,14 @@ export interface PickItem extends BoardItemBase {
 }
 
 /** 포스트잇(bg 있음) · 글상자(bg 없음) — S25b ① */
+/** 🅰️ 글 역할 (D48): 역할을 지정한 글은 그 역할 스타일(글꼴·두께·크기·색)로 보여요 */
+export type TextRole = "title" | "subtitle" | "body" | "caption";
+export type RoleLook = Omit<TextStyle, "align">;
+export type RoleStyles = Record<TextRole, RoleLook>;
+
 export interface TextItem extends BoardItemBase, TextStyle {
   type: "text";
+  role?: TextRole; // 있으면 글꼴·두께·크기·색은 역할 스타일을 따라요 (자기 값은 역할을 풀 때 씀)
   text: string;
   bg: string | null;
   list?: boolean; // ☑ 투두 떡메모지: 줄마다 체크칸 (사용자 요청, D39)
