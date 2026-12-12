@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Board from "./Board";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
-import { ProjectInfoEditor, ProjectInfoLines, hasInfo } from "./ProjectInfo";
+import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
 import { useRatios } from "./useRatios";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
@@ -117,6 +117,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <FilmCan color={drawer.color} size="md" />
         <h1 className="min-w-0 truncate text-xl font-semibold">{drawer.name}</h1>
         <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+        <StatusSelect drawer={drawer} />
         <button
           type="button"
           onClick={() => setEditInfo(true)}
@@ -126,9 +127,9 @@ export default function DrawerScreen({ id }: { id: string }) {
         </button>
       </header>
       {/* 🎞️ 프로젝트 정보 (D35) */}
-      {hasInfo(drawer) && (
+      {(periodLabel(drawer) || ownerLabel(drawer) || drawer.note) && (
         <div className="-mt-2 flex flex-col gap-0.5 pl-[4.5rem] text-sm text-neutral-700">
-          <ProjectInfoLines drawer={drawer} noteLines={4} />
+          <ProjectInfoLines drawer={drawer} noteLines={4} noStatus />
         </div>
       )}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}

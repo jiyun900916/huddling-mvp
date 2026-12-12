@@ -27,8 +27,18 @@ export interface Pick {
   deletedAt: string | null;
 }
 
-export const OWNER_KINDS = ["주최", "클라이언트", "팀", "개인"] as const;
+export const OWNER_KINDS = ["개인", "협업"] as const; // D49 (예전 주최·클라이언트·팀 = 협업으로 보여요)
 export type OwnerKind = (typeof OWNER_KINDS)[number];
+
+/** 📌 드로어 진행 상태 (D49) */
+export const DRAWER_STATUSES = [
+  ["todo", "시작 전"],
+  ["doing", "진행 중"],
+  ["done", "완료"],
+  ["hold", "보류"],
+  ["closed", "미완성 마무리"],
+] as const;
+export type DrawerStatus = (typeof DRAWER_STATUSES)[number][0];
 
 export interface Drawer {
   id: string; // UUID
@@ -45,7 +55,9 @@ export interface Drawer {
   periodStart?: string | null; // 시작일 YYYY-MM-DD
   periodEnd?: string | null; // 마감일 YYYY-MM-DD (없으면 진행 중)
   periodText?: string; // 날짜 대신 글자로 ("11월 중"). 있으면 이걸 보여 줘요
-  ownerKind?: OwnerKind | null; // 주체 종류
+  ownerKind?: OwnerKind | "주최" | "클라이언트" | "팀" | null; // 주체 종류 (뒤의 셋은 예전 값)
+  withWhom?: string; // 🤝 누구랑 (D49)
+  status?: DrawerStatus | null; // 📌 진행 상태 (D49)
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
   labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진

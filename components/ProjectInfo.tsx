@@ -9,8 +9,61 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useObjectUrl } from "./PickTile";
 import { prepareImage } from "@/lib/image";
-import { setDrawerInfo } from "@/lib/store";
-import { NOTE_MAX, OWNER_KINDS, type Drawer, type OwnerKind, type Pick } from "@/lib/types";
+import { setDrawerInfo, setDrawerStatus } from "@/lib/store";
+import { DRAWER_STATUSES, NOTE_MAX, OWNER_KINDS, type Drawer, type DrawerStatus, type OwnerKind, type Pick } from "@/lib/types";
+
+/** 📌 진행 상태 색 (D49) */
+const STATUS_LOOK: Record<DrawerStatus, { pill: string; dot: string }> = {
+  todo: { pill: "bg-neutral-100 text-neutral-600", dot: "bg-neutral-400" },
+  doing: { pill: "bg-sky-50 text-sky-700", dot: "bg-sky-500" },
+  done: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
+  hold: { pill: "bg-amber-50 text-amber-800", dot: "bg-amber-400" },
+  closed: { pill: "bg-neutral-200 text-neutral-700", dot: "bg-neutral-700" },
+};
+export const statusLabel = (s: DrawerStatus) => DRAWER_STATUSES.find(([k]) => k === s)?.[1] ?? "";
+
+/** 📌 상태 동그라미 글씨 (보여 주기만) */
+export function StatusPill({ status, className = "" }: { status: DrawerStatus; className?: string }) {
+  const look = STATUS_LOOK[status];
+  return (
+    <span className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${look.pill} ${className}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden />
+      {statusLabel(status)}
+    </span>
+  );
+}
+
+/** 📌 드로어 화면 이름 옆: 눌러서 바로 바꾸는 상태 칸 (D49) */
+export function StatusSelect({ drawer }: { drawer: Drawer }) {
+  const st = drawer.status ?? null;
+  const look = st ? STATUS_LOOK[st] : null;
+  return (
+    <label className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${look ? look.pill : "border border-dashed border-neutral-300 text-neutral-400 hover:text-neutral-700"}`}>
+      {look && <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden />}
+      {st ? statusLabel(st) : "＋ 상태"}
+      <span aria-hidden className="text-[10px] opacity-60">▾</span>
+      <select
+        aria-label="진행 상태"
+        value={st ?? ""}
+        onChange={(e) => void setDrawerStatus(drawer.id, (e.target.value || null) as DrawerStatus | null)}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        <option value="">상태 없음</option>
+        {DRAWER_STATUSES.map(([k, label]) => (
+          <option key={k} value={k}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** 예전 주최·클라이언트·팀 → 협업 (D49) */
+export function kindOf(d: Drawer): OwnerKind | null {
+  if (!d.ownerKind) return null;
+  return d.ownerKind === "개인" ? "개인" : "협업";
+}
 
 /** "12.01 – 12.20" · "12.01 – 진행 중" · "~ 12.20 마감" · 글자 */
 export function periodLabel(d: Drawer): string {
@@ -26,9 +79,9 @@ export function periodLabel(d: Drawer): string {
   return "";
 }
 
-/** "주최 · OO문화재단" · "개인" · "OO문화재단" */
+/** "협업 · OO문화재단 · 🤝 민지, 준호" · "개인" (D49) */
 export function ownerLabel(d: Drawer): string {
-  return [d.ownerKind, d.owner].filter(Boolean).join(" · ");
+  return [kindOf(d), d.owner, d.withWhom ? `🤝 ${d.withWhom}` : ""].filter(Boolean).join(" · ");
 }
 
 /** 대표 사진: 올린 사진 → 고른 드로어 사진(지운 픽이면 없음) */
@@ -39,7 +92,7 @@ export function labelPhotoOf(d: Drawer, picks: Pick[]): Blob | null {
 }
 
 export function hasInfo(d: Drawer): boolean {
-  return !!(periodLabel(d) || ownerLabel(d) || d.note || d.labelPhoto || d.labelPickId);
+  return !!(d.status || periodLabel(d) || ownerLabel(d) || d.note || d.labelPhoto || d.labelPickId);
 }
 
 export function LabelPhoto({ blob, className = "" }: { blob: Blob | null; className?: string }) {
@@ -49,15 +102,28 @@ export function LabelPhoto({ blob, className = "" }: { blob: Blob | null; classN
 }
 
 /** 기간 · 주체 · 설명 줄들 */
-export function ProjectInfoLines({ drawer, noteLines = 3, dark }: { drawer: Drawer; noteLines?: 2 | 3 | 4; dark?: boolean }) {
+export function ProjectInfoLines({
+  drawer,
+  noteLines = 3,
+  dark,
+  noStatus,
+}: {
+  drawer: Drawer;
+  noteLines?: 2 | 3 | 4;
+  dark?: boolean;
+  noStatus?: boolean; // 드로어 화면은 이름 옆에 따로 있어요
+}) {
   const period = periodLabel(drawer);
   const owner = ownerLabel(drawer);
+  const who = [kindOf(drawer), drawer.owner].filter(Boolean).join(" · "); // 누구랑은 따로 한 줄 (폰에서 안 잘리게)
   const muted = dark ? "text-white/70" : "text-neutral-500";
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[noteLines];
   return (
     <>
+      {!noStatus && drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
       {period && <p className={`truncate ${muted}`}>🗓️ {period}</p>}
-      {owner && <p className={`truncate ${muted}`}>👤 {owner}</p>}
+      {who && <p className={`truncate ${muted}`}>👤 {who}</p>}
+      {drawer.withWhom && <p className={`truncate ${muted}`}>🤝 {drawer.withWhom}</p>}
       {drawer.note && <p className={`${clamp} whitespace-pre-line ${period || owner ? "mt-1" : ""}`}>{drawer.note}</p>}
     </>
   );
@@ -137,8 +203,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const [start, setStart] = useState(drawer.periodStart ?? "");
   const [end, setEnd] = useState(drawer.periodEnd ?? "");
   const [ptext, setPtext] = useState(drawer.periodText ?? "");
-  const [kind, setKind] = useState<OwnerKind | null>(drawer.ownerKind ?? null);
+  const [kind, setKind] = useState<OwnerKind | null>(kindOf(drawer));
   const [owner, setOwner] = useState(drawer.owner ?? "");
+  const [withWhom, setWithWhom] = useState(drawer.withWhom ?? "");
+  const [status, setStatus] = useState<DrawerStatus | null>(drawer.status ?? null);
   const [note, setNote] = useState(drawer.note ?? "");
   const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
   const [pickId, setPickId] = useState<string | null>(drawer.labelPickId ?? null);
@@ -176,6 +244,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       periodText: mode === "text" ? ptext : "",
       ownerKind: kind,
       owner,
+      withWhom,
+      status,
       note,
       labelPhoto: photo,
       labelPickId: photo ? null : pickId,
@@ -205,6 +275,27 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             {drawer.name} · 프로젝트 정보
             <span className="text-xs font-normal text-neutral-400">모두 안 적어도 돼요</span>
           </p>
+
+          {/* 📌 진행 상태 (D49) */}
+          <section>
+            <p className={label}>진행 상태</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="진행 상태">
+              {DRAWER_STATUSES.map(([k, name]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={status === k}
+                  onClick={() => setStatus(status === k ? null : k)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
+                    status === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${STATUS_LOOK[k].dot}`} aria-hidden />
+                  {name}
+                </button>
+              ))}
+            </div>
+          </section>
 
           {/* 대표 사진 (선택) */}
           <section>
@@ -291,7 +382,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
 
           {/* 주체: 종류 + 이름 */}
           <section>
-            <p className={label}>주체</p>
+            <p className={label}>개인 · 협업</p>
             <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="주체 종류">
               {OWNER_KINDS.map((k) => (
                 <button
@@ -307,7 +398,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 </button>
               ))}
             </div>
-            <input value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="이름 (예: OO문화재단, 카페 A)" className={field} />
+            <div className="flex flex-col gap-2">
+              <input aria-label="어디서" value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="🏢 어디서 (예: OO문화재단, 카페 A, 학교 동아리)" className={field} />
+              <input aria-label="누구랑" value={withWhom} maxLength={60} onChange={(e) => setWithWhom(e.target.value)} placeholder="🤝 누구랑 (예: 디자이너 민지, 개발 준호)" className={field} />
+            </div>
           </section>
 
           {/* 설명 (D33) */}

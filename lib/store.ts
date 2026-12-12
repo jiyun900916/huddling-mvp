@@ -631,10 +631,24 @@ export type DrawerInfo = {
   periodText?: string;
   ownerKind?: Drawer["ownerKind"];
   owner?: string;
+  withWhom?: string;
+  status?: Drawer["status"];
   labelPhoto?: Drawer["labelPhoto"];
   labelPickId?: Drawer["labelPickId"];
   note?: string;
 };
+
+/** 📌 진행 상태만 바꿔요 — 다른 정보는 그대로 (D49) */
+export async function setDrawerStatus(drawerId: string, status: Drawer["status"]): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put({ ...drawer, status, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
 
 /** 🎞️ 프로젝트 정보 한꺼번에 저장 (D35). 설명을 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 */
 export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise<void> {
@@ -650,6 +664,7 @@ export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise
     ...info,
     note,
     owner: (info.owner ?? "").trim().slice(0, 40),
+    withWhom: (info.withWhom ?? drawer.withWhom ?? "").trim().slice(0, 60),
     periodText: (info.periodText ?? "").trim().slice(0, 30),
     hoverShows: first ? "note" : drawer.hoverShows,
     updatedAt: now(),
