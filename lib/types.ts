@@ -104,7 +104,30 @@ export interface TextItem extends BoardItemBase, TextStyle {
   done?: boolean[]; // 줄마다 체크했는지 (줄 순서대로)
 }
 
-export type BoardItem = PickItem | TextItem; // S25b ②에서 sticker가 더해져요
+/** 🏷️ 스티커 — S25b ② (D39). name은 components/Stickers.tsx 목록의 이름 */
+export interface StickerItem extends BoardItemBase {
+  type: "sticker";
+  name: string;
+  on?: boolean; // ☐ 체크칸: 눌러서 ☑
+  date?: string; // 📆 날짜 도장: 붙인 날 (2026.12.12)
+}
+
+export type TapePattern = "solid" | "stripe" | "check" | "dot";
+
+/** 🎀 테이프 — 스티커의 한 종류 (D28 · D39) */
+export interface TapeItem extends BoardItemBase {
+  type: "tape";
+  pattern: TapePattern;
+  color: string;
+}
+
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem;
+
+/** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
+export type DecorPreset =
+  | { kind: "text"; bg: string | null; list?: boolean }
+  | { kind: "sticker"; name: string }
+  | { kind: "tape"; pattern: TapePattern; color: string };
 
 export interface Board {
   drawerId: string;

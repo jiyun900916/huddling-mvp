@@ -6,7 +6,8 @@
 // - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
 
 import { useCallback, useEffect, useState } from "react";
-import { countPicks, exportBackup, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { downloadBackup } from "./backupFile";
 
 const PROMPT_AT = 20; // D31-5
 
@@ -40,15 +41,7 @@ export default function GuestBar() {
     setBusy(true);
     setNote("");
     try {
-      const { blob, fileName, picks, drawers } = await exportBackup();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const { picks, drawers } = await downloadBackup();
       setNote(`픽 ${picks}개 · 드로어 ${drawers}개를 담았어요`);
       setPrompt(false);
       setTimeout(() => setNote(""), 4000);

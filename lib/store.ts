@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, Drawer, Pick, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, Pick, TextStyle } from "./types";
 import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -491,6 +491,31 @@ export async function getTextStyle(): Promise<TextStyle | undefined> {
 
 export async function setTextStyle(style: TextStyle): Promise<void> {
   await setSetting("textStyle", style);
+}
+
+/** 🕘 [＋ 꾸미기] → [최근]: 최근에 붙인 스티커·테이프 (D39 ②, 12개까지) */
+export async function getRecentDecor(): Promise<DecorPreset[]> {
+  try {
+    return (await getSetting<DecorPreset[]>("recentDecor")) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addRecentDecor(p: DecorPreset): Promise<DecorPreset[]> {
+  const key = JSON.stringify(p);
+  const next = [p, ...(await getRecentDecor()).filter((x) => JSON.stringify(x) !== key)].slice(0, 12);
+  await setSetting("recentDecor", next);
+  return next;
+}
+
+/** 보드를 처음 꾸밀 때 백업 권유를 띄운 적 있나요? 한 번만 (D31-5 · D39 ②) */
+export async function wasBoardBackupShown(): Promise<boolean> {
+  return (await getSetting<boolean>("boardBackupShown")) === true;
+}
+
+export async function markBoardBackupShown(): Promise<void> {
+  await setSetting("boardBackupShown", true);
 }
 
 /** 백업 권유(픽 20개째)를 띄운 적 있나요? 한 번만 띄워요 (D31-5) */

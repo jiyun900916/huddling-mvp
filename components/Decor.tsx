@@ -1,7 +1,7 @@
 "use client";
 
 // ✍️ 꾸미기 (slices S25b ① · decisions D28 · D39)
-// - DecorButton: 보드 위 막대의 [＋ 꾸미기] → [글] 탭: 포스트잇 6색 · 글상자 ([스티커]는 ②에서)
+// - DecorButton: 보드 위 막대의 [＋ 꾸미기] → [글] [스티커] [테이프] [최근] (② 2026-12-12)
 // - TextBar: 글을 고르면 보드 위 막대 자리에 뜨는 글 막대 — 글꼴 · 두께 · 크기 · 색 · 정렬 · 포스트잇 색
 
 import { useEffect, useRef, useState } from "react";
@@ -16,10 +16,44 @@ import {
   fontOf,
   nearestWeight,
 } from "@/lib/fonts";
-import type { FontId, TextItem, TextStyle } from "@/lib/types";
+import type { DecorPreset, FontId, TextItem, TextStyle } from "@/lib/types";
+import { STICKERS, STICKER_GROUPS, StickerArt, TAPE_COLORS, TAPE_PATTERNS, stickerOf, tapeStyle } from "./Stickers";
 
-export function DecorButton({ onAdd }: { onAdd: (bg: string | null, list?: boolean) => void }) {
+type Tab = "text" | "sticker" | "tape" | "recent";
+const TABS: [Tab, string][] = [
+  ["text", "글"],
+  ["sticker", "스티커"],
+  ["tape", "테이프"],
+  ["recent", "최근"],
+];
+
+const tile =
+  "flex items-center justify-center rounded-lg hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900";
+
+/** 꾸미기 상자 칸 하나의 미리보기 (스티커 · 테이프 · 최근에 같이 써요) */
+function PresetTile({ p, onAdd }: { p: DecorPreset; onAdd: (p: DecorPreset) => void }) {
+  if (p.kind === "sticker") {
+    const s = stickerOf(p.name);
+    return (
+      <button type="button" onClick={() => onAdd(p)} aria-label={`${s.label} 붙이기`} title={s.label} className={`${tile} h-11 p-1.5`}>
+        <StickerArt name={p.name} />
+      </button>
+    );
+  }
+  if (p.kind === "tape") {
+    const name = `${TAPE_COLORS.find(([c]) => c === p.color)?.[1] ?? ""} ${TAPE_PATTERNS.find(([x]) => x === p.pattern)?.[1] ?? ""} 테이프`;
+    return (
+      <button type="button" onClick={() => onAdd(p)} aria-label={`${name} 붙이기`} title={name} className={`${tile} h-11 px-1`}>
+        <span className="block h-4 w-full" style={tapeStyle(p.pattern, p.color, 0.5, 16)} />
+      </button>
+    );
+  }
+  return null;
+}
+
+export function DecorButton({ onAdd, recent }: { onAdd: (p: DecorPreset) => void; recent: DecorPreset[] }) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("text");
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,9 +71,9 @@ export function DecorButton({ onAdd }: { onAdd: (bg: string | null, list?: boole
     };
   }, [open]);
 
-  const add = (bg: string | null, list?: boolean) => {
+  const add = (p: DecorPreset) => {
     setOpen(false);
-    onAdd(bg, list);
+    onAdd(p);
   };
 
   return (
@@ -56,47 +90,99 @@ export function DecorButton({ onAdd }: { onAdd: (bg: string | null, list?: boole
         <div
           role="dialog"
           aria-label="꾸미기"
-          className="absolute left-0 top-11 z-40 flex w-64 flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
+          className="absolute left-0 top-11 z-40 flex w-[min(20rem,calc(100vw-2rem))] max-sm:-left-20 flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
         >
           <div className="flex gap-1 text-sm" role="tablist">
-            <span role="tab" aria-selected className="rounded-full bg-neutral-900 px-3 py-1 text-white">
-              글
-            </span>
-            <span role="tab" aria-selected={false} aria-disabled className="rounded-full px-3 py-1 text-neutral-400" title="곧 생겨요">
-              스티커 · 테이프 (곧)
-            </span>
+            {TABS.map(([t, label]) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`rounded-full px-3 py-1 ${tab === t ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs text-neutral-500">포스트잇</p>
-            <div className="grid grid-cols-6 gap-1.5">
-              {NOTE_COLORS.map(([c, name]) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => add(c)}
-                  aria-label={`${name} 포스트잇 넣기`}
-                  title={name}
-                  className="aspect-square rounded-md shadow-sm ring-1 ring-black/5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-neutral-900"
-                  style={{ background: c }}
-                />
+
+          {tab === "text" && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs text-neutral-500">포스트잇</p>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {NOTE_COLORS.map(([c, name]) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => add({ kind: "text", bg: c })}
+                      aria-label={`${name} 포스트잇 넣기`}
+                      title={name}
+                      className="aspect-square rounded-md shadow-sm ring-1 ring-black/5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-neutral-900"
+                      style={{ background: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => add({ kind: "text", bg: NOTE_COLORS[0][0], list: true })}
+                className="flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-neutral-800 shadow-sm ring-1 ring-black/5 hover:brightness-95"
+                style={{ background: NOTE_COLORS[0][0] }}
+              >
+                ☑ 투두 떡메모지
+              </button>
+              <button
+                type="button"
+                onClick={() => add({ kind: "text", bg: null })}
+                className="flex h-10 items-center justify-center rounded-lg border border-dashed border-neutral-300 text-sm text-neutral-700 hover:bg-neutral-50"
+              >
+                <span className="font-semibold">T</span>&nbsp;글상자 넣기
+              </button>
+            </>
+          )}
+
+          {tab === "sticker" && (
+            <div className="flex max-h-[min(22rem,60vh)] flex-col gap-2 overflow-y-auto">
+              {STICKER_GROUPS.map((g) => (
+                <div key={g} className="flex flex-col gap-1">
+                  <p className="text-xs text-neutral-500">{g}</p>
+                  <div className="grid grid-cols-6 gap-0.5">
+                    {STICKERS.filter((s) => s.group === g).map((s) => (
+                      <PresetTile key={s.name} p={{ kind: "sticker", name: s.name }} onAdd={add} />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => add(NOTE_COLORS[0][0], true)}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-neutral-800 shadow-sm ring-1 ring-black/5 hover:brightness-95"
-            style={{ background: NOTE_COLORS[0][0] }}
-          >
-            ☑ 투두 떡메모지
-          </button>
-          <button
-            type="button"
-            onClick={() => add(null)}
-            className="flex h-10 items-center justify-center rounded-lg border border-dashed border-neutral-300 text-sm text-neutral-700 hover:bg-neutral-50"
-          >
-            <span className="font-semibold">T</span>&nbsp;글상자 넣기
-          </button>
+          )}
+
+          {tab === "tape" && (
+            <div className="flex flex-col gap-2">
+              {TAPE_PATTERNS.map(([pattern, label]) => (
+                <div key={pattern} className="flex flex-col gap-1">
+                  <p className="text-xs text-neutral-500">{label}</p>
+                  <div className="grid grid-cols-5 gap-1">
+                    {TAPE_COLORS.map(([color]) => (
+                      <PresetTile key={color} p={{ kind: "tape", pattern, color }} onAdd={add} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === "recent" &&
+            (recent.length ? (
+              <div className="grid grid-cols-6 gap-0.5">
+                {recent.map((p, i) => (
+                  <PresetTile key={i} p={p} onAdd={add} />
+                ))}
+              </div>
+            ) : (
+              <p className="py-4 text-center text-xs text-neutral-500">붙인 스티커·테이프가 여기 모여요</p>
+            ))}
         </div>
       )}
     </div>

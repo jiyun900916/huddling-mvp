@@ -6,21 +6,35 @@
 // - 끌기 = 옮기기 · 그냥 떼면 열기 (D26) · 모서리 = 크기(비율 유지) · 위 동그라미 = 돌리기
 // - [⋯] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
+// 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { downloadBackup } from "./backupFile";
 import { DecorButton, TextBar } from "./Decor";
+import { StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
-import { getBoard, getTextStyle, markOpened, saveBoard, setTextStyle } from "@/lib/store";
-import { BOARD_W, type BoardItem, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import {
+  addRecentDecor,
+  getBoard,
+  getRecentDecor,
+  getTextStyle,
+  markBoardBackupShown,
+  markOpened,
+  saveBoard,
+  setTextStyle,
+  wasBoardBackupShown,
+} from "@/lib/store";
+import { BOARD_W, type BoardItem, type DecorPreset, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
 const AUTO_W = 200; // 자동으로 놓일 때 폭 (칸)
 const MIN_W = 60; // 가장 작은 폭 (칸)
 const MIN_TEXT = 40; // 글 상자 가장 작은 폭·높이 (칸)
+const MIN_DECOR = 24; // 스티커 가장 작은 폭 · 테이프·밑줄 가장 얇은 두께 (칸)
 const MIN_H = 800; // 판 최소 높이 (칸)
 const HISTORY_MAX = 50;
 const SAVE_DELAY = 400;
@@ -34,12 +48,16 @@ const ORDER: [string, MenuAct][] = [
 ];
 const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"]];
 const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
 
-type Patch = Partial<Omit<TextItem, "type" | "id">>;
+type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean };
+
+/** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
+const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || (it.type === "sticker" && !!stickerOf(it.name).free);
 
 type Drag =
   | { kind: "move"; id: string; px: number; py: number; x: number; y: number; moved: boolean }
-  | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean }
+  | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
   | { kind: "turn"; id: string; cx: number; cy: number };
 
 /** 놓인 칸 + 아직 안 놓인 픽을 줄지어 붙인 목록 */
@@ -86,6 +104,8 @@ export default function Board({
   const [draft, setDraft] = useState("");
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
+  const [recent, setRecent] = useState<DecorPreset[]>([]); // [＋ 꾸미기] → [최근]
+  const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const before = useRef<BoardItem[] | null>(null); // 끌기 시작 전 모습 (실행 취소용)
@@ -108,6 +128,9 @@ export default function Board({
   useEffect(() => {
     getTextStyle()
       .then((st) => st && setStyle({ ...DEFAULT_TEXT_STYLE, ...st }))
+      .catch(() => {});
+    getRecentDecor()
+      .then(setRecent)
       .catch(() => {});
   }, []);
 
@@ -206,6 +229,22 @@ export default function Board({
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
+  // 고른 글·스티커·테이프는 Delete로 지워요 (손잡이를 끈 뒤처럼 초점이 없어도)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.key !== "Delete" && e.key !== "Backspace")) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const it = active ? items.find((s) => s.id === active) : undefined;
+      if (!it || it.type === "pick" || editing) return;
+      e.preventDefault();
+      commit(items.filter((s) => s.id !== it.id));
+      setActive(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, items, editing, commit]);
+
   // 메뉴 바깥을 누르거나 Esc면 닫아요
   useEffect(() => {
     if (!menu) return;
@@ -260,26 +299,73 @@ export default function Board({
     if (gone) setActive(null);
   };
 
-  const addText = (bg: string | null, list = false) => {
+  /** 지금 보이는 곳 가운데 자리 (D39). 같은 자리에 꾸민 게 있으면 조금씩 비켜요 */
+  const placeAt = (w: number, h: number, base: BoardItem[]) => {
     const box = boxRef.current?.getBoundingClientRect();
-    const w = bg ? 240 : 360;
-    const h = list ? 300 : bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
-    // 지금 보이는 곳 가운데에 (D39)
     const midY = box && scale ? (window.innerHeight / 2 - box.top) / scale : PAD + h / 2;
-    const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
     let y = Math.round(Math.min(Math.max(midY - h / 2, PAD / 2), boardH - h - PAD));
     let x = Math.round(BOARD_W / 2 - w / 2);
-    // 같은 자리에 글이 있으면 조금씩 비켜 놓아요 (겹쳐서 안 보이지 않게)
-    for (let n = 0; n < 20 && base.some((s) => s.type === "text" && Math.abs(s.x - x) < 24 && Math.abs(s.y - y) < 24); n++) {
+    // 가운데 점끼리 비교해요 (크기가 달라도 겹침을 알아채게)
+    const near = (s: BoardItem) => s.type !== "pick" && Math.abs(s.x + s.w / 2 - (x + w / 2)) < 24 && Math.abs(s.y + s.h / 2 - (y + h / 2)) < 24;
+    for (let n = 0; n < 20 && base.some(near); n++) {
       x += 40;
       y += 40;
     }
-    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), x, y, w, h, rotate: 0, z: topZ(), ...style };
+    return { x, y };
+  };
+
+  /** 보드를 처음 꾸미면 📦 백업 권유를 한 번만 (D31-5 · D39 ②) */
+  const askBackupOnce = () => {
+    wasBoardBackupShown()
+      .then((shown) => {
+        if (shown) return;
+        setBackupAsk("ask");
+        void markBoardBackupShown();
+      })
+      .catch(() => {});
+  };
+
+  const addText = (bg: string | null, list = false) => {
+    const w = bg ? 240 : 360;
+    const h = list ? 300 : bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
+    const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), ...placeAt(w, h, base), w, h, rotate: 0, z: topZ(), ...style };
     commit([...base, it]);
     ensureFont(it.font);
     setActive(it.id);
     setEditing(it.id);
     setDraft("");
+  };
+
+  const addDecor = (p: DecorPreset) => {
+    askBackupOnce();
+    if (p.kind === "text") return addText(p.bg, p.list);
+    const base = finished() ?? items;
+    setEditing(null);
+    const id = crypto.randomUUID();
+    let it: BoardItem;
+    if (p.kind === "sticker") {
+      const def = stickerOf(p.name);
+      it = { id, type: "sticker", name: def.name, ...(def.name === "date" ? { date: today() } : {}), ...placeAt(def.w, def.h, base), w: def.w, h: def.h, rotate: 0, z: topZ() };
+    } else {
+      it = { id, type: "tape", pattern: p.pattern, color: p.color, ...placeAt(TAPE_W, TAPE_H, base), w: TAPE_W, h: TAPE_H, rotate: -4, z: topZ() };
+    }
+    commit([...base, it]);
+    setActive(id);
+    addRecentDecor(p)
+      .then(setRecent)
+      .catch(() => {});
+  };
+
+  const saveBackup = async () => {
+    setBackupAsk("busy");
+    try {
+      await downloadBackup();
+      setBackupAsk("done");
+      setTimeout(() => setBackupAsk(""), 3000);
+    } catch {
+      setBackupAsk("fail");
+    }
   };
 
   const restyle = (id: string, patch: Partial<TextStyle>) => {
@@ -344,17 +430,17 @@ export default function Board({
       const along = rx * Math.cos(rad) - ry * Math.sin(rad);
       const down = rx * Math.sin(rad) + ry * Math.cos(rad);
       if (d.free) {
-        // 글은 상자 크기만 자유롭게 (글씨 크기는 막대에서만, D28)
+        // 글은 상자 크기만 자유롭게 (글씨 크기는 막대에서만, D28) · 테이프·밑줄은 길이·두께 자유롭게
         setSaved(
           update(d.id, {
-            w: Math.round(Math.min(Math.max(d.w + along, MIN_TEXT), BOARD_W)),
-            h: Math.round(Math.max(d.h + down, MIN_TEXT)),
+            w: Math.round(Math.min(Math.max(d.w + along, d.min), BOARD_W)),
+            h: Math.round(Math.max(d.h + down, d.min)),
           }),
         );
         return;
       }
       const grow = Math.max(along, down * (d.w / d.h));
-      const w = Math.round(Math.min(Math.max(d.w + grow, MIN_W), BOARD_W));
+      const w = Math.round(Math.min(Math.max(d.w + grow, d.min), BOARD_W));
       const h = Math.round((w * d.h) / d.w);
       setSaved(update(d.id, { w, h }));
     } else {
@@ -379,7 +465,9 @@ export default function Board({
       setTimeout(() => (justDragged.current = false), 0);
       const it = items.find((s) => s.id === d.id);
       if (it?.type === "text") startEdit(it); // 글은 그냥 누르면 쓰기 (D39)
-      else if (it) {
+      else if (it?.type === "sticker") {
+        if (stickerOf(it.name).toggle) commit(update(it.id, { on: !it.on }), prev); // ☐ ↔ ☑
+      } else if (it?.type === "pick") {
         const p = pickOf.get(it.pickId);
         if (p) open(p);
       }
@@ -391,7 +479,7 @@ export default function Board({
   };
 
   const nudge = (it: BoardItem, e: React.KeyboardEvent) => {
-    if (it.type === "text" && (e.key === "Delete" || e.key === "Backspace")) {
+    if (it.type !== "pick" && (e.key === "Delete" || e.key === "Backspace")) {
       e.preventDefault();
       remove(it.id);
       return;
@@ -399,6 +487,11 @@ export default function Board({
     if (it.type === "text" && e.key === "Enter") {
       e.preventDefault();
       startEdit(it);
+      return;
+    }
+    if (it.type === "sticker" && stickerOf(it.name).toggle && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      commit(update(it.id, { on: !it.on }));
       return;
     }
     const step = e.shiftKey ? 1 : 10;
@@ -468,7 +561,7 @@ export default function Board({
         >
           ↷
         </button>
-        <DecorButton onAdd={addText} />
+        <DecorButton onAdd={addDecor} recent={recent} />
         {activeText ? (
           // 글을 고르면 이 자리가 글 막대가 돼요 (D39)
           <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
@@ -510,10 +603,20 @@ export default function Board({
                 item={it}
                 scale={scale}
                 active={isActive}
-                label={p ? pickLabel(p) : "글"}
+                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "픽" : decorLabel(it)}
                 onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
                 onSizeDown={(e) =>
-                  start(e, { kind: "size", id: it.id, px: e.clientX, py: e.clientY, w: it.w, h: it.h, rotate: it.rotate, free: it.type === "text" })
+                  start(e, {
+                    kind: "size",
+                    id: it.id,
+                    px: e.clientX,
+                    py: e.clientY,
+                    w: it.w,
+                    h: it.h,
+                    rotate: it.rotate,
+                    free: isFree(it),
+                    min: it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : MIN_DECOR,
+                  })
                 }
                 onTurnDown={(e) => {
                   const r = boxRef.current!.getBoundingClientRect();
@@ -553,6 +656,8 @@ export default function Board({
                     onFocus={() => setActive(it.id)}
                     onKeyDown={(e) => nudge(it, e)}
                   />
+                ) : it.type === "sticker" || it.type === "tape" ? (
+                  <DecorFace item={it} scale={scale} onFocus={() => setActive(it.id)} onKeyDown={(e) => nudge(it, e)} />
                 ) : null}
               </ItemFrame>
             );
@@ -567,7 +672,7 @@ export default function Board({
           className="fixed z-50 flex w-48 flex-col rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 260) }}
         >
-          {(menuItem.type === "text" ? TEXT_MENU : PICK_MENU).map(([label, act]) => (
+          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -583,6 +688,70 @@ export default function Board({
           ))}
         </div>
       )}
+
+      {backupAsk && (
+        <div
+          role="dialog"
+          aria-label="백업 권유"
+          className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
+        >
+          {backupAsk === "done" ? (
+            <p role="status">📦 백업 파일을 내려받았어요.</p>
+          ) : (
+            <>
+              <p>
+                <b className="font-semibold">📦 백업해 둘까요?</b>
+                <br />
+                <span className="text-neutral-600">
+                  {backupAsk === "fail" ? "백업 파일을 만들지 못했어요. 다시 눌러 주세요." : "보드를 처음 꾸몄어요. 이 브라우저에만 저장돼 있어요."}
+                </span>
+              </p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setBackupAsk("")} className="rounded-lg px-3 py-1.5 text-neutral-600 hover:bg-neutral-100">
+                  나중에
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveBackup()}
+                  disabled={backupAsk === "busy"}
+                  className="rounded-lg bg-neutral-900 px-4 py-1.5 font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                >
+                  {backupAsk === "busy" ? "만드는 중…" : "내려받기"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 🏷️ 스티커 · 🎀 테이프 (S25b ②) */
+function DecorFace({
+  item,
+  scale,
+  onFocus,
+  onKeyDown,
+}: {
+  item: Extract<BoardItem, { type: "sticker" | "tape" }>;
+  scale: number;
+  onFocus: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  const toggle = item.type === "sticker" && !!stickerOf(item.name).toggle;
+  return (
+    <div
+      role={toggle ? "checkbox" : "button"}
+      aria-checked={toggle ? !!(item.type === "sticker" && item.on) : undefined}
+      tabIndex={0}
+      aria-label={`${decorLabel(item)} (화살표로 옮기기, Delete로 지우기${toggle ? ", Enter로 체크" : ""})`}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+      className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${toggle ? "cursor-pointer" : "cursor-grab"}`}
+      style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
+    >
+      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} />}
     </div>
   );
 }
