@@ -7,27 +7,30 @@
 // - [⋯] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
+// ✏️ 색연필 · 보드마카 (D40): [✏️ 그리기]로 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
-import { DecorButton, TextBar } from "./Decor";
-import { StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
+import { DecorButton, LineBar, PenBar, TextBar } from "./Decor";
+import { InkArt, INK_COLORS, LINE_STICKERS, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import {
   addRecentDecor,
   getBoard,
+  getPenStyle,
   getRecentDecor,
   getTextStyle,
   markBoardBackupShown,
   markOpened,
   saveBoard,
+  setPenStyle,
   setTextStyle,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type DecorPreset, type Pick, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -50,7 +53,7 @@ const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·
 const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
 const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], ["🗑️ 지우기", "delete"]];
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean };
+type Patch = Partial<Omit<TextItem, "type" | "id">> & { on?: boolean; line?: LineStyle };
 
 /** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
 const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || (it.type === "sticker" && !!stickerOf(it.name).free);
@@ -105,6 +108,9 @@ export default function Board({
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
   const [recent, setRecent] = useState<DecorPreset[]>([]); // [＋ 꾸미기] → [최근]
+  const [drawing, setDrawing] = useState(false); // ✏️ 그리기 중 (D40)
+  const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
+  const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -132,7 +138,20 @@ export default function Board({
     getRecentDecor()
       .then(setRecent)
       .catch(() => {});
+    getPenStyle()
+      .then((p) => p && setPen(p))
+      .catch(() => {});
   }, []);
+
+  // 그리는 중 Esc = 그리기 끝 (D40)
+  useEffect(() => {
+    if (!drawing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawing(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawing]);
 
   // 화면을 떠날 때 못 한 저장을 마저 해요 (쓰던 글도 함께)
   useEffect(() => {
@@ -391,6 +410,77 @@ export default function Board({
     setEditing(null);
   };
 
+  // ---------- ✏️ 그리기 (D40) ----------
+  const toBoard = (e: React.PointerEvent) => {
+    const r = boxRef.current!.getBoundingClientRect();
+    return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale] as const;
+  };
+
+  const startDrawing = () => {
+    if (editing) finishEdit();
+    setActive(null);
+    setMenu(null);
+    setDrawing(true);
+  };
+
+  const changePen = (p: PenStyle) => {
+    setPen(p);
+    void setPenStyle(p);
+  };
+
+  const inkDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !scale) return;
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 붙잡기를 못 해도 그리기는 계속해요
+    }
+    const [x, y] = toBoard(e);
+    setLive([x, y]);
+  };
+
+  const inkMove = (e: React.PointerEvent) => {
+    if (!live) return;
+    const [x, y] = toBoard(e);
+    const lx = live[live.length - 2];
+    const ly = live[live.length - 1];
+    if (Math.hypot(x - lx, y - ly) < 2) return; // 너무 촘촘한 점은 건너뛰어요
+    setLive([...live, x, y]);
+  };
+
+  const inkUp = () => {
+    if (!live) return;
+    const pts = live;
+    setLive(null);
+    // 그은 자리만큼 칸을 만들어요 (선 굵기만큼 여유)
+    const pad = pen.size * 1.5 + 4;
+    const xs = pts.filter((_, i) => i % 2 === 0);
+    const ys = pts.filter((_, i) => i % 2 === 1);
+    const x0 = Math.min(...xs) - pad;
+    const y0 = Math.min(...ys) - pad;
+    const vw = Math.max(Math.max(...xs) + pad - x0, 1);
+    const vh = Math.max(Math.max(...ys) + pad - y0, 1);
+    const it: InkItem = {
+      id: crypto.randomUUID(),
+      type: "ink",
+      brush: pen.brush,
+      color: pen.color,
+      size: pen.size,
+      pts: pts.map((v, i) => Math.round((v - (i % 2 ? y0 : x0)) * 10) / 10),
+      vw: Math.round(vw * 10) / 10,
+      vh: Math.round(vh * 10) / 10,
+      x: Math.round(x0),
+      y: Math.round(y0),
+      w: Math.round(vw),
+      h: Math.round(vh),
+      rotate: 0,
+      z: topZ(),
+    };
+    commit([...items, it]);
+    askBackupOnce();
+  };
+
   // ---------- 끌기 ----------
   const start = (e: React.PointerEvent, d: Drag) => {
     if (e.button !== 0) return;
@@ -537,6 +627,7 @@ export default function Board({
   const menuItem = menu && items.find((it) => it.id === menu.id);
   const activeItem = items.find((it) => it.id === active);
   const activeText = activeItem?.type === "text" ? activeItem : null;
+  const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -562,7 +653,24 @@ export default function Board({
           ↷
         </button>
         <DecorButton onAdd={addDecor} recent={recent} />
-        {activeText ? (
+        <button
+          type="button"
+          onClick={() => (drawing ? setDrawing(false) : startDrawing())}
+          aria-pressed={drawing}
+          title="색연필 · 보드마카 · 하이라이터로 그리기 (Esc: 끝)"
+          className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium ${drawing ? "bg-sky-600 text-white hover:bg-sky-700" : "border border-neutral-300 text-neutral-800 hover:border-neutral-600"}`}
+        >
+          ✏️ 그리기
+        </button>
+        {drawing ? (
+          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1">
+            <PenBar pen={pen} onPen={changePen} onDone={() => setDrawing(false)} />
+          </div>
+        ) : activeLine ? (
+          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
+            <LineBar item={activeLine} onChange={(patch) => commit(update(activeLine.id, patch))} />
+          </div>
+        ) : activeText ? (
           // 글을 고르면 이 자리가 글 막대가 돼요 (D39)
           <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
             <TextBar
@@ -581,7 +689,7 @@ export default function Board({
 
       <div
         ref={boxRef}
-        className="relative w-full overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-neutral-200"
+        className="relative isolate w-full overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-neutral-200"
         style={{
           height: scale ? boardH * scale : 400,
           backgroundImage: "radial-gradient(circle, #d4d4d4 1px, transparent 1px)",
@@ -656,12 +764,31 @@ export default function Board({
                     onFocus={() => setActive(it.id)}
                     onKeyDown={(e) => nudge(it, e)}
                   />
-                ) : it.type === "sticker" || it.type === "tape" ? (
+                ) : it.type === "sticker" || it.type === "tape" || it.type === "ink" ? (
                   <DecorFace item={it} scale={scale} onFocus={() => setActive(it.id)} onKeyDown={(e) => nudge(it, e)} />
                 ) : null}
               </ItemFrame>
             );
           })}
+        {drawing && scale > 0 && (
+          // 그리는 동안엔 보드 위를 덮어서, 끌면 픽이 아니라 선이 생겨요 (D40)
+          <div
+            className="absolute inset-0 cursor-crosshair touch-none"
+            style={{ zIndex: 100000 }}
+            onPointerDown={inkDown}
+            onPointerMove={inkMove}
+            onPointerUp={inkUp}
+            onPointerCancel={inkUp}
+            onLostPointerCapture={inkUp}
+            aria-label="그리기 판 (끌어서 그려요)"
+          >
+            {live && (
+              <div className="pointer-events-none absolute left-0 top-0" style={{ width: BOARD_W * scale, height: boardH * scale }}>
+                <InkArt brush={pen.brush} color={pen.color} size={pen.size} pts={live} vw={BOARD_W} vh={boardH} />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {menu && menuItem && (
@@ -734,7 +861,7 @@ function DecorFace({
   onFocus,
   onKeyDown,
 }: {
-  item: Extract<BoardItem, { type: "sticker" | "tape" }>;
+  item: Extract<BoardItem, { type: "sticker" | "tape" | "ink" }>;
   scale: number;
   onFocus: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
@@ -751,7 +878,8 @@ function DecorFace({
       className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${toggle ? "cursor-pointer" : "cursor-grab"}`}
       style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
     >
-      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} />}
+      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} />}
+      {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} pts={item.pts} vw={item.vw} vh={item.vh} />}
     </div>
   );
 }

@@ -110,6 +110,29 @@ export interface StickerItem extends BoardItemBase {
   name: string;
   on?: boolean; // ☐ 체크칸: 눌러서 ☑
   date?: string; // 📆 날짜 도장: 붙인 날 (2026.12.12)
+  line?: LineStyle; // 화살표 · 🐷 · 밑줄의 선 모양 (D40). 없으면 "pen"
+  color?: string; // 선 색 (D40). 없으면 처음 색
+}
+
+/** ✏️ 선 모양 (D40): pen = 처음 모양(밑줄은 형광펜) · pencil = 색연필 · marker = 보드마카 */
+export type LineStyle = "pen" | "pencil" | "marker";
+export type Brush = "pencil" | "marker" | "highlighter"; // highlighter = 하이라이터 (사용자 요청, D40)
+
+/** ✏️ 손으로 그린 한 획 (D40). pts는 칸 안 자리 [x, y, x, y, …], 처음 크기 vw × vh 기준 */
+export interface InkItem extends BoardItemBase {
+  type: "ink";
+  brush: Brush;
+  color: string;
+  size: number; // 선 굵기 (보드 칸)
+  pts: number[];
+  vw: number;
+  vh: number;
+}
+
+export interface PenStyle {
+  brush: Brush;
+  size: number;
+  color: string;
 }
 
 export type TapePattern = "solid" | "stripe" | "check" | "dot";
@@ -121,7 +144,7 @@ export interface TapeItem extends BoardItemBase {
   color: string;
 }
 
-export type BoardItem = PickItem | TextItem | StickerItem | TapeItem;
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem;
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =

@@ -2,7 +2,8 @@
 // - 그림 = 직접 그린 단순 그림(SVG) + 기기 이모지. OpenMoji는 쓰지 않아요 (출처 표시가 번거로움)
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
-import type { StickerItem, TapeItem, TapePattern } from "@/lib/types";
+import { useId } from "react";
+import type { Brush, InkItem, LineStyle, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
 type Group = "회의용" | "일상용";
 
@@ -65,11 +66,107 @@ export function today(): string {
 }
 
 const INK = "#262626";
+
+// ---------- ✏️ 색연필 · 보드마카 (D40) ----------
+
+/** 선 색 6가지 (펜 · 선 막대) */
+export const INK_COLORS: [string, string][] = [
+  ["#262626", "검정"],
+  ["#dc2626", "빨강"],
+  ["#2563eb", "파랑"],
+  ["#16a34a", "초록"],
+  ["#ea580c", "주황"],
+  ["#7c3aed", "보라"],
+];
+
+/** 형광펜 밑줄 색 6가지 */
+export const MARK_COLORS: [string, string][] = [
+  ["#facc15", "노랑"],
+  ["#f472b6", "분홍"],
+  ["#4ade80", "연두"],
+  ["#60a5fa", "하늘"],
+  ["#fb923c", "주황"],
+  ["#c084fc", "보라"],
+];
+
+export const PEN_SIZES: [number, string][] = [
+  [4, "가늘게"],
+  [8, "보통"],
+  [16, "굵게"],
+];
+
+export const BRUSHES: [Brush, string][] = [
+  ["pencil", "색연필"],
+  ["marker", "보드마카"],
+  ["highlighter", "하이라이터"],
+];
+
+/** 붓에 맞는 색 6가지 (하이라이터는 형광색) */
+export const colorsOf = (brush: Brush) => (brush === "highlighter" ? MARK_COLORS : INK_COLORS);
+
+/** 선 모양을 고를 수 있는 스티커 (화살표 · 🐷 · 밑줄) */
+export const LINE_STICKERS = new Set(["arrow", "pig", "mark"]);
+
+/**
+ * 색연필 느낌 필터: 가장자리를 살짝 흔들고(거칠거칠), 종이결처럼 군데군데 비치게 해요.
+ * 무늬 크기는 그림 안 단위라 보드를 줄이면 같이 줄어요.
+ */
+function PencilFilter({ id }: { id: string }) {
+  // 결: 가로로 길쭉한 거친 무늬(종이결) · 대부분 칠해지고 군데군데만 비쳐요
+  return (
+    <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.35 0.9" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -0.45" result="grain" />
+      <feComposite in="rough" in2="grain" operator="in" />
+    </filter>
+  );
+}
+
+/** 점 목록 → 부드러운 곡선 (가운데 점을 이어요) */
+export function smoothPath(p: number[]): string {
+  const n = (v: number) => Math.round(v * 10) / 10;
+  if (p.length < 4) return `M${n(p[0])} ${n(p[1])} l0.1 0`;
+  let d = `M${n(p[0])} ${n(p[1])}`;
+  for (let i = 2; i < p.length - 2; i += 2) d += ` Q${n(p[i])} ${n(p[i + 1])} ${n((p[i] + p[i + 2]) / 2)} ${n((p[i + 1] + p[i + 3]) / 2)}`;
+  return `${d} L${n(p[p.length - 2])} ${n(p[p.length - 1])}`;
+}
+
+/** 붓마다 선 속성 (색연필은 조금 가늘고 비치게, 보드마카는 굵고 진하게) */
+function strokeOf(brush: LineStyle | Brush, color: string, width: number, filterId: string): React.SVGProps<SVGPathElement> {
+  const base = { fill: "none", stroke: color, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  // 하이라이터: 넓고 비치는 납작한 선 · 겹쳐도 아래 글·그림이 보여요 (곱하기 섞기)
+  if (brush === "highlighter") return { ...base, strokeWidth: width * 2.5, strokeLinecap: "butt", opacity: 0.45, style: { mixBlendMode: "multiply" } };
+  if (brush === "pencil") return { ...base, strokeWidth: width, filter: `url(#${filterId})` };
+  if (brush === "marker") return { ...base, strokeWidth: width * 1.5, opacity: 0.93 };
+  return { ...base, strokeWidth: width };
+}
+
+/** ✏️ 손으로 그린 한 획 (보드 위 · 그리는 중 미리보기 같이 써요) */
+export function InkArt({ brush, color, size, pts, vw, vh }: Pick<InkItem, "brush" | "color" | "size" | "pts" | "vw" | "vh">) {
+  const fid = useId().replace(/:/g, "");
+  return (
+    <svg viewBox={`0 0 ${vw} ${vh}`} className="block h-full w-full overflow-visible" aria-hidden>
+      {brush === "pencil" && (
+        <defs>
+          <PencilFilter id={fid} />
+        </defs>
+      )}
+      <path d={smoothPath(pts)} {...strokeOf(brush, color, size, fid)} />
+    </svg>
+  );
+}
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 /** 스티커 그림 하나 (보드 위 · 꾸미기 상자 미리보기 같이 써요) */
-export function StickerArt({ name, on, date }: { name: string; on?: boolean; date?: string }) {
+export function StickerArt({ name, on, date, line = "pen", color }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string }) {
+  const fid = useId().replace(/:/g, "");
   const s = stickerOf(name);
+  const defs = line === "pencil" && (
+    <defs>
+      <PencilFilter id={fid} />
+    </defs>
+  );
   const svg = (vb: string, body: React.ReactNode, stretch = false) => (
     <svg viewBox={vb} preserveAspectRatio={stretch ? "none" : "xMidYMid meet"} className="block h-full w-full overflow-visible" aria-hidden>
       {body}
@@ -125,25 +222,45 @@ export function StickerArt({ name, on, date }: { name: string; on?: boolean; dat
           </text>
         </g>,
       );
-    case "arrow":
+    case "arrow": {
+      const st = strokeOf(line, color ?? INK, 6, fid);
       return svg(
         "0 0 220 70",
-        <g fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M10 42 C 60 30, 130 48, 200 34" />
-          <path d="M176 16 L 202 34 L 178 54" />
-        </g>,
+        <>
+          {defs}
+          <path d="M10 42 C 60 30, 130 48, 200 34" {...st} />
+          <path d="M176 16 L 202 34 L 178 54" {...st} />
+        </>,
       );
-    case "pig":
+    }
+    case "pig": {
       // 🐷 꼬불 고리가 하나 있는 손그림 화살표 (사용자 요청, D39)
+      const st = strokeOf(line, color ?? INK, 6, fid);
       return svg(
         "0 0 240 130",
-        <g fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M10 100 C 50 104, 84 96, 106 78 C 128 60, 132 28, 112 22 C 90 16, 82 52, 108 70 C 140 92, 180 84, 222 62" />
-          <path d="M196 52 L 224 61 L 206 86" />
-        </g>,
+        <>
+          {defs}
+          <path d="M10 100 C 50 104, 84 96, 106 78 C 128 60, 132 28, 112 22 C 90 16, 82 52, 108 70 C 140 92, 180 84, 222 62" {...st} />
+          <path d="M196 52 L 224 61 L 206 86" {...st} />
+        </>,
       );
-    case "mark":
-      return svg("0 0 300 40", <path d="M4 12 Q 150 2 296 9 L 293 31 Q 150 39 7 30 Z" fill="rgba(250,204,21,0.55)" />, true);
+    }
+    case "mark": {
+      const c = color ?? MARK_COLORS[0][0];
+      if (line === "pen")
+        // 형광펜: 비치는 넓은 띠
+        return svg("0 0 300 40", <path d="M4 12 Q 150 2 296 9 L 293 31 Q 150 39 7 30 Z" fill={c} opacity="0.55" />, true);
+      // 색연필 · 보드마카 밑줄: 손으로 그은 선 (색연필은 두 번 겹쳐 그어요)
+      return svg(
+        "0 0 300 40",
+        <>
+          {defs}
+          <path d="M8 22 Q 150 14 292 19" {...strokeOf(line, c, 10, fid)} />
+          {line === "pencil" && <path d="M14 27 Q 150 21 286 25" {...strokeOf(line, c, 7, fid)} />}
+        </>,
+        true,
+      );
+    }
     default:
       return null;
   }
@@ -195,7 +312,8 @@ export function tapeStyle(pattern: TapePattern, color: string, s: number, h: num
 }
 
 /** 보드 위 칸에 붙일 이름 (화면 읽기용) */
-export function decorLabel(it: StickerItem | TapeItem): string {
+export function decorLabel(it: StickerItem | TapeItem | InkItem): string {
+  if (it.type === "ink") return `${BRUSHES.find(([b]) => b === it.brush)?.[1] ?? ""} 그림`;
   if (it.type === "tape") return `${TAPE_PATTERNS.find(([p]) => p === it.pattern)?.[1] ?? ""} 테이프`;
   const s = stickerOf(it.name);
   if (s.toggle) return `체크칸 ${it.on ? "☑" : "☐"}`;

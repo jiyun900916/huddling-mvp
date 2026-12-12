@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, Pick, TextStyle } from "./types";
+import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, TextStyle } from "./types";
 import { MEMO_MAX, NOTE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
@@ -507,6 +507,15 @@ export async function addRecentDecor(p: DecorPreset): Promise<DecorPreset[]> {
   const next = [p, ...(await getRecentDecor()).filter((x) => JSON.stringify(x) !== key)].slice(0, 12);
   await setSetting("recentDecor", next);
   return next;
+}
+
+/** ✏️ 마지막에 쓴 펜 · 굵기 · 색 (D40) */
+export async function getPenStyle(): Promise<PenStyle | undefined> {
+  return getSetting<PenStyle>("penStyle");
+}
+
+export async function setPenStyle(style: PenStyle): Promise<void> {
+  await setSetting("penStyle", style);
 }
 
 /** 보드를 처음 꾸밀 때 백업 권유를 띄운 적 있나요? 한 번만 (D31-5 · D39 ②) */
