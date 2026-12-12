@@ -129,7 +129,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       {/* 🎞️ 프로젝트 정보 (D35) */}
       {(periodLabel(drawer) || ownerLabel(drawer) || drawer.note) && (
         <div className="-mt-2 flex flex-col gap-0.5 pl-[4.5rem] text-sm text-neutral-700">
-          <ProjectInfoLines drawer={drawer} noteLines={4} noStatus />
+          <ProjectInfoLines drawer={drawer} noteLines={4} noStatus chips />
         </div>
       )}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}

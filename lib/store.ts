@@ -3,7 +3,7 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, TextStyle } from "./types";
-import { MEMO_MAX, NOTE_MAX } from "./types";
+import { MEMO_MAX, NOTE_MAX, PEOPLE_MAX } from "./types";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -631,7 +631,7 @@ export type DrawerInfo = {
   periodText?: string;
   ownerKind?: Drawer["ownerKind"];
   owner?: string;
-  withWhom?: string;
+  people?: Drawer["people"];
   status?: Drawer["status"];
   labelPhoto?: Drawer["labelPhoto"];
   labelPickId?: Drawer["labelPickId"];
@@ -664,7 +664,11 @@ export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise
     ...info,
     note,
     owner: (info.owner ?? "").trim().slice(0, 40),
-    withWhom: (info.withWhom ?? drawer.withWhom ?? "").trim().slice(0, 60),
+    withWhom: info.people ? "" : (drawer.withWhom ?? ""), // 사람 목록으로 옮겼어요 (D50)
+    people: (info.people ?? drawer.people ?? [])
+      .map((p) => ({ role: p.role.trim().slice(0, 12), name: p.name.trim().slice(0, 20), ...(p.confirm ? { confirm: true } : {}) }))
+      .filter((p) => p.name)
+      .slice(0, PEOPLE_MAX),
     periodText: (info.periodText ?? "").trim().slice(0, 30),
     hoverShows: first ? "note" : drawer.hoverShows,
     updatedAt: now(),

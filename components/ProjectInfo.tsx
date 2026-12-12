@@ -10,7 +10,25 @@ import { useEffect, useRef, useState } from "react";
 import { useObjectUrl } from "./PickTile";
 import { prepareImage } from "@/lib/image";
 import { setDrawerInfo, setDrawerStatus } from "@/lib/store";
-import { DRAWER_STATUSES, NOTE_MAX, OWNER_KINDS, type Drawer, type DrawerStatus, type OwnerKind, type Pick } from "@/lib/types";
+import {
+  DRAWER_STATUSES,
+  NOTE_MAX,
+  OWNER_KINDS,
+  PEOPLE_MAX,
+  ROLE_HINTS,
+  type Drawer,
+  type DrawerStatus,
+  type OwnerKind,
+  type Person,
+  type Pick,
+} from "@/lib/types";
+
+/** 🤝 협업 담당자 — 최종 컨펌한 사람이 먼저. 예전 "누구랑" 한 줄도 한 사람으로 (D50) */
+export function peopleOf(d: Drawer): Person[] {
+  const list = d.people?.length ? d.people : d.withWhom ? [{ role: "", name: d.withWhom }] : [];
+  return [...list.filter((p) => p.confirm), ...list.filter((p) => !p.confirm)];
+}
+const personText = (p: Person) => `${p.confirm ? "✅" : ""}${p.role ? `${p.role} ` : ""}${p.name}`;
 
 /** 📌 진행 상태 색 (D49) */
 const STATUS_LOOK: Record<DrawerStatus, { pill: string; dot: string }> = {
@@ -81,7 +99,8 @@ export function periodLabel(d: Drawer): string {
 
 /** "협업 · OO문화재단 · 🤝 민지, 준호" · "개인" (D49) */
 export function ownerLabel(d: Drawer): string {
-  return [kindOf(d), d.owner, d.withWhom ? `🤝 ${d.withWhom}` : ""].filter(Boolean).join(" · ");
+  const people = peopleOf(d);
+  return [kindOf(d), d.owner, people.length ? `🤝 ${people.map(personText).join(" · ")}` : ""].filter(Boolean).join(" · ");
 }
 
 /** 대표 사진: 올린 사진 → 고른 드로어 사진(지운 픽이면 없음) */
@@ -107,12 +126,15 @@ export function ProjectInfoLines({
   noteLines = 3,
   dark,
   noStatus,
+  chips,
 }: {
   drawer: Drawer;
   noteLines?: 2 | 3 | 4;
   dark?: boolean;
   noStatus?: boolean; // 드로어 화면은 이름 옆에 따로 있어요
+  chips?: boolean; // 🤝 담당자를 사람 칩으로 (드로어 화면 · 폰 카드)
 }) {
+  const people = peopleOf(drawer);
   const period = periodLabel(drawer);
   const owner = ownerLabel(drawer);
   const who = [kindOf(drawer), drawer.owner].filter(Boolean).join(" · "); // 누구랑은 따로 한 줄 (폰에서 안 잘리게)
@@ -123,7 +145,26 @@ export function ProjectInfoLines({
       {!noStatus && drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
       {period && <p className={`truncate ${muted}`}>🗓️ {period}</p>}
       {who && <p className={`truncate ${muted}`}>👤 {who}</p>}
-      {drawer.withWhom && <p className={`truncate ${muted}`}>🤝 {drawer.withWhom}</p>}
+      {people.length > 0 &&
+        (chips ? (
+          <ul className="my-0.5 flex flex-wrap gap-1" aria-label="협업 담당자">
+            {people.map((p, i) => (
+              <li
+                key={i}
+                className={`inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
+                  p.confirm ? "bg-neutral-900 text-white" : "border border-neutral-200 bg-white text-neutral-700"
+                }`}
+              >
+                {p.confirm && <span aria-hidden>✅</span>}
+                {p.role && <span className={p.confirm ? "text-white/70" : "text-neutral-400"}>{p.role}</span>}
+                <span className="truncate font-medium">{p.name}</span>
+                {p.confirm && <span className="text-white/70">· 최종 컨펌</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={`truncate ${muted}`}>🤝 {people.map(personText).join(" · ")}</p>
+        ))}
       {drawer.note && <p className={`${clamp} whitespace-pre-line ${period || owner ? "mt-1" : ""}`}>{drawer.note}</p>}
     </>
   );
@@ -162,7 +203,7 @@ export function ProjectInfoSheet({
           </p>
           {hasInfo(drawer) ? (
             <div className="flex flex-col gap-0.5 text-sm text-neutral-800">
-              <ProjectInfoLines drawer={drawer} noteLines={4} />
+              <ProjectInfoLines drawer={drawer} noteLines={4} chips />
             </div>
           ) : (
             <p className="text-sm text-neutral-400">아직 프로젝트 정보가 없어요</p>
@@ -205,7 +246,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const [ptext, setPtext] = useState(drawer.periodText ?? "");
   const [kind, setKind] = useState<OwnerKind | null>(kindOf(drawer));
   const [owner, setOwner] = useState(drawer.owner ?? "");
-  const [withWhom, setWithWhom] = useState(drawer.withWhom ?? "");
+  const [people, setPeople] = useState<Person[]>(() => (drawer.people?.length ? drawer.people : drawer.withWhom ? [{ role: "", name: drawer.withWhom }] : []));
+  const setPerson = (i: number, patch: Partial<Person>) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const [status, setStatus] = useState<DrawerStatus | null>(drawer.status ?? null);
   const [note, setNote] = useState(drawer.note ?? "");
   const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
@@ -244,7 +286,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       periodText: mode === "text" ? ptext : "",
       ownerKind: kind,
       owner,
-      withWhom,
+      people,
       status,
       note,
       labelPhoto: photo,
@@ -254,6 +296,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   };
 
   const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
+  const cell = field.replace("w-full", "").replace("px-3", "px-2"); // 담당자 줄 칸 (너비는 따로)
   const seg = (on: boolean) =>
     `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-400 hover:text-neutral-900"}`;
   const label = "mb-1.5 flex items-center gap-2 text-xs font-medium text-neutral-500";
@@ -400,8 +443,72 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             </div>
             <div className="flex flex-col gap-2">
               <input aria-label="어디서" value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="🏢 어디서 (예: OO문화재단, 카페 A, 학교 동아리)" className={field} />
-              <input aria-label="누구랑" value={withWhom} maxLength={60} onChange={(e) => setWithWhom(e.target.value)} placeholder="🤝 누구랑 (예: 디자이너 민지, 개발 준호)" className={field} />
             </div>
+          </section>
+
+          {/* 🤝 협업 담당자: 역할 + 이름 + 최종 컨펌 (D50) */}
+          <section>
+            <p className={label}>
+              🤝 담당자
+              <span className="font-normal text-neutral-400">누가 무엇을 맡았나요</span>
+            </p>
+            <datalist id="role-hints">
+              {ROLE_HINTS.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
+            <ul className="flex flex-col gap-1.5">
+              {people.map((p, i) => (
+                <li key={i} className="flex items-center gap-1.5">
+                  <input
+                    aria-label={`${i + 1}번째 역할`}
+                    list="role-hints"
+                    value={p.role}
+                    maxLength={12}
+                    onChange={(e) => setPerson(i, { role: e.target.value })}
+                    placeholder="역할"
+                    className={`${cell} w-20 shrink-0`}
+                  />
+                  <input
+                    aria-label={`${i + 1}번째 이름`}
+                    value={p.name}
+                    maxLength={20}
+                    onChange={(e) => setPerson(i, { name: e.target.value })}
+                    placeholder="이름"
+                    className={`${cell} min-w-0 flex-1`}
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={!!p.confirm}
+                    title="최종 컨펌하는 사람"
+                    onClick={() => setPerson(i, { confirm: !p.confirm })}
+                    className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-1.5 text-xs ${
+                      p.confirm ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-500 hover:border-neutral-500"
+                    }`}
+                  >
+                    ✅ 컨펌
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${p.name || "이 사람"} 빼기`}
+                    onClick={() => setPeople((list) => list.filter((_, j) => j !== i))}
+                    className="shrink-0 rounded-full px-1.5 py-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {people.length < PEOPLE_MAX && (
+              <button
+                type="button"
+                onClick={() => setPeople((list) => [...list, { role: "", name: "" }])}
+                className="mt-1.5 text-sm text-neutral-600 hover:underline"
+              >
+                ＋ 사람 더하기
+              </button>
+            )}
+            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO ✅ 컨펌 · 디자인 민지 · 회계 준호</p>}
           </section>
 
           {/* 설명 (D33) */}
