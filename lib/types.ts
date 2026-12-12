@@ -116,7 +116,7 @@ export interface StickerItem extends BoardItemBase {
 
 /** ✏️ 선 모양 (D40): pen = 처음 모양(밑줄은 형광펜) · pencil = 색연필 · marker = 보드마카 */
 export type LineStyle = "pen" | "pencil" | "marker";
-export type Brush = "pencil" | "marker" | "highlighter"; // highlighter = 하이라이터 (사용자 요청, D40)
+export type Brush = "pencil" | "marker" | "ballpoint" | "highlighter"; // 하이라이터 (D40) · 볼펜 (D41)
 
 /** ✏️ 손으로 그린 한 획 (D40). pts는 칸 안 자리 [x, y, x, y, …], 처음 크기 vw × vh 기준 */
 export interface InkItem extends BoardItemBase {

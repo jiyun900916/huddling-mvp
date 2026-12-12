@@ -98,6 +98,7 @@ export const PEN_SIZES: [number, string][] = [
 export const BRUSHES: [Brush, string][] = [
   ["pencil", "색연필"],
   ["marker", "보드마카"],
+  ["ballpoint", "볼펜"],
   ["highlighter", "하이라이터"],
 ];
 
@@ -139,6 +140,8 @@ function strokeOf(brush: LineStyle | Brush, color: string, width: number, filter
   if (brush === "highlighter") return { ...base, strokeWidth: width * 2.5, strokeLinecap: "butt", opacity: 0.45, style: { mixBlendMode: "multiply" } };
   if (brush === "pencil") return { ...base, strokeWidth: width, filter: `url(#${filterId})` };
   if (brush === "marker") return { ...base, strokeWidth: width * 1.5, opacity: 0.93 };
+  // 볼펜: 가늘고 또렷한 선 (D41)
+  if (brush === "ballpoint") return { ...base, strokeWidth: Math.max(width * 0.4, 1.5) };
   return { ...base, strokeWidth: width };
 }
 

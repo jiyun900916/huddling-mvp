@@ -7,27 +7,31 @@
 // - [⋯] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
 // ✍️ 꾸미기 ① (S25b · D39): [＋ 꾸미기] → 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
-// ✏️ 색연필 · 보드마카 (D40): [✏️ 그리기]로 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
+// ✏️ 색연필 · 보드마카 (D40): 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
+// 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
-import { DecorButton, LineBar, PenBar, TextBar } from "./Decor";
-import { InkArt, INK_COLORS, LINE_STICKERS, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
+import { DecorButton, LineBar, TextBar } from "./Decor";
+import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, decorLabel, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
+import ToolDock, { type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
-import { DEFAULT_TEXT_STYLE, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
+import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import {
   addRecentDecor,
   getBoard,
   getPenStyle,
   getRecentDecor,
   getTextStyle,
+  getToolbarHidden,
   markBoardBackupShown,
   markOpened,
   saveBoard,
   setPenStyle,
   setTextStyle,
+  setToolbarHidden,
   wasBoardBackupShown,
 } from "@/lib/store";
 import { BOARD_W, type BoardItem, type DecorPreset, type InkItem, type LineStyle, type PenStyle, type Pick, type TextItem, type TextStyle } from "@/lib/types";
@@ -40,6 +44,9 @@ const MIN_TEXT = 40; // 글 상자 가장 작은 폭·높이 (칸)
 const MIN_DECOR = 24; // 스티커 가장 작은 폭 · 테이프·밑줄 가장 얇은 두께 (칸)
 const MIN_H = 800; // 판 최소 높이 (칸)
 const HISTORY_MAX = 50;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
 type MenuAct = "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete";
@@ -108,11 +115,21 @@ export default function Board({
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
   const [recent, setRecent] = useState<DecorPreset[]>([]); // [＋ 꾸미기] → [최근]
-  const [drawing, setDrawing] = useState(false); // ✏️ 그리기 중 (D40)
+  const [tool, setTool] = useState<Tool>("select"); // 🧰 쥐고 있는 도구 (D41)
+  const [spaceHand, setSpaceHand] = useState(false); // 스페이스바를 누르는 동안 손바닥
+  const [dockHidden, setDockHidden] = useState(false);
+  const [note, setNote] = useState<NoteChoice>({ bg: NOTE_COLORS[0][0] });
+  const [dockOpen, setDockOpen] = useState(false); // 도구 막대 펼침
+  const [panning, setPanning] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null); // 확대·밀림이 들어간 안쪽 판
+  const pan = useRef<{ x: number; y: number } | null>(null);
+  const zoomRef = useRef<(factor: number, cx: number, cy: number) => void>(() => {});
   const drag = useRef<Drag | null>(null);
   const before = useRef<BoardItem[] | null>(null); // 끌기 시작 전 모습 (실행 취소용)
   const justDragged = useRef(false); // 방금 끌었거나 손으로 열었으면 뒤따르는 클릭은 무시
@@ -141,17 +158,10 @@ export default function Board({
     getPenStyle()
       .then((p) => p && setPen(p))
       .catch(() => {});
+    getToolbarHidden()
+      .then(setDockHidden)
+      .catch(() => {});
   }, []);
-
-  // 그리는 중 Esc = 그리기 끝 (D40)
-  useEffect(() => {
-    if (!drawing) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDrawing(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawing]);
 
   // 화면을 떠날 때 못 한 저장을 마저 해요 (쓰던 글도 함께)
   useEffect(() => {
@@ -179,8 +189,17 @@ export default function Board({
 
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
-  const scale = width > 0 ? width / BOARD_W : 0;
+  const fit = width > 0 ? width / BOARD_W : 0; // 확대 안 했을 때 (판이 화면 폭에 딱)
+  const scale = fit * zoom;
   const boardH = Math.max(MIN_H, ...items.map((it) => it.y + it.h + PAD * 4));
+  const viewH = boardH * fit; // 보드 틀 높이는 확대해도 그대로 (D41)
+  // ✋ 손바닥으로 상하좌우 어디로든 (사용자): 보드 가장자리 밖으로 화면 절반까지 밀 수 있어요
+  const clampX = (x: number) => Math.min(width / 2, Math.max(x, width / 2 - BOARD_W * scale));
+  const clampY = (y: number) => Math.min(viewH / 2, Math.max(y, viewH / 2 - boardH * scale));
+  const ox = clampX(off.x);
+  const oy = clampY(off.y);
+  const drawing = tool === "pen";
+  const handOn = tool === "hand" || spaceHand;
 
   // 보드에 쓴 글꼴만 불러와요 (D39)
   const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [it.font] : [])))].join(",");
@@ -321,9 +340,13 @@ export default function Board({
   /** 지금 보이는 곳 가운데 자리 (D39). 같은 자리에 꾸민 게 있으면 조금씩 비켜요 */
   const placeAt = (w: number, h: number, base: BoardItem[]) => {
     const box = boxRef.current?.getBoundingClientRect();
-    const midY = box && scale ? (window.innerHeight / 2 - box.top) / scale : PAD + h / 2;
+    const cv = canvasRef.current?.getBoundingClientRect();
+    // 보드 틀에서 지금 보이는 부분의 가운데 (확대·밀림까지 셈해요)
+    const visY = box ? Math.min(Math.max(window.innerHeight / 2, box.top), box.bottom) : 0;
+    const midY = cv && scale ? (visY - cv.top) / scale : PAD + h / 2;
+    const midX = box && cv && scale ? (box.left + box.width / 2 - cv.left) / scale : BOARD_W / 2;
     let y = Math.round(Math.min(Math.max(midY - h / 2, PAD / 2), boardH - h - PAD));
-    let x = Math.round(BOARD_W / 2 - w / 2);
+    let x = Math.round(Math.min(Math.max(midX - w / 2, 0), BOARD_W - w));
     // 가운데 점끼리 비교해요 (크기가 달라도 겹침을 알아채게)
     const near = (s: BoardItem) => s.type !== "pick" && Math.abs(s.x + s.w / 2 - (x + w / 2)) < 24 && Math.abs(s.y + s.h / 2 - (y + h / 2)) < 24;
     for (let n = 0; n < 20 && base.some(near); n++) {
@@ -344,11 +367,13 @@ export default function Board({
       .catch(() => {});
   };
 
-  const addText = (bg: string | null, list = false) => {
+  /** at = 누른 자리(보드 칸). 없으면 보이는 곳 가운데 */
+  const addText = (bg: string | null, list = false, at?: { x: number; y: number }) => {
     const w = bg ? 240 : 360;
     const h = list ? 300 : bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
     const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
-    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), ...placeAt(w, h, base), w, h, rotate: 0, z: topZ(), ...style };
+    const pos = at ? { x: Math.round(Math.min(Math.max(at.x - w / 2, 0), BOARD_W - w)), y: Math.round(Math.max(at.y - (bg ? h / 2 : 20), 0)) } : placeAt(w, h, base);
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(list ? { list: true, done: [] } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style };
     commit([...base, it]);
     ensureFont(it.font);
     setActive(it.id);
@@ -410,22 +435,139 @@ export default function Board({
     setEditing(null);
   };
 
-  // ---------- ✏️ 그리기 (D40) ----------
-  const toBoard = (e: React.PointerEvent) => {
-    const r = boxRef.current!.getBoundingClientRect();
-    return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale] as const;
-  };
-
-  const startDrawing = () => {
-    if (editing) finishEdit();
-    setActive(null);
-    setMenu(null);
-    setDrawing(true);
-  };
-
   const changePen = (p: PenStyle) => {
     setPen(p);
     void setPenStyle(p);
+  };
+
+  // ---------- 🔍 확대 · 축소 · ✋ 손바닥 (D41) ----------
+  /** (cx, cy) = 보드 틀 안 자리(px). 그 자리 아래 보드 점이 그대로 있게 확대해요 */
+  const zoomAt = (next: number, cx: number, cy: number) => {
+    const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(next * 100) / 100));
+    if (!fit) return;
+    const bx = (cx - ox) / scale;
+    const by = (cy - oy) / scale;
+    setZoom(z);
+    setOff({ x: cx - bx * fit * z, y: cy - by * fit * z });
+  };
+  const zoomStep = (dir: 1 | -1) => zoomAt(zoom * (dir > 0 ? 1.25 : 0.8), width / 2, viewH / 2);
+
+  useEffect(() => {
+    zoomRef.current = (factor, clientX, clientY) => {
+      const r = boxRef.current?.getBoundingClientRect();
+      if (r) zoomAt(zoom * factor, clientX - r.left, clientY - r.top);
+    };
+  });
+
+  // Ctrl+휠 (노트북 두 손가락 벌리기도 이걸로 와요) = 마우스 자리 기준 확대·축소
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomRef.current(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [saved === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const panDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 붙잡기를 못 해도 계속해요
+    }
+    pan.current = { x: e.clientX, y: e.clientY };
+    setPanning(true);
+  };
+
+  const panMove = (e: React.PointerEvent) => {
+    const last = pan.current;
+    if (!last) return;
+    const dx = e.clientX - last.x;
+    const dy = e.clientY - last.y;
+    pan.current = { x: e.clientX, y: e.clientY };
+    setOff({ x: clampX(ox + dx), y: clampY(oy + dy) });
+  };
+
+  const panUp = () => {
+    pan.current = null;
+    setPanning(false);
+  };
+
+  const chooseTool = (t: Tool) => {
+    if (editing) finishEdit();
+    setMenu(null);
+    if (t !== "select") setActive(null);
+    setTool(t);
+  };
+
+  const hideDock = (h: boolean) => {
+    setDockHidden(h);
+    void setToolbarHidden(h);
+  };
+
+  // 단축키: V 선택 · H 손바닥 · P 펜 · M 포스트잇 · T 글상자 · Esc 선택 · 스페이스바 누르는 동안 손바닥 (D41)
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
+    const onDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+      if (e.key === " ") {
+        if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) return;
+        e.preventDefault(); // 페이지가 내려가거나 버튼이 눌리지 않게
+        if (!e.repeat) setSpaceHand(true);
+        return;
+      }
+      const map: Record<string, Tool> = { v: "select", h: "hand", p: "pen", m: "note", t: "text" };
+      const t = map[e.key.toLowerCase()];
+      if (t === "pen") {
+        // P = 펜 종류 고르기 (사용자): 펜을 쥐고 종류를 펼쳐요. 펜을 쥔 채 또 누르면 다음 종류로 [가정]
+        e.preventDefault();
+        if (tool === "pen") {
+          const i = BRUSHES.findIndex(([b]) => b === pen.brush);
+          const b = BRUSHES[(i + 1) % BRUSHES.length][0];
+          changePen({ ...pen, brush: b, color: colorsOf(b).some(([c]) => c === pen.color) ? pen.color : colorsOf(b)[0][0] });
+        } else chooseTool("pen");
+        if (dockHidden) hideDock(false);
+        setDockOpen(true);
+      } else if (t) {
+        e.preventDefault();
+        chooseTool(t);
+      } else if (e.key === "Escape" && tool !== "select") chooseTool("select");
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === " ") setSpaceHand(false);
+    };
+    const onBlur = () => setSpaceHand(false);
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  });
+
+  /** □ · T: 보드를 누른 자리에 놓고 ▷ 선택으로 돌아가요 (D41) */
+  const placeDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    e.preventDefault();
+    const [bx, by] = toBoard(e);
+    const isNote = tool === "note";
+    addText(isNote ? note.bg : null, isNote && !!note.list, { x: bx, y: by });
+    askBackupOnce();
+    setTool("select");
+  };
+
+  // ---------- ✏️ 그리기 (D40) ----------
+  const toBoard = (e: React.PointerEvent) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale] as const;
   };
 
   const inkDown = (e: React.PointerEvent) => {
@@ -653,20 +795,7 @@ export default function Board({
           ↷
         </button>
         <DecorButton onAdd={addDecor} recent={recent} />
-        <button
-          type="button"
-          onClick={() => (drawing ? setDrawing(false) : startDrawing())}
-          aria-pressed={drawing}
-          title="색연필 · 보드마카 · 하이라이터로 그리기 (Esc: 끝)"
-          className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium ${drawing ? "bg-sky-600 text-white hover:bg-sky-700" : "border border-neutral-300 text-neutral-800 hover:border-neutral-600"}`}
-        >
-          ✏️ 그리기
-        </button>
-        {drawing ? (
-          <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1">
-            <PenBar pen={pen} onPen={changePen} onDone={() => setDrawing(false)} />
-          </div>
-        ) : activeLine ? (
+        {activeLine ? (
           <div className="min-w-0 basis-full sm:ml-1 sm:basis-0 sm:flex-1" onPointerDown={(e) => e.preventDefault()}>
             <LineBar item={activeLine} onChange={(patch) => commit(update(activeLine.id, patch))} />
           </div>
@@ -681,8 +810,16 @@ export default function Board({
           </div>
         ) : (
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
-            <span className="sm:hidden">끌어서 옮겨요 · 누르면 열려요</span>
-            <span className="hidden sm:inline">끌어서 옮겨요 · 모서리로 크기, 위 동그라미로 돌려요 · 그냥 누르면 열려요 · 자동 저장</span>
+            <span className="sm:hidden">끌어서 옮겨요 · 누르면 열려요 · 아래 도구 막대</span>
+            <span className="hidden sm:inline">
+              {drawing
+                ? "끌어서 그려요 · Esc 또는 V로 선택으로"
+                : handOn
+                  ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
+                  : tool === "note" || tool === "text"
+                    ? "보드를 누른 자리에 생겨요"
+                    : "끌어서 옮겨요 · 모서리로 크기, 위 동그라미로 돌려요 · 스페이스바 손바닥 · P 펜 · M 포스트잇 · T 글상자"}
+            </span>
           </p>
         )}
       </div>
@@ -690,15 +827,22 @@ export default function Board({
       <div
         ref={boxRef}
         className="relative isolate w-full overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-neutral-200"
-        style={{
-          height: scale ? boardH * scale : 400,
-          backgroundImage: "radial-gradient(circle, #d4d4d4 1px, transparent 1px)",
-          backgroundSize: scale ? `${40 * scale}px ${40 * scale}px` : undefined,
-        }}
+        style={{ height: fit ? viewH : 400 }}
         onPointerDown={() => setActive(null)}
         aria-label="보드"
         role="region"
       >
+        <div
+          ref={canvasRef}
+          className="absolute left-0 top-0"
+          style={{
+            width: BOARD_W * scale,
+            height: boardH * scale,
+            transform: `translate(${ox}px, ${oy}px)`,
+            backgroundImage: "radial-gradient(circle, #d4d4d4 1px, transparent 1px)",
+            backgroundSize: scale ? `${40 * scale}px ${40 * scale}px` : undefined,
+          }}
+        >
         {scale > 0 &&
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
           items.map((it) => {
@@ -727,7 +871,7 @@ export default function Board({
                   })
                 }
                 onTurnDown={(e) => {
-                  const r = boxRef.current!.getBoundingClientRect();
+                  const r = canvasRef.current!.getBoundingClientRect();
                   start(e, { kind: "turn", id: it.id, cx: r.left + (it.x + it.w / 2) * scale, cy: r.top + (it.y + it.h / 2) * scale });
                 }}
                 onMove={onMove}
@@ -770,7 +914,7 @@ export default function Board({
               </ItemFrame>
             );
           })}
-        {drawing && scale > 0 && (
+        {drawing && !handOn && scale > 0 && (
           // 그리는 동안엔 보드 위를 덮어서, 끌면 픽이 아니라 선이 생겨요 (D40)
           <div
             className="absolute inset-0 cursor-crosshair touch-none"
@@ -789,7 +933,54 @@ export default function Board({
             )}
           </div>
         )}
+        {(tool === "note" || tool === "text") && !handOn && scale > 0 && (
+          <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
+        )}
+        </div>
+        {handOn && scale > 0 && (
+          // ✋ 손바닥: 끌면 화면이 움직여요 (D41)
+          <div
+            className={`absolute inset-0 touch-none ${panning ? "cursor-grabbing" : "cursor-grab"}`}
+            style={{ zIndex: 100001 }}
+            onPointerDown={panDown}
+            onPointerMove={panMove}
+            onPointerUp={panUp}
+            onPointerCancel={panUp}
+            onLostPointerCapture={panUp}
+            aria-label="손바닥 (끌어서 화면 옮기기)"
+          />
+        )}
+        {fit > 0 && (
+          <div
+            className="absolute right-2 top-2 flex items-center rounded-full bg-white/95 text-xs text-neutral-700 shadow ring-1 ring-neutral-200"
+            style={{ zIndex: 100002 }}
+            onPointerDown={(e) => e.stopPropagation()}
+            role="group"
+            aria-label="확대 · 축소"
+          >
+            <button type="button" aria-label="축소" title="축소 (Ctrl+휠)" onClick={() => zoomStep(-1)} disabled={zoom <= ZOOM_MIN} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
+              −
+            </button>
+            <button
+              type="button"
+              aria-label="처음 크기로"
+              title="처음 크기로"
+              onClick={() => {
+                setZoom(1);
+                setOff({ x: 0, y: 0 });
+              }}
+              className="h-7 min-w-11 rounded-full px-1 tabular-nums hover:bg-neutral-100"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button type="button" aria-label="확대" title="확대 (Ctrl+휠)" onClick={() => zoomStep(1)} disabled={zoom >= ZOOM_MAX} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
+              ＋
+            </button>
+          </div>
+        )}
       </div>
+
+      <ToolDock open={dockOpen} onOpen={setDockOpen} tool={tool} onTool={chooseTool} pen={pen} onPen={changePen} note={note} onNote={setNote} hidden={dockHidden} onHidden={hideDock} />
 
       {menu && menuItem && (
         <div
@@ -820,7 +1011,8 @@ export default function Board({
         <div
           role="dialog"
           aria-label="백업 권유"
-          className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
+          className="fixed inset-x-0 bottom-48 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
+          // 아래 도구 막대·펜 고르기를 가리지 않게 조금 위에 (D41)
         >
           {backupAsk === "done" ? (
             <p role="status">📦 백업 파일을 내려받았어요.</p>

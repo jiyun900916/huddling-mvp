@@ -509,6 +509,15 @@ export async function addRecentDecor(p: DecorPreset): Promise<DecorPreset[]> {
   return next;
 }
 
+/** 🧰 보드 도구 막대를 숨겼나요? (D41) */
+export async function getToolbarHidden(): Promise<boolean> {
+  return (await getSetting<boolean>("toolbarHidden")) === true;
+}
+
+export async function setToolbarHidden(hidden: boolean): Promise<void> {
+  await setSetting("toolbarHidden", hidden);
+}
+
 /** ✏️ 마지막에 쓴 펜 · 굵기 · 색 (D40) */
 export async function getPenStyle(): Promise<PenStyle | undefined> {
   return getSetting<PenStyle>("penStyle");

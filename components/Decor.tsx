@@ -2,7 +2,7 @@
 
 // ✍️ 꾸미기 (slices S25b ① · decisions D28 · D39)
 // - DecorButton: 보드 위 막대의 [＋ 꾸미기] → [글] [스티커] [테이프] [최근] (② 2026-12-12)
-// - PenBar: [✏️ 그리기] 중 펜 막대 · LineBar: 화살표·🐷·밑줄 선 모양 (D40)
+// - LineBar: 화살표·🐷·밑줄 선 모양 (D40) · 펜 고르기는 도구 막대 ToolDock으로 옮김 (D41)
 // - TextBar: 글을 고르면 보드 위 막대 자리에 뜨는 글 막대 — 글꼴 · 두께 · 크기 · 색 · 정렬 · 포스트잇 색
 
 import { useEffect, useRef, useState } from "react";
@@ -17,13 +17,10 @@ import {
   fontOf,
   nearestWeight,
 } from "@/lib/fonts";
-import type { DecorPreset, FontId, LineStyle, PenStyle, StickerItem, TextItem, TextStyle } from "@/lib/types";
+import type { DecorPreset, FontId, LineStyle, StickerItem, TextItem, TextStyle } from "@/lib/types";
 import {
-  BRUSHES,
   INK_COLORS,
-  colorsOf,
   MARK_COLORS,
-  PEN_SIZES,
   STICKERS,
   STICKER_GROUPS,
   StickerArt,
@@ -377,39 +374,6 @@ function ColorDots({ colors, value, onPick, label }: { colors: [string, string][
 
 const seg = (on: boolean) =>
   `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
-
-/** ✏️ 그리기 중 펜 막대 (D40): 펜 · 굵기 · 색 · [다 그렸어요] */
-export function PenBar({ pen, onPen, onDone }: { pen: PenStyle; onPen: (p: PenStyle) => void; onDone: () => void }) {
-  return (
-    <div role="toolbar" aria-label="펜 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="펜">
-        {BRUSHES.map(([b, label]) => (
-          <button
-            key={b}
-            type="button"
-            aria-pressed={pen.brush === b}
-            // 하이라이터 ↔ 다른 펜으로 바꾸면 그 펜에 맞는 색으로 (형광색 ↔ 진한 색)
-            onClick={() => onPen({ ...pen, brush: b, color: colorsOf(b).some(([c]) => c === pen.color) ? pen.color : colorsOf(b)[0][0] })}
-            className={seg(pen.brush === b)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="굵기">
-        {PEN_SIZES.map(([n, label]) => (
-          <button key={n} type="button" aria-label={`굵기 ${label}`} title={label} aria-pressed={pen.size === n} onClick={() => onPen({ ...pen, size: n })} className={`${seg(pen.size === n)} flex w-9 items-center justify-center px-0`}>
-            <span className="rounded-full bg-current" style={{ width: 3 + n / 2, height: 3 + n / 2 }} aria-hidden />
-          </button>
-        ))}
-      </div>
-      <ColorDots colors={colorsOf(pen.brush)} value={pen.color} onPick={(color) => onPen({ ...pen, color })} label="펜 색" />
-      <button type="button" onClick={onDone} className="ml-auto h-8 rounded-full bg-neutral-900 px-3 text-sm font-medium text-white hover:bg-neutral-700">
-        다 그렸어요
-      </button>
-    </div>
-  );
-}
 
 /** 화살표 · 🐷 · 밑줄을 고르면 뜨는 선 막대 (D40): 선 모양 · 색 */
 export function LineBar({ item, onChange }: { item: StickerItem; onChange: (patch: { line?: LineStyle; color?: string }) => void }) {
