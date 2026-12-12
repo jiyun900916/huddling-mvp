@@ -8,6 +8,7 @@
 // - mode "box": 줄 맞춤 계산이 정한 자리·크기에 꽉 채워요 (S6)
 // - 구석 [⋯]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
 
+import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useEffect, useState, type CSSProperties } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
@@ -45,7 +46,11 @@ export default function PickTile({
 }) {
   const src = useObjectUrl(pick.thumb);
   const openMenu = usePickMenu();
-  const inner = src ? (
+  const inner = isDoc(pick) ? (
+    <span className={`block h-full ${mode === "row" ? "w-[78px] sm:w-[125px]" : "w-full"}`}>
+      <DocPreview pick={pick} />
+    </span>
+  ) : src ? (
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
     <img
       src={src}
@@ -96,14 +101,11 @@ export default function PickTile({
   );
 
   const opener =
-    pick.kind === "image" ? (
+    pick.kind !== "link" ? (
       <button
       type="button"
-      onClick={() => {
-        onView(pick);
-        void markOpened(pick.id);
-      }}
-      aria-label={`캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`}
+      onClick={() => openPick(pick, onView)}
+      aria-label={pick.kind === "file" ? `${pick.fileName} 열기` : `캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`}
       className={cls}
     >
       {inner}

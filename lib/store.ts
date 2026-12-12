@@ -227,6 +227,7 @@ export type PickInput = PickExtra &
       memo?: string;
       drawerId: string;
     }
+  | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string } // 📄 서류 (D60)
   );
 
 export async function savePick(input: PickInput): Promise<Pick> {
@@ -243,8 +244,24 @@ export async function savePick(input: PickInput): Promise<Pick> {
     updatedAt: t,
     deletedAt: null,
   };
+  const ext = (n: string) => (n.includes(".") ? n.split(".").pop()!.toUpperCase().slice(0, 6) : "파일");
   const pick: Pick =
-    input.kind === "link"
+    input.kind === "file"
+      ? {
+          ...base,
+          kind: "file",
+          url: "",
+          urlKey: "",
+          siteName: ext(input.fileName),
+          title: input.fileName.slice(0, 200),
+          thumb: null,
+          previewAt: t,
+          file: input.file,
+          fileName: input.fileName.slice(0, 200),
+          fileType: input.file.type || "",
+          fileSize: input.file.size,
+        }
+      : input.kind === "link"
       ? {
           ...base,
           kind: "link",
@@ -555,6 +572,7 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
       ...p,
       thumb: p.thumb ? await blobToDataUrl(p.thumb) : null,
       image: p.image ? await blobToDataUrl(p.image) : null,
+      file: p.file ? await blobToDataUrl(p.file) : null, // 📄 서류 (D60)
     })),
   );
   const d = new Date();
@@ -872,7 +890,7 @@ export async function setShelfSort(id: string, sort: PickSort): Promise<void> {
 }
 
 /** 🏷️ 드로어 줄마다 종류 고르기 (D56): 없으면 전체 */
-export type ShelfStage = "all" | NonNullable<Pick["stage"]> | "ref";
+export type ShelfStage = "all" | NonNullable<Pick["stage"]> | "ref" | "doc";
 export async function getShelfStages(): Promise<Record<string, ShelfStage>> {
   try {
     return (await getSetting<Record<string, ShelfStage>>("shelfStages")) ?? {};

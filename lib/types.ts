@@ -1,7 +1,7 @@
 // 리픽 데이터 설계도 (decisions D1 · D21 · D25, slices S1)
 // 시간은 서버(Supabase)로 옮기기 쉽게 ISO 문자열로 저장해요.
 
-export type PickKind = "link" | "image";
+export type PickKind = "link" | "image" | "file"; // file = 📄 서류 (D60)
 
 export interface Pick {
   id: string; // UUID
@@ -20,6 +20,11 @@ export interface Pick {
   lastOpenedAt?: string | null;
   width?: number; // 저장한 원본 크기
   height?: number;
+  // 📄 서류 (D60) — kind "file"
+  file?: Blob | null; // 원래 파일 그대로
+  fileName?: string; // 원래 파일 이름 (내려받을 때 이 이름으로)
+  fileType?: string; // MIME (없으면 빈 값)
+  fileSize?: number;
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
   chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
   // 🏷️ 자료 정보 (D53) — 모두 선택
@@ -120,6 +125,7 @@ export interface Drawer {
   deletedAt: string | null;
 }
 
+export const FILE_MAX = 50 * 1024 * 1024; // 📄 서류 한 파일 50MB [가정] D60
 export const MEMO_MAX = 100; // [가정] D25
 export const NOTE_MAX = 200; // 드로어 설명 [가정] D33
 

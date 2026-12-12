@@ -12,10 +12,11 @@ import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { useRatios } from "./useRatios";
-import { markOpened, renameTopic, setApproved, updatePickChanges } from "@/lib/store";
+import { openPick } from "./DocFile";
+import { renameTopic, setApproved, updatePickChanges } from "@/lib/store";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
-export type StageFilter = "all" | PickStage;
+export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 
 export function StageBar({
   stage,
@@ -23,16 +24,24 @@ export function StageBar({
   busy,
   onStage,
   onUpload,
+  onDocLink,
 }: {
   stage: StageFilter;
   counts: Record<StageFilter, number>;
   busy: boolean;
   onStage: (s: StageFilter) => void;
   onUpload: (files: File[]) => void;
+  onDocLink?: (url: string, name: string) => Promise<boolean>; // 🔗 문서 링크 (D60)
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const items: [StageFilter, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [StageFilter, string])];
-  const upTo = stage === "all" ? "레퍼런스" : PICK_STAGES.find(([k]) => k === stage)![2];
+  const [link, setLink] = useState("");
+  const [linkName, setLinkName] = useState("");
+  const items: [StageFilter, string][] = [
+    ["all", "전체"],
+    ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [StageFilter, string]),
+    ["doc", "📄 서류"],
+  ];
+  const upTo = stage === "all" ? "레퍼런스" : stage === "doc" ? "서류" : PICK_STAGES.find(([k]) => k === stage)![2];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <div className="flex flex-wrap gap-1" role="group" aria-label="자료 종류로 보기">
@@ -58,10 +67,44 @@ export function StageBar({
       >
         {busy ? "올리는 중…" : `＋ ${upTo} 올리기`}
       </button>
+      {stage === "doc" && onDocLink && (
+        <form
+          className="flex w-full flex-wrap items-center gap-1.5 rounded-xl bg-neutral-50 p-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onDocLink(link, linkName).then((ok) => {
+              if (ok) {
+                setLink("");
+                setLinkName("");
+              }
+            });
+          }}
+        >
+          <span className="text-sm">🔗</span>
+          <input
+            aria-label="문서 링크"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="Google 문서 · 시트 · 슬라이드 · 드라이브 · 오피스 · 노션 주소"
+            className="min-w-0 flex-[2_1_14rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
+          />
+          <input
+            aria-label="문서 이름"
+            value={linkName}
+            maxLength={100}
+            onChange={(e) => setLinkName(e.target.value)}
+            placeholder="이름 (예: 견적서 v2)"
+            className="min-w-0 flex-[1_1_8rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
+          />
+          <button type="submit" disabled={!link.trim()} className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-40">
+            링크 넣기
+          </button>
+        </form>
+      )}
       <input
         ref={fileRef}
         type="file"
-        accept="image/*"
+        accept={stage === "doc" ? undefined : "image/*"}
         multiple
         hidden
         onChange={(e) => {
@@ -243,9 +286,7 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
   const src = useObjectUrl(pick.thumb);
   const openMenu = usePickMenu();
   const open = () => {
-    void markOpened(pick.id);
-    if (pick.kind === "image") onView(pick);
-    else window.open(pick.url, "_blank", "noopener,noreferrer");
+    openPick(pick, onView);
   };
   return (
     <article data-pick-id={pick.id} className="group/tile relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white" {...menuHandlers(openMenu, pick)}>
@@ -402,9 +443,7 @@ function NoteSpread({
   const src = useObjectUrl(pick.image ?? pick.thumb);
   const openMenu = usePickMenu();
   const open = () => {
-    void markOpened(pick.id);
-    if (pick.kind === "image") onView(pick);
-    else window.open(pick.url, "_blank", "noopener,noreferrer");
+    openPick(pick, onView);
   };
   return (
     <article

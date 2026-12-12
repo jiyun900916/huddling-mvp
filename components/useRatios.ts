@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import type { Pick } from "@/lib/types";
+import { isDoc } from "./DocFile";
 
 export const DEFAULT_RATIO = 4 / 3; // 썸네일이 없거나 아직 모를 때
 
@@ -29,6 +30,7 @@ export function useRatios(picks: Pick[]) {
     };
   }, [picks]);
   return (p: Pick) => {
+    if (isDoc(p)) return 0.78; // 📄 서류 = 세로 종이 (D60)
     if (p.width && p.height) return p.width / Math.min(p.height, p.width * 1.5); // 긴 캡처는 썸네일처럼 위쪽만
     return ratioCache.get(p.id) ?? DEFAULT_RATIO;
   };

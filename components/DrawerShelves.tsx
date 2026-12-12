@@ -9,6 +9,7 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
+import { isDoc } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
@@ -50,7 +51,7 @@ const SORTS: [PickSort, string][] = [
   ["name", "가나다순"],
 ];
 // 🏷️ 종류 고르기 (D56)
-const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string])];
+const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string]), ["doc", "📄 서류"]];
 /** 받침이 있으면 "이", 없으면 "가" (최종본이 · 레퍼런스가) */
 const josa = (w: string) => {
   const c = w.charCodeAt(w.length - 1) - 0xac00;
@@ -155,7 +156,10 @@ function Shelf({
   const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
   const photo = drawer ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
-  const kept = useMemo(() => (stage === "all" ? picks : picks.filter((p) => (p.stage ?? "ref") === stage)), [picks, stage]);
+  const kept = useMemo(
+    () => (stage === "all" ? picks : stage === "doc" ? picks.filter(isDoc) : picks.filter((p) => !isDoc(p) && (p.stage ?? "ref") === stage)),
+    [picks, stage],
+  );
   const sorted = useMemo(() => sortPicks(kept, sort), [kept, sort]);
   const stageName = STAGES.find(([k]) => k === stage)?.[1] ?? "";
   const shown = useMemo(() => (open ? sorted : sorted.slice(0, SHELF_MAX)), [sorted, open]);

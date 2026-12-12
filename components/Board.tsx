@@ -14,6 +14,7 @@
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
@@ -35,7 +36,6 @@ import {
   getTextStyle,
   getToolbarHidden,
   markBoardBackupShown,
-  markOpened,
   saveBoard,
   setPenStyle,
   setTextStyle,
@@ -476,11 +476,7 @@ export default function Board({
     );
   const topZ = () => Math.max(0, ...items.map((it) => it.z)) + 1;
 
-  const open = (p: Pick) => {
-    void markOpened(p.id);
-    if (p.kind === "image") onView(p);
-    else window.open(p.url, "_blank", "noopener,noreferrer");
-  };
+  const open = (p: Pick) => openPick(p, onView); // 📄 서류는 새 탭 · 내려받기 (D60)
 
   // ---------- 🔗 연결선 (D43) ----------
   /** 보드 (x, y)에 있는 맨 앞 칸 (구역·선은 빼고) */
@@ -2283,7 +2279,9 @@ function PickFace({
 }) {
   const src = useObjectUrl(pick.thumb);
   const label = pickLabel(pick);
-  const inner = src ? (
+  const inner = isDoc(pick) ? (
+    <DocPreview pick={pick} />
+  ) : src ? (
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
     <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
   ) : (
@@ -2303,8 +2301,8 @@ function PickFace({
     className:
       "block h-full w-full overflow-hidden rounded-md bg-neutral-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
   };
-  return pick.kind === "image" ? (
-    <button type="button" aria-label={`캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>
+  return pick.kind !== "link" ? (
+    <button type="button" aria-label={pick.kind === "file" ? `${pick.fileName} 열기 (화살표로 옮기기)` : `캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>
       {inner}
     </button>
   ) : (

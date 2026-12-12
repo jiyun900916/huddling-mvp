@@ -24,6 +24,11 @@ import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { isImageFile, prepareImage } from "@/lib/image";
 import { usePickInfo } from "./PickMenu";
 import { stageOf } from "./PickInfo";
+import { DocCards, docLinkKind, isDoc } from "./DocFile";
+import { toPickableUrl } from "@/lib/url";
+import { FILE_MAX } from "@/lib/types";
+/** 📄 서류는 따로 (D60) */
+const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
 import { ConfirmNotes, FinalVersions, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
 
 const PER_PAGE = 30; // D8
@@ -68,7 +73,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   }, [id]);
 
   // 🧹 전체 보기 = 🏁 최종본 · ✅ 컨펌 자료 칸 + 📌 레퍼런스 줄 맞춤 (D59). 페이지는 레퍼런스만
-  const refs = useMemo(() => picks.filter((p) => stageOf(p) === "ref"), [picks]);
+  const refs = useMemo(() => picks.filter((p) => kindOf(p) === "ref"), [picks]);
   const multiKind = refs.length < picks.length;
   // 페이지: ?page=2. [보러 가기]로 온 픽이 있으면 그 픽이 있는 페이지
   const pageCount = Math.max(1, Math.ceil(refs.length / PER_PAGE));
@@ -120,12 +125,25 @@ export default function DrawerScreen({ id }: { id: string }) {
   }
 
   // 🏷️ 종류별 개수 · ＋ 올리기 (D53)
-  const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0 };
-  for (const p of picks) counts[stageOf(p)]++;
+  const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0, doc: 0 };
+  for (const p of picks) counts[kindOf(p)]++;
   const upload = async (files: File[], toTask?: string | null) => {
     const st = toTask !== undefined ? "final" : stage === "all" ? "ref" : stage; // toTask = 🏁 새 버전 (D54)
     setUploading(true);
     let first: Pick | null = null;
+    if (st === "doc") {
+      // 📄 서류: 어떤 파일이든 그대로 (D60)
+      const big = files.filter((f) => f.size > FILE_MAX);
+      try {
+        for (const f of files) if (f.size <= FILE_MAX) await savePick({ kind: "file", file: f, fileName: f.name, drawerId: id });
+      } catch (e) {
+        alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 파일을 지워 주세요." : "파일을 저장하지 못했어요");
+      } finally {
+        setUploading(false);
+      }
+      if (big.length) alert(`50MB보다 큰 파일은 못 올려요: ${big.map((f) => f.name).join(", ")}`);
+      return;
+    }
     try {
       for (const f of files) {
         if (!isImageFile(f)) continue;
@@ -140,6 +158,18 @@ export default function DrawerScreen({ id }: { id: string }) {
     }
     if (first && st !== "ref" && toTask === undefined) openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
     else if (!first) alert("사진 파일만 올릴 수 있어요");
+  };
+
+  // 🔗 문서 링크 넣기 (D60)
+  const addDocLink = async (raw: string, name: string) => {
+    const url = toPickableUrl(raw.trim());
+    if (!url) {
+      alert("주소를 다시 확인해 주세요 (https://로 시작하는 링크)");
+      return false;
+    }
+    if (!docLinkKind(url) && !confirm("Google · 오피스 · 노션 문서 주소가 아니에요. 그래도 서류로 넣을까요? (일반 링크로 저장돼요)")) return false;
+    await savePick({ kind: "link", url, memo: name, drawerId: id });
+    return true;
   };
 
   const goPage = (n: number) => {
@@ -221,16 +251,18 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
-      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} />}
+      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} onDocLink={addDocLink} />}
 
       {onPlan ? (
         <Schedule drawer={drawer} />
       ) : !onBoard && stage === "ref" ? (
-        <RefGroups drawerId={id} picks={picks.filter((p) => stageOf(p) === "ref")} onView={setViewing} />
+        <RefGroups drawerId={id} picks={picks.filter((p) => kindOf(p) === "ref")} onView={setViewing} />
+      ) : !onBoard && stage === "doc" ? (
+        <DocCards picks={picks.filter(isDoc)} highlight={pickParam} />
       ) : !onBoard && stage === "final" ? (
-        <FinalVersions picks={picks.filter((p) => stageOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
+        <FinalVersions picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (
-        <ConfirmNotes picks={picks.filter((p) => stageOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
+        <ConfirmNotes picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
       ) : onBoard ? (
@@ -239,8 +271,20 @@ export default function DrawerScreen({ id }: { id: string }) {
         <div className="flex flex-col gap-8">
           {multiKind && page === 1 && (
             <>
-              <StageSection stage="final" picks={picks.filter((p) => stageOf(p) === "final")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
-              <StageSection stage="confirm" picks={picks.filter((p) => stageOf(p) === "confirm")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
+              <StageSection stage="final" picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
+              <StageSection stage="confirm" picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
+              {counts.doc > 0 && (
+                <section className="flex flex-col gap-3" aria-label="서류">
+                  <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+                    <h2 className="font-semibold">📄 서류</h2>
+                    <span className="text-sm text-neutral-400">{counts.doc}</span>
+                    <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+                      서류만 보기 →
+                    </button>
+                  </div>
+                  <DocCards picks={picks.filter(isDoc)} highlight={pickParam} max={5} />
+                </section>
+              )}
             </>
           )}
           {refs.length > 0 && (

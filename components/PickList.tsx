@@ -4,6 +4,7 @@
 // - 한 번 누르면 열기 (S3 · D26): 링크 픽은 새 탭, 캡처 픽은 크게 보기 (S7 · D25). 연 횟수를 기록해요.
 // - 썸네일이 없으면(사이트가 막았거나 아직 불러오는 중) 사이트 이름 카드로 보여요.
 
+import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useEffect, useState } from "react";
 import ImageViewer from "./ImageViewer";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
@@ -11,6 +12,11 @@ import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
 function Thumb({ pick }: { pick: Pick }) {
+  if (isDoc(pick)) return <DocPreview pick={pick} />;
+  return <ImageThumb pick={pick} />;
+}
+
+function ImageThumb({ pick }: { pick: Pick }) {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,7 +63,7 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
       </div>
       <div className="px-3 py-2">
         <p className="line-clamp-2 text-sm font-medium leading-snug">
-          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.title || pick.siteName}
+          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? `📄 ${pick.fileName}` : pick.title || pick.siteName}
         </p>
         <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-xs text-neutral-500">{pick.siteName}</span>
@@ -113,15 +119,14 @@ export default function PickList({
             }`}
           >
             {/* 한 번 누르면 열기 (D26): 링크는 새 탭, 캡처는 크게 보기. 키보드는 Tab → Enter */}
-            {p.kind === "image" ? (
+            {p.kind !== "link" ? (
               <button
                 type="button"
                 onClick={() => {
-                  setViewing(p);
-                  void markOpened(p.id);
+                  openPick(p, setViewing); // 📄 서류는 새 탭 · 내려받기 (D60)
                   onOpen?.(p);
                 }}
-                aria-label={`캡처 크게 보기${p.memo ? `: ${p.memo}` : ""}`}
+                aria-label={p.kind === "file" ? `${p.fileName} 열기` : `캡처 크게 보기${p.memo ? `: ${p.memo}` : ""}`}
                 className={cardClass}
               >
                 <CardBody pick={p} drawerById={byId} />
