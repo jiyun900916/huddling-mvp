@@ -263,7 +263,7 @@ export function ProjectInfoSheet({
               ✏️ {hasInfo(drawer) ? "고치기" : "정보 적기"}
             </button>
             <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
-              드로어 열기 →
+              프로젝트 열기 →
             </Link>
           </div>
         </div>
@@ -420,7 +420,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               ))}
             </div>
             {look === "text" ? (
-              <p className="text-xs text-neutral-500">필름통 이름표에 이름 · 상태 · 기간만 보여요.</p>
+              <p className="text-xs text-neutral-500">이름표엔 이름 · 상태 · 기간만 보여요.</p>
             ) : (
             <>
             <div className="flex items-start gap-3">
@@ -430,7 +430,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               <div className="flex flex-col items-start gap-1">
                 {withThumb.length > 0 && (
                   <button type="button" onClick={() => setChoosing((v) => !v)} className="text-sm text-neutral-700 hover:underline">
-                    🖼️ 이 드로어 사진에서 고르기
+                    🖼️ 이 프로젝트 사진에서 고르기
                   </button>
                 )}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
@@ -449,7 +449,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               </div>
             </div>
             {choosing && (
-              <div className="mt-2 grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto" role="group" aria-label="드로어 사진">
+              <div className="mt-2 grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto" role="group" aria-label="프로젝트 사진">
                 {withThumb.map((p) => (
                   <PickThumb
                     key={p.id}

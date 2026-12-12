@@ -48,11 +48,11 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
           </p>
         ))
       ) : (
-        <p className={muted}>{picks.length ? "아직 남긴 메모가 없어요" : "아직 픽이 없어요"}</p>
+        <p className={muted}>{picks.length ? "아직 남긴 메모가 없어요" : "아직 비어 있어요"}</p>
       )}
       {picks.length > 0 && (
         <p className={`mt-1 ${muted}`}>
-          {picks.length}장{last && ` · 마지막 픽 ${last}`}
+          {picks.length}장{last && ` · 마지막 ${last}`}
         </p>
       )}
     </>
@@ -131,7 +131,7 @@ function Bundle({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
             {n === 0 ? (
               <span className="flex h-full flex-col items-center justify-center gap-1 p-3 text-center">
                 <span className="text-3xl">📔</span>
-                <span className="text-xs text-neutral-500">아직 픽이 없어요</span>
+                <span className="text-xs text-neutral-500">아직 비어 있어요</span>
               </span>
             ) : n === 1 ? (
               <CoverCell pick={cover.picks[0]} color={drawer.color} big />
@@ -277,7 +277,7 @@ export default function DrawerBundles({ picks, drawers }: { picks: Pick[]; drawe
   for (const p of picks) for (const id of p.drawerIds) byDrawer.set(id, [...(byDrawer.get(id) ?? []), p]);
 
   return (
-    <ul className="grid w-full grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-4" aria-label="드로어 묶음">
+    <ul className="grid w-full grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-4" aria-label="프로젝트 묶음">
       {drawers.map((d) => (
         <Bundle key={d.id} drawer={d} picks={byDrawer.get(d.id) ?? []} />
       ))}

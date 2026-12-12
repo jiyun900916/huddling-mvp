@@ -116,8 +116,8 @@ export default function DrawerScreen({ id }: { id: string }) {
   if (drawer === null) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <p className="font-medium">이 브라우저에는 없는 드로어예요</p>
-        <p className="text-sm text-neutral-500">픽은 지금 이 브라우저에만 저장돼요. 다른 기기에서 만든 드로어는 여기서 안 보여요.</p>
+        <p className="font-medium">이 브라우저엔 없는 프로젝트예요</p>
+        <p className="text-sm text-neutral-500">다른 기기에서 만든 건 여기서 안 보여요</p>
         <Link href="/" className="mt-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">
           홈으로
         </Link>
@@ -158,7 +158,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         first ??= p;
       }
     } catch (e) {
-      alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 픽을 지워 주세요." : "이 파일은 사진으로 못 읽었어요");
+      alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 자료를 지워 주세요." : "이 파일은 사진으로 못 읽었어요");
     } finally {
       setUploading(false);
     }
@@ -173,7 +173,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       alert("주소를 다시 확인해 주세요 (https://로 시작하는 링크)");
       return false;
     }
-    if (!docLinkKind(url) && !confirm("Google · 오피스 · 노션 문서 주소가 아니에요. 그래도 서류로 넣을까요? (일반 링크로 저장돼요)")) return false;
+    if (!docLinkKind(url) && !confirm("Google · 오피스 · 노션 문서 주소가 아니에요. 그래도 문서로 넣을까요? (일반 링크로 저장돼요)")) return false;
     await savePick({ kind: "link", url, memo: name, drawerId: id });
     return true;
   };
@@ -216,11 +216,11 @@ export default function DrawerScreen({ id }: { id: string }) {
       {/* 🎁 예시 드로어 (D55) */}
       {drawer.sample && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <span>🎁 예시 드로어예요. 마음껏 눌러 보고 적어 보세요.</span>
+          <span>🎁 예시 프로젝트 · 마음껏 만져 보세요</span>
           <button
             type="button"
             onClick={() => {
-              if (!confirm("예시 드로어와 그 안의 사진을 지울까요?")) return;
+              if (!confirm("예시 프로젝트와 그 안의 사진을 지울까요?")) return;
               void removeSampleDrawer(id).then(() => router.push("/"));
             }}
             className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
@@ -232,7 +232,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
-      <div role="tablist" aria-label="드로어 보기" className="flex gap-1 border-b border-neutral-200">
+      <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-neutral-200">
         {(
           [
             ["grid", "🧱 모아 보기", `/drawer/${id}`],
@@ -270,7 +270,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage !== "all" ? (
         <ConfirmNotes picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
-        <p className="py-10 text-center text-sm text-neutral-500">아직 이 드로어에 픽이 없어요. 홈에서 링크나 캡처를 붙여 넣어 보세요.</p>
+        <p className="py-10 text-center text-sm text-neutral-500">아직 비어 있어요 · 홈에서 링크나 캡처를 붙여 넣으면 담겨요</p>
       ) : onBoard ? (
         <Board drawerId={id} picks={picks} onView={setViewing} />
       ) : (
@@ -280,12 +280,12 @@ export default function DrawerScreen({ id }: { id: string }) {
               <StageSection stage="final" picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
               <StageSection stage="confirm" picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
               {counts.doc > 0 && (
-                <section className="flex flex-col gap-3" aria-label="서류">
+                <section className="flex flex-col gap-3" aria-label="문서">
                   <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
-                    <h2 className="font-semibold">📄 서류</h2>
+                    <h2 className="font-semibold">📄 문서</h2>
                     <span className="text-sm text-neutral-400">{counts.doc}</span>
                     <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-                      서류만 보기 →
+                      문서만 보기 →
                     </button>
                   </div>
                   <DocCards picks={picks.filter(isDoc)} highlight={pickParam} max={5} />

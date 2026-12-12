@@ -51,7 +51,7 @@ const SORTS: [PickSort, string][] = [
   ["name", "가나다순"],
 ];
 // 🏷️ 종류 고르기 (D56)
-const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string]), ["doc", "📄 서류"]];
+const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string]), ["doc", "📄 문서"]];
 /** 받침이 있으면 "이", 없으면 "가" (최종본이 · 레퍼런스가) */
 const josa = (w: string) => {
   const c = w.charCodeAt(w.length - 1) - 0xac00;
@@ -230,7 +230,7 @@ function Shelf({
     "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
 
   return (
-    <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 드로어`}>
+    <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 프로젝트`}>
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
           {!color && <span aria-hidden>📚</span>}
@@ -271,7 +271,7 @@ function Shelf({
         </div>
 
         {/* 드로어마다 똑같이, 늘 같은 자리: 📝 메모 · 정렬 · 펼치기 · 전체 보기 (D32).
-            빈 드로어는 흐리게(누를 수 없게). 폰에서 좁으면 아랫줄로 내려가요 */}
+            빈 프로젝트는 흐리게(누를 수 없게). 폰에서 좁으면 아랫줄로 내려가요 */}
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
               <button
                 type="button"
@@ -338,10 +338,10 @@ function Shelf({
       </header>
 
       {picks.length === 0 ? (
-        <p className="text-sm text-neutral-400">아직 픽이 없어요</p>
+        <p className="text-sm text-neutral-400">아직 비어 있어요</p>
       ) : kept.length === 0 ? (
         <p className="text-sm text-neutral-400">
-          {isAll ? "아직 어느 드로어에도" : "이 드로어엔"} {stageName}{josa(stageName)} 없어요. 사진 [⋯] → 🏷️ 자료 정보에서 종류를 바꾸면 여기 모여요
+          {isAll ? "아직" : "이 프로젝트엔"} {stageName}{josa(stageName)} 없어요
           {isAll ? " (홈 아래 🎁 예시로 미리 볼 수도 있어요)" : ""}.
         </p>
       ) : open ? (
@@ -607,7 +607,7 @@ export default function DrawerShelves({
         {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
         {drawers.length >= 2 && (
           <nav
-            aria-label="드로어 바로가기"
+            aria-label="프로젝트 바로가기"
             className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {drawers.map((d) => (

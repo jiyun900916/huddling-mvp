@@ -45,7 +45,7 @@ export interface Pick {
 /** 🏷️ 자료 종류 (D53) */
 export const PICK_STAGES = [
   ["ref", "📌", "레퍼런스"],
-  ["confirm", "✅", "컨펌 자료"],
+  ["confirm", "✅", "시안"],
   ["final", "🏁", "최종본"],
 ] as const;
 export type PickStage = (typeof PICK_STAGES)[number][0];

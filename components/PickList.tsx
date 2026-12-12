@@ -108,7 +108,7 @@ export default function PickList({
 
   return (
     <>
-      <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="내 픽">
+      <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="내 자료">
         {picks.map((p) => (
           <li
             key={p.id}

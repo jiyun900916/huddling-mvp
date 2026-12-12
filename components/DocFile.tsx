@@ -461,7 +461,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
           {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
           {pick.hideLook && (
-            <span className="ml-1" title="가린 서류 — [⋯]에서 풀어요">
+            <span className="ml-1" title="가린 문서 — [⋯]에서 풀어요">
               · 🙈
             </span>
           )}
@@ -655,9 +655,9 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
     return () => window.removeEventListener("keydown", key);
   }, [onClose, picks.length, k]);
   return (
-    <div data-over-viewer className="fixed inset-0 z-[70] flex flex-col bg-neutral-900/80 p-2 sm:p-4" role="dialog" aria-modal aria-label="서류 보기">
+    <div data-over-viewer className="fixed inset-0 z-[70] flex flex-col bg-neutral-900/80 p-2 sm:p-4" role="dialog" aria-modal aria-label="문서 보기">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white sm:flex-row">
-        <ol hidden={picks.length < 2} className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-200 p-2 sm:w-60 sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label="고른 서류">
+        <ol hidden={picks.length < 2} className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-200 p-2 sm:w-60 sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label="고른 문서">
           {picks.map((p, n) => (
             <li key={p.id} className="shrink-0">
               <button
@@ -714,7 +714,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 <div className="h-48 w-40">
                   <DocBadgeCard pick={cur} />
                 </div>
-                <p className="text-sm text-neutral-600">이 형식은 브라우저 안에서 못 열어요. 내려받으면 컴퓨터 프로그램(한글 · 워드 · 엑셀 등)으로 열려요.</p>
+                <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 내려받아 열어요</p>
                 <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">
                   ⬇ {cur.fileName} 내려받기
                 </button>
@@ -772,7 +772,7 @@ function DocStage({ pick }: { pick: Pick }) {
   const [reveal, setReveal] = useState(false);
   return (
     <section
-      aria-label={`고른 서류: ${docName(pick)}`}
+      aria-label={`고른 문서: ${docName(pick)}`}
       className="z-[5] grid overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm sm:sticky sm:top-2 sm:h-[clamp(260px,44vh,440px)] sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
       {...menuHandlers(openMenu, pick)}
     >
@@ -804,7 +804,7 @@ function DocStage({ pick }: { pick: Pick }) {
           {isLink ? " · 🔗 링크" : ` · ${fileSize(pick.fileSize)}`}
           {pick.pageCount ? ` · ${pick.pageCount}쪽` : ""}
           {(pick.thumbPage ?? 1) > 1 ? ` · 🖼️ ${pick.thumbPage}쪽 그림` : ""}
-          {pick.hideLook ? " · 🙈 가린 서류" : ""}
+          {pick.hideLook ? " · 🙈 가린 문서" : ""}
         </p>
         <time dateTime={stampOf(pick)} className="text-xs text-neutral-500 tabular-nums">
           🕒 {stampText(stampOf(pick))}
@@ -921,9 +921,9 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   if (!picks.length) {
     return (
       <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
-        아직 📄 서류가 없어요.
-        <br />위 [＋ 서류 올리기]로 한글 · 한셀 · 엑셀 · 워드 · PPT · PDF 같은 파일을 올리거나 (50MB까지),
-        <br />[🔗 문서 링크]에 Google 문서 · 시트 · 슬라이드 주소를 붙여 넣어요.
+        아직 📄 문서가 없어요
+        <br />
+        <span className="text-xs text-neutral-400">한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크</span>
       </p>
     );
   }
@@ -962,7 +962,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
       <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
         {!max && (
           <div className="mr-auto flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="서류 보기 방식" className="flex rounded-full bg-neutral-100 p-0.5">
+          <div role="group" aria-label="문서 보기 방식" className="flex rounded-full bg-neutral-100 p-0.5">
             {VIEWS.map(([k, icon, name]) => (
               <button
                 key={k}
@@ -980,7 +980,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
               type="button"
               aria-pressed={veiled}
               onClick={() => toggleDocVeil(drawerId, !veiled)}
-              title={veiled ? "미리보기를 다시 보여요" : "이 드로어 서류 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
+              title={veiled ? "미리보기를 다시 보여요" : "이 프로젝트 문서 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
               className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
             >
               🙈 {veiled ? "가리는 중" : "가리기"}
@@ -990,7 +990,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
         )}
         {picking ? (
           <>
-            <span className={`text-neutral-600 ${max ? "mr-auto" : ""}`}>{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 서류를 눌러 골라요"}</span>
+            <span className={`text-neutral-600 ${max ? "mr-auto" : ""}`}>{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 문서를 눌러 골라요"}</span>
             <button type="button" onClick={() => setChosen(sel.length === sorted.length ? [] : sorted.map((p) => p.id))} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
               {sel.length === sorted.length ? "모두 풀기" : "모두 고르기"}
             </button>
@@ -1028,7 +1028,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
           {/* 위 고정: 미리보기 그림 + 설명 (📖 · ☰ 같은 자리 · 같은 크기) */}
           <DocStage key={cur.id} pick={cur} />
           {view === "icons" ? (
-            <div role="listbox" aria-label="서류 아이콘" aria-orientation="horizontal" onKeyDown={navKeys} className="flex gap-2 overflow-x-auto px-0.5 pt-1 pb-2">
+            <div role="listbox" aria-label="문서 아이콘" aria-orientation="horizontal" onKeyDown={navKeys} className="flex gap-2 overflow-x-auto px-0.5 pt-1 pb-2">
               {sorted.map((p) => {
                 const on = p.id === cur.id;
                 const picked = chosen.includes(p.id);
@@ -1069,7 +1069,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                 <span className="text-right">크기</span>
                 <span className="text-right">올린 날</span>
               </div>
-              <div role="listbox" aria-label="서류 목록" onKeyDown={navKeys}>
+              <div role="listbox" aria-label="문서 목록" onKeyDown={navKeys}>
                 {sorted.map((p) => {
                   const on = p.id === cur.id;
                   const picked = chosen.includes(p.id);

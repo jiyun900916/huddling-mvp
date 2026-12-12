@@ -103,7 +103,7 @@ export default function BigBox({
             }
           }}
           aria-label="링크·캡처를 붙여 넣거나, 기억나는 말로 찾기"
-          placeholder={dragging ? "여기에 놓으면 픽해요" : "링크·캡처를 붙여 넣거나, 기억나는 말로 찾기"}
+          placeholder={dragging ? "여기에 놓으면 담겨요" : "링크·캡처를 붙여 넣거나, 기억나는 말로 찾기"}
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:text-lg"
         />
         <button
@@ -132,7 +132,7 @@ export default function BigBox({
             const file = e.target.files?.[0];
             e.target.value = ""; // 같은 파일을 다시 골라도 되게
             if (isImageFile(file)) takeImage(file);
-            else if (file) setHint("이미지 파일만 픽할 수 있어요.");
+            else if (file) setHint("이미지 파일만 담을 수 있어요.");
           }}
         />
       </div>

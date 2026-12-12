@@ -2,7 +2,7 @@
 
 // 픽하기 창 (slices S1 · S7, decisions D24 · D25)
 // 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
-// 이미 있는 픽이면 (S8 · D3 · D4 · D5): "이미 리픽에 있어요 (N곳)" + 📍 위치 [바로 가기 →] + [그래도 새로 픽하기] [닫기]
+// 이미 있는 픽이면 (S8 · D3 · D4 · D5): "이미 리픽에 있어요 (N곳)" + 📍 위치 [바로 가기 →] + [그래도 새로 담기] [닫기]
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -163,7 +163,7 @@ export default function PickDialog({
 
   async function addDrawer(): Promise<Drawer | null> {
     if (!newName.trim()) {
-      setError("드로어 이름을 적어 주세요.");
+      setError("프로젝트 이름을 적어 주세요.");
       return null;
     }
     const d = await createDrawer(newName);
@@ -187,7 +187,7 @@ export default function PickDialog({
         drawerId = drawer?.id ?? null;
       }
       if (!drawerId || !drawer) {
-        setError(noDrawers ? "첫 드로어 이름을 지어 주세요." : "드로어를 골라 주세요.");
+        setError(noDrawers ? "첫 프로젝트 이름을 지어 주세요." : "프로젝트를 골라 주세요.");
         return;
       }
       if (!saveAnyway && dupTarget) {
@@ -211,7 +211,7 @@ export default function PickDialog({
     } catch (e) {
       setError(
         e instanceof StorageFullError
-          ? "저장 공간이 부족해요. 📦 백업을 받아 두고, 안 쓰는 픽을 지워 주세요."
+          ? "저장 공간이 부족해요. 📦 백업을 받아 두고, 안 쓰는 자료를 지워 주세요."
           : "저장하지 못했어요. 다시 눌러 주세요.",
       );
     } finally {
@@ -233,7 +233,7 @@ export default function PickDialog({
         className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <h2 id="pick-title" className="text-lg font-semibold">
-          픽하기
+          담기
         </h2>
         {incoming.kind === "link" ? (
           <p className="mt-1 break-all text-sm text-neutral-500">{incoming.url}</p>
@@ -313,13 +313,13 @@ export default function PickDialog({
                 }}
                 className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:border-neutral-700"
               >
-                그래도 새로 픽하기
+                그래도 새로 담기
               </button>
             </div>
           </div>
         ) : (
           <>
-        <p className="mt-5 text-sm font-medium">어느 드로어에 픽할까요?</p>
+        <p className="mt-5 text-sm font-medium">어느 프로젝트에 담을까요?</p>
 
         {drawers === null ? (
           <p className="mt-2 text-sm text-neutral-400">불러오는 중…</p>
@@ -358,14 +358,14 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                aria-label="새 드로어 만들기"
+                aria-label="새 프로젝트 만들기"
                 className="rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-700"
               >
                 ＋
               </button>
             )}
             {filterText && visible.length === 0 && (
-              <span className="py-1.5 text-sm text-neutral-400">같은 이름의 드로어가 없어요</span>
+              <span className="py-1.5 text-sm text-neutral-400">같은 이름의 프로젝트가 없어요</span>
             )}
           </div>
         )}
@@ -393,8 +393,8 @@ export default function PickDialog({
                   setNewName("");
                 }
               }}
-              placeholder={noDrawers ? "첫 드로어 이름을 지어 주세요" : "드로어 찾기 또는 새 이름"}
-              aria-label="새 드로어 이름"
+              placeholder={noDrawers ? "첫 프로젝트 이름을 지어 주세요" : "프로젝트 찾기 또는 새 이름"}
+              aria-label="새 프로젝트 이름"
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
             />
             {!noDrawers && filterText && !exact && (
@@ -403,7 +403,7 @@ export default function PickDialog({
                 onClick={() => void addDrawer()}
                 className="self-start rounded-full border border-dashed border-neutral-500 px-3 py-1.5 text-sm text-neutral-800 hover:border-neutral-900"
               >
-                ＋ 새 드로어 ‘{filterText}’ 만들기
+                ＋ 새 프로젝트 ‘{filterText}’ 만들기
               </button>
             )}
           </div>

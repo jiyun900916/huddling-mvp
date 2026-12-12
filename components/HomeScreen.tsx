@@ -133,7 +133,7 @@ export default function HomeScreen() {
       const id = await createSampleDrawer(key);
       router.push(`/drawer/${id}`);
     } catch {
-      alert("예시 드로어를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+      alert("예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
       setMaking(null);
     }
   };
@@ -151,22 +151,22 @@ export default function HomeScreen() {
       {picks === null ? null : picks.length === 0 ? (
         // 처음 빈 화면 세 줄 안내 (S1b · D31-4) — 픽이 하나라도 생기면 사라져요. 모양은 3주차에 다듬어요
         <ol className="flex flex-col gap-2 text-sm text-neutral-600" aria-label="리픽 쓰는 법">
-          <li>① 링크·캡처를 붙여 넣어요</li>
-          <li>② 드로어를 골라요</li>
-          <li>③ 기억나는 말로 찾아요</li>
+          <li>① 링크·캡처 붙여 넣기</li>
+          <li>② 프로젝트 고르기</li>
+          <li>③ 기억나는 말로 찾기</li>
         </ol>
       ) : results ? (
         results.length > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
             <p className="text-sm text-neutral-500" role="status">
-              🔍 ‘{query.trim()}’ 픽 {results.length}개
+              🔍 ‘{query.trim()}’ {results.length}개
             </p>
             <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} />
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
             <p className="font-medium">찾는 게 없어요</p>
-            <p className="text-sm text-neutral-500">초성(ㄱㅁㅈ)이나 📝 메모에 적은 말, 드로어 이름으로도 찾아져요.</p>
+            <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 <span className="text-xs leading-7 text-neutral-400">최근 디그</span>
@@ -191,7 +191,7 @@ export default function HomeScreen() {
       {/* 🎁 예시 드로어 만들기 (D55 · D57) — 이미 만든 예시는 안 보여요 */}
       {picks !== null && !results && SAMPLES.some((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)) && (
         <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-500">
-          <span>🎁 예시 드로어 만들기</span>
+          <span>🎁 예시 프로젝트 만들기</span>
           {SAMPLES.filter((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)).map((s) => (
             <button
               key={s.key}

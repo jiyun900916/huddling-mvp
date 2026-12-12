@@ -3,7 +3,7 @@
 // 픽 [⋯] 메뉴 (slices S31 · decisions D7 · D26 · D30)
 // 카드·썸네일의 [⋯]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 지우기]
 // - 메모 고치기: 픽하기 창과 같은 한 줄 칸 → Enter 저장 / Esc 취소 (비우면 메모 없음)
-// - 지우기: "이 픽을 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
+// - 지우기: "이 자료를 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -54,7 +54,7 @@ export function PickMenuButton({ pick, className = "" }: { pick: Pick; className
   return (
     <button
       type="button"
-      aria-label="픽 메뉴"
+      aria-label="자료 메뉴"
       aria-haspopup="menu"
       onClick={(e) => {
         e.preventDefault();
@@ -204,7 +204,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
         <div
           ref={menuRef}
           role="menu"
-          aria-label="픽 메뉴"
+          aria-label="자료 메뉴"
           style={menuStyle}
           aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
           className="fixed z-[70] w-52 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
@@ -244,7 +244,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 setMenu(null);
               }}
             >
-              {menu.pick.hideLook ? "👁 가리기 풀기" : "🙈 이 서류 가리기"} <span className="text-xs text-neutral-400">미리보기</span>
+              {menu.pick.hideLook ? "👁 가리기 풀기" : "🙈 이 문서 가리기"} <span className="text-xs text-neutral-400">미리보기</span>
             </button>
           )}
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
@@ -321,7 +321,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             ) : (
               <>
                 <h2 id="pick-menu-title" className="font-semibold">
-                  이 픽을 지울까요?
+                  이 자료를 지울까요?
                 </h2>
                 <p className="mt-1 text-sm text-neutral-500">지운 뒤 5초 안에는 되돌릴 수 있어요.</p>
               </>

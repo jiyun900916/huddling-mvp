@@ -183,7 +183,7 @@ export default function Remote() {
       >
         {showList && (
           <nav
-            aria-label="드로어 리모컨"
+            aria-label="프로젝트 리모컨"
             className="max-h-[40vh] w-56 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
           >
             {drawers.map((d, i) => {

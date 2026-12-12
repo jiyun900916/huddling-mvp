@@ -269,8 +269,8 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
           </button>
         </div>
       </div>
-      <p className="text-xs text-neutral-500">
-        {view === "month" ? "날짜를 드래그해서 일을 만들어요" : "일 줄의 위 반쪽을 드래그 = 계획, 아래 반쪽 = 실제 · 맨 아래 줄을 드래그 = 새 일"} · 막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트
+      <p className="text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
+        {view === "month" ? "날짜를 끌어 일 만들기" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 새 일"}
         <span className="ml-2 inline-flex items-center gap-1">
           <span className="inline-block h-2.5 w-5 rounded-sm border-2 border-dashed border-neutral-500" /> 계획
           <span className="ml-1 inline-block h-2.5 w-5 rounded-sm bg-neutral-500" /> 실제

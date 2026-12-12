@@ -79,8 +79,8 @@ export function FilmCanister({
       {href && (
         <Link
           href={href}
-          aria-label={`${name} 드로어 열기`}
-          title={`${name} 드로어 열기`}
+          aria-label={`${name} 프로젝트 열기`}
+          title={`${name} 프로젝트 열기`}
           className="absolute -inset-y-1 inset-x-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
         />
       )}

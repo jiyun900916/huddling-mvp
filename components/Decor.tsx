@@ -265,10 +265,10 @@ export function TextBar({
         <button
           type="button"
           onClick={() => onScope(!ownDrawer)}
-          title={ownDrawer ? "이 드로어만 따로 쓰는 중 · 누르면 모든 드로어 공통으로 돌아가요" : "모든 드로어 공통 · 누르면 이 드로어만 따로 정해요"}
+          title={ownDrawer ? "이 프로젝트만 따로 쓰는 중 · 누르면 모든 프로젝트 공통으로 돌아가요" : "모든 프로젝트 공통 · 누르면 이 프로젝트만 따로 정해요"}
           className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
         >
-          {ownDrawer ? "📁 이 드로어만" : "🌐 공통"}
+          {ownDrawer ? "📁 이 프로젝트만" : "🌐 공통"}
         </button>
       )}
       <select

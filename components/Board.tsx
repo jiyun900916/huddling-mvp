@@ -617,7 +617,7 @@ export default function Board({
   const nameOf = (it: BoardItem): string => {
     if (it.type === "pick") {
       const p = pickOf.get(it.pickId);
-      return p ? pickLabel(p) : "픽";
+      return p ? pickLabel(p) : "자료";
     }
     if (it.type === "text") return it.text.trim().split("\n")[0].slice(0, 24) || (it.bg ? "빈 포스트잇" : "빈 글상자");
     if (it.type === "frame") return it.name || "이름 없는 구역";
@@ -1433,7 +1433,10 @@ export default function Board({
         ) : (
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
             <span className="sm:hidden">빈 곳을 끌면 이동 · 두 손가락 확대 · 🔭 구역</span>
-            <span className="hidden sm:inline">
+            <span
+              className="hidden sm:inline"
+              title="단축키 — 빈 곳 끌기: 여러 개 고르기 · 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · M 포스트잇 · T 글상자 · F 구역 · L 선 잇기"
+            >
               {drawing
                 ? "끌어서 그려요 · Esc 또는 V로 선택으로"
                 : handOn
@@ -1446,7 +1449,7 @@ export default function Board({
                       ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
                       : overview
                         ? "🔭 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"
-                        : "빈 곳 끌기 여러 개 고르기 · 스페이스+끌기·방향키 화면 이동 · Ctrl+↑↓·Ctrl+휠 확대 · Shift+1 전체 보기 · P 펜 · M 포스트잇 · T 글상자 · F 구역 · L 선 잇기"}
+                        : "빈 곳을 끌면 여러 개 골라요 · ⌨️ 단축키는 여기에 마우스를"}
             </span>
           </p>
         )}
@@ -1635,7 +1638,7 @@ export default function Board({
                 scale={scale}
                 active={isActive}
                 picked={multi.includes(it.id)}
-                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "픽" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
+                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
                 onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
                 onSizeDown={(e) =>
                   start(e, {

@@ -284,7 +284,7 @@ const CAFE: Spec = {
     ownerKind: "협업",
     owner: "달빛로스터리",
     status: "doing",
-    note: "동네 카페 리브랜딩 — 로고 · 포스터 · 메뉴판. (🎁 예시 드로어예요. 마음껏 눌러 보고 지워도 돼요)",
+    note: "동네 카페 리브랜딩 — 로고 · 포스터 · 메뉴판. (🎁 예시 프로젝트예요. 마음껏 눌러 보고 지워도 돼요)",
     people: [
       { role: "대표", name: "박대표", confirm: true },
       { role: "디자인", name: "나" },

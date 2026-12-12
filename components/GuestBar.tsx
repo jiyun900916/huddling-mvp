@@ -42,7 +42,7 @@ export default function GuestBar() {
     setNote("");
     try {
       const { picks, drawers } = await downloadBackup();
-      setNote(`픽 ${picks}개 · 드로어 ${drawers}개를 담았어요`);
+      setNote(`자료 ${picks}개 · 프로젝트 ${drawers}개를 담았어요`);
       setPrompt(false);
       setTimeout(() => setNote(""), 4000);
     } catch {
@@ -56,7 +56,7 @@ export default function GuestBar() {
     <>
       <div className="flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
         <span className="min-w-0 truncate">
-          🎮 게스트로 쓰는 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
+          🧪 체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
           <span className="sm:hidden"> · 이 브라우저에만</span>
         </span>
         <button
@@ -81,7 +81,7 @@ export default function GuestBar() {
           <p>
             <b className="font-semibold">📦 백업해 둘까요?</b>
             <br />
-            <span className="text-neutral-600">픽이 {PROMPT_AT}개가 됐어요. 이 브라우저에만 저장돼 있어요.</span>
+            <span className="text-neutral-600">자료가 {PROMPT_AT}개예요 · 이 브라우저에만 있어요</span>
           </p>
           <div className="flex justify-end gap-2">
             <button

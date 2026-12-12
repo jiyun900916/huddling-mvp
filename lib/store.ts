@@ -151,7 +151,7 @@ export async function listDrawers(): Promise<Drawer[]> {
 /** 새 드로어를 만들어요. 같은 이름이 이미 있으면 그걸 돌려줘요. */
 export async function createDrawer(rawName: string): Promise<Drawer> {
   const name = rawName.trim().slice(0, 40);
-  if (!name) throw new Error("드로어 이름을 적어 주세요.");
+  if (!name) throw new Error("프로젝트 이름을 적어 주세요.");
   const drawers = await listDrawers();
   const same = drawers.find((d) => d.name.toLowerCase() === name.toLowerCase());
   if (same) return same;

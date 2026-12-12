@@ -39,9 +39,9 @@ export function StageBar({
   const items: [StageFilter, string][] = [
     ["all", "전체"],
     ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [StageFilter, string]),
-    ["doc", "📄 서류"],
+    ["doc", "📄 문서"],
   ];
-  const upTo = stage === "all" ? "레퍼런스" : stage === "doc" ? "서류" : PICK_STAGES.find(([k]) => k === stage)![2];
+  const upTo = stage === "all" ? "레퍼런스" : stage === "doc" ? "문서" : PICK_STAGES.find(([k]) => k === stage)![2];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <div className="flex flex-wrap gap-1" role="group" aria-label="자료 종류로 보기">
@@ -62,7 +62,7 @@ export function StageBar({
         type="button"
         disabled={busy}
         onClick={() => fileRef.current?.click()}
-        title={`이 드로어에 ${upTo}(으)로 올려요`}
+        title={`이 프로젝트에 ${upTo}(으)로 올려요`}
         className="ml-auto rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
       >
         {busy ? "올리는 중…" : `＋ ${upTo} 올리기`}
@@ -242,7 +242,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
         <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-          💡 사진 [⋯] → <b>🏷️ 자료 정보</b>에서 주제 제목(예: 포스터 숫자 레이아웃)을 붙이면 주제별로 묶여요. 아래 ✏️로 한꺼번에 붙여도 돼요.
+          💡 [⋯] → <b>🏷️ 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
@@ -264,9 +264,10 @@ function Empty({ stage }: { stage: PickStage }) {
   const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
   return (
     <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
-      아직 {icon} {name}가 없어요.
+      아직 {icon} {name}
+      {(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어요
       <br />
-      위 [＋ {name} 올리기]로 올리거나, 사진 [⋯] → 🏷️ 자료 정보에서 종류를 바꿔요.
+      <span className="text-xs text-neutral-400">[＋ {name} 올리기] · 사진 [⋯] → 🏷️ 자료 정보</span>
     </p>
   );
 }
@@ -570,7 +571,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
   const { cur, index, dir, go } = usePages(ps, ps[ps.length - 1]);
   const at = stampOf(cur);
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 컨펌 자료`}>
+    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
       <header className="flex items-center gap-2">
         <h2 className="font-semibold">📅 {dayLabel(at)}</h2>
         <span className="text-sm text-neutral-400">시안 {ps.length}장</span>
@@ -676,7 +677,7 @@ export function confirmRounds(picks: Pick[]): Map<string, string> {
   const labels = new Map<string, string>();
   for (const [rk, ids] of runs) {
     const n = rk.split("|")[1];
-    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 컨펌 · ${String.fromCharCode(65 + i)}안` : `${n}차 컨펌`));
+    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 시안 · ${String.fromCharCode(65 + i)}안` : `${n}차 시안`));
   }
   return labels;
 }
@@ -739,7 +740,7 @@ export function StageSection({
           [...confirmRounds(picks)].map(([id, r]) => {
             const p = picks.find((x) => x.id === id)!;
             const task = tasks.find((t) => t.id === p.taskId);
-            return [id, `${task ? `${task.name} · ` : ""}${r.replace(" 컨펌 · ", " ").replace(" 컨펌", "")}`];
+            return [id, `${task ? `${task.name} · ` : ""}${r.replace(" 시안 · ", " ").replace(" 시안", "")}`];
           }),
         );
   // 작업끼리 모아서 (최근에 손댄 작업 먼저), 작업 안은 v1 → v2 · 1차 → 2차 순서
@@ -750,7 +751,7 @@ export function StageSection({
     .sort((a, b) => latest.get(keyOf(b))!.localeCompare(latest.get(keyOf(a))!) || keyOf(a).localeCompare(keyOf(b)) || stampOf(a).localeCompare(stampOf(b)))
     .slice(0, SECTION_MAX);
   return (
-    <section className="flex flex-col gap-3" aria-label={stage === "final" ? "최종본" : "컨펌 자료"}>
+    <section className="flex flex-col gap-3" aria-label={stage === "final" ? "최종본" : "시안"}>
       <StageHead stage={stage} count={picks.length} onMore={onMore} />
       <JustifiedGroup picks={shown} onView={onView} labelOf={(p) => labels.get(p.id)} highlight={highlight} />
       {picks.length > SECTION_MAX && (
