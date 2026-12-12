@@ -7,7 +7,8 @@
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { deletePicks, listDrawers, restorePicks, setDrawerCover, updatePickMemo } from "@/lib/store";
+import { deletePicks, listDrawers, restorePicks, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
+import { isDoc } from "./DocFile";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
 import PickInfoDialog from "./PickInfo";
@@ -232,6 +233,20 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
             🏷️ 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
           </button>
+          {/* 🙈 서류 하나 미리보기 가리기 (D67) */}
+          {isDoc(menu.pick) && (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => {
+                void setPickHideLook(menu.pick.id, !menu.pick.hideLook);
+                setMenu(null);
+              }}
+            >
+              {menu.pick.hideLook ? "👁 가리기 풀기" : "🙈 이 서류 가리기"} <span className="text-xs text-neutral-400">미리보기</span>
+            </button>
+          )}
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
           {(() => {
             const mine = drawers.filter((d) => menu.pick.drawerIds.includes(d.id));

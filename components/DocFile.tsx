@@ -3,11 +3,11 @@
 // 📄 서류 (decisions D60 · slices S27)
 // 어떤 파일이든: 미리보기(사진 · PDF 첫 쪽 · 글 앞부분 · 그 밖은 형식 카드) · 누르면 열기(새 탭) 또는 원래 이름으로 내려받기
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./PickTile";
-import { getDocViews, markOpened, setDocView, setPickThumb, type DocView } from "@/lib/store";
+import { getDocVeils, getDocViews, markOpened, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
 import { ChangeList } from "./StageViews";
 import { canLookInside, officeLook, type OfficeLook } from "@/lib/office";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
@@ -119,9 +119,9 @@ export function useLinkPicture(pick: Pick): [string | null, "ok" | "fail" | "wai
 }
 
 /** 🔗 문서 링크 카드 */
-function DocLinkCard({ pick, small }: { pick: Pick; small?: boolean }) {
+function DocLinkCard({ pick, small, plain }: { pick: Pick; small?: boolean; plain?: boolean }) {
   const [name, color, short] = docLinkKind(pick.url) ?? ["링크", "#737373", "LINK"];
-  const [pic, state] = useLinkPicture(pick);
+  const [pic, state] = useLinkPicture(plain ? { ...pick, url: "" } : pick);
   if (pic && state === "ok") {
     // eslint-disable-next-line @next/next/no-img-element -- Google이 주는 문서 첫 화면 그림
     return <img src={pic} alt="" referrerPolicy="no-referrer" className="h-full w-full bg-white object-contain object-top" />;
@@ -247,9 +247,92 @@ function TextPeek({ blob }: { blob: Blob }) {
 }
 
 /** 서류 미리보기 칸 */
-export function DocPreview({ pick, fit }: { pick: Pick; fit?: "contain" }) {
-  if (pick.kind === "link") return <DocLinkCard pick={pick} />;
-  return <FilePreview pick={pick} fit={fit} />;
+// 🙈 미리보기 가리기 (D67) — 가린 드로어 목록을 화면 어디서나 같이 봐요
+let veils: Record<string, true> | null = null;
+const veilSubs = new Set<() => void>();
+const NO_VEILS: Record<string, true> = {};
+const tellVeils = () => veilSubs.forEach((f) => f());
+function subscribeVeils(f: () => void) {
+  veilSubs.add(f);
+  if (!veils) {
+    veils = {};
+    void getDocVeils().then((m) => {
+      veils = m;
+      tellVeils();
+    });
+  }
+  return () => {
+    veilSubs.delete(f);
+  };
+}
+export const useDocVeils = () => useSyncExternalStore(subscribeVeils, () => veils ?? NO_VEILS, () => NO_VEILS);
+export function toggleDocVeil(drawerId: string, on: boolean) {
+  const next = { ...(veils ?? {}) };
+  if (on) next[drawerId] = true;
+  else delete next[drawerId];
+  veils = next;
+  tellVeils();
+  void setDocVeil(drawerId, on);
+}
+/** "file" = 이 서류 가림(늘 아이콘) · "drawer" = 드로어 가림(올리기 · 꾹 누르기로 보기) */
+export function useVeil(pick: Pick): "file" | "drawer" | null {
+  const m = useDocVeils();
+  if (pick.hideLook) return "file";
+  return pick.drawerIds.some((d) => m[d]) ? "drawer" : null;
+}
+
+/** 서류 미리보기. open = "drawer"면 드로어 가림만 풀고(마우스 오버 창), "all"이면 다 풀어요([👁 내용 보기]) */
+export function DocPreview({ pick, fit, open }: { pick: Pick; fit?: "contain"; open?: "drawer" | "all" }) {
+  const veil = useVeil(pick);
+  const [peek, setPeek] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  const shown = !veil || open === "all" || (veil === "drawer" && (open === "drawer" || peek));
+  const body = shown ? (
+    pick.kind === "link" ? <DocLinkCard pick={pick} /> : <FilePreview pick={pick} fit={fit} />
+  ) : pick.kind === "link" ? (
+    <DocLinkCard pick={pick} plain />
+  ) : (
+    <DocBadgeCard pick={pick} />
+  );
+  if (veil !== "drawer" || open) return body;
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setPeek(false);
+  };
+  return (
+    // PC: 마우스를 올린 동안 · 폰: 꾹 누르고 있는 동안만 보여요 (D67)
+    <span
+      className="block h-full w-full select-none [-webkit-touch-callout:none]"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(true)}
+      onPointerLeave={stop}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse") return;
+        held.current = false;
+        timer.current = setTimeout(() => {
+          held.current = true;
+          setPeek(true);
+        }, 350);
+      }}
+      onPointerUp={(e) => e.pointerType !== "mouse" && stop()}
+      onPointerCancel={stop}
+      onContextMenu={(e) => {
+        if (peek || timer.current || held.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onClickCapture={(e) => {
+        if (!held.current) return;
+        held.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      {body}
+    </span>
+  );
 }
 
 // 예전에 올린 PDF(미리보기 그림 없음)는 처음 보일 때 한 번만 만들어 저장해요 (D61)
@@ -377,6 +460,11 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         <p className="text-[11px] text-neutral-500">
           {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
           {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
+          {pick.hideLook && (
+            <span className="ml-1" title="가린 서류 — [⋯]에서 풀어요">
+              · 🙈
+            </span>
+          )}
         </p>
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
           🕒 {stampText(stampOf(pick))}
@@ -679,6 +767,9 @@ function DocStage({ pick }: { pick: Pick }) {
   const isLink = pick.kind === "link";
   const open = () => (isLink ? openDocTab(pick) : openFile(pick));
   const openLabel = isPdf(pick) ? "📖 넘겨 보기" : "↗ 열기";
+  const veil = useVeil(pick);
+  // 다른 서류로 넘기면 다시 가려져요 (DocStage는 서류마다 새로 그려요)
+  const [reveal, setReveal] = useState(false);
   return (
     <section
       aria-label={`고른 서류: ${docName(pick)}`}
@@ -693,7 +784,7 @@ function DocStage({ pick }: { pick: Pick }) {
         className="group/stage relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-neutral-100 sm:aspect-auto sm:h-full sm:border-r sm:border-b-0"
       >
         <span className="absolute inset-3 block overflow-hidden rounded-md bg-white shadow-md">
-          <DocPreview key={pick.id} pick={pick} fit="contain" />
+          <DocPreview key={pick.id} pick={pick} fit="contain" open={reveal ? "all" : undefined} />
         </span>
         <span className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
           {tag}
@@ -713,19 +804,46 @@ function DocStage({ pick }: { pick: Pick }) {
           {isLink ? " · 🔗 링크" : ` · ${fileSize(pick.fileSize)}`}
           {pick.pageCount ? ` · ${pick.pageCount}쪽` : ""}
           {(pick.thumbPage ?? 1) > 1 ? ` · 🖼️ ${pick.thumbPage}쪽 그림` : ""}
+          {pick.hideLook ? " · 🙈 가린 서류" : ""}
         </p>
         <time dateTime={stampOf(pick)} className="text-xs text-neutral-500 tabular-nums">
           🕒 {stampText(stampOf(pick))}
         </time>
-        {pick.memo && !isLink && <p className="text-sm text-neutral-700">📝 {pick.memo}</p>}
-        <div className="mt-1">
-          <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
-        </div>
+        {veil && !reveal ? (
+          // 🙈 가렸을 때: 글은 숨기고 몇 줄인지 · 길이 모양만 (무엇인지 짐작할 수 있게) (D67)
+          <div className="mt-1" aria-label="가린 설명">
+            <p className="text-xs text-neutral-500">
+              {pick.changes?.length ? `✍️ 설명 ${pick.changes.length}줄` : "✍️ 설명 없음"}{pick.memo && !isLink ? " · 📝 메모 있음" : ""} · 🙈 가려 뒀어요
+            </p>
+            <div aria-hidden className="mt-2 flex flex-col gap-2">
+              {[...(pick.memo && !isLink ? [pick.memo] : []), ...(pick.changes ?? [])].slice(0, 8).map((l, i) => (
+                <span key={i} className="h-2.5 rounded-full bg-neutral-200" style={{ width: `${Math.min(100, Math.max(18, l.length * 3.2))}%` }} />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {pick.memo && !isLink && <p className="text-sm text-neutral-700">📝 {pick.memo}</p>}
+            <div className="mt-1">
+              <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
+            </div>
+          </>
+        )}
         <QuietNote pick={pick} />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
           <button type="button" onClick={open} className="rounded-full bg-neutral-900 px-3 py-1 text-sm text-white">
             {openLabel}
           </button>
+          {veil && (
+            <button
+              type="button"
+              aria-pressed={reveal}
+              onClick={() => setReveal(!reveal)}
+              className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700"
+            >
+              {reveal ? "🙈 다시 가리기" : "👁 내용 보기"}
+            </button>
+          )}
           {!isLink && (
             <button type="button" onClick={() => downloadFile(pick)} className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700">
               ⬇ 내려받기
@@ -757,7 +875,7 @@ function HoverPeek({ pick, at }: { pick: Pick; at: DOMRect }) {
     <div role="tooltip" className="pointer-events-none fixed z-50 flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl" style={{ left, top, width: W, height: H }}>
       <span className="relative block min-h-0 flex-1 overflow-hidden bg-neutral-100 p-2">
         <span className="block h-full w-full overflow-hidden rounded bg-white shadow-sm">
-          <DocPreview pick={pick} fit="contain" />
+          <DocPreview pick={pick} fit="contain" open="drawer" />
         </span>
       </span>
       <span className="truncate border-t border-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">{docName(pick)}</span>
@@ -782,6 +900,8 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   const [view, setView] = useState<DocView>("grid");
   const [curId, setCurId] = useState<string | null>(highlight ?? null);
   const [hover, setHover] = useState<{ id: string; at: DOMRect } | null>(null);
+  const veils = useDocVeils();
+  const veiled = !!drawerId && !!veils[drawerId];
   useEffect(() => {
     if (!hover) return;
     const off = () => setHover(null);
@@ -841,7 +961,8 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
         {!max && (
-          <div role="group" aria-label="서류 보기 방식" className="mr-auto flex rounded-full bg-neutral-100 p-0.5">
+          <div className="mr-auto flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="서류 보기 방식" className="flex rounded-full bg-neutral-100 p-0.5">
             {VIEWS.map(([k, icon, name]) => (
               <button
                 key={k}
@@ -853,6 +974,18 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                 <span aria-hidden>{icon}</span> {name}
               </button>
             ))}
+          </div>
+          {drawerId && (
+            <button
+              type="button"
+              aria-pressed={veiled}
+              onClick={() => toggleDocVeil(drawerId, !veiled)}
+              title={veiled ? "미리보기를 다시 보여요" : "이 드로어 서류 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
+              className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
+            >
+              🙈 {veiled ? "가리는 중" : "가리기"}
+            </button>
+          )}
           </div>
         )}
         {picking ? (
@@ -893,7 +1026,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
       ) : (
         <>
           {/* 위 고정: 미리보기 그림 + 설명 (📖 · ☰ 같은 자리 · 같은 크기) */}
-          <DocStage pick={cur} />
+          <DocStage key={cur.id} pick={cur} />
           {view === "icons" ? (
             <div role="listbox" aria-label="서류 아이콘" aria-orientation="horizontal" onKeyDown={navKeys} className="flex gap-2 overflow-x-auto px-0.5 pt-1 pb-2">
               {sorted.map((p) => {

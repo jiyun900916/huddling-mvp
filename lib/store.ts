@@ -342,6 +342,19 @@ export async function setPickThumb(id: string, thumb: Blob, page: number, pageCo
   emitChange();
 }
 
+/** 🙈 서류 하나 미리보기 가리기 (D67) */
+export async function setPickHideLook(id: string, on: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  const { hideLook: _h, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
+  store.put({ ...rest, ...(on ? { hideLook: true } : {}), updatedAt: now() } satisfies Pick);
+  await finished(tx);
+  emitChange();
+}
+
 /** 픽을 한 번 눌러 열었을 때 횟수·시간을 기록해요 (slices S3). 목록 순서는 바뀌지 않아요. */
 export async function markOpened(id: string): Promise<void> {
   try {
@@ -940,6 +953,25 @@ export async function setDocView(id: string, view: DocView): Promise<void> {
     await setSetting("docViews", map);
   } catch {
     // 기억 못 해도 바꿔 보기는 돼요
+  }
+}
+
+/** 🙈 서류 미리보기를 가린 드로어 (D67): 드로어 id → true */
+export async function getDocVeils(): Promise<Record<string, true>> {
+  try {
+    return (await getSetting<Record<string, true>>("docVeils")) ?? {};
+  } catch {
+    return {};
+  }
+}
+export async function setDocVeil(id: string, on: boolean): Promise<void> {
+  try {
+    const map = await getDocVeils();
+    if (on) map[id] = true;
+    else delete map[id];
+    await setSetting("docVeils", map);
+  } catch {
+    // 기억 못 해도 지금 화면에선 가려져요
   }
 }
 
