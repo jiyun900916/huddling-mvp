@@ -79,7 +79,20 @@ export type FontId =
   | "garamond"
   | "caveat"
   | "dancing"
-  | "shadows";
+  | "shadows"
+  // 묶음마다 5개로 (D47)
+  | "gothicA1"
+  | "ibmPlexKr"
+  | "gowunBatang"
+  | "songMyung"
+  | "nanumBrush"
+  | "hiMelody"
+  | "montserrat"
+  | "workSans"
+  | "cormorant"
+  | "baskerville"
+  | "kalam"
+  | "greatVibes";
 
 /** ✍️ 글 모양 (D28 · D39). size는 보드 칸 기준이에요 */
 export interface TextStyle {

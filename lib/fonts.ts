@@ -1,4 +1,4 @@
-// ✍️ 보드 글꼴 = 한글 9 + 영문 9 (decisions D28 · D39 · D46). 모두 상업적으로 써도 되는 무료 글꼴 (OFL)
+// ✍️ 보드 글꼴 = 한글 15 + 영문 15, 묶음마다 5개 (decisions D28 · D39 · D46 · D47). 모두 상업적으로 써도 되는 무료 글꼴 (OFL)
 // 글꼴은 공개 서버에서 "쓴 것만" 불러와요. 글꼴 CSS를 붙여도 실제 파일은 그 글자가 화면에 나올 때만 내려받아져요.
 // 저장소가 아니라 화면 꾸미기용이라 store.ts 밖에 둬요.
 
@@ -18,138 +18,104 @@ export interface FontDef {
   faces?: string; // 직접 쓰는 @font-face (마루 부리: 서버 CSS가 두께를 따로 나눠서)
 }
 
-const ALL: [number, string][] = [
-  [300, "가늘게"],
-  [400, "보통"],
-  [500, "중간"],
-  [700, "굵게"],
-  [800, "아주 굵게"],
-];
-const google = (q: string) => `https://fonts.googleapis.com/css2?family=${q}&display=swap`;
+/** 두께 이름 (D47): 서체가 가진 두께를 100~900 그대로 다 보여줘요 */
+const W: Record<number, string> = {
+  100: "아주 가늘게",
+  200: "더 가늘게",
+  300: "가늘게",
+  400: "보통",
+  500: "중간",
+  600: "약간 굵게",
+  700: "굵게",
+  800: "더 굵게",
+  900: "아주 굵게",
+};
+const weightsOf = (ws: number[]): [number, string][] => ws.map((w) => [w, `${W[w]} ${w}`]);
+const ALL9 = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const google = (name: string, ws: number[]) =>
+  `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, "+")}${ws.length > 1 || ws[0] !== 400 ? `:wght@${ws.join(";")}` : ""}&display=swap`;
 const MARU = "https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-";
 
+/** 구글 폰트 하나 (모두 SIL Open Font License — 상업적으로 써도 돼요) */
+const g = (id: FontId, label: string, group: FontGroup, lang: FontLang, name: string, generic: string, ws: number[]): FontDef => ({
+  id,
+  label,
+  group,
+  lang,
+  // 영문 글꼴에 한글을 쓰면 Pretendard로 이어서 보여요
+  family: lang === "영문" ? `"${name}", "Pretendard Variable", ${generic}` : `"${name}", ${generic}`,
+  weights: weightsOf(ws),
+  css: google(name, ws),
+});
+
+const MARU_W: [number, string][] = [
+  [200, "ExtraLight"],
+  [300, "Light"],
+  [400, "Regular"],
+  [600, "SemiBold"],
+  [700, "Bold"],
+];
+
 export const FONTS: FontDef[] = [
+  // ---------- 한글 · 산세리프 ----------
   {
     id: "pretendard",
     label: "Pretendard",
     group: "산세리프",
     family: '"Pretendard Variable", sans-serif',
-    weights: ALL,
+    weights: weightsOf(ALL9),
     css: "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
   },
-  {
-    id: "notoSans",
-    label: "본고딕",
-    group: "산세리프",
-    family: '"Noto Sans KR", sans-serif',
-    weights: ALL,
-    css: google("Noto+Sans+KR:wght@300;400;500;700;800"),
-  },
+  g("notoSans", "본고딕", "산세리프", "한글", "Noto Sans KR", "sans-serif", ALL9),
   {
     id: "suit",
     label: "SUIT",
     group: "산세리프",
     family: '"SUIT Variable", sans-serif',
-    weights: ALL,
+    weights: weightsOf(ALL9),
     css: "https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css",
   },
-  {
-    id: "notoSerif",
-    label: "본명조",
-    group: "세리프",
-    family: '"Noto Serif KR", serif',
-    weights: ALL,
-    css: google("Noto+Serif+KR:wght@300;400;500;700;800"),
-  },
+  g("gothicA1", "고딕 A1", "산세리프", "한글", "Gothic A1", "sans-serif", ALL9),
+  g("ibmPlexKr", "IBM Plex 한글", "산세리프", "한글", "IBM Plex Sans KR", "sans-serif", [100, 200, 300, 400, 500, 600, 700]),
+  // ---------- 한글 · 세리프 ----------
+  g("notoSerif", "본명조", "세리프", "한글", "Noto Serif KR", "serif", [200, 300, 400, 500, 600, 700, 800, 900]),
   {
     id: "maruBuri",
     label: "마루 부리",
     group: "세리프",
     family: '"Repick MaruBuri", serif',
-    weights: [
-      [300, "가늘게"],
-      [400, "보통"],
-      [600, "중간"],
-      [700, "굵게"],
-    ],
-    faces: (
-      [
-        [300, "Light"],
-        [400, "Regular"],
-        [600, "SemiBold"],
-        [700, "Bold"],
-      ] as const
-    )
-      .map(
-        ([w, f]) =>
-          `@font-face{font-family:"Repick MaruBuri";font-weight:${w};font-display:swap;src:url(${MARU}${f}.woff2) format("woff2")}`,
-      )
-      .join(""),
+    weights: weightsOf(MARU_W.map(([w]) => w)),
+    faces: MARU_W.map(
+      ([w, f]) => `@font-face{font-family:"Repick MaruBuri";font-weight:${w};font-display:swap;src:url(${MARU}${f}.woff2) format("woff2")}`,
+    ).join(""),
   },
-  {
-    id: "nanumMyeongjo",
-    label: "나눔명조",
-    group: "세리프",
-    family: '"Nanum Myeongjo", serif',
-    weights: [
-      [400, "보통"],
-      [700, "굵게"],
-      [800, "아주 굵게"],
-    ],
-    css: google("Nanum+Myeongjo:wght@400;700;800"),
-  },
-  {
-    id: "nanumPen",
-    label: "나눔손글씨 펜",
-    group: "필기체",
-    family: '"Nanum Pen Script", cursive',
-    weights: [[400, "보통"]],
-    css: google("Nanum+Pen+Script"),
-  },
-  {
-    id: "gaegu",
-    label: "개구",
-    group: "필기체",
-    family: '"Gaegu", cursive',
-    weights: [
-      [300, "가늘게"],
-      [400, "보통"],
-      [700, "굵게"],
-    ],
-    css: google("Gaegu:wght@300;400;700"),
-  },
-  {
-    id: "gamja",
-    label: "감자꽃",
-    group: "필기체",
-    family: '"Gamja Flower", cursive',
-    weights: [[400, "보통"]],
-    css: google("Gamja+Flower"),
-  },
-  // ---------- 영문 (D46) — 한글은 Pretendard로 이어서 보여요 ----------
-  ...(
-    [
-      ["inter", "Inter", "산세리프", "Inter", "sans-serif", [300, 400, 500, 700, 800]],
-      ["dmSans", "DM Sans", "산세리프", "DM Sans", "sans-serif", [300, 400, 500, 700, 800]],
-      ["poppins", "Poppins", "산세리프", "Poppins", "sans-serif", [300, 400, 500, 700, 800]],
-      ["playfair", "Playfair Display", "세리프", "Playfair Display", "serif", [400, 500, 700, 800]],
-      ["lora", "Lora", "세리프", "Lora", "serif", [400, 500, 700]],
-      ["garamond", "EB Garamond", "세리프", "EB Garamond", "serif", [400, 500, 700, 800]],
-      ["caveat", "Caveat", "필기체", "Caveat", "cursive", [400, 500, 700]],
-      ["dancing", "Dancing Script", "필기체", "Dancing Script", "cursive", [400, 500, 700]],
-      ["shadows", "Shadows Into Light", "필기체", "Shadows Into Light", "cursive", [400]],
-    ] as [FontId, string, FontGroup, string, string, number[]][]
-  ).map(
-    ([id, label, group, name, generic, ws]): FontDef => ({
-      id,
-      label,
-      group,
-      lang: "영문",
-      family: `"${name}", "Pretendard Variable", ${generic}`,
-      weights: ALL.filter(([w]) => ws.includes(w)),
-      css: google(`${name.replace(/ /g, "+")}${ws.length > 1 ? `:wght@${ws.join(";")}` : ""}`),
-    }),
-  ),
+  g("nanumMyeongjo", "나눔명조", "세리프", "한글", "Nanum Myeongjo", "serif", [400, 700, 800]),
+  g("gowunBatang", "고운바탕", "세리프", "한글", "Gowun Batang", "serif", [400, 700]),
+  g("songMyung", "송명", "세리프", "한글", "Song Myung", "serif", [400]),
+  // ---------- 한글 · 필기체 ----------
+  g("nanumPen", "나눔손글씨 펜", "필기체", "한글", "Nanum Pen Script", "cursive", [400]),
+  g("gaegu", "개구", "필기체", "한글", "Gaegu", "cursive", [300, 400, 700]),
+  g("gamja", "감자꽃", "필기체", "한글", "Gamja Flower", "cursive", [400]),
+  g("nanumBrush", "나눔손글씨 붓", "필기체", "한글", "Nanum Brush Script", "cursive", [400]),
+  g("hiMelody", "하이멜로디", "필기체", "한글", "Hi Melody", "cursive", [400]),
+  // ---------- 영문 · 산세리프 (D46 · D47) ----------
+  g("inter", "Inter", "산세리프", "영문", "Inter", "sans-serif", ALL9),
+  g("dmSans", "DM Sans", "산세리프", "영문", "DM Sans", "sans-serif", ALL9),
+  g("poppins", "Poppins", "산세리프", "영문", "Poppins", "sans-serif", ALL9),
+  g("montserrat", "Montserrat", "산세리프", "영문", "Montserrat", "sans-serif", ALL9),
+  g("workSans", "Work Sans", "산세리프", "영문", "Work Sans", "sans-serif", ALL9),
+  // ---------- 영문 · 세리프 ----------
+  g("playfair", "Playfair Display", "세리프", "영문", "Playfair Display", "serif", [400, 500, 600, 700, 800, 900]),
+  g("lora", "Lora", "세리프", "영문", "Lora", "serif", [400, 500, 600, 700]),
+  g("garamond", "EB Garamond", "세리프", "영문", "EB Garamond", "serif", [400, 500, 600, 700, 800]),
+  g("cormorant", "Cormorant Garamond", "세리프", "영문", "Cormorant Garamond", "serif", [300, 400, 500, 600, 700]),
+  g("baskerville", "Libre Baskerville", "세리프", "영문", "Libre Baskerville", "serif", [400, 700]),
+  // ---------- 영문 · 필기체 ----------
+  g("caveat", "Caveat", "필기체", "영문", "Caveat", "cursive", [400, 500, 600, 700]),
+  g("dancing", "Dancing Script", "필기체", "영문", "Dancing Script", "cursive", [400, 500, 600, 700]),
+  g("shadows", "Shadows Into Light", "필기체", "영문", "Shadows Into Light", "cursive", [400]),
+  g("kalam", "Kalam", "필기체", "영문", "Kalam", "cursive", [300, 400, 700]),
+  g("greatVibes", "Great Vibes", "필기체", "영문", "Great Vibes", "cursive", [400]),
 ];
 
 export const FONT_GROUPS: FontGroup[] = ["산세리프", "세리프", "필기체"];
