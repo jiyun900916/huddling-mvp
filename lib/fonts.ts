@@ -1,15 +1,17 @@
-// ✍️ 보드 글꼴 9개 (decisions D28 · D39)
+// ✍️ 보드 글꼴 = 한글 9 + 영문 9 (decisions D28 · D39 · D46). 모두 상업적으로 써도 되는 무료 글꼴 (OFL)
 // 글꼴은 공개 서버에서 "쓴 것만" 불러와요. 글꼴 CSS를 붙여도 실제 파일은 그 글자가 화면에 나올 때만 내려받아져요.
 // 저장소가 아니라 화면 꾸미기용이라 store.ts 밖에 둬요.
 
 import type { FontId, TextStyle } from "./types";
 
 export type FontGroup = "산세리프" | "세리프" | "필기체";
+export type FontLang = "한글" | "영문";
 
 export interface FontDef {
   id: FontId;
   label: string;
   group: FontGroup;
+  lang?: FontLang; // 없으면 한글
   family: string; // CSS font-family
   weights: [number, string][]; // 이 글꼴에 있는 두께만 (D28)
   css?: string; // 붙일 글꼴 CSS 주소
@@ -124,9 +126,34 @@ export const FONTS: FontDef[] = [
     weights: [[400, "보통"]],
     css: google("Gamja+Flower"),
   },
+  // ---------- 영문 (D46) — 한글은 Pretendard로 이어서 보여요 ----------
+  ...(
+    [
+      ["inter", "Inter", "산세리프", "Inter", "sans-serif", [300, 400, 500, 700, 800]],
+      ["dmSans", "DM Sans", "산세리프", "DM Sans", "sans-serif", [300, 400, 500, 700, 800]],
+      ["poppins", "Poppins", "산세리프", "Poppins", "sans-serif", [300, 400, 500, 700, 800]],
+      ["playfair", "Playfair Display", "세리프", "Playfair Display", "serif", [400, 500, 700, 800]],
+      ["lora", "Lora", "세리프", "Lora", "serif", [400, 500, 700]],
+      ["garamond", "EB Garamond", "세리프", "EB Garamond", "serif", [400, 500, 700, 800]],
+      ["caveat", "Caveat", "필기체", "Caveat", "cursive", [400, 500, 700]],
+      ["dancing", "Dancing Script", "필기체", "Dancing Script", "cursive", [400, 500, 700]],
+      ["shadows", "Shadows Into Light", "필기체", "Shadows Into Light", "cursive", [400]],
+    ] as [FontId, string, FontGroup, string, string, number[]][]
+  ).map(
+    ([id, label, group, name, generic, ws]): FontDef => ({
+      id,
+      label,
+      group,
+      lang: "영문",
+      family: `"${name}", "Pretendard Variable", ${generic}`,
+      weights: ALL.filter(([w]) => ws.includes(w)),
+      css: google(`${name.replace(/ /g, "+")}${ws.length > 1 ? `:wght@${ws.join(";")}` : ""}`),
+    }),
+  ),
 ];
 
 export const FONT_GROUPS: FontGroup[] = ["산세리프", "세리프", "필기체"];
+export const FONT_LANGS: FontLang[] = ["한글", "영문"];
 
 export const fontOf = (id: FontId): FontDef => FONTS.find((f) => f.id === id) ?? FONTS[0];
 

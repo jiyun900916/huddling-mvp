@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   FONTS,
   FONT_GROUPS,
+  FONT_LANGS,
   NOTE_COLORS,
   SIZE_MAX,
   SIZE_MIN,
@@ -247,15 +248,17 @@ export function TextBar({
         }}
         className={sel}
       >
-        {FONT_GROUPS.map((g) => (
-          <optgroup key={g} label={g}>
-            {FONTS.filter((f) => f.group === g).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+        {FONT_LANGS.flatMap((l) =>
+          FONT_GROUPS.map((g) => (
+            <optgroup key={`${l}-${g}`} label={`${l} · ${g}`}>
+              {FONTS.filter((f) => f.group === g && (f.lang ?? "한글") === l).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </optgroup>
+          )),
+        )}
       </select>
       <select
         aria-label="두께"

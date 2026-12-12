@@ -69,7 +69,17 @@ export type FontId =
   | "nanumMyeongjo"
   | "nanumPen"
   | "gaegu"
-  | "gamja";
+  | "gamja"
+  // 영문 (D46)
+  | "inter"
+  | "dmSans"
+  | "poppins"
+  | "playfair"
+  | "lora"
+  | "garamond"
+  | "caveat"
+  | "dancing"
+  | "shadows";
 
 /** ✍️ 글 모양 (D28 · D39). size는 보드 칸 기준이에요 */
 export interface TextStyle {
