@@ -1,0 +1,7 @@
+{
+  "name": "repick-browser-check",
+  "private": true,
+  "type": "module",
+  "scripts": { "setup": "node setup.mjs", "check": "node run.mjs" },
+  "dependencies": { "playwright": "^1.66.0" }
+}

@@ -1,0 +1,51 @@
+// 🧪 브라우저 검사 공통 (D115): 매번 새 창 · 새 저장소로 열어서 내 자료는 건드리지 않아요
+import fs from "node:fs";
+import { BROWSERS, RESULT } from "./where.mjs";
+process.env.PLAYWRIGHT_BROWSERS_PATH = BROWSERS;
+fs.mkdirSync(RESULT, { recursive: true });
+process.chdir(RESULT); // 화면 사진 · 임시 기록은 여기로
+const { webkit, firefox, chromium, devices } = (await import("playwright")).default;
+export const URL0 = process.env.SITE || "http://localhost:3000";
+const PC = { viewport: { width: 1280, height: 800 } };
+export const ENV = {
+  chrome: [() => chromium.launch({ channel: "chrome" }), PC],
+  edge: [() => chromium.launch({ channel: "msedge" }), PC],
+  safari: [() => webkit.launch(), PC],
+  iphone: [() => webkit.launch(), devices["iPhone 13"]],
+  android: [() => chromium.launch({ channel: "chrome" }), devices["Pixel 7"]],
+  firefox: [() => firefox.launch(), PC],
+};
+export async function open(name) {
+  const [launch, opt] = ENV[name];
+  const b = await launch();
+  const ctx = await b.newContext({ ...opt, locale: "ko-KR", acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300)));
+  page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
+  page.setDefaultTimeout(12000);
+  return { b, ctx, page, errs, ver: b.version() };
+}
+export const buttons = (page) => page.evaluate(() => [...document.querySelectorAll("button,a,input,[role=button],[role=dialog],[role=tab]")].filter((e) => e.getClientRects().length).map((e) => (e.getAttribute("role") || e.tagName).toLowerCase() + ":" + (e.getAttribute("aria-label") || e.placeholder || e.textContent || "").trim().slice(0, 50)).join(" | "));
+// 보통 창처럼: 저장 폴더가 있는 새 프로필
+export async function openKeep(name, url = URL0) {
+  const [, opt] = ENV[name];
+  const type = { safari: webkit, iphone: webkit, firefox, chrome: chromium, edge: chromium, android: chromium }[name];
+  const dir = "prof-" + name + "-" + Date.now(); fs.rmSync(dir, { recursive: true, force: true });
+  const o = { ...opt, locale: "ko-KR", acceptDownloads: true, ...(type === chromium ? { channel: name === "edge" ? "msedge" : "chrome" } : {}) };
+  if (type === firefox) delete o.isMobile;
+  const ctx = await type.launchPersistentContext(dir, o);
+  const close = ctx.close.bind(ctx); ctx.close = async () => { await close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }; // 임시 기록은 바로 지워요
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
+  const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
+  page.setDefaultTimeout(15000);
+  { const mv = page.mouse.move.bind(page.mouse); let at = [0, 0]; page.mouse.move = async (x, y, o) => { const n = o?.steps ?? 1; for (let i = 1; i <= n; i++) { await mv(at[0] + ((x - at[0]) * i) / n, at[1] + ((y - at[1]) * i) / n); if (n > 1) await page.waitForTimeout(40); } at = [x, y]; }; }
+  await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(2500);
+  const c = page.getByRole("button", { name: "도움말 닫기" }); if (await c.isVisible().catch(() => false)) await c.click();
+  return { ctx, page, errs };
+}
+export async function sampleBoard(page, edit = true) {
+  await page.getByRole("button", { name: "카페 브랜딩" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
+  await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1000);
+  const b = page.getByRole("button", { name: "편집하기" }).first(); if (edit && (await b.isVisible())) await b.click();
+}
