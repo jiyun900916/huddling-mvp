@@ -4,6 +4,7 @@
 // - 한 번 누르면 열기 (S3 · D26): 링크 픽은 새 탭, 캡처 픽은 크게 보기 (S7 · D25). 연 횟수를 기록해요.
 // - 썸네일이 없으면(사이트가 막았거나 아직 불러오는 중) 사이트 이름 카드로 보여요.
 
+import Icon from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useState } from "react";
 import ImageViewer from "./ImageViewer";
@@ -58,7 +59,7 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
       </div>
       <div className="px-3 py-2">
         <p className="line-clamp-2 text-sm font-medium leading-snug">
-          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? `📄 ${pick.fileName}` : pick.title || pick.siteName}
+          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? <><Icon name="doc" />{" "}{pick.fileName}</> : pick.title || pick.siteName}
         </p>
         <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-xs text-neutral-500">{pick.siteName}</span>
@@ -70,14 +71,14 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
                   key={id}
                   className="flex max-w-24 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
                 >
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">{d.name}</span>
                 </span>
               ) : null;
             })}
           </span>
         </div>
-        {pick.memo && <p className="mt-1 line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
+        {pick.memo && <p className="mt-1 line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
       </div>
     </>
   );
@@ -151,10 +152,10 @@ export default function PickList({
             {found?.get(p.id) && (
               <p className="border-t border-neutral-100 px-2.5 py-1.5 text-xs leading-snug text-neutral-500">
                 {p.hideLook ? (
-                  "🙈 문서 안에서 찾았어요"
+                  <><Icon name="eyeOff" />{" 문서 안에서 찾았어요"}</>
                 ) : (
                   <>
-                    🔎 {found.get(p.id)!.pre}
+                    <Icon name="search" /> {found.get(p.id)!.pre}
                     <mark className="rounded-sm bg-amber-100 px-0.5 text-neutral-900">{found.get(p.id)!.hit}</mark>
                     {found.get(p.id)!.post}
                   </>

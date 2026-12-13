@@ -8,6 +8,7 @@ import { DocViewerHost } from "@/components/DocFile";
 import { PhotoLoading } from "@/components/Loading";
 import Remote from "@/components/Remote";
 import SelectingProvider from "@/components/Selecting";
+import DoneAskHost from "@/components/DoneAsk";
 import UndoHost from "@/components/Undo";
 import { PRETENDARD_CSS } from "@/lib/pretendard";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Remote />
           </Suspense>
           <UndoHost />
+          <DoneAskHost />
           <PhotoLoading />
         </PickMenuProvider>
         </SelectingProvider>

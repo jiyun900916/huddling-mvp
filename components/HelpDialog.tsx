@@ -3,6 +3,7 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
+import Icon, { IconText, type IconName } from "./Icon";
 import { useEffect, useState } from "react";
 
 export type HelpTab = "guide" | "faq" | "contact";
@@ -10,43 +11,43 @@ export type HelpTab = "guide" | "faq" | "contact";
 /** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
 export const CONTACT_FORM_URL = "";
 
-const STEPS = [
+const STEPS: { icon: IconName; title: string; body: string }[] = [
   {
-    icon: "📋",
+    icon: "clip",
     title: "붙여 넣어서 모아요",
-    body: "마음에 든 링크나 캡처를 복사해서 맨 위 큰 창에 붙여 넣으면(Ctrl+V) 담겨요. 폰은 [붙여 넣기] 버튼이나 📷 으로 사진첩에서 골라요.",
+    body: "마음에 든 링크나 캡처를 복사한 뒤 화면 아무 데서나 붙여 넣으면(Ctrl+V) 담겨요. 사진과 문서 파일은 프로젝트 안의 [＋ 추가하기]에서 올려요.",
   },
   {
-    icon: "🎞️",
+    icon: "film",
     title: "프로젝트",
-    body: "프로젝트를 만들어 담아요. 줄 보기 왼쪽 이름표에 마우스를 올려 ✏️ 를 누르면 기간 · 주체 · 설명 · 대표 사진을 적을 수 있어요.",
+    body: "프로젝트를 만들어 담아요. 줄 보기 왼쪽 이름표에 마우스를 올려 [:edit:] 를 누르면 기간 · 주체 · 설명 · 대표 사진을 적을 수 있어요.",
   },
   {
-    icon: "🧱",
+    icon: "rows",
     title: "줄 보기 · 묶음 보기",
     body: "줄 보기는 프로젝트마다 두 줄 필름으로, 묶음 보기는 표지만 모아서 봐요. 메모 보기 · 필터 · 펼치기는 프로젝트마다 따로 기억해요.",
   },
   {
-    icon: "🔍",
+    icon: "search",
     title: "기억나는 말로 찾아요",
-    body: "큰 창에 ‘보라’, ‘공모전’처럼 기억나는 말을 쳐 보세요. 📝 메모 · 프로젝트 이름 · 초성(ㄱㅁㅈ)으로도 찾아져요.",
+    body: "검색창에 ‘보라’, ‘공모전’처럼 기억나는 말을 쳐 보세요. 왼쪽 [전체]를 누르면 프로젝트 하나에서만 찾을 수 있어요. [:memo:] 메모 · 프로젝트 이름 · 초성(ㄱㅁㅈ)으로도 찾아져요.",
   },
   {
-    icon: "☑️",
+    icon: "select",
     title: "골라서 정리해요",
-    body: "[☑ 선택]으로 여러 개를 골라 프로젝트에 넣거나 빼거나 지워요. 프로젝트 이름은 [✏️ 정보]에서 바꿔요. 보드에서 자주 쓰는 조합은 [⭐ 내 묶음으로] 저장해 두세요.",
+    body: "[[:select:] 프로젝트에 담기]에서 프로젝트를 3개까지 펼쳐 필요한 자료만 새 프로젝트나 진행 중인 프로젝트에 담아요. 원본은 그대로예요. 프로젝트 이름은 [[:info:] 정보]에서 바꿔요. 보드에서 자주 쓰는 조합은 [[:starOn:] 내 묶음으로] 저장해 두세요.",
   },
   {
-    icon: "📦",
+    icon: "box",
     title: "가끔 백업해요",
-    body: "자료는 이 브라우저 안에만 저장돼요. 가끔 위쪽 [📦 백업]으로 파일을 받아 두면, 나중에 [📥 불러오기]로 되살릴 수 있어요.",
+    body: "자료는 이 브라우저 안에만 저장돼요. 가끔 위쪽 [[:box:] 백업]으로 파일을 받아 두면, 나중에 [[:inbox:] 불러오기]로 되살릴 수 있어요.",
   },
 ];
 
 const FAQ = [
   {
     q: "내 자료는 어디에 저장돼요?",
-    a: "지금 쓰는 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요. 브라우저의 사이트 데이터를 지우면 함께 지워질 수 있어서, 가끔 [📦 백업]을 해 두세요. 지워졌을 땐 [📥 불러오기]로 그 파일을 고르면 돌아와요.",
+    a: "지금 쓰는 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요. 브라우저의 사이트 데이터를 지우면 함께 지워질 수 있어서, 가끔 [[:box:] 백업]을 해 두세요. 지워졌을 땐 [[:inbox:] 불러오기]로 그 파일을 고르면 돌아와요.",
   },
   {
     q: "폰과 컴퓨터에서 같이 볼 수 있어요?",
@@ -54,11 +55,11 @@ const FAQ = [
   },
   {
     q: "폰에서 캡처는 어떻게 넣어요?",
-    a: "큰 창 옆 📷 를 눌러 사진첩에서 고르거나, 이미지를 복사한 뒤 [붙여 넣기]를 눌러요.",
+    a: "프로젝트에 들어가 [＋ 추가하기]를 눌러요. 사진첩에서 고르거나, 복사해 둔 캡처를 붙여 넣을 수 있어요.",
   },
   {
     q: "이름표와 묶음 보기가 뭐예요?",
-    a: "줄 보기에서 프로젝트 왼쪽 필름 모양이 그 프로젝트의 이름표예요. 묶음 보기는 프로젝트를 표지 한 장씩으로 모아 한눈에 보는 방법이에요. 위쪽 [🧱 줄 보기] [📔 묶음 보기]로 바꿔요.",
+    a: "줄 보기에서 프로젝트 왼쪽 필름 모양이 그 프로젝트의 이름표예요. 묶음 보기는 프로젝트를 표지 한 장씩으로 모아 한눈에 보는 방법이에요. 위쪽 [[:rows:] 줄 보기] [[:book:] 묶음 보기]로 바꿔요.",
   },
   {
     q: "메모는 어디에 적어요?",
@@ -70,14 +71,14 @@ const FAQ = [
   },
   {
     q: "자주 쓰는 프로젝트를 위로 올리고 싶어요",
-    a: "프로젝트 이름 옆 📌 를 누르면 맨 위에 고정돼요. 🎞️ 버튼으로 프로젝트 사이를 바로 옮겨 다닐 수도 있어요.",
+    a: "프로젝트 이름 옆 [:pin:] 를 누르면 맨 위에 고정돼요. [:film:] 버튼으로 프로젝트 사이를 바로 옮겨 다닐 수도 있어요.",
   },
 ];
 
 const TABS: { tab: HelpTab; label: string }[] = [
-  { tab: "guide", label: "📖 사용 방법" },
-  { tab: "faq", label: "❓ 자주 묻는 질문" },
-  { tab: "contact", label: "💬 1:1 문의" },
+  { tab: "guide", label: "[:read:] 사용 방법" },
+  { tab: "faq", label: "[:help:] 자주 묻는 질문" },
+  { tab: "contact", label: "[:chat:] 1:1 문의" },
 ];
 
 export default function HelpDialog({
@@ -122,7 +123,7 @@ export default function HelpDialog({
                   tab === t.tab ? "border-neutral-900 font-medium text-neutral-900" : "border-transparent text-neutral-400 hover:text-neutral-700"
                 }`}
               >
-                {t.label}
+                <IconText>{t.label}</IconText>
               </button>
             ))}
           </div>
@@ -143,10 +144,10 @@ export default function HelpDialog({
                 {step + 1} / {STEPS.length}
               </p>
               <div aria-hidden className="grid h-16 w-16 place-items-center rounded-2xl bg-neutral-100 text-3xl leading-none">
-                {s.icon}
+                <Icon name={s.icon} />
               </div>
               <h2 className="text-lg font-semibold">{s.title}</h2>
-              <p className="min-h-[4.5rem] text-sm leading-relaxed text-neutral-600">{s.body}</p>
+              <p className="min-h-[4.5rem] text-sm leading-relaxed text-neutral-600"><IconText>{s.body}</IconText></p>
               <div className="flex gap-1.5" aria-hidden>
                 {STEPS.map((_, i) => (
                   <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`} />
@@ -182,7 +183,7 @@ export default function HelpDialog({
                       ▾
                     </span>
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">{f.a}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600"><IconText>{f.a}</IconText></p>
                 </details>
               ))}
             </div>
@@ -194,7 +195,7 @@ export default function HelpDialog({
                 불편한 점, 바랐던 기능, 궁금한 걸 편하게 남겨 주세요. 읽고 답이 필요하면 적어 주신 연락처로 답해 드려요.
               </p>
               <p className="rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
-                🔒 리픽에 모은 자료는 같이 보내지 않아요. 폼에 직접 쓴 글만 전해져요.
+                <Icon name="lock" /> 리픽에 모은 자료는 같이 보내지 않아요. 폼에 직접 쓴 글만 전해져요.
               </p>
               {CONTACT_FORM_URL ? (
                 <a

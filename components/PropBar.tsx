@@ -4,6 +4,7 @@
 // 여러 개를 골랐는데 값이 다르면 "혼합됨" — 숫자를 쓰면 모두 그 값이 돼요
 import { useState } from "react";
 import { LINE_H, isLine } from "@/lib/boardGeo";
+import Icon from "./Icon";
 import type { BoardItem } from "@/lib/types";
 
 export type PropField = "x" | "y" | "w" | "h" | "rotate" | "opacity" | "radius";
@@ -44,7 +45,7 @@ export default function PropBar({
   return (
     <div data-prop-bar role="toolbar" aria-label="모양 막대" className="flex min-w-0 flex-wrap items-center gap-1">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs sm:hidden">
-        📐 위치 · 크기 {open ? "접기" : "펼치기"}
+        <Icon name="size" /> 위치 · 크기 {open ? "접기" : "펼치기"}
       </button>
       <div className={`${open ? "flex" : "hidden"} min-w-0 flex-wrap items-center gap-1 sm:flex`}>
         <Num label="가로 위치" face="X" value={same((it) => it.x)} onSet={(n) => onSet("x", n)} />

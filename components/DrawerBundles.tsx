@@ -11,13 +11,15 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { CAN_GRAY, CAN_NONE, spotColor } from "./Film";
+import Icon, { IconText } from "./Icon";
 import { holdHandlers } from "./hold";
 import { pickLabel } from "./PickTile";
 import NoneYet from "./NoneYet";
-import { PinButton, ShelfCount, ShelfInfo, StageFilter, keepStage, type ShelfData } from "./ShelfParts";
+import { PinButton, ShelfCount, StageFilter, keepStage, type ShelfData } from "./ShelfParts";
 import { useObjectUrl } from "./useObjectUrl";
 import { setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
-import { ProjectInfoEditor, ProjectInfoLines, ownerLabel, periodLabel } from "./ProjectInfo";
+import { ProjectInfoEditor, ProjectInfoLines, canInfoOf, ownerLabel, periodLabel } from "./ProjectInfo";
 import type { Drawer, Pick } from "@/lib/types";
 
 /** "방금" · "5분 전" · "3시간 전" · "3일 전" · "2달 전" */
@@ -49,7 +51,7 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
       ) : memos.length ? (
         memos.map((p) => (
           <p key={p.id} className="truncate">
-            📝 {p.memo}
+            <Icon name="memo" /> {p.memo}
           </p>
         ))
       ) : (
@@ -122,7 +124,7 @@ function Cover({ drawer, picks, color }: { drawer?: Drawer; picks: Pick[]; color
           </span>
         )}
         {/* 책등처럼 드로어 색 띠 */}
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} />
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: spotColor(color, drawer?.colorOwn) }} />
       </span>
     </span>
   );
@@ -131,7 +133,7 @@ function Cover({ drawer, picks, color }: { drawer?: Drawer; picks: Pick[]; color
 function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void }) {
   const { id, name, icon, drawer, picks, stage } = data;
   const kept = keepStage(picks, stage);
-  const color = !kept.length ? "#c4c4c4" : (drawer?.color ?? "#737373"); // 볼 자료가 없으면 무채색 (D113)
+  const color = !kept.length ? CAN_NONE : (drawer?.color ?? CAN_GRAY); // 볼 자료가 없으면 무채색 (D113)
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const linkCls = "block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
@@ -176,22 +178,22 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
       <div className="mt-2.5 flex min-w-0 items-center gap-x-1.5 px-0.5 max-sm:flex-wrap">
         {drawer ? (
           <>
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color }} aria-hidden />
             <Link href={`/drawer/${id}`} className="min-w-0 truncate rounded text-sm font-semibold hover:underline focus-visible:outline-2">
               {name}
             </Link>
           </>
         ) : (
           <span className="shrink-0 text-sm font-semibold">
-            <span aria-hidden>{icon}</span> {name}
+            {icon && <Icon name={icon} />} {name}
           </span>
         )}
         <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
         {drawer ? <PinButton drawer={drawer} /> : filter}
       </div>
       {drawer && (
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 text-[11px]">
-          <ShelfInfo drawer={drawer} />
+        <div className="flex items-start gap-x-1.5 px-0.5 text-[11px] text-neutral-700">
+          <div className="min-w-0 flex-1 pt-1">{canInfoOf(drawer, picks.length)}</div>
           {filter}
         </div>
       )}
@@ -236,8 +238,8 @@ function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks:
       <p className="px-3 pb-1 pt-1.5 text-xs text-neutral-400">미리보기에 보일 것</p>
       {(
         [
-          ["memos", "📝 사진 메모"],
-          ["note", "📄 내 설명"],
+          ["memos", "[:memo:] 사진 메모"],
+          ["note", "[:doc:] 내 설명"],
         ] as const
       ).map(([v, label]) => (
         <button
@@ -251,7 +253,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks:
           }}
           className={itemCls}
         >
-          {label}
+          <span><IconText>{label}</IconText></span>
           {shows === v && <span aria-hidden>✓</span>}
         </button>
       ))}
@@ -264,7 +266,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks:
         }}
         className={`${itemCls} text-neutral-600`}
       >
-        ✏️ 프로젝트 정보
+        <Icon name="info" /> 프로젝트 정보
       </button>
       {(picks.length >= 2 || chosen) && (
         <>
@@ -294,7 +296,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks:
             );
           })}
           {chosen && (
-            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-400">📌 지금은 직접 고른 표지예요. 위를 고르면 풀려요.</p>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-400"><Icon name="pin" /> 지금은 직접 고른 표지예요. 위를 고르면 풀려요.</p>
           )}
         </>
       )}

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { StickerItem } from "@/lib/types";
+import CloseX from "./CloseX";
 import { fitLines, slotInk } from "./OfficeStickers";
 import { mainColor, slotsOf, stickerOf, wordsOf } from "./Stickers";
 
@@ -78,9 +79,10 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
       >
         <div className="flex shrink-0 items-center justify-between">
           <span className="px-1 text-sm font-medium">스티커 글</span>
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
             완료
           </button>
+          <CloseX keep onClose={() => end(false)} className="ml-1" />
         </div>
         <div className={`grid gap-1.5 overflow-y-auto p-0.5 ${slots.length > 6 ? "grid-cols-2" : ""}`}>
           {slots.map((_, i) => field(i, "w-full min-w-0 rounded-lg border border-neutral-200 p-2 text-base outline-none focus:border-neutral-500"))}

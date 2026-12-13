@@ -7,6 +7,7 @@
 // - 폰은 늘 아래 · [📝 고치기] (없으면 [📝 메모 남기기])
 
 import { useEffect, useRef, useState } from "react";
+import Icon from "./Icon";
 import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
 import { getViewerMemoSide, setViewerMemoSide, type MemoSide } from "@/lib/store";
@@ -97,14 +98,14 @@ export default function ImageViewer({
             atSide || expanded ? "" : "line-clamp-2"
           }`}
         >
-          📝 {memo}
+          <Icon name="memo" /> {memo}
         </button>
       ) : (
         <p className="min-w-[10rem] flex-1 py-1 text-sm text-white/60">아직 메모가 없어요</p>
       )}
       <div className="flex shrink-0 flex-wrap items-center gap-1">
         <button type="button" onClick={() => editMemo(pick)} className={`${btn} bg-white/10`}>
-          {memo ? "📝 고치기" : "📝 메모 남기기"}
+          {memo ? <><Icon name="memo" />{" 고치기"}</> : <><Icon name="memo" />{" 메모 남기기"}</>}
         </button>
         {/* 옆/아래 바꾸기는 넓은 화면에서만 (폰은 늘 아래) */}
         {wide && (

@@ -7,12 +7,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CanLabel, canLook } from "./Film";
+import Icon from "./Icon";
+import CloseX from "./CloseX";
+import ColorUses from "./ColorUses";
+import { tellUser } from "./DoneAsk";
 import { useObjectUrl } from "./useObjectUrl";
 import { showUndo } from "./Undo";
 import { prepareImage } from "@/lib/image";
 import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
 import {
+  CAN_DEFAULT,
+  CAN_ITEMS,
+  type CanItem,
   DRAWER_STATUSES,
   NOTE_MAX,
   OWNER_KINDS,
@@ -32,7 +40,7 @@ export function peopleOf(d: Drawer): Person[] {
   return [...list.filter((p) => p.confirm), ...list.filter((p) => !p.confirm)];
 }
 /** ✉️ 이메일 주소 복사 (기본 메일 앱이 없는 PC용, D51) */
-function CopyEmail({ email, light }: { email: string; light: boolean }) {
+function CopyEmail({ email }: { email: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -45,14 +53,14 @@ function CopyEmail({ email, light }: { email: string; light: boolean }) {
           setTimeout(() => setDone(false), 1200);
         });
       }}
-      className={`rounded-full px-1 text-[11px] ${light ? "text-white/70 hover:text-white" : "text-neutral-400 hover:text-neutral-900"}`}
+      className="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900"
     >
-      {done ? "✓" : "⧉"}
+      {done ? "복사했어요" : "주소 복사"}
     </button>
   );
 }
 
-const personText = (p: Person) => `${p.confirm ? "✅" : ""}${p.role ? `${p.role} ` : ""}${p.name}`;
+const personText = (p: Person) => `${p.confirm ? "✓ " : ""}${p.role ? `${p.role} ` : ""}${p.name}`;
 
 /** 📌 진행 상태 색 (D49) */
 const STATUS_LOOK: Record<DrawerStatus, { pill: string; dot: string }> = {
@@ -124,7 +132,7 @@ export function periodLabel(d: Drawer): string {
 /** "협업 · OO문화재단 · 🤝 민지, 준호" · "개인" (D49) */
 export function ownerLabel(d: Drawer): string {
   const people = peopleOf(d);
-  return [kindOf(d), d.owner, people.length ? `🤝 ${people.map(personText).join(" · ")}` : ""].filter(Boolean).join(" · ");
+  return [kindOf(d), d.owner, people.length ? people.map(personText).join(" · ") : ""].filter(Boolean).join(" · ");
 }
 
 /** 대표 사진: 올린 사진 → 고른 드로어 사진(지운 픽이면 없음) */
@@ -144,6 +152,49 @@ export function LabelPhoto({ blob, className = "" }: { blob: Blob | null; classN
   return src ? <img src={src} alt="" className={`w-full object-cover ${className}`} /> : null;
 }
 
+/** 필름통에 이 항목을 보일까요? (D133) */
+export const canShow = (d: Drawer, item: CanItem) => (d.canShows ?? CAN_DEFAULT).includes(item);
+
+/** 🎞️ 필름통 · 묶음에 보일 줄들 (D133): 고른 것 가운데 적어 둔 것만. 하나도 없으면 undefined → 이름만 크게 */
+export function canInfoOf(drawer: Drawer, count: number) {
+  const on = (item: CanItem) => canShow(drawer, item);
+  const period = on("period") && periodLabel(drawer);
+  const who = on("who") && (peopleOf(drawer).map((p) => p.name).join(", ") || [kindOf(drawer), drawer.owner].filter(Boolean).join(" · "));
+  const note = on("note") && drawer.note;
+  const status = on("status") && drawer.status;
+  if (!status && !period && !who && !note && !on("count")) return undefined;
+  return (
+    <InfoList>
+      {status && <InfoRow name="상태"><StatusText status={status} /></InfoRow>}
+      {period && <InfoRow name="기간"><span className="block truncate">{period}</span></InfoRow>}
+      {who && <InfoRow name="담당"><span className="block truncate">{who}</span></InfoRow>}
+      {on("count") && <InfoRow name="자료">{count}개</InfoRow>}
+      {note && <InfoRow name="설명"><span className="line-clamp-2 whitespace-pre-line">{note}</span></InfoRow>}
+    </InfoList>
+  );
+}
+
+/** 프로젝트 정보는 어디서나 그림 없이 "이름표  내용" 목록 (D135) */
+function InfoList({ dark, wide, children }: { dark?: boolean; wide?: boolean; children: ReactNode }) {
+  return <dl className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] ${wide ? "gap-x-4 gap-y-1" : "gap-x-2 gap-y-0.5"} ${dark ? "[&_dt]:text-white/55" : "[&_dt]:text-neutral-400"}`}>{children}</dl>;
+}
+function InfoRow({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="contents">
+      <dt className="whitespace-nowrap">{name}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
+  );
+}
+function StatusText({ status }: { status: DrawerStatus }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_LOOK[status].dot}`} aria-hidden />
+      {statusLabel(status)}
+    </span>
+  );
+}
+
 /** 기간 · 주체 · 설명 줄들 */
 export function ProjectInfoLines({
   drawer,
@@ -157,68 +208,60 @@ export function ProjectInfoLines({
   noteLines?: 2 | 3 | 4;
   dark?: boolean;
   noStatus?: boolean; // 드로어 화면은 이름 옆에 따로 있어요
-  chips?: boolean; // 🤝 담당자를 사람 칩으로 (드로어 화면 · 폰 카드)
+  chips?: boolean; // 담당자를 한 줄에 한 사람씩, 연락처도 (드로어 화면 · 폰 카드)
   onPeriod?: () => void; // 🗓️ 기간을 누르면 📅 일정으로 (D52)
 }) {
   const people = peopleOf(drawer);
   const period = periodLabel(drawer);
-  const owner = ownerLabel(drawer);
-  const who = [kindOf(drawer), drawer.owner].filter(Boolean).join(" · "); // 누구랑은 따로 한 줄 (폰에서 안 잘리게)
-  const muted = dark ? "text-white/70" : "text-neutral-500";
+  const who = [kindOf(drawer), drawer.owner].filter(Boolean).join(" · ");
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[noteLines];
   return (
-    <>
-      {!noStatus && drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
-      {period &&
-        (onPeriod ? (
-          <button type="button" onClick={onPeriod} title="📅 일정 보기" className={`w-fit truncate text-left hover:text-neutral-900 hover:underline ${muted}`}>
-            🗓️ {period} <span className="text-xs">→ 일정</span>
-          </button>
-        ) : (
-          <p className={`truncate ${muted}`}>🗓️ {period}</p>
-        ))}
-      {who && <p className={`truncate ${muted}`}>👤 {who}</p>}
-      {people.length > 0 &&
-        (chips ? (
-          <ul className="my-0.5 flex flex-wrap gap-1" aria-label="협업 담당자">
-            {people.map((p, i) => (
-              <li
-                key={i}
-                className={`inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
-                  p.confirm ? "bg-neutral-900 text-white" : "border border-neutral-200 bg-white text-neutral-700"
-                }`}
-              >
-                {p.confirm && <span aria-hidden>✅</span>}
-                {p.role && <span className={p.confirm ? "text-white/70" : "text-neutral-400"}>{p.role}</span>}
-                <span className="truncate font-medium">{p.name}</span>
-                {p.confirm && <span className="text-white/70">· 최종 컨펌</span>}
-                {/* ✉️ 누르면 내 메일 앱 · 📞 누르면 전화 (D51) */}
-                {p.email && (
-                  <>
-                    <a
-                      href={`mailto:${p.email}?subject=${encodeURIComponent(`[${drawer.name}] `)}`}
-                      title={`${p.email} 로 메일 쓰기`}
-                      aria-label={`${p.name}에게 이메일 쓰기`}
-                      className="ml-0.5 rounded-full hover:scale-110"
-                    >
-                      ✉️
+    <InfoList dark={dark} wide={chips}>
+      {!noStatus && drawer.status && <InfoRow name="상태"><StatusText status={drawer.status} /></InfoRow>}
+      {period && (
+        <InfoRow name="기간">
+          {onPeriod ? (
+            <button type="button" onClick={onPeriod} title="일정 보기" className="max-w-full truncate text-left underline-offset-4 hover:underline">
+              {period}
+            </button>
+          ) : (
+            <span className="block truncate">{period}</span>
+          )}
+        </InfoRow>
+      )}
+      {who && <InfoRow name="구분"><span className="block truncate">{who}</span></InfoRow>}
+      {people.length > 0 && (
+        <InfoRow name="담당">
+          {chips ? (
+            <ul className="flex flex-col gap-1" aria-label="협업 담당자">
+              {people.map((p, i) => (
+                <li key={i} className="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <span className="min-w-0 truncate">{[p.role, p.name].filter(Boolean).join(" ")}</span>
+                  {p.confirm && <span className="text-xs text-neutral-400">최종 컨펌</span>}
+                  {/* 누르면 내 메일 앱 · 전화 (D51) */}
+                  {p.email && (
+                    <>
+                      <a href={`mailto:${p.email}?subject=${encodeURIComponent(`[${drawer.name}] `)}`} title={`${p.email} 로 메일 쓰기`} aria-label={`${p.name}에게 이메일 쓰기`} className="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900">
+                        메일
+                      </a>
+                      <CopyEmail email={p.email} />
+                    </>
+                  )}
+                  {p.phone && (
+                    <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} title={`${p.phone} 전화 걸기`} aria-label={`${p.name}에게 전화 걸기`} className="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900">
+                      전화
                     </a>
-                    <CopyEmail email={p.email} light={!!p.confirm} />
-                  </>
-                )}
-                {p.phone && (
-                  <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} title={`${p.phone} 전화 걸기`} aria-label={`${p.name}에게 전화 걸기`} className="rounded-full hover:scale-110">
-                    📞
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={`truncate ${muted}`}>🤝 {people.map(personText).join(" · ")}</p>
-        ))}
-      {drawer.note && <p className={`${clamp} whitespace-pre-line ${period || owner ? "mt-1" : ""}`}>{drawer.note}</p>}
-    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="block truncate">{people.map((p) => p.name).join(", ")}</span>
+          )}
+        </InfoRow>
+      )}
+      {drawer.note && <InfoRow name="설명"><span className={`${clamp} whitespace-pre-line`}>{drawer.note}</span></InfoRow>}
+    </InfoList>
   );
 }
 
@@ -245,11 +288,12 @@ export function ProjectInfoSheet({
       className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal aria-label={`${drawer.name} 프로젝트 정보`} className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div role="dialog" aria-modal aria-label={`${drawer.name} 프로젝트 정보`} className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+        <CloseX onClose={onClose} className="absolute right-3 top-3 z-[1] bg-white/90" />
         {photo && <LabelPhoto blob={photo} className="aspect-[16/9]" />}
         <div className="p-5">
-          <p className="mb-2 flex items-center gap-2 text-lg font-semibold">
-            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: drawer.color }} aria-hidden />
+          <p className={`mb-2 flex items-center gap-2 text-lg font-semibold ${photo ? "" : "pr-8"}`}>
+            <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} aria-hidden />
             {drawer.name}
             <span className="text-sm font-normal text-neutral-400">{picks.length}</span>
           </p>
@@ -262,7 +306,7 @@ export function ProjectInfoSheet({
           )}
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={onEdit} className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium hover:bg-neutral-200">
-              ✏️ {hasInfo(drawer) ? "고치기" : "정보 적기"}
+              <Icon name="edit" /> {hasInfo(drawer) ? "고치기" : "정보 적기"}
             </button>
             <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
               프로젝트 열기 →
@@ -314,14 +358,33 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const fileRef = useRef<HTMLInputElement>(null);
   const withThumb = picks.filter((p) => p.thumb);
   const shown = photo ?? (pickId ? (picks.find((p) => p.id === pickId)?.thumb ?? null) : null);
-  // 🔤 글씨만 / 🖼️ 사진 넣기 (D64) — 오가도 고른 사진은 기억, 저장할 때 반영
-  const [look, setLook] = useState<"text" | "photo">(shown ? "photo" : "text");
+  // 🎞️ 필름통에 보일 것 (D133) — 꺼도 적어 둔 내용과 고른 사진은 그대로 있어요
+  const [shows, setShows] = useState<CanItem[]>(drawer.canShows ?? CAN_DEFAULT);
+  const [color, setColor] = useState<string | null>(drawer.colorOwn ? drawer.color : null); // 🎨 직접 고른 색 (D134)
+  const flip = (item: CanItem) => {
+    setShows((was) => (was.includes(item) ? was.filter((x) => x !== item) : [...was, item]));
+    if (item === "photo") setChoosing(false);
+  };
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
+
+  const draft: Drawer = {
+    ...drawer,
+    status,
+    note,
+    owner,
+    ownerKind: kind,
+    people: people.filter((p) => p.name.trim()),
+    withWhom: "",
+    periodStart: mode === "date" ? start || null : null,
+    periodEnd: mode === "date" ? end || null : null,
+    periodText: mode === "text" ? ptext : "",
+    canShows: shows,
+  };
 
   const upload = async (f?: File) => {
     if (!f) return;
@@ -332,7 +395,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       setPickId(null);
       setChoosing(false);
     } catch {
-      alert("이 파일은 사진으로 못 읽었어요");
+      void tellUser("이 파일은 사진으로 못 읽었어요");
     } finally {
       setBusy(false);
     }
@@ -351,8 +414,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       people,
       status,
       note,
-      labelPhoto: look === "photo" ? photo : null,
-      labelPickId: look === "photo" && !photo ? pickId : null,
+      labelPhoto: photo,
+      labelPickId: photo ? null : pickId,
+      canShows: shows,
+      ...(color ? { color, colorOwn: true } : {}),
     });
     onClose();
   };
@@ -383,12 +448,16 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
         aria-label={`${drawer.name} 프로젝트 정보`}
         className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
       >
-        <div className="flex flex-col gap-5 overflow-y-auto p-5">
-          <p className="flex items-center gap-2 font-semibold">
-            <span className="h-3 w-3 rounded-full" style={{ background: drawer.color }} aria-hidden />
+        {/* 제목 줄은 안 밀려요: 길게 내려도 ✕가 보이게 (D136) */}
+        <div className="flex shrink-0 items-center gap-2 border-b border-neutral-100 py-3 pl-5 pr-3">
+          <p className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+            <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color ?? drawer.color }} aria-hidden />
             프로젝트 정보
-            <span className="text-xs font-normal text-neutral-400">이름 말고는 안 적어도 돼요</span>
+            <span className="truncate text-xs font-normal text-neutral-400">이름 말고는 안 적어도 돼요</span>
           </p>
+          <CloseX onClose={onClose} />
+        </div>
+        <div className="flex flex-col gap-5 overflow-y-auto p-5">
 
           {/* ✏️ 이름 (S13 · D97) */}
           <section>
@@ -432,36 +501,46 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             </div>
           </section>
 
-          {/* 대표 사진 (선택) */}
+          {/* 🎞️ 필름통에 보일 것 (D133) */}
+          <section>
+            <p className={label}>
+              필름통에 보일 것
+              <span className="font-normal text-neutral-400">모두 끄면 이름만 크게 보여요</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="필름통에 보일 것">
+              {CAN_ITEMS.map(([k, name]) => {
+                const on = shows.includes(k);
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => flip(k)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                  >
+                    {on && <span aria-hidden>✓</span>}
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 🎨 용도별 색 (D134) */}
+          <section>
+            <p className={label}>색</p>
+            <ColorUses value={color} onPick={setColor} />
+            {/* 미리보기: 지금 적은 것 그대로 */}
+            <div aria-label="필름통 미리보기" role="img" className="mx-auto mt-3 flex h-44 w-40 flex-col justify-center rounded-xl p-2.5" style={canLook(color ?? drawer.color, !!color)}>
+              <CanLabel name={name.trim() || "이름"} photo={shows.includes("photo") && shown ? <LabelPhoto blob={shown} className="aspect-[4/3]" /> : undefined} info={canInfoOf(draft, picks.length)} />
+            </div>
+          </section>
+
+          {/* 대표 사진: 필름통에 보이기로 했을 때만 */}
+          {shows.includes("photo") && (
           <section>
             <p className={label}>대표 사진</p>
-            <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="이름표 모양">
-              {(
-                [
-                  ["text", "🔤 글씨만"],
-                  ["photo", "🖼️ 사진 넣기"],
-                ] as const
-              ).map(([k, name]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={look === k}
-                  onClick={() => {
-                    setLook(k);
-                    if (k === "text") setChoosing(false);
-                  }}
-                  className={`rounded-full border px-3 py-1 text-sm ${
-                    look === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
-                  }`}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            {look === "text" ? (
-              <p className="text-xs text-neutral-500">이름표엔 이름 · 상태 · 기간만 보여요.</p>
-            ) : (
-            <>
             <div className="flex items-start gap-3">
               <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 text-center text-xs text-neutral-400">
                 {shown ? <LabelPhoto blob={shown} className="h-full" /> : "사진을 골라 주세요"}
@@ -469,11 +548,11 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               <div className="flex flex-col items-start gap-1">
                 {withThumb.length > 0 && (
                   <button type="button" onClick={() => setChoosing((v) => !v)} className="text-sm text-neutral-700 hover:underline">
-                    🖼️ 이 프로젝트 사진에서 고르기
+                    <Icon name="image" /> 이 프로젝트 사진에서 고르기
                   </button>
                 )}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
-                  📁 {busy ? "줄이는 중…" : "새 사진 추가"}
+                  <Icon name="folder" /> {busy ? "줄이는 중…" : "새 사진 추가"}
                 </button>
                 <input
                   ref={fileRef}
@@ -503,9 +582,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 ))}
               </div>
             )}
-            </>
-            )}
           </section>
+          )}
 
           {/* 기간: 날짜 또는 글자 */}
           <section>
@@ -513,10 +591,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               기간
               <span className="ml-auto flex gap-0.5">
                 <button type="button" onClick={() => setMode("date")} aria-pressed={mode === "date"} className={seg(mode === "date")}>
-                  📅 날짜
+                  <Icon name="cal" /> 캘린더 입력
                 </button>
                 <button type="button" onClick={() => setMode("text")} aria-pressed={mode === "text"} className={seg(mode === "text")}>
-                  ✏️ 글자
+                  <Icon name="edit" /> 직접 입력
                 </button>
               </span>
             </div>
@@ -551,14 +629,14 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               ))}
             </div>
             <div className="flex flex-col gap-2">
-              <input aria-label="어디서" value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="🏢 어디서 (예: OO문화재단, 카페 A, 학교 동아리)" className={field} />
+              <input aria-label="어디서" value={owner} maxLength={40} onChange={(e) => setOwner(e.target.value)} placeholder="어디서 (예: OO문화재단, 카페 A, 학교 동아리)" className={field} />
             </div>
           </section>
 
           {/* 🤝 협업 담당자: 역할 + 이름 + 최종 컨펌 (D50) */}
           <section>
             <p className={label}>
-              🤝 담당자
+              <Icon name="people" /> 담당자
               <span className="font-normal text-neutral-400">누가 무엇을 맡았나요</span>
             </p>
             <datalist id="role-hints">
@@ -596,7 +674,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                       p.confirm ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-500 hover:border-neutral-500"
                     }`}
                   >
-                    ✅ 컨펌
+                    <Icon name="ok" /> 컨펌
                   </button>
                   <button
                     type="button"
@@ -610,7 +688,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   {/* ✉️ · 📞 (D51) — 적어 둔 게 있거나 [＋ 연락처]를 눌렀을 때만 */}
                   {!(p.open || p.email || p.phone) ? (
                     <button type="button" onClick={() => setPerson(i, { open: true })} className="w-fit px-1 text-xs text-neutral-500 hover:underline">
-                      ＋ 연락처 (✉️ 이메일 · 📞 전화)
+                      ＋ 연락처 (<Icon name="mail" /> 이메일 · <Icon name="phone" /> 전화)
                     </button>
                   ) : (
                   <div className="flex items-center gap-1.5">
@@ -621,7 +699,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                       value={p.email ?? ""}
                       maxLength={80}
                       onChange={(e) => setPerson(i, { email: e.target.value })}
-                      placeholder="✉️ 이메일"
+                      placeholder="이메일"
                       aria-invalid={!!p.email && !isEmail(p.email.trim())}
                       className={`${cell} min-w-0 flex-[3] ${p.email && !isEmail(p.email.trim()) ? "border-red-400" : ""}`}
                     />
@@ -632,7 +710,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                       value={p.phone ?? ""}
                       maxLength={20}
                       onChange={(e) => setPerson(i, { phone: e.target.value })}
-                      placeholder="📞 전화"
+                      placeholder="전화"
                       className={`${cell} min-w-0 flex-[2]`}
                     />
                   </div>
@@ -649,7 +727,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 ＋ 사람 더하기
               </button>
             )}
-            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO ✅ 컨펌 · 디자인 민지 · 회계 준호</p>}
+            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO <Icon name="ok" /> 컨펌 · 디자인 민지 · 회계 준호</p>}
             {people.some((p) => p.email || p.phone) && (
               <p className="mt-1 text-xs text-neutral-400">연락처는 이 브라우저에만 저장돼요. 백업 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
             )}
@@ -678,7 +756,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             <p className="text-sm">
               <b className="font-semibold">‘{drawer.name}’ 프로젝트를 지울까요?</b>
               <span className="mt-0.5 block text-neutral-500">
-                {drawer.sample ? "예시 사진도 함께 지워져요." : picks.length ? `보드와 일정도 사라져요. 자료 ${picks.length}개는 안 지워져요 (다른 프로젝트에 없으면 홈의 📂 미지정에 남아요).` : "보드와 일정도 사라져요."}
+                {drawer.sample ? "예시 사진도 함께 지워져요." : picks.length ? <>{"보드와 일정도 사라져요. 자료 "}{picks.length}{"개는 안 지워져요 (다른 프로젝트에 없으면 홈의 "}<Icon name="folder" />{" 미지정에 남아요)."}</> : "보드와 일정도 사라져요."}
               </span>
             </p>
             <div className="flex justify-end gap-2">
@@ -693,7 +771,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
         ) : (
         <div className="flex gap-2 border-t border-neutral-100 px-5 py-3">
           <button type="button" onClick={() => setAsking(true)} className="-ml-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">
-            🗑️ 프로젝트 지우기
+            <Icon name="trash" /> 프로젝트 지우기
           </button>
           <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
             취소

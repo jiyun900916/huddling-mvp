@@ -8,6 +8,7 @@
 // - mode "box": 줄 맞춤 계산이 정한 자리·크기에 꽉 채워요 (S6)
 // - 구석 [⋮]와 우클릭은 같은 메뉴예요 (S31 · D26). 마우스를 올리면 보이고, 폰은 사진을 꾹 눌러요 (D120)
 
+import Icon, { IconText, plainText } from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import type { CSSProperties } from "react";
 import { useObjectUrl } from "./useObjectUrl";
@@ -77,7 +78,7 @@ export default function PickTile({
     >
       {title && <span className="truncate text-[11px] opacity-85">{title}</span>}
       {hasMemo ? (
-        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]">📝 {pick.memo}</span>
+        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]"><Icon name="memo" /> {pick.memo}</span>
       ) : (
         !title && <span className="text-[11px] opacity-85">캡처</span>
       )}
@@ -89,7 +90,7 @@ export default function PickTile({
       className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-white/90 px-1 text-[10px] leading-4 shadow-sm transition-opacity group-hover/tile:opacity-0 group-focus-within/tile:opacity-0"
       aria-hidden
     >
-      📝
+      <Icon name="memo" />
     </span>
   );
 
@@ -128,9 +129,9 @@ export default function PickTile({
       {(pick.stage === "confirm" || pick.stage === "final") && label !== null && (
         <span
           className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
-          aria-label={label ?? (pick.stage === "final" ? "최종본" : "시안")}
+          aria-label={(label && plainText(label)) ?? (pick.stage === "final" ? "최종본" : "시안")}
         >
-          {label ?? (pick.stage === "final" ? "🏁 최종" : "✅ 시안")}
+          {label ? <IconText>{label}</IconText> : (pick.stage === "final" ? <><Icon name="final" />{" 최종"}</> : <><Icon name="confirm" />{" 시안"}</>)}
         </span>
       )}
       <PickMenuButton

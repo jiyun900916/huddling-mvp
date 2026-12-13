@@ -6,14 +6,18 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import CloseX from "./CloseX";
+import Icon from "./Icon";
 import ImageViewer from "./ImageViewer";
+import { askIfDone } from "./DoneAsk";
+import { addFiles } from "./addFiles";
 import { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
 import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } from "@/lib/image";
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, liveBlob, savePick, setPickLookHash, FilesBlockedError, StorageFullError } from "@/lib/store";
 import { isChosungOnly, toChosung } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
-import { MEMO_MAX } from "@/lib/types";
+import { MEMO_MAX, isDone } from "@/lib/types";
 
 const CHIPS_SHOWN = 8; // 최근에 쓴 순서로 8개만 (D31-2)
 
@@ -26,15 +30,17 @@ function nameMatches(name: string, q: string) {
   return n.includes(t) || (isChosungOnly(t) && toChosung(n).includes(t));
 }
 
-/** 큰 창으로 들어온 것: 링크 또는 캡처 이미지 */
-export type Incoming = { kind: "link"; url: string } | { kind: "image"; file: Blob };
+/** 큰 창으로 들어온 것: 링크 · 사진(캡처) · 문서 파일들 */
+export type Incoming = { kind: "link"; url: string } | { kind: "image"; file: Blob } | { kind: "docs"; files: File[] };
 
 export default function PickDialog({
   incoming,
+  into,
   onClose,
   onSaved,
 }: {
   incoming: Incoming;
+  into?: string; // 먼저 골라 둘 프로젝트 (프로젝트 화면에서 열 때)
   onClose: () => void;
   onSaved: (pick: Pick, drawer: Drawer) => void;
 }) {
@@ -139,7 +145,7 @@ export default function PickDialog({
       if (!alive) return;
       // 최근에 쓴 드로어부터 (창이 열려 있는 동안은 순서를 바꾸지 않아요)
       setDrawers([...list].sort((a, b) => usedAt(b).localeCompare(usedAt(a))));
-      const last = list.find((d) => d.id === lastId) ?? list[0];
+      const last = list.find((d) => d.id === into) ?? list.find((d) => d.id === lastId && !isDone(d)) ?? list.find((d) => !isDone(d)) ?? list[0]; // 완료한 것은 저절로 고르지 않아요 (D132)
       setSelectedId(last?.id ?? null);
       // 고를 드로어가 있으면 바로 [저장]을 누를 수 있게 (Enter = 저장)
       if (last) setTimeout(() => goRef.current?.focus() ?? saveRef.current?.focus(), 0);
@@ -147,7 +153,7 @@ export default function PickDialog({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [into]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -225,9 +231,15 @@ export default function PickDialog({
           return;
         }
       }
+      if ((incoming.kind !== "image" || prepared) && (await askIfDone(drawerId)) === "no") return;
       let pick: Pick;
       if (incoming.kind === "link") {
         pick = await savePick({ kind: "link", url: incoming.url, memo, drawerId });
+      } else if (incoming.kind === "docs") {
+        const added: Pick[] = [];
+        await addFiles(incoming.files, { drawerId, stage: "doc", memo, onPick: (p) => added.push(p) }); // 못 담은 까닭은 addFiles가 알려 줘요
+        if (!added.length) return;
+        pick = added[0];
       } else {
         if (!prepared) {
           setError("이미지를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
@@ -241,7 +253,7 @@ export default function PickDialog({
         e instanceof FilesBlockedError
           ? e.message
           : e instanceof StorageFullError
-          ? "저장 공간이 부족해요. 📦 백업을 받아 두고, 안 쓰는 자료를 지워 주세요."
+          ? "저장 공간이 부족해요. [백업]을 받아 두고, 안 쓰는 자료를 지워 주세요."
           : "저장하지 못했어요. 다시 눌러 주세요.",
       );
     } finally {
@@ -262,11 +274,22 @@ export default function PickDialog({
         aria-labelledby="pick-title"
         className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
-        <h2 id="pick-title" className="text-lg font-semibold">
-          담기
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="pick-title" className="text-lg font-semibold">
+            담기
+          </h2>
+          <CloseX onClose={onClose} className="-mr-2 -mt-1" />
+        </div>
         {incoming.kind === "link" ? (
           <p className="mt-1 break-all text-sm text-neutral-500">{incoming.url}</p>
+        ) : incoming.kind === "docs" ? (
+          <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl bg-neutral-50 p-3 text-sm text-neutral-700">
+            {incoming.files.map((f, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <Icon name="doc" /> <span className="min-w-0 truncate">{f.name}</span>
+              </li>
+            ))}
+          </ul>
         ) : previewSrc && prepared ? (
           <button
             type="button"
@@ -277,7 +300,7 @@ export default function PickDialog({
             {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 Blob 미리보기 */}
             <img src={previewSrc} alt="붙여 넣은 캡처" className="mx-auto block w-full object-contain object-top" />
             <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
-              🔍 크게 보기
+              <Icon name="search" /> 크게 보기
             </span>
           </button>
         ) : (
@@ -298,7 +321,7 @@ export default function PickDialog({
                   className="flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2"
                 >
                   <span className="min-w-0 flex-1 truncate text-sm text-neutral-600">
-                    📍 리픽 ›{" "}
+                    <Icon name="pin" /> 리픽 ›{" "}
                     {drawer && (
                       <>
                         <span
@@ -352,7 +375,7 @@ export default function PickDialog({
         {similar.length > 0 && (
           <div className="mt-4 rounded-xl bg-neutral-50 px-3 py-2.5" role="status">
             <p className="text-sm text-neutral-700">
-              🪞 비슷한 자료가 있어요 <span className="text-neutral-400">{similar.length}개</span>
+              <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-neutral-400">{similar.length}개</span>
             </p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {places(similar.slice(0, 3)).slice(0, 3).map(({ pick, drawer }) => (
@@ -396,11 +419,12 @@ export default function PickDialog({
                     on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">
                     {on && "✓ "}
                     {d.name}
                   </span>
+                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/70" : "text-neutral-400"}`}>완료</span>}
                 </button>
               );
             })}
@@ -469,7 +493,7 @@ export default function PickDialog({
         )}
 
         <label className="mt-5 block text-sm font-medium" htmlFor="pick-memo">
-          📝 한 줄 메모 <span className="font-normal text-neutral-400">(선택)</span>
+          <Icon name="memo" /> 한 줄 메모 <span className="font-normal text-neutral-400">(선택)</span>
         </label>
         <input
           id="pick-memo"
@@ -505,7 +529,7 @@ export default function PickDialog({
             disabled={saving}
             className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
           >
-            저장
+            {saving ? "담는 중…" : "저장"}
           </button>
         </div>
           </>

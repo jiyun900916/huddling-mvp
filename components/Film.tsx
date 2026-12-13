@@ -1,19 +1,35 @@
 // 🎞️ 필름 모양 (decisions D34): 드로어 = 필름통, 사진 = 필름 칸
 // - FilmCanister: 두 줄 왼쪽 큰 필름통 = 프로젝트 이름표 (D35), 모든 드로어 같은 크기
-// - FilmCan: 드로어 색 작은 필름통 아이콘 (드로어 화면 제목 앞)
+// - 위아래 바 없이 둥근 사각형, 색은 차분하게 (D133)
+// - FilmCan: 드로어 색 작은 아이콘 (드로어 화면 제목 앞)
 // - FilmStrip: 진한 필름 — 연회색 띠 + 위아래 흰 구멍 (줄 보기 두 줄)
 // - FilmEdge: 은은한 필름 — 바탕 없이 위아래 점선 구멍만 (펼친 모습 · 드로어 화면)
 
 import Link from "next/link";
+import Icon from "./Icon";
 import type { ReactNode } from "react";
+import { readableOn } from "@/lib/color";
+
+/** 색이 없는 필름통 (D128): 전체 · 미지정은 밝은 회색, 볼 자료가 없으면 더 옅게 */
+export const CAN_GRAY = "#8f8f8f";
+export const CAN_NONE = "#c4c4c4";
+
+/** 저절로 붙은 프로젝트 색은 흰빛을 섞어 차분하게 (D133) */
+const softColor = (color: string, much: number) => `color-mix(in oklab, ${color} ${much}%, #f7f6f4)`;
+/** 필름통 바탕과 글씨 색. own = 직접 고른 색 → 고른 그대로 칠하고 글씨만 잘 보이게 (D134) */
+export const canLook = (color: string, own?: boolean) =>
+  own ? { background: color, color: readableOn(color, "#262626") } : { background: softColor(color, 26), color: `color-mix(in oklab, ${color} 30%, #1c1c1e)` };
+/** 작은 조각(제목 옆 · 묶음 책등)은 조금 더 진하게 */
+export const spotColor = (color: string, own?: boolean) => (own ? color : softColor(color, 62));
 
 /** 두 줄 왼쪽 큰 필름통 (D34·D35) — 모든 드로어가 같은 크기
- *  넓은 화면: 흰 이름표 카드에 대표 사진 · 이름 · 기간 · 주체 · 설명, [✏️]로 정보 적기
+ *  넓은 화면: 이름 + 프로젝트마다 고른 항목 (D133), [✏️]로 정보 적기
  *  폰: 좁게 세로 이름
  *  href가 있으면 필름통 어디를 눌러도 드로어 화면 (D62) · 없으면 폰에서 onTap */
 export function FilmCanister({
   name,
   color,
+  own,
   none,
   href,
   photo,
@@ -24,6 +40,7 @@ export function FilmCanister({
 }: {
   name: string;
   color: string;
+  own?: boolean; // 직접 고른 색 (D134)
   none?: boolean; // 볼 자료가 없으면 무채색 (D113)
   href?: string;
   photo?: ReactNode;
@@ -32,23 +49,21 @@ export function FilmCanister({
   onEdit?: () => void;
   onTap?: () => void;
 }) {
-  const cap = "pointer-events-none absolute inset-x-1 h-2 rounded-[3px] bg-neutral-700 sm:inset-x-2 sm:h-2.5";
+  const sideName = (
+    <span className="max-h-full overflow-hidden py-2 text-xs font-semibold leading-tight tracking-[0.08em] [writing-mode:vertical-rl]">{name}</span>
+  );
   return (
     <div
-      className={`group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl shadow-sm sm:w-40 ${
+      className={`group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl sm:w-40 ${
         href ? "transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0" : ""
       }`}
-      style={{ background: none ? "#c4c4c4" : color, filter: none ? "grayscale(1)" : undefined }}
+      style={none ? { ...canLook(CAN_NONE), color: "#8a8a8a", filter: "grayscale(1)" } : canLook(color, own)}
     >
-      <span aria-hidden className={`${cap} -top-0.5 ${none ? "opacity-40" : ""}`} />
-      <span aria-hidden className={`${cap} -bottom-0.5 ${none ? "opacity-40" : ""}`} />
 
       {/* 폰: 세로 이름 (href가 있으면 아래 통 전체 링크가 받아요) */}
       {href ? (
         <span aria-hidden className="flex flex-1 items-center justify-center py-4 sm:hidden">
-          <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
-            {name}
-          </span>
+          {sideName}
         </span>
       ) : (
         <button
@@ -58,32 +73,21 @@ export function FilmCanister({
           aria-label={onTap ? `${name} 프로젝트 정보` : name}
           className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
         >
-          <span className="max-h-full overflow-hidden rounded-[4px] bg-white px-0.5 py-1.5 text-[11px] font-semibold leading-tight text-neutral-800 [writing-mode:vertical-rl]">
-            {name}
-          </span>
+          {sideName}
         </button>
       )}
 
-      {/* 넓은 화면: 이름표 카드 */}
-      <div className="hidden min-h-0 flex-1 flex-col justify-center px-2 py-5 sm:flex">
-      <div
-        className={`relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700 ${
-          info || photo ? "" : "items-center text-center" /* 이름만 있으면 가운데 한 줄 */
-        }`}
-      >
-        {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
-        <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
-        {sub && <p className="shrink-0 text-neutral-400">{sub}</p>}
-        {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
+      {/* 넓은 화면: 이름 + 고른 항목 */}
+      <div className="hidden min-h-0 flex-1 flex-col justify-center p-2.5 sm:flex">
+        <CanLabel name={name} photo={photo} info={info} sub={sub} />
       </div>
-      </div>
-      {/* 🎞️ 필름통 전체 = 드로어 링크 (D62) — 색 통 · 뚜껑 · 이름표 어디를 눌러도 */}
+      {/* 🎞️ 필름통 전체 = 드로어 링크 (D62) — 어디를 눌러도 */}
       {href && (
         <Link
           href={href}
           aria-label={`${name} 프로젝트 열기`}
           title={`${name} 프로젝트 열기`}
-          className="absolute -inset-y-1 inset-x-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+          className="absolute inset-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
         />
       )}
       {/* ✏️ 연필: 마우스를 올릴 때만, 필름통 위쪽 */}
@@ -95,23 +99,33 @@ export function FilmCanister({
           title={info || photo ? "정보 고치기" : "정보 적기"}
           className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
-          ✏️
+          <Icon name="edit" />
         </button>
       )}
     </div>
   );
 }
 
-export function FilmCan({ color, size = "sm" }: { color: string; size?: "sm" | "md" }) {
-  const box = size === "md" ? "h-5 w-4" : "h-4 w-3";
+/** 필름통 안의 글 (D133): 이름만이면 타이포처럼 크게, 다른 항목이 있으면 흰 카드에 */
+export function CanLabel({ name, photo, info, sub }: { name: string; photo?: ReactNode; info?: ReactNode; sub?: string }) {
+  if (!photo && !info)
+    return (
+      <div className="flex min-h-0 flex-col gap-1 px-1 text-center">
+        <p className="line-clamp-4 break-keep text-lg font-bold leading-snug tracking-tight [overflow-wrap:anywhere]">{name}</p>
+        {sub && <p className="text-xs opacity-60">{sub}</p>}
+      </div>
+    );
   return (
-    <span aria-hidden className={`relative mt-0.5 inline-block shrink-0 rounded-[3px] ${box}`} style={{ background: color }}>
-      {/* 뚜껑 */}
-      <span className="absolute -top-[3px] left-[2px] right-[2px] h-[3px] rounded-t-[1px] bg-neutral-500" />
-      {/* 필름이 나오는 입구 */}
-      <span className="absolute right-[-3px] top-1/2 h-[45%] w-[3px] -translate-y-1/2 rounded-r-[1px] bg-neutral-300" />
-    </span>
+    <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700">
+      {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
+      <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
+      {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
+    </div>
   );
+}
+
+export function FilmCan({ color, own, size = "sm" }: { color: string; own?: boolean; size?: "sm" | "md" }) {
+  return <span aria-hidden className={`inline-block shrink-0 rounded-[4px] ${size === "md" ? "h-5 w-4" : "h-4 w-3"}`} style={{ background: spotColor(color, own) }} />;
 }
 
 // 구멍 줄: 폰은 작게, 넓은 화면은 조금 크게

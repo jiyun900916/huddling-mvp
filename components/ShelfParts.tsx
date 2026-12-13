@@ -2,8 +2,8 @@
 
 // 🧱 줄 보기와 📔 묶음 보기가 같이 쓰는 조각 (D122) — 보기 방식만 다르고 종류 · 장수 · 고정 · 정보는 늘 같아요
 
+import Icon, { type IconName } from "./Icon";
 import { KINDS, kindName, ofKind } from "./PickChoices";
-import { StatusPill, periodLabel } from "./ProjectInfo";
 import ToolSelect from "./ToolSelect";
 import { setDrawerPinned, type ShelfStage } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
@@ -12,7 +12,7 @@ import type { Drawer, Pick } from "@/lib/types";
 export type ShelfData = {
   id: string;
   name: string;
-  icon?: string; // 프로젝트가 아닐 때
+  icon?: IconName; // 프로젝트가 아닐 때
   drawer?: Drawer; // 프로젝트일 때
   into?: Drawer[]; // 프로젝트가 아닐 때: ＋ 추가로 넣을 수 있는 프로젝트들
   picks: Pick[];
@@ -48,7 +48,7 @@ export function PinButton({ drawer: { id, name, pinnedAt } }: { drawer: Drawer }
       onClick={() => void setDrawerPinned(id, !pinned)}
       className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${pinned ? "" : "opacity-30 grayscale hover:opacity-70"}`}
     >
-      📌
+      <Icon name="pin" />
     </button>
   );
 }
@@ -66,6 +66,7 @@ export const shelfTool = (on = false) =>
 export const StageFilter = ({ id, name, drawer, picks, stage, onStage }: ShelfData) => (
   <ToolSelect
     iconOnly
+    mark={stage}
     name="필터"
     label={`${name} 종류`}
     value={stage}
@@ -76,14 +77,3 @@ export const StageFilter = ({ id, name, drawer, picks, stage, onStage }: ShelfDa
     className={shelfTool(stage !== "all")}
   />
 );
-
-/** 이름표에 보이는 정보: 상태 · 기간만 (D63) — 협업 · 담당자 · 설명은 프로젝트 화면에서 */
-export function ShelfInfo({ drawer }: { drawer: Drawer }) {
-  const period = periodLabel(drawer);
-  return (
-    <>
-      {drawer.status && <StatusPill status={drawer.status} />}
-      {period && <p className="truncate text-neutral-500">🗓️ {period}</p>}
-    </>
-  );
-}

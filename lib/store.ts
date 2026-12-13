@@ -3,8 +3,8 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
-import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
-import { asideBackup, mergeBackup, readBackup, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
+import { asideBackup, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -187,6 +187,36 @@ export async function liveBlob(blob: Blob): Promise<Blob> {
   return blob;
 }
 
+/**
+ * 자료를 고쳐 다시 저장하기 전에 (D130). 사파리는 화면이 그림을 읽는 중에 같은 자료를 다시 저장하면
+ * 저장이 취소되면서 원래 그림까지 사라질 수 있어요. 그래서 먼저 메모리로 옮겨 두고, 저장할 때 그것을 넣어요.
+ * 사파리가 아니면 아무것도 하지 않아요. ids를 안 주면 모두.
+ */
+async function holdFiles(store: Home["store"], ids?: string[]): Promise<<T extends { id: string }>(row: T) => T> {
+  if (!isSafari()) return (row) => row;
+  const db = await openDb();
+  const from = db.transaction(store).objectStore(store);
+  type Row = { id: string } & Record<string, unknown>;
+  const rows = ids ? ((await Promise.all(ids.map((id) => done(from.get(id))))) as (Row | undefined)[]) : ((await done(from.getAll())) as Row[]);
+  const held = new Map<string, Blob>();
+  for (const row of rows)
+    for (const field of ["thumb", "image", "file", "labelPhoto", "blob"]) {
+      const b = row?.[field];
+      if (!row || !(b instanceof Blob)) continue;
+      homes.set(b, { store, id: row.id, field });
+      held.set(`${row.id} ${field}`, await liveBlob(b));
+    }
+  return (row) => {
+    const next: Record<string, unknown> = { ...row };
+    for (const field of Object.keys(next)) {
+      const mine = held.get(`${row.id} ${field}`);
+      const b = next[field];
+      if (mine && b instanceof Blob && b.size === mine.size && b.type === mine.type) next[field] = mine; // 그사이 바뀐 그림이면 새것 그대로
+    }
+    return next as typeof row;
+  };
+}
+
 // ---------- 드로어 ----------
 
 export async function listDrawers(): Promise<Drawer[]> {
@@ -235,11 +265,12 @@ export const deleteDrawer = (id: string) => patchDrawer(id, { deletedAt: now() }
 export const restoreDrawer = (id: string) => patchDrawer(id, { deletedAt: null });
 
 async function patchDrawer(id: string, patch: Partial<Drawer>): Promise<void> {
+  const safe = await holdFiles("drawers", [id]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const d = (await done(store.get(id))) as Drawer | undefined;
-  if (d) store.put({ ...d, ...patch, updatedAt: now() } satisfies Drawer);
+  if (d) store.put(safe({ ...d, ...patch, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -249,6 +280,8 @@ async function patchDrawer(id: string, patch: Partial<Drawer>): Promise<void> {
  * 돌려받은 것(바꾸기 전 모습)을 putBackDrawers에 주면 되돌려요.
  */
 export async function movePicks(ids: string[], to: { add?: string; drop?: string }): Promise<Map<string, string[]>> {
+  const safe = await holdFiles("picks", ids);
+  const safeDrawer = await holdFiles("drawers", to.add ? [to.add] : []);
   const db = await openDb();
   const tx = db.transaction(["picks", "drawers"], "readwrite");
   const drawers = tx.objectStore("drawers");
@@ -261,25 +294,138 @@ export async function movePicks(ids: string[], to: { add?: string; drop?: string
     if (!p || p.deletedAt) continue;
     was.set(id, p.drawerIds);
     const next = p.drawerIds.filter((d) => live.has(d) && d !== to.drop && d !== to.add); // 지운 프로젝트 자리는 정리해요
-    store.put({ ...p, drawerIds: to.add ? [...next, to.add] : next, updatedAt: t } satisfies Pick);
+    store.put(safe({ ...p, drawerIds: to.add ? [...next, to.add] : next, updatedAt: t } satisfies Pick));
   }
   if (to.add) {
     const d = (await done(drawers.get(to.add))) as Drawer | undefined;
-    if (d) drawers.put({ ...d, lastUsedAt: t } satisfies Drawer);
+    if (d) drawers.put(safeDrawer({ ...d, lastUsedAt: t } satisfies Drawer));
   }
   await finished(tx);
   emitChange();
   return was;
 }
 
+/** 📂 담을 자료와 그것을 고른 프로젝트. from = null이면 어느 프로젝트에도 없던 자료(미지정) */
+export type Bring = { id: string; from: string | null };
+/** 새 프로젝트(papersOf = 보드 · 일정 · 정보까지 가져올, 통째로 고른 프로젝트들) 또는 있는 프로젝트 */
+export type BringTo = { name: string; papersOf?: string[] } | { id: string };
+export type Brought = { drawer: Drawer; isNew: boolean; made: string[]; moved: Map<string, string[]> };
+
+/**
+ * 📂 필요한 자료 담기 (D131). 자료를 새로 만들어서, 복사본을 고쳐도 원본은 그대로예요.
+ * - 여러 프로젝트에서 왔거나 있는 프로젝트에 넣으면, 자료마다 원래 프로젝트 이름(fromName)을 적어 둬요 → 제목으로 나와요
+ * - 미지정 자료는 복사하지 않고 그대로 넣어요 (복사하면 미지정에 똑같은 것이 남아서)
+ * 한 묶음으로 저장해서 중간에 멈추면 하나도 안 바뀌어요. 돌려받은 것을 undoBring에 주면 되돌려요.
+ */
+export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought> {
+  const papersOf = "name" in dest ? (dest.papersOf ?? []) : [];
+  const sources = [...new Set([...items.flatMap((x) => x.from ?? []), ...papersOf])];
+  const safe = await holdFiles("picks", items.map((x) => x.id));
+  const safeDrawer = await holdFiles("drawers", "id" in dest ? [dest.id, ...sources] : sources);
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "boards", "settings"], "readwrite");
+  const end = finished(tx);
+  const store = tx.objectStore("picks");
+  const setting = async (key: string) => ((await done(tx.objectStore("settings").get(key))) as SettingRow | undefined)?.value;
+  try {
+    const all = (await done(tx.objectStore("drawers").getAll())) as Drawer[];
+    const live = all.filter((d) => !d.deletedAt);
+    const had = "id" in dest ? live.find((d) => d.id === dest.id) : undefined;
+    if ("id" in dest && !had) throw new Error("넣을 프로젝트가 없어요.");
+    if (isDone(had)) throw new Error("완료한 프로젝트예요."); // 화면에서 먼저 물어요 (askIfDone, D132)
+    const from = sources.flatMap((id) => live.find((d) => d.id === id) ?? []);
+    const titled = !!had || from.length > 1; // 원래 이름을 제목으로 달까요?
+    const id = had?.id ?? crypto.randomUUID();
+    const t = now();
+    const to = new Map(from.map((d) => [d.id, id])); // 원본 id → 복사본 id
+
+    // 일정: 일마다 새 id. 여러 프로젝트를 합칠 때는 일 이름 앞에 원래 프로젝트 이름을 붙여요
+    const plan: Schedule = { tasks: [], days: {} };
+    for (const d of from.filter((x) => papersOf.includes(x.id))) {
+      const s = (await setting(`schedule:${d.id}`)) as Schedule | undefined;
+      for (const task of s?.tasks ?? []) {
+        to.set(task.id, crypto.randomUUID());
+        plan.tasks.push({ ...task, id: to.get(task.id)!, name: titled ? `${d.name} · ${task.name}` : task.name });
+      }
+      for (const [day, list] of Object.entries(s?.days ?? {})) plan.days[day] = [...(plan.days[day] ?? []), ...list.map((c) => ({ ...c, id: crypto.randomUUID() }))];
+    }
+
+    const copies: Pick[] = [];
+    const moved = new Map<string, string[]>();
+    for (const item of items) {
+      const p = (await done(store.get(item.id))) as Pick | undefined;
+      if (!p || p.deletedAt) continue;
+      const source = from.find((d) => d.id === item.from);
+      if (!source) {
+        moved.set(p.id, p.drawerIds);
+        store.put(safe({ ...p, drawerIds: [...p.drawerIds.filter((d) => live.some((x) => x.id === d)), id], updatedAt: t } satisfies Pick));
+        continue;
+      }
+      to.set(p.id, crypto.randomUUID());
+      copies.push({ ...safe(p), id: to.get(p.id)!, drawerIds: [id], taskId: (p.taskId && to.get(p.taskId)) || null, openCount: 0, lastOpenedAt: null, updatedAt: t, fromPick: p.id, ...(titled ? { fromName: source.name } : {}) });
+    }
+    for (const copy of copies) store.put(copy);
+
+    let drawer: Drawer;
+    if ("id" in dest) drawer = safeDrawer({ ...had!, lastUsedAt: t });
+    else {
+      const names = new Set(live.map((d) => d.name.toLowerCase()));
+      const want = dest.name.trim().slice(0, 40) || "새 프로젝트";
+      let name = want;
+      for (let i = 2; names.has(name.toLowerCase()); i++) name = `${want.slice(0, 40 - ` ${i}`.length)} ${i}`;
+      const base = { id, name, color: DRAWER_COLORS[live.length % DRAWER_COLORS.length], order: Math.max(-1, ...all.map((d) => d.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null, lastUsedAt: t };
+      const only = from.length === 1 && papersOf.length ? from[0] : null; // 하나를 통째로 가져올 때만 기간 · 담당자도
+      const swap = (x?: string | null) => (x && to.get(x)) || null;
+      drawer = only ? { ...safeDrawer(only), ...base, pinnedAt: null, sample: undefined, coverPickId: swap(only.coverPickId), labelPickId: swap(only.labelPickId) } : base;
+    }
+    tx.objectStore("drawers").put(drawer);
+
+    // 보드: 원래 이름을 큰 글로 달고 그 아래에. 아직 안 꾸민 보드라면 보드가 알아서 놓아요
+    const parts: Parameters<typeof stackBoards>[0] = [];
+    const mine = had ? ((await done(tx.objectStore("boards").get(id))) as Board | undefined) : undefined;
+    let roles: unknown;
+    if (!had || mine?.items.length)
+      for (const d of from) {
+        const saved = papersOf.includes(d.id) ? ((await done(tx.objectStore("boards").get(d.id))) as Board | undefined) : undefined;
+        const board = swapIds({ ...(saved ?? { drawerId: d.id, items: [], updatedAt: t }), items: (saved?.items ?? []).filter((it) => it.type !== "pick" || to.has(it.pickId)) }, to);
+        const placed = new Set(board.items.map((it) => (it.type === "pick" ? it.pickId : "")));
+        const rest = titled ? copies.filter((p) => p.fromName === d.name && !placed.has(p.id)) : [];
+        if (board.items.length || board.comments?.length || rest.length) parts.push({ name: titled ? d.name : "", board, rest });
+        if (saved) roles ??= await setting(`textRoles:${d.id}`);
+      }
+    if (parts.length) tx.objectStore("boards").put(stackBoards(parts, id, mine));
+    if (plan.tasks.length || Object.keys(plan.days).length) tx.objectStore("settings").put({ key: `schedule:${id}`, value: plan } satisfies SettingRow);
+    if (roles) tx.objectStore("settings").put({ key: `textRoles:${id}`, value: roles } satisfies SettingRow);
+    await end;
+    emitChange();
+    return { drawer, isNew: !had, made: copies.map((p) => p.id), moved };
+  } catch (e) {
+    end.catch(() => {});
+    try {
+      tx.abort();
+    } catch {
+      // 이미 멈췄어요
+    }
+    throw await whyFailed(e, tx);
+  }
+}
+
+/** ↺ 담기 되돌리기: 복사본은 지우고, 미지정이던 자료는 미지정으로. 원본은 처음부터 안 바뀌었어요 */
+export async function undoBring(b: Brought): Promise<void> {
+  if (b.isNew) await deleteDrawer(b.drawer.id);
+  if (b.moved.size) await putBackDrawers(b.moved);
+  if (b.made.length) await deletePicks(b.made);
+}
+
 export async function putBackDrawers(was: Map<string, string[]>): Promise<void> {
+  const safe = await holdFiles("picks", [...was.keys()]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const t = now();
   for (const [id, drawerIds] of was) {
     const p = (await done(store.get(id))) as Pick | undefined;
-    if (p) store.put({ ...p, drawerIds, updatedAt: t } satisfies Pick);
+    if (p) store.put(safe({ ...p, drawerIds, updatedAt: t } satisfies Pick));
   }
   await finished(tx);
   emitChange();
@@ -451,13 +597,15 @@ export async function savePick(input: PickInput): Promise<Pick> {
         };
   try {
     const db = await openDb();
+    const safeDrawer = await holdFiles("drawers", [input.drawerId]);
+    if (isDone((await listDrawers()).find((d) => d.id === input.drawerId))) throw new Error("완료한 프로젝트예요."); // 화면에서 먼저 물어요 (askIfDone, D132)
     const tx = db.transaction(["picks", "settings", "drawers"], "readwrite");
     tx.objectStore("picks").add(pick);
     tx.objectStore("settings").put({ key: "lastDrawerId", value: input.drawerId } satisfies SettingRow);
     // 드로어 칩을 최근에 쓴 순서로 보여 주려고 기록해요 (S1b)
     const drawers = tx.objectStore("drawers");
     const drawer = (await done(drawers.get(input.drawerId))) as Drawer | undefined;
-    if (drawer) drawers.put({ ...drawer, lastUsedAt: t } satisfies Drawer);
+    if (drawer) drawers.put(safeDrawer({ ...drawer, lastUsedAt: t } satisfies Drawer));
     await finished(tx);
   } catch (e) {
     throw input.kind === "link" ? (isQuotaError(e) ? new StorageFullError() : e) : await whyFailed(e); // 조용히 실패하지 않아요
@@ -472,12 +620,13 @@ export async function setPickPreview(
   id: string,
   preview: { title: string; description?: string; siteName: string; thumb: Blob | null },
 ): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
-  store.put({
+  store.put(safe({
     ...pick,
     title: preview.title || pick.title || "",
     description: preview.description || pick.description || "",
@@ -485,55 +634,59 @@ export async function setPickPreview(
     thumb: preview.thumb ?? pick.thumb ?? null,
     previewAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  } satisfies Pick);
+  } satisfies Pick));
   await finished(tx);
   emitChange();
 }
 
 /** 📄 PDF 미리보기 그림을 n쪽으로 바꿔요 (D61). 화면이 바뀌었다고 알리지만 순서는 그대로예요 */
 export async function setPickThumb(id: string, thumb: Blob, page: number, pageCount?: number): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
-  store.put({ ...pick, thumb, thumbPage: page, ...(pageCount ? { pageCount } : {}) } satisfies Pick);
+  store.put(safe({ ...pick, thumb, thumbPage: page, ...(pageCount ? { pageCount } : {}) } satisfies Pick));
   await finished(tx);
   emitChange();
 }
 
 /** 🔎 문서 속 글자 저장 (D70) — 찾기용 */
 export async function setPickDocText(id: string, text: string): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
-  store.put({ ...pick, docText: text.slice(0, 50000) } satisfies Pick);
+  store.put(safe({ ...pick, docText: text.slice(0, 50000) } satisfies Pick));
   await finished(tx);
   emitChange();
 }
 
 /** 🪞 캡처 생김새 지문 저장 (D71) — 화면은 안 바뀌어서 알림 없이 */
 export async function setPickLookHash(id: string, lookHash: string): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
-  store.put({ ...pick, lookHash } satisfies Pick);
+  store.put(safe({ ...pick, lookHash } satisfies Pick));
   await finished(tx);
 }
 
 /** 🙈 서류 하나 미리보기 가리기 (D67) */
 export async function setPickHideLook(id: string, on: boolean): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
   const { hideLook: _h, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
-  store.put({ ...rest, ...(on ? { hideLook: true } : {}), updatedAt: now() } satisfies Pick);
+  store.put(safe({ ...rest, ...(on ? { hideLook: true } : {}), updatedAt: now() } satisfies Pick));
   await finished(tx);
   emitChange();
 }
@@ -541,12 +694,13 @@ export async function setPickHideLook(id: string, on: boolean): Promise<void> {
 /** 픽을 한 번 눌러 열었을 때 횟수·시간을 기록해요 (slices S3). 목록 순서는 바뀌지 않아요. */
 export async function markOpened(id: string): Promise<void> {
   try {
+    const safe = await holdFiles("picks", [id]);
     const db = await openDb();
     const tx = db.transaction("picks", "readwrite");
     const store = tx.objectStore("picks");
     const pick = (await done(store.get(id))) as Pick | undefined;
     if (!pick) return;
-    store.put({ ...pick, openCount: (pick.openCount ?? 0) + 1, lastOpenedAt: now() } satisfies Pick);
+    store.put(safe({ ...pick, openCount: (pick.openCount ?? 0) + 1, lastOpenedAt: now() } satisfies Pick));
     await finished(tx);
   } catch {
     // 기록 실패는 여는 데 상관없어요
@@ -557,12 +711,13 @@ export async function markOpened(id: string): Promise<void> {
 
 /** 메모 고치기. 비우면 메모 없음으로 저장해요 */
 export async function updatePickMemo(id: string, rawMemo: string): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
-  store.put({ ...pick, memo: rawMemo.trim().slice(0, MEMO_MAX), updatedAt: now() } satisfies Pick);
+  store.put(safe({ ...pick, memo: rawMemo.trim().slice(0, MEMO_MAX), updatedAt: now() } satisfies Pick));
   await finished(tx);
   emitChange();
 }
@@ -572,6 +727,7 @@ export async function updatePickInfo(
   id: string,
   info: { stage: NonNullable<Pick["stage"]>; topic: string; taskId: string | null; stampAt: string | null },
 ): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
@@ -579,20 +735,21 @@ export async function updatePickInfo(
   if (!pick) return;
   const { stage: _s, topic: _t, taskId: _k, stampAt: _a, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
   const topic = info.topic.trim().slice(0, TOPIC_MAX);
-  store.put({
+  store.put(safe({
     ...rest,
     ...(info.stage !== "ref" ? { stage: info.stage } : {}),
     ...(topic ? { topic } : {}),
     ...(info.taskId ? { taskId: info.taskId } : {}),
     ...(info.stampAt && info.stampAt !== pick.createdAt ? { stampAt: info.stampAt } : {}),
     updatedAt: now(),
-  } satisfies Pick);
+  } satisfies Pick));
   await finished(tx);
   emitChange();
 }
 
 /** ✍️ 바뀐 점 목록 저장 (D55). 빈 줄은 빼요 */
 export async function updatePickChanges(id: string, lines: string[]): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
@@ -600,37 +757,40 @@ export async function updatePickChanges(id: string, lines: string[]): Promise<vo
   if (!pick) return;
   const { changes: _c, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
   const changes = lines.map((l) => l.trim().slice(0, CHANGE_LEN)).filter(Boolean).slice(0, CHANGES_MAX);
-  store.put({ ...rest, ...(changes.length ? { changes } : {}), updatedAt: now() } satisfies Pick);
+  store.put(safe({ ...rest, ...(changes.length ? { changes } : {}), updatedAt: now() } satisfies Pick));
   await finished(tx);
   emitChange();
 }
 
 /** 🎁 예시 드로어 표시 (D55) */
 export async function markSampleDrawer(drawerId: string): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const d = (await done(store.get(drawerId))) as Drawer | undefined;
-  if (d) store.put({ ...d, sample: true, updatedAt: now() } satisfies Drawer);
+  if (d) store.put(safe({ ...d, sample: true, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
 
 /** 🎁 예시 드로어 지우기: 드로어 + 그 드로어에만 있는 사진 + 일정 (D55) */
 export async function removeSampleDrawer(drawerId: string): Promise<void> {
+  const safeDrawer = await holdFiles("drawers", [drawerId]);
+  const safe = await holdFiles("picks", (await listPicks()).filter((p) => p.drawerIds.includes(drawerId)).map((p) => p.id));
   const db = await openDb();
   const tx = db.transaction(["drawers", "picks", "settings"], "readwrite");
   const drawers = tx.objectStore("drawers");
   const d = (await done(drawers.get(drawerId))) as Drawer | undefined;
   if (!d?.sample) return; // 예시 드로어만 지워요
   const t = now();
-  drawers.put({ ...d, deletedAt: t, updatedAt: t } satisfies Drawer);
+  drawers.put(safeDrawer({ ...d, deletedAt: t, updatedAt: t } satisfies Drawer));
   const picks = tx.objectStore("picks");
   const all = (await done(picks.getAll())) as Pick[];
   for (const p of all) {
     if (!p.drawerIds.includes(drawerId)) continue;
     const rest = p.drawerIds.filter((x) => x !== drawerId);
-    picks.put({ ...p, drawerIds: rest, ...(rest.length ? {} : { deletedAt: t }), updatedAt: t } satisfies Pick);
+    picks.put(safe({ ...p, drawerIds: rest, ...(rest.length ? {} : { deletedAt: t }), updatedAt: t } satisfies Pick));
   }
   tx.objectStore("settings").delete(`schedule:${drawerId}`);
   await finished(tx);
@@ -639,6 +799,7 @@ export async function removeSampleDrawer(drawerId: string): Promise<void> {
 
 /** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */
 export async function setApproved(groupIds: string[], approvedId: string | null): Promise<void> {
+  const safe = await holdFiles("picks", groupIds);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
@@ -648,7 +809,7 @@ export async function setApproved(groupIds: string[], approvedId: string | null)
     const on = id === approvedId;
     if (!!p.approved === on) continue;
     const { approved: _a, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-    store.put({ ...rest, ...(on ? { approved: true } : {}), updatedAt: now() } satisfies Pick);
+    store.put(safe({ ...rest, ...(on ? { approved: true } : {}), updatedAt: now() } satisfies Pick));
   }
   await finished(tx);
   emitChange();
@@ -657,6 +818,7 @@ export async function setApproved(groupIds: string[], approvedId: string | null)
 /** 📌 레퍼런스 묶음 이름 한 번에 바꾸기 — 이 드로어에서 그 주제인 픽 모두 (D53) */
 export async function renameTopic(drawerId: string, from: string, rawTo: string): Promise<void> {
   const to = rawTo.trim().slice(0, TOPIC_MAX);
+  const safe = await holdFiles("picks", (await listPicks()).filter((p) => p.drawerIds.includes(drawerId) && (p.topic ?? "") === from).map((p) => p.id));
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
@@ -665,20 +827,21 @@ export async function renameTopic(drawerId: string, from: string, rawTo: string)
   for (const p of all) {
     if (p.deletedAt || !p.drawerIds.includes(drawerId) || (p.topic ?? "") !== from) continue;
     const { topic: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-    store.put({ ...rest, ...(to ? { topic: to } : {}), updatedAt: t } satisfies Pick);
+    store.put(safe({ ...rest, ...(to ? { topic: to } : {}), updatedAt: t } satisfies Pick));
   }
   await finished(tx);
   emitChange();
 }
 
 async function setDeletedAt(ids: string[], value: string | null) {
+  const safe = await holdFiles("picks", ids);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
   const store = tx.objectStore("picks");
   const t = now();
   for (const id of ids) {
     const pick = (await done(store.get(id))) as Pick | undefined;
-    if (pick) store.put({ ...pick, deletedAt: value, updatedAt: t } satisfies Pick);
+    if (pick) store.put(safe({ ...pick, deletedAt: value, updatedAt: t } satisfies Pick));
   }
   await finished(tx);
   emitChange();
@@ -820,6 +983,7 @@ export const openBackup = (file: Blob): Promise<BackupFile> => readBackup(file, 
  * 한 묶음(transaction)으로 저장해서, 중간에 멈추면 하나도 안 바뀌어요.
  */
 export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "aside"): Promise<RestoreCount> {
+  const [safe, safeDrawer] = how === "merge" ? await Promise.all([holdFiles("picks"), holdFiles("drawers")]) : [<T,>(x: T) => x, <T,>(x: T) => x];
   const db = await openDb();
   const STORES = ["picks", "drawers", "settings", "boards", "assets"] as const;
   const tx = db.transaction(STORES, "readwrite");
@@ -842,8 +1006,8 @@ export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "a
       const live = drawers.filter((d) => !d.deletedAt).length;
       ({ put, count } = how === "merge" ? mergeBackup(mine, b) : asideBackup(mine, b, DRAWER_COLORS[live % DRAWER_COLORS.length]));
     }
-    for (const d of put.drawers) store("drawers").put(d);
-    for (const p of put.picks) store("picks").put(p);
+    for (const d of put.drawers) store("drawers").put(safeDrawer(d));
+    for (const p of put.picks) store("picks").put(safe(p));
     for (const x of put.boards) store("boards").put(x);
     for (const a of put.assets) store("assets").put(a);
     for (const [key, value] of Object.entries(put.settings)) if (key !== "persistAsked") store("settings").put({ key, value } satisfies SettingRow);
@@ -922,6 +1086,10 @@ export async function setTextSizes(sizes: number[]): Promise<void> {
 export type Palette = { name?: string; colors: string[] };
 export type Palettes = { sets: Palette[]; on: number };
 
+/** 🎨 프로젝트 색의 기본 제공 팔레트를 고친 것 (D134). 안 고쳤으면 undefined */
+export const getUsePalettes = () => getSetting<Palette[]>("usePalettes");
+export const setUsePalettes = (list: Palette[]) => setSetting("usePalettes", list);
+
 export async function getPalettes(): Promise<Palettes> {
   const p = await getSetting<{ sets: (Palette | string[])[]; on: number }>("palettes");
   // 이름이 생기기 전에 만든 팔레트는 색 목록만 있어요
@@ -975,11 +1143,12 @@ export async function addAsset(a: Omit<Asset, "id" | "createdAt">): Promise<Asse
   return asset;
 }
 export async function setAssetGone(id: string, gone: boolean): Promise<void> {
+  const safe = await holdFiles("assets", [id]);
   const db = await openDb();
   const tx = db.transaction("assets", "readwrite");
   const store = tx.objectStore("assets");
   const a = (await done(store.get(id))) as Asset | undefined;
-  if (a) store.put({ ...a, deletedAt: gone ? now() : null } satisfies Asset);
+  if (a) store.put(safe({ ...a, deletedAt: gone ? now() : null } satisfies Asset));
   await finished(tx);
 }
 
@@ -1081,24 +1250,26 @@ export async function setHomeView(view: HomeView): Promise<void> {
 
 /** 드로어 표지 정하기. null이면 자동(가장 최근 픽)으로 되돌려요 */
 export async function setDrawerCover(drawerId: string, pickId: string | null): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put({ ...drawer, coverPickId: pickId, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, coverPickId: pickId, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
 
 /** 자동 표지 모양 고르기: 최근 1장 / 최근 4장 모음. 직접 고른 표지는 풀려요 */
 export async function setDrawerCoverStyle(drawerId: string, style: "single" | "grid"): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put({ ...drawer, coverStyle: style, coverPickId: null, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, coverStyle: style, coverPickId: null, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -1108,13 +1279,14 @@ export async function setDrawerCoverStyle(drawerId: string, style: "single" | "g
 /** 드로어 설명 쓰기·고치기 (200자까지). 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 바뀌어요 */
 export async function setDrawerNote(drawerId: string, raw: string): Promise<void> {
   const note = raw.trim().slice(0, NOTE_MAX);
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
   const first = !drawer.note && !!note && !drawer.hoverShows;
-  store.put({ ...drawer, note, hoverShows: first ? "note" : drawer.hoverShows, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, note, hoverShows: first ? "note" : drawer.hoverShows, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -1130,16 +1302,20 @@ export type DrawerInfo = {
   labelPhoto?: Drawer["labelPhoto"];
   labelPickId?: Drawer["labelPickId"];
   note?: string;
+  canShows?: Drawer["canShows"];
+  color?: string;
+  colorOwn?: boolean;
 };
 
 /** 📌 진행 상태만 바꿔요 — 다른 정보는 그대로 (D49) */
 export async function setDrawerStatus(drawerId: string, status: Drawer["status"]): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put({ ...drawer, status, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, status, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -1147,6 +1323,7 @@ export async function setDrawerStatus(drawerId: string, status: Drawer["status"]
 /** 🎞️ 프로젝트 정보 한꺼번에 저장 (D35). 설명을 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 */
 export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promise<void> {
   const info = given.labelPhoto ? { ...given, labelPhoto: await liveBlob(given.labelPhoto) } : given;
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
@@ -1154,7 +1331,7 @@ export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promis
   if (!drawer) return;
   const note = (info.note ?? drawer.note ?? "").trim().slice(0, NOTE_MAX);
   const first = !drawer.note && !!note && !drawer.hoverShows;
-  store.put({
+  store.put(safe({
     ...drawer,
     ...info,
     note,
@@ -1177,19 +1354,20 @@ export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promis
     periodText: (info.periodText ?? "").trim().slice(0, 30),
     hoverShows: first ? "note" : drawer.hoverShows,
     updatedAt: now(),
-  } satisfies Drawer);
+  } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
 
 /** 묶음에 마우스 올리면 무엇을 보일지: 사진 메모 · 내 설명 */
 export async function setDrawerHoverShows(drawerId: string, shows: "memos" | "note"): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put({ ...drawer, hoverShows: shows, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, hoverShows: shows, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -1209,12 +1387,13 @@ export function homeDrawerOrder(drawers: Drawer[]): Drawer[] {
 
 /** 드로어를 홈 맨 위에 고정하거나 풀어요 */
 export async function setDrawerPinned(drawerId: string, pinned: boolean): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put({ ...drawer, pinnedAt: pinned ? now() : null, updatedAt: now() } satisfies Drawer);
+  store.put(safe({ ...drawer, pinnedAt: pinned ? now() : null, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }

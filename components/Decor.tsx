@@ -20,6 +20,8 @@ import {
 } from "@/lib/fonts";
 import { getTextSizes, setTextSizes } from "@/lib/store";
 import type { CurveKind, DecorPreset, FontId, Kit, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
+import CloseX from "./CloseX";
+import Icon from "./Icon";
 import {
   INK_COLORS,
   MARK_COLORS,
@@ -43,7 +45,7 @@ type Tab = "sticker" | "mine" | "kit" | "tape" | "recent";
 const TABS: [Tab, string][] = [
   ["sticker", "스티커"],
   ["mine", "내 것"],
-  ["kit", "⭐ 묶음"],
+  ["kit", "묶음"],
   ["tape", "테이프"],
   ["recent", "최근"],
 ];
@@ -75,7 +77,7 @@ function PresetTile({ p, onAdd, wide }: { p: DecorPreset; onAdd: (p: DecorPreset
 }
 
 /** 🏷️ 스티커 상자 (D74): 도구 막대 [스티커]를 누르면 떠요 */
-export function DecorPanel({ onAdd: add, onKit, onFont, recent: used }: { onAdd: (p: DecorPreset) => void; onKit: (k: Kit) => void; onFont: (id: MyId) => void; recent: DecorPreset[] }) {
+export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used }: { onClose: () => void; onAdd: (p: DecorPreset) => void; onKit: (k: Kit) => void; onFont: (id: MyId) => void; recent: DecorPreset[] }) {
   const [tab, setTab] = useState<Tab>("sticker");
   const things = useMyThings();
   const recent = used.filter((p) => p.kind !== "sticker" || !isMine(p.name) || things.some((t) => t.id === p.name && !t.gone)); // 뺀 스티커는 안 보여요
@@ -99,6 +101,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, recent: used }: { onAdd:
                 {label}
               </button>
             ))}
+            <CloseX onClose={onClose} className="ml-auto" />
           </div>
 
           {tab === "sticker" && (
@@ -550,7 +553,7 @@ export function TextBar({
                   title={ownDrawer ? "이 프로젝트만 따로 쓰는 중 · 누르면 모든 프로젝트 공통으로 돌아가요" : "모든 프로젝트 공통 · 누르면 이 프로젝트만 따로 정해요"}
                   className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
                 >
-                  {ownDrawer ? "📁 이 프로젝트만" : "🌐 공통"}
+                  {ownDrawer ? <><Icon name="folder" />{" 이 프로젝트만"}</> : <><Icon name="globe" />{" 공통"}</>}
                 </button>
               )}
             </>
@@ -637,10 +640,10 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
       </button>
       <LineColors colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} />
       <button type="button" onClick={onLabel} className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
-        ✍️ 글
+        <Icon name="write" /> 글
       </button>
       <button type="button" onClick={onDelete} aria-label="연결선 지우기" className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-red-50">
-        🗑️
+        <Icon name="trash" />
       </button>
     </div>
   );

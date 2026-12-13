@@ -7,11 +7,13 @@
 
 import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState } from "react";
+import Icon, { IconText } from "./Icon";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
+import { SelectGroup } from "./Selecting";
 import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
@@ -40,8 +42,8 @@ export function StageBar({
   const [linkName, setLinkName] = useState("");
   const items: [StageFilter, string][] = [
     ["all", "전체"],
-    ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [StageFilter, string]),
-    ["doc", "📄 문서"],
+    ...PICK_STAGES.map(([k, icon, name]) => [k, `[:${icon}:] ${name}`] as [StageFilter, string]),
+    ["doc", "[:doc:] 문서"],
   ];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -54,7 +56,7 @@ export function StageBar({
             onClick={() => onStage(k)}
             className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-neutral-900 font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
           >
-            {label}
+            <IconText>{label}</IconText>
             <span className={`ml-1 text-xs ${stage === k ? "text-white/70" : "text-neutral-400"}`}>{counts[k]}</span>
           </button>
         ))}
@@ -74,7 +76,7 @@ export function StageBar({
             });
           }}
         >
-          <span className="text-sm">🔗</span>
+          <span className="text-sm"><Icon name="link" /></span>
           <input
             aria-label="문서 링크"
             value={link}
@@ -100,10 +102,10 @@ export function StageBar({
 }
 
 /** 좁은 사진엔 배지를 짧게: "⭐ 키비주얼 v2" → "⭐ v2" · "지하철 광고 · 2차 A안" → "2차 A안" (D59) */
-const shortLabel = (l: string | null | undefined) => (l ? (l.includes(" · ") ? l.split(" · ").pop()! : l.replace(/^(⭐ )?.* (v\d+)$/, "$1$2")) : l);
+const shortLabel = (l: string | null | undefined) => (l ? (l.includes(" · ") ? l.split(" · ").pop()! : l.replace(/^(\[:starOn:\] )?.* (v\d+)$/, "$1$2")) : l);
 
 /** 줄 맞춤 한 묶음 (모아 보기와 같은 모양) */
-function JustifiedGroup({
+export function JustifiedGroup({
   picks,
   onView,
   labelOf,
@@ -169,7 +171,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
           setEditing(false);
         }}
       >
-        <span aria-hidden>📌</span>
+        <span aria-hidden><Icon name="pin" /></span>
         <input
           autoFocus
           aria-label="주제 제목"
@@ -188,7 +190,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
   }
   return (
     <h2 className="group/title flex items-center gap-2 font-semibold">
-      <span aria-hidden>📌</span>
+      <span aria-hidden><Icon name="pin" /></span>
       {topic || <span className="font-normal text-neutral-400">주제 없음</span>}
       <span className="text-sm font-normal text-neutral-400">{count}</span>
       <button
@@ -201,7 +203,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
         title={topic ? "묶음 이름을 한 번에 바꿔요" : "이 사진들에 주제 이름을 붙여요"}
         className="rounded-full px-1.5 text-sm text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100"
       >
-        ✏️
+        <Icon name="edit" />
       </button>
     </h2>
   );
@@ -224,7 +226,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
         <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-          💡 [⋮] → <b>🏷️ 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
+          <Icon name="bulb" /> [⋮] → <b><Icon name="tag" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
@@ -272,10 +274,10 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
       <div className="flex flex-col gap-1 p-2.5">
         <TaskChip task={task} />
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-600 tabular-nums sm:text-xs">
-          🕒 {stampText(stampOf(pick))}
+          <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
-        {!!pick.changes?.length && <p className="text-xs text-neutral-500">✍️ 바뀐 점 {pick.changes.length}줄</p>}
-        {pick.memo && <p className="line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
+        {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 바뀐 점 {pick.changes.length}줄</p>}
+        {pick.memo && <p className="line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>
@@ -326,7 +328,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
   return (
     <section aria-label={title} className="flex flex-col">
       <p className="text-xs leading-7 font-semibold text-neutral-500">
-        ✍️ {title} <span className="font-normal text-neutral-400">{lines.length}</span>
+        <Icon name="write" /> {title} <span className="font-normal text-neutral-400">{lines.length}</span>
       </p>
       <div style={RULED}>
         <ol>
@@ -443,10 +445,10 @@ function NoteSpread({
       <div className="flex min-w-0 flex-col gap-1 px-4 pt-4 pb-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center gap-1.5 pr-8">{heading}</div>
         <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
-          🕒 {stampText(stampOf(pick))}
+          <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
         <ChangeList pick={pick} title={changesTitle} />
-        {pick.memo && <p className="mt-1 text-xs text-neutral-600">📝 {pick.memo}</p>}
+        {pick.memo && <p className="mt-1 text-xs text-neutral-600"><Icon name="memo" /> {pick.memo}</p>}
         {foot}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-2 right-2 h-7 w-7 text-sm" />
@@ -543,7 +545,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
       <header className="flex items-center gap-2">
-        <h2 className="font-semibold">📅 {dayLabel(at)}</h2>
+        <h2 className="font-semibold"><Icon name="cal" /> {dayLabel(at)}</h2>
         <span className="text-sm text-neutral-400">시안 {ps.length}장</span>
       </header>
       {ps.length > 1 && (
@@ -577,7 +579,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
           heading={
             <>
               <TaskChip task={tasks.find((t) => t.id === cur.taskId)} />
-              <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600">✅ {labels.get(cur.id)}</span>
+              <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"><Icon name="ok" /> {labels.get(cur.id)}</span>
             </>
           }
         />
@@ -604,7 +606,7 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
       <div role="group" aria-label="보기 모양" className="flex gap-0.5 self-end rounded-full bg-neutral-100 p-0.5 text-xs">
         {(
           [
-            ["note", "📖 노트"],
+            ["note", "[:read:] 노트"],
             ["card", "▦ 카드"],
           ] as const
         ).map(([k, label]) => (
@@ -615,7 +617,7 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
             onClick={() => setMode(k)}
             className={`rounded-full px-3 py-1 ${mode === k ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
           >
-            {label}
+            <IconText>{label}</IconText>
           </button>
         ))}
       </div>
@@ -663,7 +665,7 @@ export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, str
   const out = new Map<string, string>();
   for (const [k, ps] of groups) {
     const name = tasks.find((t) => t.id === k)?.name ?? "작업 없음";
-    [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))).forEach((p, i) => out.set(p.id, `${p.approved ? "⭐ " : ""}${name} v${i + 1}`));
+    [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))).forEach((p, i) => out.set(p.id, `${p.approved ? "[:starOn:] " : ""}${name} v${i + 1}`));
   }
   return out;
 }
@@ -671,14 +673,15 @@ export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, str
 const SECTION_MAX = 12; // 최종본 · 컨펌 칸에 보일 장 수 [가정] D59
 
 /** 🧹 전체 보기의 종류 칸 머리 (D59) */
-export function StageHead({ stage, count, onMore }: { stage: PickStage; count: number; onMore: () => void }) {
+export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: Pick[]; onMore: () => void }) {
   const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
   return (
     <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
       <h2 className="font-semibold">
-        <span aria-hidden>{icon}</span> {name}
+        <Icon name={icon} /> {name}
       </h2>
-      <span className="text-sm text-neutral-400">{count}</span>
+      <span className="text-sm text-neutral-400">{picks.length}</span>
+      <SelectGroup list={picks} />
       <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
         {name}만 보기 →
       </button>
@@ -722,7 +725,7 @@ export function StageSection({
     .slice(0, SECTION_MAX);
   return (
     <section className="flex flex-col gap-3" aria-label={stage === "final" ? "최종본" : "시안"}>
-      <StageHead stage={stage} count={picks.length} onMore={onMore} />
+      <StageHead stage={stage} picks={picks} onMore={onMore} />
       <JustifiedGroup picks={shown} onView={onView} labelOf={(p) => labels.get(p.id)} highlight={highlight} />
       {picks.length > SECTION_MAX && (
         <button type="button" onClick={onMore} className="self-center rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100">
@@ -756,7 +759,7 @@ function VersionTab({ pick, label, latest, selected, onSelect }: { pick: Pick; l
       )}
       <span className="absolute top-1 left-1 flex gap-1">
         <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[11px] font-bold text-neutral-900 shadow-sm">{label}</span>
-        {pick.approved && <span className="rounded-full bg-neutral-900 px-1.5 py-0.5 text-[11px] text-white shadow-sm">⭐</span>}
+        {pick.approved && <span className="rounded-full bg-neutral-900 px-1.5 py-0.5 text-[11px] text-white shadow-sm"><Icon name="starOn" /></span>}
         {latest && !pick.approved && <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] text-white shadow-sm">최신</span>}
       </span>
     </button>
@@ -846,7 +849,7 @@ function FinalGroup({
         heading={
           <>
             <span className="text-lg font-bold">v{n}</span>
-            {cur.approved && <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">⭐ 확정본</span>}
+            {cur.approved && <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white"><Icon name="starOn" /> 확정본</span>}
             {n === ps.length && !cur.approved && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs text-white">최신</span>}
             <TaskChip task={task} />
           </>
@@ -858,7 +861,7 @@ function FinalGroup({
             onClick={() => void setApproved(ids, cur.approved ? null : cur.id)}
             className={`mt-2 w-fit rounded-full border px-3 py-1 text-xs ${cur.approved ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-600"}`}
           >
-            {cur.approved ? "⭐ 확정 풀기" : "☆ 이 버전을 확정본으로"}
+            {cur.approved ? <><Icon name="starOn" />{" 확정 풀기"}</> : <><Icon name="star" />{" 이 버전을 확정본으로"}</>}
           </button>
         }
       />

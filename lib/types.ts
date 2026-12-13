@@ -35,6 +35,8 @@ export interface Pick {
   // 🏷️ 자료 정보 (D53) — 모두 선택
   stage?: PickStage; // 없으면 📌 레퍼런스
   topic?: string; // 📌 어떤 것에 대한 레퍼런스인지 (주제 제목)
+  fromName?: string; // ⧉ 다른 프로젝트에서 골라 담았을 때 원래 프로젝트 이름 (D129 · D131)
+  fromPick?: string; // 원래 자료의 id (같은 것을 두 번 안 가져오게, D131)
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
@@ -44,11 +46,11 @@ export interface Pick {
   deletedAt: string | null;
 }
 
-/** 🏷️ 자료 종류 (D53) */
+/** 🏷️ 자료 종류 (D53): [값, 아이콘 이름(components/Icon.tsx), 이름] */
 export const PICK_STAGES = [
-  ["ref", "📌", "레퍼런스"],
-  ["confirm", "✅", "시안"],
-  ["final", "🏁", "최종본"],
+  ["ref", "ref", "레퍼런스"],
+  ["confirm", "confirm", "시안"],
+  ["final", "final", "최종본"],
 ] as const;
 export type PickStage = (typeof PICK_STAGES)[number][0];
 export const TOPIC_MAX = 30;
@@ -102,10 +104,23 @@ export const DRAWER_STATUSES = [
 ] as const;
 export type DrawerStatus = (typeof DRAWER_STATUSES)[number][0];
 
+/** 🎞️ 필름통에 보일 것 — 이름은 늘 보이고, 나머지는 프로젝트마다 골라요 (D133) */
+export const CAN_ITEMS = [
+  ["photo", "대표 사진"],
+  ["status", "진행 상태"],
+  ["period", "기간"],
+  ["who", "담당자"],
+  ["note", "설명"],
+  ["count", "자료 수"],
+] as const;
+export type CanItem = (typeof CAN_ITEMS)[number][0];
+export const CAN_DEFAULT: CanItem[] = ["photo", "status", "period"];
+
 export interface Drawer {
   id: string; // UUID
   name: string;
-  color: string; // 추천 8색 차례대로
+  color: string; // 추천 8색 차례대로, 또는 직접 고른 색
+  colorOwn?: boolean; // 🎨 색을 직접 골랐어요 → 필름통에 그 색 그대로 (D134)
   order: number;
   lastUsedAt?: string | null; // 마지막으로 픽을 넣은 때 (S1b 칩 순서, D31-2)
   coverPickId?: string | null; // 📔 직접 고른 표지 (S34). 없으면 아래 자동 표지
@@ -124,11 +139,15 @@ export interface Drawer {
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
   labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진
+  canShows?: CanItem[]; // 🎞️ 필름통에 보일 것 (D133). 없으면 CAN_DEFAULT
   sample?: boolean; // 🎁 예시 드로어 (D55)
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 }
+
+/** 완료한 프로젝트: 자료를 넣으려면 상태를 먼저 바꿔요 (D132) */
+export const isDone = (d?: Drawer | null) => d?.status === "done";
 
 export const FILE_MAX = 50 * 1024 * 1024; // 📄 서류 한 파일 50MB [가정] D60
 export const MEMO_MAX = 100; // [가정] D25

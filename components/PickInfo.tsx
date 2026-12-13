@@ -4,6 +4,8 @@
 // 사진 [⋮] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
 
 import { useEffect, useState } from "react";
+import CloseX from "./CloseX";
+import Icon from "./Icon";
 import { TASK_COLORS } from "./Schedule";
 import { getSchedule, listPicks, saveSchedule, updatePickInfo } from "@/lib/store";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
@@ -74,7 +76,10 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div role="dialog" aria-modal aria-label="자료 정보" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl">
-        <p className="font-semibold">🏷️ 자료 정보</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-semibold"><Icon name="tag" /> 자료 정보</p>
+          <CloseX onClose={onClose} className="-mr-2 -mt-1" />
+        </div>
 
         <section>
           <p className={label}>종류</p>
@@ -87,7 +92,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 onClick={() => setStage(k)}
                 className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
               >
-                {icon} {name}
+                <Icon name={icon} /> {name}
               </button>
             ))}
           </div>
@@ -95,7 +100,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
 
         {stage === "ref" ? (
           <section>
-            <p className={label}>📌 어떤 것에 대한 레퍼런스인가요? (주제 제목)</p>
+            <p className={label}><Icon name="pin" /> 어떤 것에 대한 레퍼런스인가요? (주제 제목)</p>
             <input
               aria-label="주제 제목"
               list="topic-list"
@@ -114,7 +119,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
           </section>
         ) : (
           <section>
-            <p className={label}>🛠 어떤 작업인가요? (📅 일정의 일)</p>
+            <p className={label}><Icon name="select" /> 어떤 작업인가요? (<Icon name="cal" /> 일정의 일)</p>
             <select aria-label="작업" value={taskId} onChange={(e) => setTaskId(e.target.value)} className={field}>
               <option value="">작업 없음</option>
               {tasks.map((t) => (
@@ -135,13 +140,13 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 className={`${field} mt-2`}
               />
             )}
-            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-400">📅 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-400"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
           </section>
         )}
 
         <section>
           <p className={`${label} flex items-center`}>
-            🕒 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(컨펌 받은 때)"}
+            <Icon name="clock" /> 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(컨펌 받은 때)"}
             <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-400 hover:text-neutral-900 hover:underline">
               ↺ 올린 시간으로
             </button>

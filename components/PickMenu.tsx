@@ -8,6 +8,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { deletePicks, listDrawers, restorePicks, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
+import Icon from "./Icon";
+import CloseX from "./CloseX";
+import { tellUser } from "./DoneAsk";
 import { isDoc } from "./DocFile";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
@@ -215,7 +218,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               id="pick-menu-memo"
               className="mb-1 max-h-32 overflow-y-auto border-b border-neutral-100 px-3 pb-2 pt-1.5 text-sm leading-snug break-words whitespace-pre-wrap text-neutral-700"
             >
-              📝 {menu.pick.memo}
+              <Icon name="memo" /> {menu.pick.memo}
             </p>
           )}
           <button
@@ -228,10 +231,10 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            📝 메모 고치기
+            <Icon name="memo" /> 메모 고치기
           </button>
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
-            🏷️ 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
+            <Icon name="tag" /> 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
           </button>
           {/* ＋ 내 스티커 (D100) */}
           {menu.pick.kind === "image" && (menu.pick.image || menu.pick.thumb) && (
@@ -244,7 +247,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 setMenu(null);
                 addMyThing((p.image ?? p.thumb)!, p.memo || "내 스티커")
                   .then((t) => showUndo("보드의 [스티커 → 내 것]에 넣었어요", () => hideMyThing(t.id, true)))
-                  .catch(() => alert("스티커로 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
+                  .catch(() => tellUser("스티커로 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
               }}
             >
               ＋ 스티커로 만들기
@@ -261,7 +264,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 setMenu(null);
               }}
             >
-              {menu.pick.hideLook ? "👁 가리기 풀기" : "🙈 이 문서 가리기"} <span className="text-xs text-neutral-400">미리보기</span>
+              {menu.pick.hideLook ? <><Icon name="eye" />{" 가리기 풀기"}</> : <><Icon name="eyeOff" />{" 이 문서 가리기"}</>} <span className="text-xs text-neutral-400">미리보기</span>
             </button>
           )}
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
@@ -281,7 +284,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                     setMenu(null);
                   }}
                 >
-                  <span className="truncate">{isCover ? `↺ 자동 표지로${where}` : `📔 표지로 정하기${where}`}</span>
+                  <span className="truncate">{isCover ? `↺ 자동 표지로${where}` : <><Icon name="book" />{" 표지로 정하기"}{where}</>}</span>
                 </button>
               );
             });
@@ -295,7 +298,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            ☑ 여러 개 고르기
+            <Icon name="select" /> 여러 개 고르기
           </button>
           <button
             type="button"
@@ -306,7 +309,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            🗑️ 지우기
+            <Icon name="trash" /> 지우기
           </button>
         </div>
       )}
@@ -323,12 +326,13 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             role={confirming ? "alertdialog" : "dialog"}
             aria-modal="true"
             aria-labelledby="pick-menu-title"
-            className="w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+            className="relative w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
           >
+            <CloseX onClose={closeAll} className="absolute right-3 top-3" />
             {editing ? (
               <>
                 <h2 id="pick-menu-title" className="font-semibold">
-                  📝 메모 고치기
+                  <Icon name="memo" /> 메모 고치기
                 </h2>
                 <input
                   autoFocus

@@ -3,8 +3,9 @@
 // [그림 + 글자 + ▾] 도구 버튼 (D118): 홈 줄과 📂 가져오기 목록이 같은 모양을 써요
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Icon, { type IconName } from "./Icon";
 
-const MEMO = "M13 8.5V13H3V3h5M7 9.2l.4-2L12 2.6l1.5 1.5-4.6 4.6z";
+const MEMO = "M3 3h10v6.5L9.5 13H3zM13 9.5H9.5V13M5.5 6h5M5.5 8.5H8";
 const ICONS = {
   정렬: (
     <>
@@ -54,10 +55,8 @@ export const ToolWord = ({ on, held, children }: { on?: boolean; held?: boolean;
  * 누르면 고르기 창이 펼쳐져요. 기본이면 이름(정렬 · 보기 · 필터), 바꿔 두면(changed) 고른 것을 보여 줘요.
  * iconOnly면 평소엔 그림만, 올리면 이름이 보여요. 바꿔 두면 고른 것의 그림 + 이름이 늘 보여요 (ToolWord). 목록은 여백을 넉넉히 (globals.css의 .roomy-select, D126).
  */
-export default function ToolSelect<T extends string>({ name, label = name, value, options, changed, disabled, iconOnly, onPick, className }: { name: "정렬" | "보기" | "필터"; label?: string; value: T; options: [T, string][]; changed?: boolean; disabled?: boolean; iconOnly?: boolean; onPick: (v: T) => void; className: string }) {
-  const picked = options.find(([k]) => k === value)?.[1] ?? "";
-  const now = picked.replace(/^[^가-힣]+/, ""); // "📌 레퍼런스"에서 이름만
-  const mark = picked.slice(0, picked.length - now.length).trim(); // 그림만
+export default function ToolSelect<T extends string>({ name, label = name, value, options, changed, disabled, iconOnly, mark, onPick, className }: { name: "정렬" | "보기" | "필터"; label?: string; value: T; options: [T, string][]; changed?: boolean; disabled?: boolean; iconOnly?: boolean; mark?: IconName; onPick: (v: T) => void; className: string }) {
+  const now = options.find(([k]) => k === value)?.[1] ?? "";
   // 목록이 떠 있는 동안 이름을 펼쳐 둬요. 고르거나 다른 곳을 누르면 접혀요
   const [held, setHeld] = useState(false);
   const ref = useRef<HTMLLabelElement>(null);
@@ -72,9 +71,9 @@ export default function ToolSelect<T extends string>({ name, label = name, value
   return (
     // overflow-hidden: 사파리에서 select 속 글자가 삐져나와 옆 버튼까지 누르는 영역이 되는 것을 막아요
     <label ref={ref} onPointerDown={() => iconOnly && !disabled && setHeld(true)} onBlur={() => setHeld(false)} title={iconOnly ? undefined : `${name}: ${now}`} className={`relative flex items-center overflow-hidden ${iconOnly ? "" : "gap-1.5"} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-900 ${className}`}>
-      {iconOnly && changed && mark ? (
-        <span aria-hidden data-mark className="flex h-4 w-4 shrink-0 items-center justify-center text-sm leading-none">
-          {mark}
+      {changed && mark ? (
+        <span aria-hidden data-mark className="flex h-4 w-4 shrink-0 items-center justify-center leading-none">
+          <Icon name={mark} />
         </span>
       ) : (
         <ToolIcon name={name} />

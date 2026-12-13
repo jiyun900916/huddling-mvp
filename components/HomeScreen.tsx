@@ -4,14 +4,18 @@
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Icon from "./Icon";
+import AddWays from "./AddWays";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
+import NewProject from "./NewProject";
 import PickDialog, { type Incoming } from "./PickDialog";
+import { tellUser } from "./DoneAsk";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
 import { loadStep } from "./progress";
-import { SelectButton } from "./Selecting";
+import { SelectButton, SelectGroup } from "./Selecting";
 import { FilesBlockedError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import { fillMissingDocText } from "@/lib/office";
@@ -24,7 +28,7 @@ import { SAMPLES, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
-  if (target.closest("[data-bigbox]")) return false;
+  if (target.closest("[data-bigbox], [data-addways]")) return false;
   return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
 }
 
@@ -34,16 +38,20 @@ export default function HomeScreen() {
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
+  const [scopeId, setScope] = useState("all"); // 찾을 곳 (D128). 열 때마다 전체부터
+  const scope = drawers.some((d) => d.id === scopeId) ? scopeId : "all"; // 지운 프로젝트면 전체로
   const [recentDigs, setRecentDigs] = useState<string[]>([]);
 
   // 🔍 디그 (S4): 픽·드로어가 바뀔 때 장부를 다시 만들고, 치는 동안 바로 찾아요
   const index = useMemo(() => buildDigIndex(picks ?? [], drawers), [picks, drawers]);
   const digging = query.trim().length > 0;
-  const results = useMemo(() => {
+  const allResults = useMemo(() => {
     if (!digging || !picks) return null;
     const byId = new Map(picks.map((p) => [p.id, p]));
     return index.search(query).flatMap((id) => byId.get(id) ?? []);
   }, [digging, index, picks, query]);
+  const results = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
+  const where = drawers.find((d) => d.id === scope)?.name;
   // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
   const foundLines = useMemo(() => {
     const m = new Map<string, FoundLine>();
@@ -105,7 +113,7 @@ export default function HomeScreen() {
   // 페이지 어디서나 붙여 넣기 (픽하기 창이 열려 있거나, 메모 같은 다른 칸에 쓰는 중이면 그대로 둬요)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (pending || isOtherTextField(e.target)) return;
+      if (pending || document.querySelector("[aria-modal]") || isOtherTextField(e.target)) return;
       // 캡처가 있으면 이미지 픽 (S7)
       const file = Array.from(e.clipboardData?.files ?? []).find(isImageFile);
       if (file) {
@@ -148,42 +156,83 @@ export default function HomeScreen() {
       const id = await createSampleDrawer(key);
       router.push(`/drawer/${id}`);
     } catch (e) {
-      alert(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+      void tellUser(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
       setMaking(null);
     }
   };
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
+  const onDocs = useCallback((files: File[]) => setPending({ kind: "docs", files }), []);
+
+  // 밖에서 끌어다 놓기: 화면 어디든 돼요. 리픽 안의 사진을 끄는 것은 모르는 척해요
+  const [dragging, setDragging] = useState(false);
+  const inner = useRef(false);
+  const onDrop = (e: React.DragEvent) => {
+    if (inner.current || pending) return;
+    e.preventDefault();
+    setDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    const image = files.find(isImageFile);
+    if (image) return onImage(image);
+    if (files.length) return onDocs(files);
+    const url = toPickableUrl((e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")).split("\n")[0] ?? "");
+    if (url) onUrl(url);
+  };
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-6 px-4 py-10 sm:py-16">
+    <main
+      className="flex flex-1 flex-col items-center gap-6 px-4 py-10 sm:py-16"
+      onDragStart={() => (inner.current = true)}
+      onDragEnd={() => (inner.current = false)}
+      onDragOver={(e) => {
+        if (inner.current || pending) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={onDrop}
+    >
+      {dragging && (
+        <p aria-hidden className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-3xl border-2 border-dashed border-neutral-500 bg-white/80 text-lg font-medium text-neutral-700">
+          여기에 놓으면 담겨요
+        </p>
+      )}
       <h1 className="text-2xl font-semibold tracking-tight">리픽</h1>
 
-      <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} onImage={onImage} />
+      {picks?.length !== 0 && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
       {picks === null ? <Loading shape="home" /> : picks.length === 0 ? (
-        // 처음 빈 화면 세 줄 안내 (S1b · D31-4) — 픽이 하나라도 생기면 사라져요. 모양은 3주차에 다듬어요
-        <ol className="flex flex-col gap-2 text-sm text-neutral-600" aria-label="리픽 쓰는 법">
-          <li>① 링크·캡처 붙여 넣기</li>
-          <li>② 프로젝트 고르기</li>
-          <li>③ 기억나는 말로 찾기</li>
-        </ol>
+        // 처음 빈 화면: 찾을 게 없으니 넣는 방법부터 크게 (D128). 자료가 하나라도 생기면 검색창과 목록으로 바뀌어요
+        <div className="flex w-full flex-col items-center gap-4">
+          <h2 className="text-lg font-semibold">무엇부터 모아 볼까요?</h2>
+          <AddWays big onUrl={onUrl} onImage={onImage} onDocs={onDocs} />
+        </div>
       ) : results ? (
         results.length > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
-                🔍 ‘{query.trim()}’ {results.length}개
+                <Icon name="search" /> {where && `${where}에서 `}‘{query.trim()}’ {results.length}개
               </p>
-              <SelectButton />
+              <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
+                <SelectButton label="프로젝트에 담기" />
+              </div>
             </div>
             <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
-            <p className="font-medium">찾는 게 없어요</p>
+            <p className="font-medium">{where ? `‘${where}’에는 없어요` : "찾는 게 없어요"}</p>
+            {where && !!allResults?.length && (
+              <button type="button" onClick={() => setScope("all")} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white hover:bg-neutral-700">
+                전체에서 찾은 {allResults.length}개 보기
+              </button>
+            )}
             <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
@@ -203,13 +252,13 @@ export default function HomeScreen() {
           </div>
         )
       ) : (
-        <DrawerShelves picks={picks} drawers={drawers} />
+        <DrawerShelves picks={picks} drawers={drawers} add={<NewProject />} />
       )}
 
       {/* 🎁 예시 드로어 만들기 (D55 · D57) — 이미 만든 예시는 안 보여요 */}
       {picks !== null && !results && SAMPLES.some((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)) && (
         <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-500">
-          <span>🎁 예시 프로젝트 만들기</span>
+          <span><Icon name="gift" /> 예시 프로젝트 만들기</span>
           {SAMPLES.filter((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)).map((s) => (
             <button
               key={s.key}

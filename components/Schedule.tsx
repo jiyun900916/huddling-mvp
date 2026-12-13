@@ -7,6 +7,8 @@
 // - 날짜를 누르면 하루 체크리스트
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import CloseX from "./CloseX";
+import Icon from "./Icon";
 import Loading from "./Loading";
 import { getSchedule, saveSchedule } from "@/lib/store";
 import type { DateRange, DayCheck, Drawer, PlanTask, Schedule as Sched } from "@/lib/types";
@@ -263,10 +265,10 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
         </button>
         <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5" role="group" aria-label="일정 보기">
           <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")} className={seg(view === "month")}>
-            📅 한 달
+            <Icon name="cal" /> 한 달
           </button>
           <button type="button" aria-pressed={view === "gantt"} onClick={() => setView("gantt")} className={seg(view === "gantt")}>
-            📊 타임라인
+            <Icon name="chart" /> 타임라인
           </button>
         </div>
       </div>
@@ -332,7 +334,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
       {pending && (
         <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 넣기">
           <div className="mb-2 flex items-center gap-2">
-            <p className="font-semibold">📌 {rangeText(pending.range)}</p>
+            <p className="font-semibold"><Icon name="pin" /> {rangeText(pending.range)}</p>
             <span className="text-xs text-neutral-400">{diff(pending.range.start, pending.range.end) + 1}일</span>
             <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5" role="group" aria-label="계획 또는 실제">
               <button type="button" aria-pressed={pending.which === "plan"} onClick={() => setPending({ ...pending, which: "plan" })} className={seg(pending.which === "plan")}>
@@ -342,6 +344,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
                 ■ 실제
               </button>
             </div>
+            <CloseX onClose={() => setPending(null)} className="-mr-2" />
           </div>
           <form
             className="flex gap-2"
@@ -531,7 +534,7 @@ function MonthGrid({
                     </span>
                     {list.length > 0 && (
                       <span className={`absolute right-1 bottom-1 text-[10px] ${done === list.length ? "text-emerald-600" : "text-neutral-400"}`}>
-                        ☑ {done}/{list.length}
+                        <Icon name="select" /> {done}/{list.length}
                       </span>
                     )}
                   </div>
@@ -790,12 +793,12 @@ function TaskEditor({
         <p className="text-xs text-neutral-500">
           {(() => {
             const late = diff(task.plan.end, task.actual.end);
-            return late > 0 ? `⏰ 계획보다 ${late}일 늦게 끝났어요` : late < 0 ? `✨ 계획보다 ${-late}일 일찍 끝났어요` : "👍 계획한 날에 끝났어요";
+            return late > 0 ? `계획보다 ${late}일 늦게 끝났어요` : late < 0 ? `계획보다 ${-late}일 일찍 끝났어요` : "계획한 날에 끝났어요";
           })()}
         </p>
       )}
       <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50">
-        🗑️ 이 일 지우기
+        <Icon name="trash" /> 이 일 지우기
       </button>
       <p className="text-[11px] text-neutral-400">막대를 고른 채 Delete 키로도 지워요</p>
     </div>
@@ -826,7 +829,7 @@ function DayPanel({
         {dayTitle(day)}
         {checks.length > 0 && (
           <span className="ml-2 font-normal text-neutral-400">
-            ☑ {done}/{checks.length}
+            <Icon name="select" /> {done}/{checks.length}
           </span>
         )}
       </p>
@@ -851,7 +854,7 @@ function DayPanel({
         </div>
       )}
       <div>
-        <p className="mb-1 text-xs text-neutral-500">☑ 이날 할 일</p>
+        <p className="mb-1 text-xs text-neutral-500"><Icon name="select" /> 이날 할 일</p>
         <ul className="flex flex-col gap-1">
           {checks.map((c) => (
             <li key={c.id} className="group flex items-center gap-2">

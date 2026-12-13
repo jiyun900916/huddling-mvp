@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MyId } from "@/lib/myThings";
 import type { DecorPreset, Kit, PenStyle, ShapeStyle } from "@/lib/types";
+import LineIcon from "./Icon";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
 import { ShapeBar } from "./Shapes";
@@ -274,7 +275,7 @@ export default function ToolDock({
             }}
             className="flex items-center justify-between rounded-lg px-3 py-2 text-left font-medium hover:bg-neutral-100"
           >
-            🔭 전체 보기 <span className="text-xs font-normal text-neutral-400">Shift+1</span>
+            <span><LineIcon name="focus" /> 전체 보기</span> <span className="text-xs font-normal text-neutral-400">Shift+1</span>
           </button>
           {regions.length > 0 && <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">구역 {regions.length}개</p>}
           {regions.map((r) => (
@@ -300,6 +301,7 @@ export default function ToolDock({
 
       {panel === "sticker" && (
         <DecorPanel
+          onClose={() => setPanel("")}
           recent={recent}
           onKit={(k) => {
             setPanel("");

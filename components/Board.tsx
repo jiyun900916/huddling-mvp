@@ -18,6 +18,8 @@
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import CloseX from "./CloseX";
+import Icon, { IconText } from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -42,6 +44,7 @@ import { shootBoard } from "@/lib/boardShot";
 import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, StampWipeLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
+import { askIfDone } from "./DoneAsk";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
@@ -110,18 +113,18 @@ const ORDER: [string, MenuAct][] = [
   ["맨 뒤로", "back"],
 ];
 const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
-const HIDE: [string, MenuAct] = ["👁 숨기기 (Ctrl+Shift+H)", "hide"];
-const MULTI: [string, MenuAct] = ["☑ 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
-const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], COPY, MULTI, HIDE, ["🗑️ 보드에서 빼기 (Delete)", "delete"]];
+const HIDE: [string, MenuAct] = ["[:eye:] 숨기기 (Ctrl+Shift+H)", "hide"];
+const MULTI: [string, MenuAct] = ["[:select:] 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], COPY, MULTI, HIDE, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
 const num = (s?: string) => (s === undefined ? undefined : Number(s));
 /** 누른 자리의 스티커 글 칸 · ☐ 칸 번호 (D101) */
 const spotIn = (t: EventTarget) => {
   const on = t instanceof Element ? t.closest<SVGElement>("[data-word], [data-check]") : null;
   return { word: num(on?.dataset.word), check: num(on?.dataset.check) };
 };
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
-const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["[:trash:] 구역 지우기 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Region = Box & { id: string; name: string; frame: boolean };
@@ -1045,6 +1048,7 @@ export default function Board({
   const addImages = async (files: File[]) => {
     const made: { id: string; w: number; h: number }[] = [];
     let fail = "";
+    if (files.some(isImageFile) && (await askIfDone(drawerId)) === "no") return; // 🔒 완료한 프로젝트 (D132)
     for (const f of files) {
       if (!isImageFile(f)) {
         fail = "사진 파일만 넣을 수 있어요";
@@ -1237,7 +1241,7 @@ export default function Board({
   };
 
   const iconOf = (it: BoardItem) =>
-    it.type === "pick" ? "🖼️" : it.type === "text" ? (it.bg ? "🗒️" : "T") : it.type === "frame" ? "⌗" : it.type === "link" ? "🔗" : it.type === "ink" ? "✏️" : it.type === "shape" ? "◇" : it.type === "tape" ? "🎀" : "🏷️";
+    it.type === "pick" ? <Icon name="image" /> : it.type === "text" ? it.bg ? <Icon name="memo" /> : <Icon name="text" /> : it.type === "frame" ? <Icon name="focus" /> : it.type === "link" ? <Icon name="link" /> : it.type === "ink" ? <Icon name="confirm" /> : it.type === "shape" ? <Icon name="parts" /> : <Icon name="smile" />;
 
   // 선에서 ⊖ 버튼으로 옮겨 가는 동안 사라지지 않게 잠깐 기다려요
   const linkHover = (id: string | null) => {
@@ -2416,7 +2420,7 @@ export default function Board({
           title={edit ? "배치를 잠그고 보기로" : "옮기기 · 꾸미기"}
           className={`flex h-9 items-center gap-1 rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
         >
-          {edit ? "✓ 완료" : "✏️ 편집하기"}
+          {edit ? "✓ 완료" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
         {edit && propItems.length > 0 && (
           <div className="min-w-0 sm:ml-1 sm:basis-0 sm:flex-1">
@@ -2440,7 +2444,7 @@ export default function Board({
               )}
               {selItems.length > 1 && (
                 <button type="button" onClick={toKit} title="자주 쓰는 조합을 저장해 두고 다른 보드에서도 꺼내요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-                  ⭐ 내 묶음으로
+                  <Icon name="starOn" /> 내 묶음으로
                 </button>
               )}
               {selItems.length > 1 && (
@@ -2490,13 +2494,13 @@ export default function Board({
               title="글씨 · 도형을 하나씩 눌러 따로 색을 바꿔요"
               className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
             >
-              🎨 조각마다 색
+              <Icon name="palette" /> 조각마다 색
             </button>
             <button type="button" onClick={() => startWords(activeOffice)} className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-              ✍️ 글 고치기
+              <Icon name="write" /> 글 고치기
             </button>
             <button type="button" onClick={() => unpack(activeOffice)} title="도형과 글을 하나씩 따로 고칠 수 있게 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-              🧩 도형 풀기
+              <Icon name="parts" /> 도형 풀기
             </button>
             <button type="button" onClick={() => void toSticker([activeOffice.id])} title="고친 모습 그대로 스티커 목록에 넣어 두고 다시 써요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
               ＋ 스티커 목록에
@@ -2585,16 +2589,16 @@ export default function Board({
                       : tool === "frame"
                       ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
                       : overview
-                        ? "🔭 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"
+                        ? <><Icon name="focus" />{" 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"}</>
                         : edit
-                          ? "빈 곳을 누르면 글쓰기 · 끌면 여러 개 고르기 · ⌨️ 단축키"
-                          : "누르면 크게 보기 · 끌면 화면 이동 · ⌨️ 단축키"}
+                          ? <>{"빈 곳을 누르면 글쓰기 · 끌면 여러 개 고르기 · "}<Icon name="keys" />{" 단축키"}</>
+                          : <>{"누르면 크게 보기 · 끌면 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>}
             </span>
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
             <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
-              🖼️ 이미지로
+              <Icon name="image" /> 이미지로
             </button>
           </div>
           </>
@@ -3106,7 +3110,7 @@ export default function Board({
                     onClick={() => commit(items.map((s) => (s.hidden ? { ...s, hidden: undefined } : s)))}
                     className="mb-1 rounded-lg px-3 py-1.5 text-left text-xs text-sky-700 hover:bg-sky-50"
                   >
-                    👁 모두 보이기
+                    <Icon name="eye" /> 모두 보이기
                   </button>
                 )}
                 {items.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
@@ -3228,7 +3232,7 @@ export default function Board({
           onClose={() => setKitting(null)}
           onDone={(name) => {
             setKitting(null);
-            showHint(`⭐ ‘${name}’ 저장했어요 · 스티커 → ⭐ 묶음에서 꺼내요`);
+            showHint(`[:starOn:] ‘${name}’ 저장했어요 · 스티커 → [:starOn:] 묶음에서 꺼내요`);
           }}
         />
       )}
@@ -3238,7 +3242,7 @@ export default function Board({
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 max-sm:bottom-40">
         {hint && (
           <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-neutral-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg">
-            <span className="pr-2">{hint}</span>
+            <span className="pr-2"><IconText>{hint}</IconText></span>
             {hintDo && (
               <button type="button" onClick={hintDo.run} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
                 {hintDo.label}
@@ -3291,7 +3295,7 @@ export default function Board({
           className="fixed z-50 flex w-48 max-h-[calc(100dvh-1rem)] flex-col overflow-y-auto rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.max(8, Math.min(menu.y, window.innerHeight - 430)) }}
         >
-          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["🧩 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -3302,7 +3306,7 @@ export default function Board({
               }}
               className="px-4 py-2 text-left hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none"
             >
-              {label}
+              <IconText>{label}</IconText>
             </button>
           ))}
         </div>
@@ -3315,12 +3319,13 @@ export default function Board({
           className="fixed inset-x-0 bottom-48 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
           // 아래 도구 막대·펜 고르기를 가리지 않게 조금 위에 (D41)
         >
+          <CloseX onClose={() => setBackupAsk("")} className="absolute right-2 top-2" />
           {backupAsk === "done" ? (
-            <p role="status">📦 백업 파일을 내려받았어요.</p>
+            <p role="status"><Icon name="box" /> 백업 파일을 내려받았어요.</p>
           ) : (
             <>
               <p>
-                <b className="font-semibold">📦 백업해 둘까요?</b>
+                <b className="font-semibold"><Icon name="box" /> 백업해 둘까요?</b>
                 <br />
                 <span className="text-neutral-600">
                   {backupAsk === "fail" ? "백업 파일을 만들지 못했어요. 다시 눌러 주세요." : "보드를 처음 꾸몄어요. 이 브라우저에만 저장돼 있어요."}
@@ -3404,7 +3409,7 @@ function AlignBar({
   const btn = "flex h-8 w-8 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300";
   return (
     <div role="toolbar" aria-label="정렬·간격 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700">☑ {count}개</span>
+      <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-medium text-sky-700"><Icon name="select" /> {count}개</span>
       <AlignButtons onAlign={onAlign} />
       <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="간격 똑같이">
         <button type="button" aria-label="가로 간격 똑같이" title="가로 간격 똑같이 (양 끝은 그대로 · Ctrl+Alt+Shift+H)" disabled={count < 3} onClick={() => onSpread("x")} className={btn}>
@@ -4099,7 +4104,7 @@ function TextFace({
                     }}
                     className="cursor-pointer"
                   >
-                    {on ? "☑ " : "☐ "}
+                    {on ? <><Icon name="select" />{" "}</> : "☐ "}
                   </span>
                 )}
                 <span className={on ? "line-through opacity-50" : ""}>{text}</span>

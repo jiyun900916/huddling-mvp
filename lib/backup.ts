@@ -113,7 +113,7 @@ const sameThing = (a: Pick, b: Pick) =>
   (a.kind === "link" ? !!a.urlKey && a.urlKey === b.urlKey : a.kind === "image" ? !!a.imageHash && a.imageHash === b.imageHash : !!a.fileName && a.fileName === b.fileName && a.fileSize === b.fileSize);
 
 /** 글 속의 옛 id를 새 id로 (보드 · 설정 안 어디에 있든) */
-function swapIds<T>(v: T, to: Map<string, string>): T {
+export function swapIds<T>(v: T, to: Map<string, string>): T {
   const turns = [...to].filter(([a, b]) => a !== b && a.length >= 8);
   if (!turns.length) return v;
   let s = JSON.stringify(v);
@@ -131,6 +131,45 @@ function stitch(mine: Board, theirs: Board): Board {
   const more = theirs.items.filter((it) => !have.has(it.id)).map((it) => (it.type === "link" ? it : { ...it, y: it.y + down, z: it.z + top })) as BoardItem[];
   const talks = (theirs.comments ?? []).map((t) => (t.on ? t : { ...t, y: t.y + down }));
   return { ...mine, items: [...mine.items, ...more], comments: [...(mine.comments ?? []), ...talks], updatedAt: new Date().toISOString() };
+}
+
+/** ⧉ 여러 프로젝트를 합쳐 복제할 때 (D129): 보드를 위에서 아래로 쌓고, 사이에 원래 프로젝트 이름을 큰 글로.
+ * rest = 보드에 아직 안 놓인 자료. 자기 프로젝트 제목 아래에 줄지어 놓아요. mine = 이미 꾸민 보드(그 아래에 이어 붙여요) */
+export function stackBoards(parts: { name: string; board: Board; rest: Pick[] }[], drawerId: string, mine?: Board): Board {
+  const items: BoardItem[] = [...(mine?.items ?? [])];
+  const comments: NonNullable<Board["comments"]> = [...(mine?.comments ?? [])];
+  let down = items.length ? Math.max(...items.map((it) => it.y + it.h)) + 80 : 0;
+  let z = Math.max(0, ...items.map((it) => it.z));
+  for (const { name, board, rest } of parts) {
+    if (name) {
+      items.push({ id: crypto.randomUUID(), type: "text", text: name, bg: null, x: 40, y: down + 20, w: 900, h: 70, rotate: 0, z: ++z, font: "pretendard", weight: 700, size: 40, color: "#171717", align: "left" });
+      down += 120;
+    }
+    const base = z;
+    for (const it of board.items) {
+      items.push(it.type === "link" ? it : { ...it, y: it.y + down, z: it.z + base });
+      z = Math.max(z, it.z + base);
+    }
+    comments.push(...(board.comments ?? []).map((t) => (t.on ? t : { ...t, y: t.y + down })));
+    down = Math.max(down, ...board.items.map((it) => it.y + it.h + down));
+    let x = 40;
+    let row = 0;
+    if (rest.length && board.items.length) down += 40;
+    for (const p of rest) {
+      const h = Math.round(Math.min(Math.max(200 / (p.width && p.height ? p.width / p.height : 4 / 3), 110), 320));
+      if (x + 200 > 1160) {
+        x = 40;
+        down += row + 24;
+        row = 0;
+      }
+      items.push({ id: p.id, type: "pick", pickId: p.id, x, y: down, w: 200, h, rotate: 0, z: 0 });
+      x += 224;
+      row = Math.max(row, h);
+    }
+    down += row + 80;
+  }
+  const { paper, noDots } = mine ?? parts[0].board;
+  return { drawerId, items, comments, updatedAt: new Date().toISOString(), ...(paper ? { paper } : {}), ...(noDots ? { noDots } : {}) };
 }
 
 const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {} });

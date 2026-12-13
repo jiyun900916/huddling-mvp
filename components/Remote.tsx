@@ -13,6 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Icon from "./Icon";
 import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
 import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
@@ -202,11 +203,11 @@ export default function Remote() {
                     on ? "bg-neutral-100 font-semibold text-neutral-900" : "text-neutral-600"
                   }`}
                 >
-                  <FilmCan color={d.color} />
+                  <FilmCan color={d.color} own={d.colorOwn} />
                   <span className="min-w-0 flex-1 truncate">{d.name}</span>
                   {d.pinnedAt && (
                     <span aria-hidden className="text-xs">
-                      📌
+                      <Icon name="pin" />
                     </span>
                   )}
                   {onShelves && i < 9 && (
@@ -277,7 +278,7 @@ export default function Remote() {
             {open ? (
               <span className="absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5">{ICON.close}</span>
             ) : (
-              <span className="absolute inset-0 grid place-items-center text-xl leading-none">🎞️</span>
+              <span className="absolute inset-0 grid place-items-center text-xl leading-none"><Icon name="film" /></span>
             )}
           </button>
         </div>

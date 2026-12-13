@@ -1,8 +1,9 @@
 "use client";
 
-// 📂 가져올 자료 고르기: [정렬 ▾] [보기 ▾] [필터 ▾] (D118). 펼친 목록(AddMenu)과 🔍 찾기 창(AddPicks)이 같이 써요
+// 📂 가져올 자료 고르기: [정렬 ▾] [보기 ▾] [필터 ▾] (D118). [필요한 자료 담기] 창(BringDialog)이 써요 (D131)
 
 import { useEffect, useState } from "react";
+import Icon from "./Icon";
 import { DocPreview, TypeIcon, isDoc } from "./DocFile";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { pickLabel } from "./PickTile";
@@ -23,7 +24,7 @@ const VIEWS: [View, string][] = [
   ["list", "목록"],
 ];
 /** 필터 목록: 홈과 📂 가져오기가 같이 써요 (D124) */
-export const KINDS: [Kind, string][] = [["all", "전체 보기"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [Kind, string]), ["doc", "📄 문서"]];
+export const KINDS: [Kind, string][] = [["all", "전체 보기"], ...PICK_STAGES.map(([k, , name]) => [k, name] as [Kind, string]), ["doc", "문서"]];
 export const kindName = (k: Kind) => (k === "all" ? "" : k === "doc" ? "문서" : PICK_STAGES.find(([s]) => s === k)![2]);
 export const ofKind = (p: Pick, k: Kind) => k === "all" || (isDoc(p) ? "doc" : stageOf(p)) === k;
 
@@ -66,15 +67,15 @@ export function useChoiceTools(start: Kind) {
           void setDocView(KEY, v);
         }}
       />
-      <ToolSelect name="필터" value={kind} options={KINDS} changed={kind !== "all"} className={TOOL} onPick={setKind} />
+      <ToolSelect name="필터" value={kind} options={KINDS} changed={kind !== "all"} mark={kind} className={TOOL} onPick={setKind} />
     </div>
   );
   return { bar, view, sort, kind };
 }
 
-export function Choices({ picks, view, chosen, onToggle, className = "" }: { picks: Pick[]; view: View; chosen: string[]; onToggle: (id: string) => void; className?: string }) {
+export function Choices({ picks, view, chosen, onToggle, className = "", small }: { small?: boolean; picks: Pick[]; view: View; chosen: string[]; onToggle: (id: string) => void; className?: string }) {
   return (
-    <ul className={`${view === "grid" ? "grid grid-cols-3 gap-2 sm:grid-cols-5" : "flex flex-col gap-0.5"} ${className}`}>
+    <ul className={`${view === "grid" ? `grid gap-2 ${small ? "grid-cols-4 sm:grid-cols-7" : "grid-cols-3 sm:grid-cols-5"}` : "flex flex-col gap-0.5"} ${className}`}>
       {picks.map((p) => (
         <li key={p.id}>{view === "grid" ? <Card pick={p} on={chosen.includes(p.id)} onClick={() => onToggle(p.id)} /> : <Row pick={p} on={chosen.includes(p.id)} onClick={() => onToggle(p.id)} />}</li>
       ))}
@@ -104,7 +105,7 @@ function Row({ pick, on, onClick }: One) {
         <TypeIcon pick={pick} />
       ) : (
         <span className="w-6 shrink-0 text-center" title={stage[2]}>
-          {stage[1]}
+          <Icon name={stage[1]} />
         </span>
       )}
       <span className="min-w-0 flex-1 truncate text-neutral-800">{pickLabel(pick)}</span>

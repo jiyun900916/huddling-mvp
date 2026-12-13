@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, splitAlpha, withAlpha, type Hsv, type Rgb } from "@/lib/color";
 import { NOTE_COLORS } from "@/lib/fonts";
 import { paletteName } from "@/lib/paletteName";
+import Icon from "./Icon";
 import { Num } from "./PropBar";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
@@ -20,8 +21,8 @@ const MORE_COLORS: [string, string][] = [
   ["#FF8A80", "밝은 산호"], ["#FFB36B", "밝은 살구"], ["#FFE066", "밝은 노랑"], ["#9BE27B", "밝은 연두"], ["#6FDCCB", "밝은 민트"], ["#85BFFF", "밝은 하늘"], ["#B79CFF", "밝은 라벤더"], ["#FF9BCB", "밝은 분홍"],
   ["#F3D9CE", "연한 살색"], ["#EADBC0", "연한 베이지"], ["#E3E8C4", "연한 올리브"], ["#CFE6D6", "연한 풀색"], ["#CFE3EA", "연한 물색"], ["#D9D6EE", "연한 보라"], ["#BDBDBD", "연한 회색"], ["#525252", "진한 회색"],
 ];
-const SET_MAX = 5; // 사용자: 5세트까지 (D73)
-const COLOR_MAX = 6; // 사용자: 한 세트에 6색
+export const SET_MAX = 5; // 사용자: 5세트까지 (D73)
+export const COLOR_MAX = 6; // 사용자: 한 세트에 6색
 const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
 
 // 내 팔레트는 색을 고르는 모든 곳이 같이 봐요
@@ -30,13 +31,13 @@ let mine: Palettes = EMPTY;
 let loaded = false;
 const subs = new Set<() => void>();
 /** 보여 줄 이름: 정한 이름, 없으면 추천 이름 */
-const nameOf = (sets: Palette[], i: number) =>
+export const nameOf = (sets: Palette[], i: number) =>
   sets[i].name ??
   paletteName(
     sets[i].colors,
     sets.flatMap((s, j) => (j !== i && s.name ? [s.name] : [])),
   );
-const savePalettes = (sets: Palette[], on: number) => {
+export const savePalettes = (sets: Palette[], on: number) => {
   mine = { sets, on: Math.max(0, Math.min(on, sets.length - 1)) };
   subs.forEach((f) => f());
   void setPalettes(mine).catch(() => {});
@@ -56,7 +57,7 @@ function subscribe(f: () => void) {
     subs.delete(f);
   };
 }
-const usePalettes = () => useSyncExternalStore(subscribe, () => mine, () => EMPTY);
+export const usePalettes = () => useSyncExternalStore(subscribe, () => mine, () => EMPTY);
 
 type Dropper = { open: () => Promise<{ sRGBHex: string }> };
 const dropperOf = () => (window as unknown as { EyeDropper?: new () => Dropper }).EyeDropper;
@@ -199,6 +200,7 @@ export default function NoteColors({
           start={value ?? base[0][0]}
           base={base}
           ink={ink}
+          label={ink ? "펜 색 만들기" : "포스트잇 색 만들기"}
           sets={sets}
           on={on}
           onClose={close}
@@ -263,11 +265,12 @@ const WHEEL = 168;
 const THUMB =
   "[&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.4)] [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-moz-range-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.4)]";
 
-function ColorMaker({
+export function ColorMaker({
   at,
   start,
   base,
   ink,
+  label,
   sets,
   on,
   onUse,
@@ -275,6 +278,7 @@ function ColorMaker({
 }: {
   base: [string, string][];
   ink: boolean;
+  label: string;
   at: DOMRect;
   start: string;
   sets: Palette[];
@@ -387,7 +391,7 @@ function ColorMaker({
     <div
       ref={boxRef}
       role="dialog"
-      aria-label={ink ? "펜 색 만들기" : "포스트잇 색 만들기"}
+      aria-label={label}
       data-color-maker
       tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}
@@ -395,7 +399,7 @@ function ColorMaker({
         e.stopPropagation();
         if (e.key === "Escape") onClose();
       }}
-      className="fixed z-[60] flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm text-neutral-900 shadow-xl outline-none ring-1 ring-neutral-200"
+      className="fixed z-[80] flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm text-neutral-900 shadow-xl outline-none ring-1 ring-neutral-200"
       style={{
         width: W,
         left: Math.max(8, Math.min(at.left + at.width / 2 - W / 2, document.documentElement.clientWidth - W - 8)),
@@ -718,7 +722,7 @@ function ColorMaker({
             title="화면에서 색 찍기"
             className="h-9 flex-1 whitespace-nowrap rounded-full border border-neutral-300 text-sm hover:border-neutral-700"
           >
-            💧 스포이드
+            <Icon name="drop" /> 스포이드
           </button>
         )}
         <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-full bg-neutral-900 text-sm font-medium text-white hover:bg-neutral-700">

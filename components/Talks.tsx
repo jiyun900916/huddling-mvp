@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import CloseX from "./CloseX";
 import { toBoardSpot, toInside } from "@/lib/follow";
 import type { BoardItem, Remark, Talk } from "@/lib/types";
 
@@ -350,6 +351,7 @@ export function TalkCard({
                 <option value={OTHER}>＋ 직접 쓰기</option>
               </select>
             )}
+            {!talk && <CloseX onClose={onClose} className="ml-auto" />}
           </div>
         )}
         <div className="flex items-end gap-1.5">

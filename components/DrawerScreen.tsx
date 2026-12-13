@@ -12,17 +12,19 @@ import justifiedLayout from "justified-layout";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Icon, { IconText } from "./Icon";
 import Board from "./Board";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
 import { loadStep } from "./progress";
-import { SelectButton, useSelecting } from "./Selecting";
+import { SelectButton, SelectGroup, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
 import { getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
+import { askIfDone, askUser, tellUser } from "./DoneAsk";
 import { addFiles } from "./addFiles";
 import { NoneBox } from "./NoneYet";
 import Loading from "./Loading";
@@ -31,7 +33,30 @@ import { DocCards, docLinkKind, isDoc } from "./DocFile";
 import { toPickableUrl } from "@/lib/url";
 /** 📄 서류는 따로 (D60) */
 const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
-import { ConfirmNotes, FinalVersions, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
+import { ConfirmNotes, FinalVersions, JustifiedGroup, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
+
+/** ⧉ 다른 프로젝트에서 담아 온 자료는 원래 프로젝트마다 제목을 달아 나눠요 (D129 · D131). 나눌 게 없으면 null */
+function byOrigin(picks: Pick[]): [string, Pick[]][] | null {
+  const groups = new Map<string, Pick[]>();
+  for (const p of picks) groups.set(p.fromName ?? "", [...(groups.get(p.fromName ?? "") ?? []), p]);
+  if (![...groups.keys()].some(Boolean)) return null;
+  return [...groups].sort(([a], [b]) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "ko")));
+}
+
+function Origin({ name, picks, children }: { name: string; picks: Pick[]; children: React.ReactNode }) {
+  return (
+    <section aria-label={name || "이 프로젝트 자료"} data-origin className="flex flex-col gap-5">
+      <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-4 py-2.5">
+        <Icon name="folder" className="shrink-0 text-neutral-500" />
+        <h2 className="min-w-0 truncate font-semibold">{name || "이 프로젝트 자료"}</h2>
+        <span className="text-sm text-neutral-400">{picks.length}</span>
+        <span className="ml-auto" />
+        <SelectGroup list={picks} />
+      </div>
+      {children}
+    </section>
+  );
+}
 
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
@@ -87,7 +112,8 @@ export default function DrawerScreen({ id }: { id: string }) {
   }, [id]);
 
   // 🧹 전체 보기 = 🏁 최종본 · ✅ 컨펌 자료 칸 + 📌 레퍼런스 줄 맞춤 (D59). 페이지는 레퍼런스만
-  const refs = useMemo(() => picks.filter((p) => kindOf(p) === "ref"), [picks]);
+  const origins = useMemo(() => byOrigin(picks), [picks]);
+  const refs = useMemo(() => (origins ? origins.flatMap(([, ps]) => ps) : picks).filter((p) => kindOf(p) === "ref"), [picks, origins]);
   const multiKind = refs.length < picks.length;
   // 페이지: ?page=2. [보러 가기]로 온 픽이 있으면 그 픽이 있는 페이지
   const pageCount = Math.max(1, Math.ceil(refs.length / PER_PAGE));
@@ -142,13 +168,48 @@ export default function DrawerScreen({ id }: { id: string }) {
   const addDocLink = async (raw: string, name: string) => {
     const url = toPickableUrl(raw.trim());
     if (!url) {
-      alert("주소를 다시 확인해 주세요 (https://로 시작하는 링크)");
+      await tellUser("주소를 다시 확인해 주세요 (https://로 시작하는 링크)");
       return false;
     }
-    if (!docLinkKind(url) && !confirm("Google · 오피스 · 노션 문서 주소가 아니에요. 그래도 문서로 넣을까요? (일반 링크로 저장돼요)")) return false;
+    if (!docLinkKind(url) && !(await askUser({ title: "그래도 문서로 넣을까요?", more: "Google · 오피스 · 노션 문서 주소가 아니에요. 일반 링크로 저장돼요.", no: "취소", yes: "넣기" }))) return false;
+    if ((await askIfDone(id)) === "no") return false;
     await savePick({ kind: "link", url, memo: name, drawerId: id });
     return true;
   };
+
+  /** 프로젝트 제목 아래에서는 일 이름 앞의 프로젝트 이름을 빼요 */
+  const under = (name?: string) => (name ? tasks.map((t) => (t.name.startsWith(`${name} · `) ? { ...t, name: t.name.slice(name.length + 3) } : t)) : tasks);
+  /** 종류 하나만 볼 때의 화면 */
+  const stageView = (k: Exclude<StageFilter, "all">, ps: Pick[], name?: string) =>
+    k === "ref" ? (
+      <RefGroups drawerId={id} picks={ps} onView={setViewing} />
+    ) : k === "doc" ? (
+      <DocCards picks={ps} highlight={pickParam} drawerId={id} />
+    ) : k === "final" ? (
+      <FinalVersions drawerId={id} picks={ps} tasks={under(name)} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
+    ) : (
+      <ConfirmNotes drawerId={id} picks={ps} tasks={under(name)} onView={setViewing} />
+    );
+  /** 전체 보기의 최종본 · 시안 · 문서 칸 */
+  const others = (of: (k: StageFilter) => Pick[], name?: string) => (
+    <>
+      <StageSection stage="final" picks={of("final")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
+      <StageSection stage="confirm" picks={of("confirm")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
+      {of("doc").length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="문서">
+          <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+            <h2 className="font-semibold"><Icon name="doc" /> 문서</h2>
+            <span className="text-sm text-neutral-400">{of("doc").length}</span>
+            <SelectGroup list={of("doc")} />
+            <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+              문서만 보기 →
+            </button>
+          </div>
+          <DocCards picks={of("doc")} highlight={pickParam} max={5} />
+        </section>
+      )}
+    </>
+  );
 
   const goPage = (n: number) => {
     router.push(n === 1 ? `/drawer/${id}` : `/drawer/${id}?page=${n}`);
@@ -161,7 +222,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <Link href="/" className="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
           ←<span className="max-sm:hidden"> 홈</span>
         </Link>
-        <FilmCan color={drawer.color} size="md" />
+        <FilmCan color={drawer.color} own={drawer.colorOwn} size="md" />
         <h1 className="min-w-0 text-xl font-semibold">
           <button type="button" onClick={() => setEditInfo(true)} title="이름 바꾸기" className="block w-full truncate rounded-md decoration-neutral-300 underline-offset-4 hover:underline">
             {drawer.name}
@@ -175,12 +236,12 @@ export default function DrawerScreen({ id }: { id: string }) {
           aria-label="프로젝트 정보 고치기"
           className="ml-auto shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
         >
-          ✏️<span className="max-sm:hidden"> {hasInfo(drawer) ? "정보" : "정보 적기"}</span>
+          <Icon name="info" /><span className="max-sm:hidden"> {hasInfo(drawer) ? "정보" : "정보 적기"}</span>
         </button>
       </header>
       {/* 🎞️ 프로젝트 정보 (D35) */}
       {(periodLabel(drawer) || ownerLabel(drawer) || drawer.note) && (
-        <div className="-mt-2 flex flex-col gap-0.5 pl-[4.5rem] text-sm text-neutral-700">
+        <div className="-mt-1 pl-[4.5rem] text-sm text-neutral-700 max-sm:pl-2">
           <ProjectInfoLines
             drawer={drawer}
             noteLines={4}
@@ -193,11 +254,11 @@ export default function DrawerScreen({ id }: { id: string }) {
       {/* 🎁 예시 드로어 (D55) */}
       {drawer.sample && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <span>🎁 예시 프로젝트 · 마음껏 만져 보세요</span>
+          <span><Icon name="gift" /> 예시 프로젝트 · 마음껏 만져 보세요</span>
           <button
             type="button"
-            onClick={() => {
-              if (!confirm("예시 프로젝트와 그 안의 사진을 지울까요?")) return;
+            onClick={async () => {
+              if (!(await askUser({ title: "예시 프로젝트를 지울까요?", more: "그 안의 사진도 같이 지워져요.", no: "취소", yes: "지우기", danger: true }))) return;
               void removeSampleDrawer(id).then(() => router.push("/"));
             }}
             className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
@@ -212,9 +273,9 @@ export default function DrawerScreen({ id }: { id: string }) {
       <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-neutral-200">
         {(
           [
-            ["grid", "🧱 모아 보기", `/drawer/${id}`],
-            ["board", "🗺️ 보드", `/drawer/${id}?view=board`],
-            ["plan", "📅 일정", `/drawer/${id}?view=plan`],
+            ["grid", "[:grid:] 모아 보기", `/drawer/${id}`],
+            ["board", "[:board:] 보드", `/drawer/${id}?view=board`],
+            ["plan", "[:cal:] 일정", `/drawer/${id}?view=plan`],
           ] as const
         ).map(([key, label, href]) => (
           <button
@@ -229,52 +290,62 @@ export default function DrawerScreen({ id }: { id: string }) {
                 : "border-transparent text-neutral-500 hover:text-neutral-900"
             }`}
           >
-            {label}
+            <IconText>{label}</IconText>
           </button>
         ))}
       </div>
 
       {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
+        {stage !== "all" && !origins && <SelectGroup list={picks.filter((p) => kindOf(p) === stage)} />}
         {picks.length > 0 && <SelectButton />}
       </StageBar>}
 
       {onPlan ? (
         <Schedule drawer={drawer} />
-      ) : !onBoard && stage === "ref" ? (
-        <RefGroups drawerId={id} picks={picks.filter((p) => kindOf(p) === "ref")} onView={setViewing} />
-      ) : !onBoard && stage === "doc" ? (
-        <DocCards picks={picks.filter(isDoc)} highlight={pickParam} drawerId={id} />
-      ) : !onBoard && stage === "final" ? (
-        <FinalVersions drawerId={id} picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (
-        <ConfirmNotes drawerId={id} picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
+        origins && counts[stage] ? (
+          <div className="flex flex-col gap-10">
+            {origins.map(([name, all]) => {
+              const ps = all.filter((p) => kindOf(p) === stage);
+              return ps.length ? (
+                <Origin key={name} name={name} picks={ps}>
+                  {stageView(stage, ps, name)}
+                </Origin>
+              ) : null;
+            })}
+          </div>
+        ) : (
+          stageView(stage, picks.filter((p) => kindOf(p) === stage))
+        )
       ) : picks.length === 0 ? (
         <NoneBox stage="all" drawerId={id} />
       ) : onBoard ? (
         <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
+      ) : origins ? (
+        <div className="flex flex-col gap-12">
+          {origins.map(([name, all]) => {
+            const mine = (k: StageFilter) => all.filter((p) => kindOf(p) === k);
+            const here = shown.filter((p) => (p.fromName ?? "") === name);
+            if (page > 1 && !here.length) return null;
+            return (
+              <Origin key={name} name={name} picks={all}>
+                {page === 1 && others(mine, name)}
+                {here.length > 0 && (
+                  <section className="flex flex-col gap-3" aria-label="레퍼런스">
+                    <StageHead stage="ref" picks={mine("ref")} onMore={() => setStage("ref")} />
+                    <JustifiedGroup picks={here} onView={setViewing} highlight={pickParam} />
+                  </section>
+                )}
+              </Origin>
+            );
+          })}
+        </div>
       ) : (
         <div className="flex flex-col gap-8">
-          {multiKind && page === 1 && (
-            <>
-              <StageSection stage="final" picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
-              <StageSection stage="confirm" picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
-              {counts.doc > 0 && (
-                <section className="flex flex-col gap-3" aria-label="문서">
-                  <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
-                    <h2 className="font-semibold">📄 문서</h2>
-                    <span className="text-sm text-neutral-400">{counts.doc}</span>
-                    <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-                      문서만 보기 →
-                    </button>
-                  </div>
-                  <DocCards picks={picks.filter(isDoc)} highlight={pickParam} max={5} />
-                </section>
-              )}
-            </>
-          )}
+          {multiKind && page === 1 && others((k) => picks.filter((p) => kindOf(p) === k))}
           {refs.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="레퍼런스">
-        {multiKind && <StageHead stage="ref" count={refs.length} onMore={() => setStage("ref")} />}
+        {multiKind && <StageHead stage="ref" picks={refs} onMore={() => setStage("ref")} />}
         {/* 드로어 화면 = 은은한 필름 (D34) */}
         <FilmEdge ready={!!layout}>
         <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>

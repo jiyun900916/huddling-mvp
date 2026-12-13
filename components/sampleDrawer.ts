@@ -284,7 +284,7 @@ const CAFE: Spec = {
     ownerKind: "협업",
     owner: "달빛로스터리",
     status: "doing",
-    note: "동네 카페 리브랜딩 — 로고 · 포스터 · 메뉴판. (🎁 예시 프로젝트예요. 마음껏 눌러 보고 지워도 돼요)",
+    note: "동네 카페 리브랜딩 — 로고 · 포스터 · 메뉴판. (예시 프로젝트예요. 마음껏 눌러 보고 지워도 돼요)",
     people: [
       { role: "대표", name: "박대표", confirm: true },
       { role: "디자인", name: "나" },
@@ -331,7 +331,7 @@ const GREENFIT: Spec = {
     ownerKind: "협업",
     owner: "그린핏 (가상 회사)",
     status: "doing",
-    note: "홈트레이닝 앱 '그린핏' 겨울 런칭 캠페인 — 키비주얼 · 앱 스토어 화면 · SNS 카드뉴스 · 지하철 광고. (🎁 가상 회사 예시예요)",
+    note: "홈트레이닝 앱 '그린핏' 겨울 런칭 캠페인 — 키비주얼 · 앱 스토어 화면 · SNS 카드뉴스 · 지하철 광고. (가상 회사 예시예요)",
     people: [
       { role: "마케팅 팀장", name: "최다은", confirm: true },
       { role: "브랜드", name: "정우진" },

@@ -10,6 +10,7 @@ import { BASE_KITS, KIT_NAME_MAX, kitSize } from "@/lib/kits";
 import { MY_FILES, MyThingError, addMyThing, hideMyThing, useMyThings, type MyId, type MyThing } from "@/lib/myThings";
 import { FilesBlockedError, StorageFullError, getKits, setKits } from "@/lib/store";
 import type { BoardItem, Kit } from "@/lib/types";
+import CloseX from "./CloseX";
 import { ShapeArt } from "./Shapes";
 import { InkArt, StickerArt, tapeStyle } from "./Stickers";
 import { showUndo } from "./Undo";
@@ -211,7 +212,10 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
           void save();
         }}
       >
-        <h2 className="font-semibold">⭐ 내 묶음으로 저장</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">내 묶음으로 저장</h2>
+          <CloseX onClose={onClose} className="-mr-2 -mt-1" />
+        </div>
         <span className="flex h-44 items-center justify-center rounded-xl bg-neutral-50">
           <KitPeek items={items} w={280} h={156} />
         </span>

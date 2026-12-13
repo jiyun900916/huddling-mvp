@@ -31,7 +31,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => p.kind === "file").forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.goto(project);
     await page.waitForTimeout(2500);
-    await page.getByRole("button", { name: /^📄 문서/ }).first().click();
+    await page.getByRole("button", { name: /^문서/ }).first().click();
     const box = page.locator(".border-dashed", { hasText: "아직 비어 있어요" }); // 가운데 빈 화면
     const add = more(box);
     ok("프로젝트 화면에도 버튼", await add.isVisible());
@@ -40,66 +40,56 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     // 📂 펼쳐서 가져오기 (D116): 다른 프로젝트에 문서를 하나 만들어 두고 가져왔다가 되돌려요
     const bring = async () => { await add.click(); await box.getByRole("button", { name: /프로젝트에서 가져오기/ }).click(); };
     await bring();
-    await page.getByText(/다른 프로젝트에 문서 자료가 없어요/).waitFor();
+    const dlg = page.getByRole("dialog", { name: "필요한 자료 담기" }); // 한 창을 어디서나 (D131)
+    await dlg.getByText("가져올 다른 자료가 없어요").waitFor();
+    await dlg.getByRole("button", { name: "닫기" }).click();
     ok("가져올 게 없을 때 안내", true);
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction(["picks", "drawers"], "readwrite"); const ps = t.objectStore("picks"), ds = t.objectStore("drawers"); ds.getAll().onsuccess = (e) => { const d = e.target.result[0]; ds.put({ ...d, id: "other", name: "다른 일", order: 9, sample: undefined }); }; ps.getAll().onsuccess = (e) => { const p = e.target.result[0]; ps.put({ ...p, id: "otherdoc", kind: "file", fileName: "기획서.txt", title: "기획서.txt", memo: "", file: new Blob(["기획"], { type: "text/plain" }), thumb: null, image: null, url: null, stage: undefined, drawerIds: ["other"] }); }; t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.reload();
     await page.waitForTimeout(2500);
-    await page.getByRole("button", { name: /^📄 문서/ }).first().click();
+    await page.getByRole("button", { name: /^문서/ }).first().click();
     await bring();
-    const choice = page.getByRole("checkbox", { name: /기획서/ });
-    await choice.waitFor();
+    const choice = dlg.getByRole("checkbox", { name: /기획서/ });
+    await choice.waitFor(); // 프로젝트가 하나뿐이면 바로 펼쳐져요
     await choice.click();
-    await page.getByRole("button", { name: "가져오기", exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: `bring-${n}.png` });
-    const head = page.getByRole("button", { name: /다른 일/ });
+    const head = dlg.getByRole("checkbox", { name: /다른 일/ });
     await head.click();
-    ok("프로젝트 접기", (await choice.count()) === 0);
+    ok("프로젝트를 빼면 고른 것도 풀림", (await choice.count()) === 0 && (await dlg.getByRole("button", { name: "자료를 선택하세요" }).isDisabled()));
     await head.click();
-    await page.getByRole("button", { name: "가져오기", exact: true }).click();
+    await choice.click();
+    await dlg.getByRole("button", { name: "1개 담기" }).click();
     await page.waitForTimeout(1200);
-    ok("펼쳐서 가져오기", (await add.count()) === 0 && (await page.getByText("기획서.txt").first().isVisible()));
+    ok("골라서 가져오기", (await add.count()) === 0 && (await page.getByText("기획서.txt").first().isVisible()) && (await page.getByRole("heading", { name: "다른 일" }).isVisible()));
     await page.getByRole("button", { name: "되돌리기" }).first().click();
     await add.waitFor();
     ok("가져오기 되돌리기", true);
-    // 위쪽 줄도 같은 버튼 · 같은 목록
-    const barTake = async () => { await more(page).first().click(); await page.getByRole("button", { name: /프로젝트에서 가져오기/ }).click(); };
+    // 위쪽 줄도 같은 창. [정렬 ▾] [보기 ▾] [필터 ▾] (D118): 보기는 기억해요
+    const barTake = async () => { await more(page).first().click(); await page.getByRole("button", { name: /프로젝트에서 가져오기/ }).click(); await choice.waitFor(); await page.waitForTimeout(400); };
     await barTake();
-    await page.getByRole("region", { name: "다른 프로젝트에서 가져오기" }).getByRole("checkbox", { name: /기획서/ }).waitFor();
-    await page.screenshot({ path: `bar-${n}.png` });
-    ok("위쪽 줄에서 펼치기", true);
-    // [정렬 ▾] [보기 ▾] [필터 ▾] (D118): 보기는 기억해요
-    const panel = page.getByRole("region", { name: "다른 프로젝트에서 가져오기" });
-    await panel.getByLabel("보기", { exact: true }).selectOption("list");
+    ok("위쪽 줄에서 열기", true);
+    await dlg.getByLabel("보기", { exact: true }).selectOption("list");
     await page.waitForTimeout(400);
-    const tall = async () => (await panel.getByRole("checkbox", { name: /기획서/ }).boundingBox()).height;
+    const tall = async () => (await choice.boundingBox()).height;
     ok("목록으로 보기", (await tall()) < 60);
     await page.screenshot({ path: `list-${n}.png` });
     await page.reload();
     await page.waitForTimeout(2500);
-    await page.getByRole("button", { name: /^📄 문서/ }).first().click();
+    await page.getByRole("button", { name: /^문서/ }).first().click();
     await barTake();
-    await panel.getByRole("checkbox", { name: /기획서/ }).waitFor();
-    await page.waitForTimeout(400);
     ok("새로고침해도 목록 그대로", (await tall()) < 60);
-    await panel.getByRole("button", { name: /찾기/ }).click();
-    const dlg = page.getByRole("dialog", { name: "다른 자료 가져오기" });
-    await dlg.getByRole("checkbox").first().waitFor();
-    await page.waitForTimeout(400); // 기억한 보기를 읽는 동안
-    ok("찾기 창도 목록", (await dlg.getByLabel("보기", { exact: true }).inputValue()) === "list");
-    const rows = () => dlg.getByRole("checkbox").count();
-    const every = await rows();
-    await dlg.getByLabel("필터", { exact: true }).selectOption("doc");
-    ok("필터로 문서만", every >= 1 && (await rows()) === 1);
     await dlg.getByLabel("필터", { exact: true }).selectOption("final");
-    ok("필터에 맞는 게 없을 때", (await rows()) === 0);
+    ok("필터에 맞는 게 없을 때", (await choice.count()) === 0);
     await dlg.getByLabel("필터", { exact: true }).selectOption("all");
     await dlg.getByLabel("정렬", { exact: true }).selectOption("name");
-    ok("정렬 바꾸기", (await rows()) === every);
-    await page.screenshot({ path: `find-${n}.png` });
+    ok("정렬 바꾸기", (await choice.count()) === 1);
     await dlg.getByLabel("정렬", { exact: true }).selectOption("recent");
+    await dlg.getByLabel("자료 찾기").fill("ㄱㅎㅅ");
+    await page.waitForTimeout(300);
+    ok("창 안에서 찾기", (await choice.count()) === 1);
     await dlg.getByLabel("보기", { exact: true }).selectOption("grid");
-    ok("찾기 창에서 미리보기로", (await dlg.getByRole("checkbox").first().boundingBox()).height > 60);
+    ok("미리보기로", (await choice.boundingBox()).height > 60);
+    await page.screenshot({ path: `find-${n}.png` });
     await dlg.getByRole("button", { name: "닫기" }).click();
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), add.click().then(() => box.getByRole("button", { name: /문서 추가/ }).click())]);
     await chooser.setFiles({ name: "계약서.txt", mimeType: "text/plain", buffer: Buffer.from("계약서입니다") });
@@ -109,8 +99,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => !p.drawerIds.includes("other")).slice(0).forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.goto(project);
     await page.waitForTimeout(2500);
-    for (const [icon, what] of [["📌", "레퍼런스"], ["✅", "시안"], ["🏁", "최종본"], ["📄", "문서"]]) {
-      await page.getByRole("button", { name: new RegExp(`^${icon} ${what}`) }).first().click();
+    for (const [, what] of [["ref", "레퍼런스"], ["confirm", "시안"], ["final", "최종본"], ["doc", "문서"]]) {
+      await page.getByRole("button", { name: new RegExp(`^${what}`) }).first().click();
       const b = page.locator(".border-dashed", { hasText: "아직 비어 있어요" });
       await b.waitFor();
       await more(b).click();
@@ -126,16 +116,16 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(2500);
     const row = page.locator("section[id^=shelf-]", { hasText: "카페 브랜딩" }).last();
     // 홈에서도 네 종류 글 · 버튼이 똑같아요 (자료가 하나도 없는 프로젝트)
-    for (const [k, what, icon] of [["ref", "레퍼런스", "📌"], ["confirm", "시안", "✅"], ["final", "최종본", "🏁"], ["doc", "문서", "📄"], ["all", "전체", "📚"]]) {
+    for (const [k, what, icon] of [["ref", "레퍼런스", "ref"], ["confirm", "시안", "confirm"], ["final", "최종본", "final"], ["doc", "문서", "doc"], ["all", "전체", "all"]]) {
       await row.getByLabel(/종류$/).selectOption(k);
-      ok(`홈 안내 글 · ${what}`, (await row.getByText("아직 비어 있어요").isVisible()) && (await row.locator("[data-none-icon]").innerText()).trim() === icon && (await more(row).isVisible()));
+      ok(`홈 안내 글 · ${what}`, (await row.getByText("아직 비어 있어요").isVisible()) && (await row.locator(`[data-none-icon] [data-icon=${icon}]`).count()) === 1 && (await more(row).isVisible()));
     }
     await more(row).click();
     await row.getByRole("button", { name: /프로젝트에서 가져오기/ }).click();
-    await row.getByText("다른 일").waitFor();
-    await row.scrollIntoViewIfNeeded();
-    ok("홈 빈 프로젝트에서 펼치기", true);
+    await dlg.getByRole("checkbox", { name: /다른 일/ }).waitFor();
+    ok("홈 빈 프로젝트에서 열기", true);
     await page.screenshot({ path: `none-home-${n}.png` });
+    await dlg.getByRole("button", { name: "닫기" }).click();
     // 홈 줄 도구: 평소 그림만 → 올리면 옆으로 늘어나며 글자 → 누르면 바뀜 → 떠나면 다시 그림만. 폰은 켜져 있을 때 글자 (D125)
     const whole = page.locator("section[id^=shelf-]").first(); // 전체 줄 (자료가 있어요)
     const touch = await page.evaluate(() => matchMedia("(hover: none)").matches);
@@ -164,9 +154,9 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await whole.getByLabel(/종류$/).selectOption("ref");
     await calm(); // 마우스를 올리지 않아도
     ok("고른 필터는 이름이 늘 보임", (await face.locator(".tool-word").innerText()) === "레퍼런스" && (await width(face)) > 60);
-    for (const [k, icon] of [["ref", "📌"], ["confirm", "✅"], ["final", "🏁"], ["doc", "📄"]]) {
+    for (const [k, icon] of [["ref", "ref"], ["confirm", "confirm"], ["final", "final"], ["doc", "doc"]]) {
       await whole.getByLabel(/종류$/).selectOption(k);
-      ok(`필터 그림이 ${icon}`, (await face.locator("[data-mark]").innerText()).trim() === icon);
+      ok(`필터 그림이 ${icon}`, (await face.locator(`[data-mark] [data-icon=${icon}]`).count()) === 1);
     }
     await whole.getByLabel(/종류$/).selectOption({ label: "전체 보기" });
     await calm();

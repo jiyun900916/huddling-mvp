@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
 import { FilesBlockedError, StorageFullError, countPicks, openBackup, restoreBackup } from "@/lib/store";
+import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
 
 type How = "merge" | "replace" | "aside";
@@ -90,7 +91,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         className="flex max-h-[85vh] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm text-neutral-800 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">📥 백업 불러오기</h2>
+          <h2 className="text-lg font-semibold"><Icon name="inbox" /> 백업 불러오기</h2>
           <button type="button" aria-label="닫기" onClick={close} disabled={!!busy} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 disabled:opacity-40">
             ✕
           </button>
@@ -99,7 +100,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         {result ? (
           <>
             <p role="status" className="rounded-xl bg-neutral-50 px-4 py-3 leading-relaxed">
-              ✅ {result}
+              <Icon name="ok" /> {result}
             </p>
             <button ref={main} type="button" onClick={close} className={strong}>
               확인

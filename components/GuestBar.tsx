@@ -7,6 +7,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canKeepFiles, countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import CloseX from "./CloseX";
+import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
 import RestoreDialog from "./RestoreDialog";
 
@@ -63,7 +65,7 @@ export default function GuestBar() {
     <>
       <div className="flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
         <span className="min-w-0 truncate">
-          🧪 체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
+          <Icon name="info" /> 체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
           <span className="sm:hidden"> · 이 브라우저에만</span>
         </span>
         <button
@@ -76,12 +78,12 @@ export default function GuestBar() {
             "만드는 중…"
           ) : (
             <>
-              📦 백업<span className="hidden sm:inline"> 내려받기</span>
+              <Icon name="box" /> 백업<span className="hidden sm:inline"> 내려받기</span>
             </>
           )}
         </button>
         <button type="button" onClick={() => fileRef.current?.click()} className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600">
-          📥 불러오기
+          <Icon name="inbox" /> 불러오기
         </button>
         <input
           ref={fileRef}
@@ -97,7 +99,7 @@ export default function GuestBar() {
       </div>
       {blocked && (
         <p role="alert" className="mx-4 mt-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          🕶️ 시크릿(개인정보 보호) 창에서는 사진 · 파일이 저장되지 않아요. 보통 창에서 열어 주세요.
+          <Icon name="info" /> 시크릿(개인정보 보호) 창에서는 사진 · 파일이 저장되지 않아요. 보통 창에서 열어 주세요.
         </p>
       )}
       <p className="min-h-0 px-4 text-right text-xs text-neutral-500" role="status">
@@ -112,8 +114,9 @@ export default function GuestBar() {
           aria-label="백업 권유"
           className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
         >
+          <CloseX onClose={() => setPrompt(false)} className="absolute right-2 top-2" />
           <p>
-            <b className="font-semibold">📦 백업해 둘까요?</b>
+            <b className="font-semibold"><Icon name="box" /> 백업해 둘까요?</b>
             <br />
             <span className="text-neutral-600">자료가 {PROMPT_AT}개예요 · 이 브라우저에만 있어요</span>
           </p>

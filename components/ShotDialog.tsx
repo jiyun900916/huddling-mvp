@@ -3,6 +3,7 @@
 // 🖼️ 보드를 이미지로 저장하는 창 (slices S32 · decisions D95)
 // 미리보기 → 보드 전체 · 지금 화면 → 내려받기 · 복사 · (폰) 공유
 
+import Icon from "./Icon";
 import { useEffect, useState } from "react";
 
 export type ShotPart = "all" | "view";
@@ -105,7 +106,7 @@ export default function ShotDialog({ name, shoot, onClose }: { name: string; sho
         className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">🖼️ 이미지로 저장</h2>
+          <h2 className="text-lg font-semibold"><Icon name="image" /> 이미지로 저장</h2>
           <button type="button" aria-label="닫기" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100">
             ✕
           </button>

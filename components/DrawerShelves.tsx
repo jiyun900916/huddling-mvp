@@ -9,18 +9,20 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import Icon, { IconText } from "./Icon";
 import ImageViewer from "./ImageViewer";
 import Loading from "./Loading";
 import { ToolIcon, ToolWord } from "./ToolSelect";
-import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
-import { LabelPhoto, ProjectInfoEditor, periodLabel, labelPhotoOf } from "./ProjectInfo";
+import { CAN_GRAY, FilmCanister, FilmEdge, FilmStrip } from "./Film";
+import { LabelPhoto, ProjectInfoEditor, canInfoOf, canShow, labelPhotoOf } from "./ProjectInfo";
 import NoneYet from "./NoneYet";
-import { PinButton, ShelfCount, ShelfInfo, StageFilter, keepStage, shelfTool, type ShelfData } from "./ShelfParts";
+import { PinButton, ShelfCount, StageFilter, keepStage, shelfTool, type ShelfData } from "./ShelfParts";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
-import { SelectButton, useSelecting } from "./Selecting";
+import BringDialog from "./BringDialog";
+import { useSelecting } from "./Selecting";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
 import {
@@ -114,7 +116,7 @@ function Shelf({
 }) {
   const { id, name, icon, drawer, picks, stage } = data;
   const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
-  const photo = drawer ? labelPhotoOf(drawer, picks) : null;
+  const photo = drawer && canShow(drawer, "photo") ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
   const kept = useMemo(() => keepStage(picks, stage), [picks, stage]);
   const none = kept.length === 0; // 비어 있다가 처음 담으면 칸이 새로 생겨서 폭을 다시 재요
@@ -165,11 +167,12 @@ function Shelf({
           <FilmCanister
             name={name}
             none={none}
-            color={drawer?.color ?? "#737373"}
+            color={drawer?.color ?? CAN_GRAY}
+            own={drawer?.colorOwn}
             href={drawer ? `/drawer/${id}` : undefined}
             sub={drawer ? undefined : `${kept.length}장`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
-            info={drawer && (drawer.status || periodLabel(drawer)) ? <ShelfInfo drawer={drawer} /> : undefined}
+            info={drawer ? canInfoOf(drawer, picks.length) : undefined}
             onEdit={drawer ? () => setEditing(true) : undefined}
           />
   );
@@ -201,10 +204,22 @@ function Shelf({
                 <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
               </Link>
               <PinButton drawer={drawer} />
+              {/* ✏️ 펼치면 필름통이 숨으니 연필을 이름 옆에 (D137) */}
+              {open && !none && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  aria-label={`${name} 프로젝트 정보 고치기`}
+                  title="정보 고치기"
+                  className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                >
+                  <Icon name="edit" />
+                </button>
+              )}
             </>
           ) : (
             <>
-              <span aria-hidden>{icon}</span>
+              {icon && <Icon name={icon} />}
               <h2 className="shrink-0 font-semibold">{name}</h2>
               <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
             </>
@@ -387,7 +402,9 @@ export default function DrawerShelves({
   picks,
   drawers: rawDrawers,
   highlightId,
+  add,
 }: {
+  add?: ReactNode; // ＋ 새 프로젝트 추가하기 (홈)
   picks: Pick[];
   drawers: Drawer[];
   highlightId?: string | null;
@@ -409,6 +426,7 @@ export default function DrawerShelves({
   }, []);
 
   const selecting = useSelecting();
+  const [bringing, setBringing] = useState(false); // 📂 필요한 자료 담기 (D131)
   const choose = (v: HomeView) => {
     selecting.stop();
     setView(v);
@@ -436,9 +454,9 @@ export default function DrawerShelves({
     const live = new Set(drawers.map((d) => d.id));
     const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
     return [
-      { id: "all", name: "전체", icon: "📚", into: drawers, picks },
+      { id: "all", name: "전체", icon: "all" as const, into: drawers, picks },
       ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
-      ...(loose.length ? [{ id: "none", name: "미지정", icon: "📂", into: drawers, picks: loose }] : []),
+      ...(loose.length ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
     ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));
   }, [picks, drawers, stages, changeStage]);
 
@@ -446,13 +464,19 @@ export default function DrawerShelves({
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
-    <div className="flex items-center justify-end gap-1">
-      {view === "shelves" && <SelectButton className="mr-auto" />}
-      <div className="flex items-center gap-1" role="group" aria-label="보기 바꾸기">
+    <div className="flex flex-wrap items-center gap-1">
+      {add}
+      {picks.length > 0 && (
+        <button type="button" onClick={() => setBringing(true)} className="shrink-0 rounded-full px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
+          <Icon name="select" /> 프로젝트에 담기
+        </button>
+      )}
+      {bringing && <BringDialog onClose={() => setBringing(false)} />}
+      <div className="ml-auto flex items-center gap-1" role="group" aria-label="보기 바꾸기">
       {(
         [
-          ["shelves", "🧱 줄 보기"],
-          ["bundles", "📔 묶음 보기"],
+          ["shelves", "[:rows:] 줄 보기"],
+          ["bundles", "[:book:] 묶음 보기"],
         ] as const
       ).map(([v, label]) => (
         <button
@@ -466,7 +490,7 @@ export default function DrawerShelves({
               : "text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
           }`}
         >
-          {label}
+          <IconText>{label}</IconText>
         </button>
       ))}
       </div>
@@ -508,8 +532,8 @@ export default function DrawerShelves({
                 }
                 className="flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-100"
               >
-                <span className="h-2 w-2 rounded-full" style={{ background: d.color }} aria-hidden />
-                {d.pinnedAt && <span aria-hidden>📌</span>}
+                <span className="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
+                {d.pinnedAt && <span aria-hidden><Icon name="pin" /></span>}
                 {d.name}
               </button>
             ))}

@@ -31,7 +31,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.getByRole("button", { name: "＋ 줄" }).click(); a = await get("of-agenda"); ok("줄 넣기", a.rows.length === 5); await page.getByRole("button", { name: "− 줄" }).click(); a = await get("of-agenda"); ok("줄 빼기", a.rows.length === 4);
     await page.getByRole("button", { name: "끝", exact: true }).click();
     // 조각 색
-    await page.getByRole("button", { name: "🎨 조각마다 색" }).click(); await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "조각마다 색" }).click(); await page.waitForTimeout(300);
     const pick = async (loc, fx = 0.5, fy = 0.5) => { if (phone) { await loc.evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(400); } const b = await loc.boundingBox(); await page.mouse.click(b.x + b.width * fx, b.y + b.height * fy); await page.waitForTimeout(350); };
     const sw = async (label, color) => { await page.getByRole("button", { name: `${label} 색 ${color}`, exact: true }).first().click(); };
     await pick(it("of-agenda").locator('[data-word="2"] text').first()); await page.screenshot({ path: `v2-${n}.png` }); await sw("글씨", "빨강"); a = await get("of-agenda"); ok("글씨 하나 색", !!a.tints?.w2?.f && Object.keys(a.tints).length === 1, JSON.stringify(a.tints));

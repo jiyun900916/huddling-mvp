@@ -4,6 +4,7 @@
 // 어떤 파일이든: 미리보기(사진 · PDF 첫 쪽 · 글 앞부분 · 그 밖은 형식 카드) · 누르면 열기(새 탭) 또는 원래 이름으로 내려받기
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Icon, { type IconName } from "./Icon";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { useSelecting } from "./Selecting";
 import { NoneBox } from "./NoneYet";
@@ -466,25 +467,25 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           {title}
         </p>
         <p className="text-[11px] text-neutral-500">
-          {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
-          {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
+          {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? <><Icon name="link" />{" 링크"}</> : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
+          {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· <Icon name="image" /> {pick.thumbPage}쪽</span>}
           {pick.hideLook && (
             <span className="ml-1" title="가린 문서 — [⋮]에서 풀어요">
-              · 🙈
+              · <Icon name="eyeOff" />
             </span>
           )}
         </p>
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
-          🕒 {stampText(stampOf(pick))}
+          <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
-        {pick.memo && !link && <p className="line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
+        {pick.memo && !link && <p className="line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
         {!link && (
           <button
             type="button"
             onClick={() => downloadFile(pick)}
             className="mt-0.5 w-fit rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600 hover:border-neutral-600"
           >
-            ⬇ 내려받기
+            <Icon name="down" /> 내려받기
           </button>
         )}
       </div>
@@ -596,7 +597,7 @@ function PdfPages({ pick }: { pick: Pick }) {
       </div>
       {ask && (
         <div role="group" aria-label="미리보기 장 고르기" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-          <span className="w-full text-center text-amber-900 sm:w-auto">🖼️ 미리보기를 어떤 장으로 할까요?</span>
+          <span className="w-full text-center text-amber-900 sm:w-auto"><Icon name="image" /> 미리보기를 어떤 장으로 할까요?</span>
           <button type="button" disabled={saving} onClick={() => void choose(1)} className="rounded-full border border-amber-300 bg-white px-3 py-1 hover:border-amber-600 disabled:opacity-50">
             {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
           </button>
@@ -622,11 +623,11 @@ function PdfPages({ pick }: { pick: Pick }) {
         <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
           다음 쪽 ›
         </button>
-        <span className="ml-1 hidden text-xs text-neutral-400 sm:inline">🖼️ 미리보기 {thumbPage}쪽</span>
+        <span className="ml-1 hidden text-xs text-neutral-400 sm:inline"><Icon name="image" /> 미리보기 {thumbPage}쪽</span>
       </div>
       {saved && (
         <p role="status" className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white shadow-lg">
-          ✅ 미리보기를 {saved}쪽으로 바꿨어요
+          <Icon name="ok" /> 미리보기를 {saved}쪽으로 바꿨어요
         </p>
       )}
     </div>
@@ -697,7 +698,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
             </button>
             {!isLink && (
               <button type="button" onClick={() => downloadFile(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
-                ⬇ 내려받기
+                <Icon name="down" /> 내려받기
               </button>
             )}
             <button type="button" onClick={onClose} aria-label="닫기" className="rounded-full px-2.5 py-1 text-sm hover:bg-neutral-100">
@@ -724,7 +725,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 </div>
                 <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 내려받아 열어요</p>
                 <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">
-                  ⬇ {cur.fileName} 내려받기
+                  <Icon name="down" /> {cur.fileName} 내려받기
                 </button>
               </div>
             )}
@@ -774,7 +775,7 @@ function DocStage({ pick }: { pick: Pick }) {
   const [color, tag, name] = tagOf(pick);
   const isLink = pick.kind === "link";
   const open = () => (isLink ? openDocTab(pick) : openFile(pick));
-  const openLabel = isPdf(pick) ? "📖 넘겨 보기" : "↗ 열기";
+  const openLabel = isPdf(pick) ? <><Icon name="read" /> 넘겨 보기</> : "↗ 열기";
   const veil = useVeil(pick);
   // 다른 서류로 넘기면 다시 가려져요 (DocStage는 서류마다 새로 그려요)
   const [reveal, setReveal] = useState(false);
@@ -809,19 +810,19 @@ function DocStage({ pick }: { pick: Pick }) {
         <p className="text-xs text-neutral-500">
           {name}
           {!isLink && extOf(pick) ? ` · .${extOf(pick)}` : ""}
-          {isLink ? " · 🔗 링크" : ` · ${fileSize(pick.fileSize)}`}
+          {isLink ? <>{" · "}<Icon name="link" />{" 링크"}</> : ` · ${fileSize(pick.fileSize)}`}
           {pick.pageCount ? ` · ${pick.pageCount}쪽` : ""}
-          {(pick.thumbPage ?? 1) > 1 ? ` · 🖼️ ${pick.thumbPage}쪽 그림` : ""}
-          {pick.hideLook ? " · 🙈 가린 문서" : ""}
+          {(pick.thumbPage ?? 1) > 1 ? <>{" · "}<Icon name="image" />{" "}{pick.thumbPage}{"쪽 그림"}</> : ""}
+          {pick.hideLook ? <>{" · "}<Icon name="eyeOff" />{" 가린 문서"}</> : ""}
         </p>
         <time dateTime={stampOf(pick)} className="text-xs text-neutral-500 tabular-nums">
-          🕒 {stampText(stampOf(pick))}
+          <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
         {veil && !reveal ? (
           // 🙈 가렸을 때: 글은 숨기고 몇 줄인지 · 길이 모양만 (무엇인지 짐작할 수 있게) (D67)
           <div className="mt-1" aria-label="가린 설명">
             <p className="text-xs text-neutral-500">
-              {pick.changes?.length ? `✍️ 설명 ${pick.changes.length}줄` : "✍️ 설명 없음"}{pick.memo && !isLink ? " · 📝 메모 있음" : ""} · 🙈 가려 뒀어요
+              {pick.changes?.length ? <><Icon name="write" />{" 설명 "}{pick.changes.length}{"줄"}</> : <><Icon name="write" />{" 설명 없음"}</>}{pick.memo && !isLink ? <>{" · "}<Icon name="memo" />{" 메모 있음"}</> : ""} · <Icon name="eyeOff" /> 가려 뒀어요
             </p>
             <div aria-hidden className="mt-2 flex flex-col gap-2">
               {[...(pick.memo && !isLink ? [pick.memo] : []), ...(pick.changes ?? [])].slice(0, 8).map((l, i) => (
@@ -831,7 +832,7 @@ function DocStage({ pick }: { pick: Pick }) {
           </div>
         ) : (
           <>
-            {pick.memo && !isLink && <p className="text-sm text-neutral-700">📝 {pick.memo}</p>}
+            {pick.memo && !isLink && <p className="text-sm text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
             <div className="mt-1">
               <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
             </div>
@@ -849,12 +850,12 @@ function DocStage({ pick }: { pick: Pick }) {
               onClick={() => setReveal(!reveal)}
               className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700"
             >
-              {reveal ? "🙈 다시 가리기" : "👁 내용 보기"}
+              {reveal ? <><Icon name="eyeOff" />{" 다시 가리기"}</> : <><Icon name="eye" />{" 내용 보기"}</>}
             </button>
           )}
           {!isLink && (
             <button type="button" onClick={() => downloadFile(pick)} className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700">
-              ⬇ 내려받기
+              <Icon name="down" /> 내려받기
             </button>
           )}
         </div>
@@ -891,10 +892,10 @@ function HoverPeek({ pick, at }: { pick: Pick; at: DOMRect }) {
   );
 }
 
-const VIEWS: [DocView, string, string][] = [
-  ["grid", "▦", "전체 미리보기"],
-  ["icons", "📖", "아이콘"],
-  ["list", "☰", "목록"],
+const VIEWS: [DocView, IconName, string][] = [
+  ["grid", "grid", "전체 미리보기"],
+  ["icons", "read", "아이콘"],
+  ["list", "list", "목록"],
 ];
 
 const checkBox = (picked: boolean) =>
@@ -972,7 +973,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                 onClick={() => pickView(k)}
                 className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${view === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
               >
-                <span aria-hidden>{icon}</span> {name}
+                <Icon name={icon} /> {name}
               </button>
             ))}
           </div>
@@ -984,7 +985,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
               title={veiled ? "미리보기를 다시 보여요" : "이 프로젝트 문서 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
               className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
             >
-              🙈 {veiled ? "가리는 중" : "가리기"}
+              <Icon name="eyeOff" /> {veiled ? "가리는 중" : "가리기"}
             </button>
           )}
           </div>
@@ -1001,10 +1002,10 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
               onClick={() => sel.filter((p) => p.kind === "file").forEach((p, n) => setTimeout(() => downloadFile(p), n * 300))}
               className="rounded-full border border-neutral-300 px-3 py-1 hover:border-neutral-700 disabled:opacity-40"
             >
-              ⬇ 내려받기
+              <Icon name="down" /> 내려받기
             </button>
             <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-40">
-              📑 함께 열기
+              <Icon name="copy" /> 함께 열기
             </button>
             <button type="button" onClick={stop} className="rounded-full px-3 py-1 text-neutral-500 hover:bg-neutral-100">
               취소
@@ -1013,7 +1014,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
         ) : (
           sorted.length > 1 && (
             <button type="button" onClick={() => setPicking(true)} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
-              ☑ 여러 개 골라 열기
+              <Icon name="select" /> 여러 개 골라 열기
             </button>
           )
         )}
