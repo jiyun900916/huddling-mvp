@@ -729,7 +729,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             )}
             {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO <Icon name="ok" /> 컨펌 · 디자인 민지 · 회계 준호</p>}
             {people.some((p) => p.email || p.phone) && (
-              <p className="mt-1 text-xs text-neutral-400">연락처는 이 브라우저에만 저장돼요. 백업 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
+              <p className="mt-1 text-xs text-neutral-400">연락처는 이 브라우저에만 저장돼요. [백업 내려받기]로 받은 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
             )}
           </section>
 

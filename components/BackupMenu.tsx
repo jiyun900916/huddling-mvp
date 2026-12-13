@@ -1,0 +1,118 @@
+"use client";
+
+// 📦 [백업 내려받기] 메뉴 (decisions D142): 전체 프로젝트 · 고른 프로젝트만 .repick 파일로
+// 파일은 [불러오기]로 다시 열어요 (RestoreDialog)
+
+import { useEffect, useRef, useState } from "react";
+import { listDrawers, listPicks } from "@/lib/store";
+import type { Drawer } from "@/lib/types";
+import Icon from "./Icon";
+import { ToolArrow } from "./ToolSelect";
+
+type Row = { drawer: Drawer; count: number };
+
+export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDownload: (ids?: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [on, setOn] = useState<string[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    if (open) return setOpen(false);
+    setChoosing(false);
+    setOn([]);
+    setOpen(true);
+    void Promise.all([listDrawers(), listPicks()])
+      .then(([drawers, picks]) => {
+        setTotal(picks.length);
+        setRows(drawers.map((drawer) => ({ drawer, count: picks.filter((p) => p.drawerIds.includes(drawer.id)).length })));
+      })
+      .catch(() => setRows([]));
+  };
+  const go = (ids?: string[]) => {
+    setOpen(false);
+    onDownload(ids);
+  };
+
+  const line = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-neutral-100 disabled:opacity-40";
+  return (
+    <div ref={box} className="shrink-0 sm:relative">
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={toggle}
+        className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-neutral-700 hover:border-neutral-600 disabled:opacity-50 ${open ? "border-neutral-600" : "border-neutral-300"}`}
+      >
+        {busy ? (
+          "만드는 중…"
+        ) : (
+          <>
+            <span>
+              <Icon name="box" /> 백업<span className="hidden sm:inline"> 내려받기</span>
+            </span>
+            <ToolArrow up={open} />
+          </>
+        )}
+      </button>
+      {open && (
+        <div role="group" aria-label="백업 내려받기" className="absolute right-4 top-full z-50 mt-1.5 w-72 sm:right-0 rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-900 shadow-xl">
+          <button type="button" disabled={!rows} onClick={() => go()} className={line}>
+            <Icon name="all" />
+            <span className="flex-1">전체 프로젝트 내려받기</span>
+            <span className="text-xs text-neutral-400">자료 {total}</span>
+          </button>
+          <button type="button" aria-expanded={choosing} disabled={!rows?.length} onClick={() => setChoosing(!choosing)} className={line}>
+            <Icon name="folder" />
+            <span className="flex-1">프로젝트 선택해서 내려받기</span>
+            <ToolArrow up={choosing} />
+          </button>
+          {choosing && rows && (
+            <div className="px-1.5 pb-1.5 pt-1">
+              <ul aria-label="내려받을 프로젝트" className="max-h-60 overflow-y-auto rounded-xl bg-neutral-50 p-1">
+                {rows.map(({ drawer, count }) => (
+                  <li key={drawer.id}>
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-neutral-100">
+                      <input
+                        type="checkbox"
+                        checked={on.includes(drawer.id)}
+                        onChange={(e) => setOn(e.target.checked ? [...on, drawer.id] : on.filter((x) => x !== drawer.id))}
+                        className="h-4 w-4 shrink-0 accent-neutral-900"
+                      />
+                      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} />
+                      <span className="min-w-0 flex-1 truncate">{drawer.name}</span>
+                      <span className="text-xs text-neutral-400">{count}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-xl bg-neutral-900 py-2.5 font-medium text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-500">
+                {on.length ? `${on.length}개 내려받기` : "프로젝트를 골라 주세요"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

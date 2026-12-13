@@ -9,7 +9,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canKeepFiles, countOwnPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
-import { downloadBackup } from "./backupFile";
+import { downloadBackup, onRepickFile } from "./backupFile";
+import BackupMenu from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
 
 const PROMPT_AT = 20; // D31-5
@@ -24,6 +25,7 @@ export default function GuestBar() {
   const [prompt, setPrompt] = useState(false);
   const [file, setFile] = useState<File | null>(null); // 📥 되살릴 백업 (D94)
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => onRepickFile(setFile), []); // 홈에 끌어다 놓은 리픽 파일 (D142)
 
   // 픽 수를 보고 20개째에 권유를 한 번만
   useEffect(() => {
@@ -45,14 +47,14 @@ export default function GuestBar() {
     };
   }, []);
 
-  const download = useCallback(async () => {
+  const download = useCallback(async (ids?: string[]) => {
     if (busy) return;
     setBusy(true);
     setNote("");
     try {
-      const { picks, drawers } = await downloadBackup();
-      setNote(`자료 ${picks}개 · 프로젝트 ${drawers}개를 담았어요`);
-      setPrompt(false);
+      const { picks, drawers, fileName } = await downloadBackup(ids);
+      setNote(ids ? `${fileName} 파일로 내려받았어요` : `자료 ${picks}개 · 프로젝트 ${drawers}개를 담았어요`);
+      if (!ids) setPrompt(false);
       setTimeout(() => setNote(""), 4000);
     } catch {
       setNote("백업 파일을 만들지 못했어요. 다시 눌러 주세요.");
@@ -63,32 +65,19 @@ export default function GuestBar() {
 
   return (
     <>
-      <div className="flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
+      <div className="relative flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
         <span className="min-w-0 truncate">
           <Icon name="info" /> 체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
           <span className="sm:hidden"> · 이 브라우저에만</span>
         </span>
-        <button
-          type="button"
-          onClick={() => void download()}
-          disabled={busy}
-          className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600 disabled:opacity-50"
-        >
-          {busy ? (
-            "만드는 중…"
-          ) : (
-            <>
-              <Icon name="box" /> 백업<span className="hidden sm:inline"> 내려받기</span>
-            </>
-          )}
-        </button>
+        <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} />
         <button type="button" onClick={() => fileRef.current?.click()} className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600">
           <Icon name="inbox" /> 불러오기
         </button>
         <input
           ref={fileRef}
           type="file"
-          accept=".json,application/json"
+          // accept는 일부러 안 써요: 아이폰이 .repick을 모르는 형식이라며 못 고르게 할 수 있어요 [가정]. 틀린 파일은 열 때 알려 줘요
           hidden
           aria-label="백업 파일 고르기"
           onChange={(e) => {

@@ -5,6 +5,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isRepickFile, openRepickFile } from "./backupFile";
 import Icon from "./Icon";
 import AddWays from "./AddWays";
 import BigBox from "./BigBox";
@@ -162,7 +163,11 @@ export default function HomeScreen() {
   };
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
-  const onDocs = useCallback((files: File[]) => setPending({ kind: "docs", files }), []);
+  const onDocs = useCallback((files: File[]) => {
+    const saved = files.find(isRepickFile); // 내려받아 둔 프로젝트 파일은 담지 않고 열어요 (D142)
+    if (saved) openRepickFile(saved);
+    else setPending({ kind: "docs", files });
+  }, []);
 
   // 밖에서 끌어다 놓기: 화면 어디든 돼요. 리픽 안의 사진을 끄는 것은 모르는 척해요
   const [dragging, setDragging] = useState(false);

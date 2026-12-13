@@ -253,7 +253,7 @@ export default function PickDialog({
         e instanceof FilesBlockedError
           ? e.message
           : e instanceof StorageFullError
-          ? "저장 공간이 부족해요. [백업]을 받아 두고, 안 쓰는 자료를 지워 주세요."
+          ? "저장 공간이 부족해요. 맨 위 [백업 내려받기]로 파일을 받아 두고, 안 쓰는 자료를 지워 주세요."
           : "저장하지 못했어요. 다시 눌러 주세요.",
       );
     } finally {

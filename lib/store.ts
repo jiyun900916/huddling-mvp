@@ -4,7 +4,7 @@
 
 import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
-import { asideBackup, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 
@@ -372,7 +372,7 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
     else {
       const names = new Set(live.map((d) => d.name.toLowerCase()));
       const want = dest.name.trim().slice(0, 40) || "새 프로젝트";
-      let name = want;
+      let name = from.some((d) => d.name.toLowerCase() === want.toLowerCase()) ? copyName(want, names) : want; // 같은 프로젝트를 복사하면 "복사본-1" (D142)
       for (let i = 2; names.has(name.toLowerCase()); i++) name = `${want.slice(0, 40 - ` ${i}`.length)} ${i}`;
       const base = { id, name, color: DRAWER_COLORS[live.length % DRAWER_COLORS.length], order: Math.max(-1, ...all.map((d) => d.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null, lastUsedAt: t };
       const only = from.length === 1 && papersOf.length ? from[0] : null; // 하나를 통째로 가져올 때만 기간 · 담당자도
@@ -929,10 +929,11 @@ export async function countPicks(): Promise<number> {
 }
 
 /**
- * 📦 백업 파일 하나 만들기: 픽·드로어·설정·이미지를 JSON 하나로 (D14, version 1)
+ * 📦 리픽 파일(.repick) 하나 만들기: 픽·드로어·설정·이미지를 JSON 하나로 (D14, version 1)
+ * only = 고른 프로젝트만 (D142). 그때는 내 팔레트 · 도장 같은 전체 설정은 빼고 그 프로젝트 것만 담아요.
  * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 아래 restoreBackup (D94).
  */
-export async function exportBackup(): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
+export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
   const db = await openDb();
   const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets"]);
   const [picks, drawers, settings, boards, assets] = await Promise.all([
@@ -942,10 +943,14 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     done(tx.objectStore("boards").getAll() as IDBRequest<Board[]>),
     done(tx.objectStore("assets").getAll() as IDBRequest<Asset[]>),
   ]);
-  const livePicks = picks.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const mine = (id: string) => !only || only.includes(id);
+  const livePicks = picks
+    .filter((p) => !p.deletedAt && (!only || p.drawerIds.some(mine)))
+    .map((p) => (only ? { ...p, drawerIds: p.drawerIds.filter(mine) } : p))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const liveDrawers = await Promise.all(
     drawers
-      .filter((d) => !d.deletedAt)
+      .filter((d) => !d.deletedAt && mine(d.id))
       .sort((a, b) => a.order - b.order)
       .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null })),
   );
@@ -960,13 +965,19 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
   const d = new Date();
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const liveBoards = boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)); // 🗺️ (D38)
-  const settingsOut = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  const ofOnly = ({ key, value }: SettingRow): [string, unknown][] => {
+    if (only!.some((id) => key.endsWith(`:${id}`))) return [[key, value]]; // schedule:id · textRoles:id · sampleDocs:id
+    if (!["shelfSorts", "shelfStages", "docViews", "docVeils"].includes(key)) return [];
+    return [[key, Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([id]) => mine(id)))]];
+  };
+  const settingsOut = Object.fromEntries(only ? settings.flatMap(ofOnly) : settings.map((s) => [s.key, s.value]));
   // 내 스티커 · 글꼴 (D100): 목록에 있는 것 + 뺐지만 보드나 묶음이 아직 쓰는 것
   const inUse = JSON.stringify([liveBoards, settingsOut]);
-  const liveAssets = await Promise.all(assets.filter((a) => !a.deletedAt || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) })));
+  const liveAssets = await Promise.all(assets.filter((a) => (!only && !a.deletedAt) || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) })));
   const data = {
     app: "repick",
     version: SCHEMA_VERSION,
+    ...(only ? { scope: "project" } : {}),
     exportedAt: d.toISOString(),
     counts: { picks: outPicks.length, drawers: liveDrawers.length },
     drawers: liveDrawers,
@@ -975,9 +986,11 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     assets: liveAssets,
     settings: settingsOut,
   };
+  const [first] = liveDrawers;
+  const name = only && first ? first.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+|[. ]+$/g, "") || "프로젝트" : `리픽 전체 ${ymd}`;
   return {
-    blob: new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
-    fileName: `repick-backup-${ymd}.json`,
+    blob: new Blob([JSON.stringify(data, null, 1)], { type: "application/octet-stream" }), // json이라고 하면 사파리가 이름 뒤에 .json을 붙일 수 있어요 [가정]
+    fileName: `${name}${only && liveDrawers.length > 1 ? ` 외 ${liveDrawers.length - 1}개` : ""}.repick`,
     picks: outPicks.length,
     drawers: liveDrawers.length,
   };
@@ -987,11 +1000,11 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
 export const openBackup = (file: Blob): Promise<BackupFile> => readBackup(file, SCHEMA_VERSION);
 
 /**
- * 📥 백업 되살리기 (D22 · D94): merge = 합치기 · replace = 전부 바꾸기 · aside = 새 프로젝트에 따로
+ * 📥 백업 되살리기 (D22 · D94): merge = 합치기 · replace = 전부 바꾸기 · aside = 새 프로젝트에 따로 · copy = 복사본으로 (D142)
  * 한 묶음(transaction)으로 저장해서, 중간에 멈추면 하나도 안 바뀌어요.
  */
-export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "aside"): Promise<RestoreCount> {
-  const [safe, safeDrawer] = how === "merge" ? await Promise.all([holdFiles("picks"), holdFiles("drawers")]) : [<T,>(x: T) => x, <T,>(x: T) => x];
+export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "aside" | "copy"): Promise<RestoreCount> {
+  const [safe, safeDrawer] = how === "merge" || how === "copy" ? await Promise.all([holdFiles("picks"), holdFiles("drawers")]) : [<T,>(x: T) => x, <T,>(x: T) => x];
   const db = await openDb();
   const STORES = ["picks", "drawers", "settings", "boards", "assets"] as const;
   const tx = db.transaction(STORES, "readwrite");
@@ -1012,7 +1025,7 @@ export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "a
       ]);
       const mine: Kept = { picks, drawers, boards, assets, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
       const live = drawers.filter((d) => !d.deletedAt).length;
-      ({ put, count } = how === "merge" ? mergeBackup(mine, b) : asideBackup(mine, b, DRAWER_COLORS[live % DRAWER_COLORS.length]));
+      ({ put, count } = how === "copy" ? mergeBackup(mine, copyBackup(mine, b)) : how === "merge" ? mergeBackup(mine, b) : asideBackup(mine, b, DRAWER_COLORS[live % DRAWER_COLORS.length]));
     }
     for (const d of put.drawers) store("drawers").put(safeDrawer(d));
     for (const p of put.picks) store("picks").put(safe(p));

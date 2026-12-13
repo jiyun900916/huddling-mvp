@@ -12,11 +12,13 @@ export interface Kept {
 }
 export interface BackupFile extends Kept {
   at: string; // 백업을 만든 때
+  partial?: boolean; // 고른 프로젝트만 담은 파일 (D142)
 }
 export interface RestoreCount {
   added: number; // 새로 들어온 자료
   revived: number; // 지웠다가 되살아난 자료
   known: number; // 이미 있던 자료
+  opened?: string[]; // 들어온 프로젝트 id (D142)
 }
 
 /** 사용자에게 그대로 보여 줄 말이 담긴 오류 */
@@ -43,10 +45,10 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new BackupError("리픽 백업 파일이 아니에요. repick-backup-날짜.json 파일을 골라 주세요.");
+    throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
   }
   if (!isObj(data) || data.app !== "repick" || !Array.isArray(data.picks) || !Array.isArray(data.drawers)) {
-    throw new BackupError("리픽 백업 파일이 아니에요. repick-backup-날짜.json 파일을 골라 주세요.");
+    throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
   }
   if (typeof data.version !== "number" || data.version > newest) {
     throw new BackupError("더 새로운 리픽에서 만든 백업이에요. 화면을 새로고침한 뒤 다시 해 주세요.");
@@ -94,7 +96,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
     if (!blob || (a.kind === "sticker" && !blob.type.startsWith("image/"))) continue;
     assets.push({ ...(a as unknown as Asset), name: str(a.name) || "내 것", createdAt: str(a.createdAt) || at, blob });
   }
-  return { at, drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
+  return { at, ...(data.scope === "project" ? { partial: true } : {}), drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
 }
 
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -229,6 +231,8 @@ export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: Rest
   }
 
   // ---------- 자료 ----------
+  const arrived = new Set(b.drawers.map((d) => to.get(d.id)!)); // 파일에 든 프로젝트
+  const fresh = new Set([...arrived].filter((id) => !mine.drawers.some((d) => d.id === id && !d.deletedAt))); // 그중 지금 없던 것
   const byId = new Map(mine.picks.map((p) => [p.id, p]));
   const ids = new Set(b.picks.map((p) => p.id));
   const spare = mine.picks.filter((p) => !p.deletedAt && !ids.has(p.id));
@@ -239,8 +243,12 @@ export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: Rest
     const same = byId.get(p.id);
     if (same && !same.deletedAt) {
       count.known++;
-      if (p.updatedAt > same.updatedAt) put.picks.push(p);
-      else if (!same.drawerIds.length && drawerIds.length) put.picks.push({ ...same, drawerIds });
+      // 파일에 없는 다른 프로젝트에도 들어 있던 자료는 거기서 빠지지 않게 해요 (D142)
+      if (p.updatedAt > same.updatedAt) put.picks.push({ ...p, drawerIds: uniq([...drawerIds, ...same.drawerIds.filter((d) => !arrived.has(d))]) });
+      else {
+        const add = drawerIds.filter((d) => !same.drawerIds.includes(d) && (fresh.has(d) || !same.drawerIds.length));
+        if (add.length) put.picks.push({ ...same, drawerIds: [...same.drawerIds, ...add] });
+      }
       continue;
     }
     const twin = spare.find((x) => !used.has(x.id) && sameThing(x, p) && x.drawerIds.some((d) => drawerIds.includes(d)));
@@ -304,7 +312,34 @@ export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: Rest
       if (more.length) put.settings[k] = { ...now, mine: [...a, ...more].slice(0, Math.max(12, a.length)) };
     }
   }
-  return { put, count };
+  return { put, count: { ...count, opened: [...arrived] } };
+}
+
+/** "카페" → "카페 복사본-1", 또 하면 "카페 복사본-2" (D142). taken = 이미 쓰는 이름(소문자), 40자까지 */
+export function copyName(name: string, taken: Set<string>): string {
+  if (!taken.has(key(name))) return name;
+  const base = name.replace(/ 복사본-\d+$/, "");
+  for (let i = 1; ; i++) {
+    const tail = ` 복사본-${i}`;
+    const next = base.slice(0, 40 - tail.length).trimEnd() + tail;
+    if (!taken.has(key(next))) return next;
+  }
+}
+
+/** 복사본으로 열기 (D142): 프로젝트 · 자료 · 일정의 id를 모두 새로 만들고, 이름이 겹치면 뒤에 "복사본-1"을 붙여요. 보드와 일정도 그대로 따라와요 */
+export function copyBackup(mine: Kept, b: BackupFile): BackupFile {
+  const to = new Map<string, string>();
+  const tasks = b.drawers.flatMap((d) => schedOf(b.settings[`schedule:${d.id}`]).tasks);
+  for (const { id } of [...b.drawers, ...b.picks, ...tasks]) to.set(id, crypto.randomUUID());
+  const swap = (id?: string | null) => (id && to.get(id)) || null;
+  const names = new Set(mine.drawers.filter((d) => !d.deletedAt).map((d) => key(d.name)));
+  const drawers = b.drawers.map((d) => {
+    const name = copyName(d.name, names);
+    names.add(key(name));
+    return { ...d, id: to.get(d.id)!, name, sample: undefined, pinnedAt: null, coverPickId: swap(d.coverPickId), labelPickId: swap(d.labelPickId) };
+  });
+  const picks = b.picks.map((p) => ({ ...p, id: to.get(p.id)!, drawerIds: p.drawerIds.flatMap((d) => to.get(d) ?? []), taskId: swap(p.taskId) }));
+  return { ...b, drawers, picks, boards: swapIds(b.boards, to), settings: swapIds(b.settings, to) };
 }
 
 /** 따로 넣기 (D94): 새 프로젝트 하나에 자료만 새로 넣어요 */
