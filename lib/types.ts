@@ -270,12 +270,21 @@ export interface PenStyle {
 /** 🔖 도장 테두리 모양 (D92). none = 테두리 없이 글자만 */
 export type StampFrame = "none" | "circle" | "square" | "round" | "star" | "heart" | "hexagon" | "octagon";
 
+/** ✍️ 내가 만든 도장 하나 (D93) */
+export interface MyStamp {
+  text: string;
+  color?: string; // 없으면 처음 색
+  frame?: StampFrame; // 없으면 원
+}
+
 /** 🔖 마지막에 쓴 도장 (D90) */
 export interface StampStyle {
   name: string; // Stickers.tsx의 STAMPS 이름
   sizes: [number, number, number]; // 소 · 중 · 대 크기 (보드 칸)
   slot: number; // 지금 쓰는 크기 (0 소 · 1 중 · 2 대)
-  text: string; // 내 도장 글자
+  text: string; // 지금 고른 내 도장 글자
+  mine?: MyStamp[]; // 내 도장 목록 (D93). 없으면 예전 하나짜리
+  mineAt?: number; // 목록에서 지금 고른 자리
   colors: Record<string, string>; // 바꾼 도장 색 (도장 이름 → 색). 없으면 처음 색
   frames?: Record<string, StampFrame>; // 고른 모양 (도장 이름 → 모양). 없으면 원
   noBar?: boolean; // 크기 막대 · 숫자를 껐나요? (소 · 중 · 대만 보기)

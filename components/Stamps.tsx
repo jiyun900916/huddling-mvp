@@ -5,7 +5,7 @@
 // - 그림은 Stickers.tsx의 StickerArt를 같이 써요 (이름이 "st-"로 시작)
 
 import { useRef, useState } from "react";
-import type { StampFrame, StampStyle } from "@/lib/types";
+import type { MyStamp, StampFrame, StampStyle, StickerItem } from "@/lib/types";
 import NoteColors from "./NoteColors";
 import { Num } from "./PropBar";
 import { STAMPS, STAMP_COLORS, STAMP_FRAMES, StickerArt, letters, stickerOf } from "./Stickers";
@@ -32,6 +32,23 @@ export const stampText = (s: StampStyle) => cut(s.text.trim());
 
 /** 글자가 비어 있으면 아직 못 찍어요 */
 export const canStamp = (s: StampStyle) => s.name !== "st-own" || !!s.text.trim();
+
+const MINE_MAX = 12; // 내 도장 개수 [가정]
+
+/** 내 도장 목록 (D93). 하나만 되던 때 쓰던 도장은 첫째 자리로 */
+const myStamps = (s: StampStyle): MyStamp[] => s.mine ?? (s.text.trim() || s.name === "st-own" ? [{ text: s.text, color: s.colors?.["st-own"], frame: s.frames?.["st-own"] }] : []);
+
+/** 목록에서 i번째를 쥐어요. 글자 · 색 · 모양이 같이 따라와요. 목록이 비면 [확정]으로 */
+const wear = (s: StampStyle, mine: MyStamp[], i: number): StampStyle => {
+  const m = mine[i];
+  const colors = { ...s.colors };
+  const frames = { ...s.frames };
+  delete colors["st-own"];
+  delete frames["st-own"];
+  if (m?.color) colors["st-own"] = m.color;
+  if (m?.frame) frames["st-own"] = m.frame;
+  return { ...s, name: m ? "st-own" : "st-ok", text: m?.text ?? "", colors, frames, mine, mineAt: m ? i : 0 };
+};
 
 /** 손으로 찍은 것처럼 조금씩 기울게 (-12 ~ 12도) */
 export const stampTilt = () => Math.round((Math.random() - 0.5) * 24);
@@ -154,8 +171,48 @@ export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: b
   );
 }
 
-export function StampBar({ value, tabIndex, onChange, onFold }: { value: StampStyle; tabIndex: number; onChange: (s: StampStyle) => void; onFold: () => void }) {
+export function StampBar({
+  value,
+  wipe,
+  tabIndex,
+  onChange: save,
+  onWipe,
+  onFold,
+}: {
+  value: StampStyle;
+  wipe: boolean; // − 지우기를 켰나요? (D93)
+  tabIndex: number;
+  onChange: (s: StampStyle) => void;
+  onWipe: (on: boolean) => void;
+  onFold: () => void;
+}) {
   const own = value.name === "st-own";
+  const mine = myStamps(value);
+  const at = Math.min(value.mineAt ?? 0, Math.max(mine.length - 1, 0));
+  const [gone, setGone] = useState<{ stamp: MyStamp; i: number } | null>(null); // 방금 뺀 내 도장 (되돌리기)
+  /** 내 도장을 고치면 목록에도 같이 적어요 */
+  const onChange = (s: StampStyle) => {
+    setGone(null);
+    save(s.name === "st-own" ? { ...s, mineAt: at, mine: mine.map((m, i) => (i === at ? { text: s.text, color: s.colors?.["st-own"], frame: s.frames?.["st-own"] } : m)) } : s);
+  };
+  const hold = (list: MyStamp[], i: number) => {
+    setGone(null);
+    save(wear(value, list, i));
+  };
+  /** ＋ 새 내 도장. 아직 안 쓴 빈 도장이 있으면 그걸 써요 */
+  const add = () => {
+    const blank = mine.findIndex((m) => !m.text.trim());
+    if (blank >= 0) hold(mine, blank);
+    else hold([...mine, { text: "" }], mine.length);
+    requestAnimationFrame(() => field.current?.focus());
+  };
+  /** − 목록에서 빼기. 보드에 찍은 도장은 그대로예요 */
+  const drop = (i: number) => {
+    const rest = mine.filter((_, k) => k !== i);
+    const next = wear(value, rest, at > i ? at - 1 : Math.min(at, rest.length - 1));
+    save(own ? next : { ...next, name: value.name });
+    setGone(mine[i].text.trim() ? { stamp: mine[i], i } : null);
+  };
   const now = stampColor(value);
   const field = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false); // 😊 펼침
@@ -172,25 +229,85 @@ export function StampBar({ value, tabIndex, onChange, onFold }: { value: StampSt
   const tile = (on: boolean) => `flex h-11 w-11 items-center justify-center rounded-lg p-1 max-sm:h-10 max-sm:w-10 ${on ? "bg-sky-50 ring-2 ring-sky-500" : "hover:bg-neutral-100"}`;
   const row = (rubber: boolean) => (
     <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label={rubber ? "결재 도장" : "반응 도장"}>
-      {STAMPS.filter((s) => !!s.rubber === rubber).map((s) => (
+      {STAMPS.filter((s) => !!s.rubber === rubber && s.name !== "st-own").map((s) => (
         <button key={s.name} type="button" tabIndex={tabIndex} aria-label={`${s.label} 도장`} title={s.label} aria-pressed={value.name === s.name} onClick={(e) => {
             onChange({ ...value, name: s.name });
             // 폰: 이모지는 고르면 바로 찍게 접어요. 나머지는 모양 · 색을 고를 수 있게 그대로 (보드를 누르면 접혀요)
             if (s.emoji && ["touch", "pen"].includes((e.nativeEvent as PointerEvent).pointerType)) onFold();
           }} className={tile(value.name === s.name)}>
           <span className="block h-full w-full">
-            <StickerArt name={s.name} text={stampText(value) || "내 글"} color={stampColor(value, s.name)} frame={value.frames?.[s.name]} />
+            <StickerArt name={s.name} color={stampColor(value, s.name)} frame={value.frames?.[s.name]} />
           </span>
         </button>
       ))}
     </div>
   );
+  const mode = (
+    <div className="flex items-center gap-2">
+      <div className="flex shrink-0 rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="찍기 · 지우기">
+        {([[false, "＋ 찍기"], [true, "− 지우기"]] as const).map(([on, label]) => (
+          <button
+            key={label}
+            type="button"
+            tabIndex={tabIndex}
+            aria-pressed={wipe === on}
+            onClick={() => onWipe(on)}
+            className={`h-7 whitespace-nowrap rounded-md px-2.5 text-xs ${wipe === on ? `bg-white font-semibold shadow-sm ${on ? "text-red-600" : "text-neutral-900"}` : "text-neutral-600 hover:text-neutral-900"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {wipe && <span className="text-xs text-neutral-500">보드에 찍힌 도장을 누르면 지워져요</span>}
+    </div>
+  );
+  if (wipe) return mode;
   return (
     // 📱 폰에서 크기 조절을 끄면 소 · 중 · 대가 아래 한 줄로
     // 판이 보드를 다 가리지 않게 화면 절반까지만, 넘치면 안에서 굴려요
     <div className={`flex max-w-full items-stretch gap-2 max-sm:max-h-[50dvh] max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:p-0.5 ${value.noBar ? "max-sm:flex-col" : ""}`}>
       <div className="flex min-w-0 flex-col justify-center gap-1.5">
+        {mode}
         {row(true)}
+        {/* ✍️ 내 도장 (D93): ＋로 만들고 −로 빼요 */}
+        <div className="flex w-0 min-w-full flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="내 도장">
+          {mine.map((m, i) => (
+            <span key={i} className="relative">
+              <button type="button" tabIndex={tabIndex} aria-label={`내 도장 ${m.text || "빈 도장"}`} title={m.text || "글자를 써 주세요"} aria-pressed={own && i === at} onClick={() => hold(mine, i)} className={tile(own && i === at)}>
+                <span className="block h-full w-full">
+                  <StickerArt name="st-own" text={cut(m.text.trim()) || "내 글"} color={m.color ?? stickerOf("st-own").rubber?.[1]} frame={m.frame} />
+                </span>
+              </button>
+              <button
+                type="button"
+                tabIndex={tabIndex}
+                aria-label={`내 도장 ${m.text || "빈 도장"} 빼기`}
+                title="목록에서 빼기"
+                onClick={() => drop(i)}
+                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-red-500 hover:text-white hover:ring-red-500"
+              >
+                −
+              </button>
+            </span>
+          ))}
+          {mine.length < MINE_MAX && (
+            <button
+              type="button"
+              tabIndex={tabIndex}
+              aria-label="내 도장 만들기"
+              title="내 도장 만들기"
+              onClick={add}
+              className={`flex h-11 items-center justify-center rounded-lg border border-dashed border-neutral-300 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900 max-sm:h-10 ${mine.length ? "w-11 text-lg max-sm:w-10" : "px-3 text-xs"}`}
+            >
+              {mine.length ? "＋" : "＋ 내 도장 만들기"}
+            </button>
+          )}
+          {gone && (
+            <button type="button" tabIndex={tabIndex} onClick={() => hold([...mine.slice(0, gone.i), gone.stamp, ...mine.slice(gone.i)], gone.i)} className="h-8 whitespace-nowrap rounded-lg px-2 text-xs text-sky-600 hover:bg-sky-50">
+              뺐어요 · 되돌리기
+            </button>
+          )}
+        </div>
         {own && (
           // ✍️ 내 도장: 이름 · 회사 · 아무 말이나
           <div className="flex items-center gap-1.5 max-sm:w-0 max-sm:min-w-full">
@@ -262,6 +379,47 @@ export function StampBar({ value, tabIndex, onChange, onFold }: { value: StampSt
         <div className={slim}>{row(false)}</div>
       </div>
       <SizeBar value={value} tabIndex={tabIndex} onChange={onChange} />
+    </div>
+  );
+}
+
+/** − 지우기 판 (D93): 찍힌 도장만 눌려요. 다른 자료는 안 지워져요 */
+export function StampWipeLayer({ stamps, scale, toBoard, onWipe }: { stamps: StickerItem[]; scale: number; toBoard: (e: React.PointerEvent) => readonly [number, number]; onWipe: (id: string) => void }) {
+  const [over, setOver] = useState<string | null>(null);
+  /** 그 자리의 맨 앞 도장. 기울어진 만큼 되돌려 재고, 아주 작은 도장도 손가락으로 눌리게 */
+  const hit = (e: React.PointerEvent) => {
+    const [x, y] = toBoard(e);
+    const least = (e.pointerType === "mouse" ? 8 : 18) / scale;
+    return stamps
+      .filter((s) => {
+        const a = (-(s.rotate ?? 0) * Math.PI) / 180;
+        const dx = x - (s.x + s.w / 2);
+        const dy = y - (s.y + s.h / 2);
+        return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= Math.max(s.w / 2, least) && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= Math.max(s.h / 2, least);
+      })
+      .sort((a, b) => b.z - a.z)[0];
+  };
+  const on = stamps.find((s) => s.id === over);
+  return (
+    <div
+      className={`absolute inset-0 touch-none ${on ? "cursor-pointer" : "cursor-default"}`}
+      style={{ zIndex: 100000 }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const s = hit(e);
+        if (s) onWipe(s.id);
+      }}
+      onPointerMove={(e) => e.pointerType === "mouse" && setOver(hit(e)?.id ?? null)}
+      onPointerLeave={() => setOver(null)}
+      aria-label="찍힌 도장을 눌러 지우기"
+    >
+      {on && (
+        <div className="pointer-events-none absolute rounded-lg bg-red-500/10 ring-2 ring-red-500" style={{ left: on.x * scale, top: on.y * scale, width: on.w * scale, height: on.h * scale, rotate: `${on.rotate ?? 0}deg` }}>
+          <span className="absolute -right-2.5 -top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-sm font-bold leading-none text-white">−</span>
+        </div>
+      )}
     </div>
   );
 }

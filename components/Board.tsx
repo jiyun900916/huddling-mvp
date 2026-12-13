@@ -31,7 +31,7 @@ import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, STAMP_COLORS, decorLabel, isInkStamp, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
-import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
+import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, StampWipeLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
@@ -313,6 +313,7 @@ export default function Board({
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
   const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
+  const [wipe, setWipe] = useState(false); // 🔖 − 찍힌 도장 지우기 (D93)
   const [talks, setTalks] = useState<Talk[]>([]); // 💬 말풍선 (D86)
   const talksRef = useRef<Talk[]>([]); // 저장할 최신 목록
   const [talking, setTalking] = useState<Talking | null>(null); // 열린 말풍선
@@ -1630,6 +1631,7 @@ export default function Board({
       setEdit(true); // M · T · S … 를 누르면 바로 편집으로 (D74)
       setHint("");
     }
+    setWipe(false); // 도장은 늘 [＋ 찍기]부터
     setTool(t);
   };
 
@@ -2294,7 +2296,7 @@ export default function Board({
         ) : edit && propItems.length ? null : (
           <>
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
-            <span className="sm:hidden">{edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
+            <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
               title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
@@ -2308,7 +2310,7 @@ export default function Board({
                   : tool === "laser"
                     ? "그으면 잠시 뒤 사라져요 · 저장 안 돼요"
                   : tool === "stamp"
-                    ? "누를 때마다 도장을 찍어요 · Esc로 끝내기"
+                    ? wipe ? "찍힌 도장을 누르면 지워져요 · Esc로 끝내기" : "누를 때마다 도장을 찍어요 · Esc로 끝내기"
                   : tool === "comment"
                     ? "의견을 남길 자리를 콕 눌러요 · Esc로 끝내기"
                   : tool === "lasso"
@@ -2678,7 +2680,10 @@ export default function Board({
         {tool === "note" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-copy" style={{ zIndex: 100000 }} onPointerDown={placeDown} aria-label="누른 자리에 놓기" />
         )}
-        {tool === "stamp" && !handOn && scale > 0 && <StampLayer style={stamp} scale={scale} toBoard={toBoard} onStamp={stampAt} />}
+        {tool === "stamp" && !handOn && scale > 0 && !wipe && <StampLayer style={stamp} scale={scale} toBoard={toBoard} onStamp={stampAt} />}
+        {tool === "stamp" && !handOn && scale > 0 && wipe && (
+          <StampWipeLayer stamps={shown.filter((s): s is StickerItem => s.type === "sticker" && isStamp(s.name))} scale={scale} toBoard={toBoard} onWipe={(id) => commit(without(items, id))} />
+        )}
         {tool === "comment" && !handOn && scale > 0 && (
           <div className="absolute inset-0 cursor-crosshair" style={{ zIndex: 100000 }} onPointerDown={talkDown} aria-label="누른 자리에 의견 남기기" />
         )}
@@ -2922,7 +2927,7 @@ export default function Board({
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
-        stampBar={(tabIndex, fold) => <StampBar value={stamp} tabIndex={tabIndex} onChange={changeStamp} onFold={fold} />}
+        stampBar={(tabIndex, fold) => <StampBar value={stamp} wipe={wipe} tabIndex={tabIndex} onChange={changeStamp} onWipe={setWipe} onFold={fold} />}
         talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
         talkCount={talks.filter((t) => !t.doneAt).length}
       />
