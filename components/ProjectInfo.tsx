@@ -2,7 +2,7 @@
 
 // 🎞️ 필름통 프로젝트 정보 (decisions D35)
 // - 기간: 날짜(시작·마감) 또는 글자 · 주체: 종류 + 이름 · 설명(D33) · 대표 사진(드로어 사진 또는 새로 올리기, 선택)
-// - ProjectInfoEditor: 적는 창 하나 (줄 보기 필름통 · 묶음 [⋯] · 드로어 화면에서 같이 써요)
+// - ProjectInfoEditor: 적는 창 하나 (줄 보기 필름통 · 묶음 [⋮] · 드로어 화면에서 같이 써요)
 // - ProjectInfoLines / ProjectInfoSheet: 보여 주기
 
 import Link from "next/link";

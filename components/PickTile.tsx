@@ -6,7 +6,7 @@
 //   메모 있는 사진엔 작은 📝 · showMemo면 늘 깔아 둬요 (홈 [📝 메모] 켜기)
 // - mode "row": 줄 높이만 정해 두고 가로는 원래 비율대로 (S5 두 줄 보기)
 // - mode "box": 줄 맞춤 계산이 정한 자리·크기에 꽉 채워요 (S6)
-// - 구석 [⋯]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
+// - 구석 [⋮]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
 
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import type { CSSProperties } from "react";

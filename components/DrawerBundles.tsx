@@ -3,10 +3,10 @@
 // 📔 묶음 보기 (slices S34)
 // 드로어마다 스크랩북 한 권처럼: 표지 한 장 + 뒤에 종이가 쌓인 모양 + 이름·색·픽 수
 // - 표지: 직접 고른 픽(coverPickId) → 없거나 지운 픽이면 자동 표지
-//   자동 표지는 드로어마다 [▢ 최근 1장](기본) / [▦ 최근 4장 모음] 중 골라요 (묶음 [⋯])
+//   자동 표지는 드로어마다 [▢ 최근 1장](기본) / [▦ 최근 4장 모음] 중 골라요 (묶음 [⋮])
 // - 누르면 드로어 화면(S6)
 // - 마우스 올리면 미리보기 카드 (D33): 드로어마다 [📝 사진 메모](기본) / [📄 내 설명] 중 골라요.
-//   폰은 마우스가 없어서 이름 아래 "N장 · ○일 전" + [⋯] 메뉴 맨 위에 같은 내용
+//   폰은 마우스가 없어서 이름 아래 "N장 · ○일 전" + [⋮] 메뉴 맨 위에 같은 내용
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -40,7 +40,7 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
         drawer.note || periodLabel(drawer) || ownerLabel(drawer) ? (
           <ProjectInfoLines drawer={drawer} noteLines={3} dark={dark} />
         ) : (
-          <p className={muted}>아직 설명이 없어요 · [⋯]에서 써요</p>
+          <p className={muted}>아직 설명이 없어요 · [⋮]에서 써요</p>
         )
       ) : memos.length ? (
         memos.map((p) => (
@@ -188,7 +188,7 @@ function Bundle({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
         onClick={() => setMenu((v) => !v)}
         className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white sm:opacity-0 sm:group-hover/bundle:opacity-100 sm:focus-visible:opacity-100"
       >
-        ⋯
+        ⋮
       </button>
       {menu && (
         <div

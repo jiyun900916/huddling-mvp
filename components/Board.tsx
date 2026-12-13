@@ -4,7 +4,7 @@
 // - 넓이 1200칸 판을 화면 폭에 맞춰 줄여 보여 줘요 (폰에서도 같은 모양, 작게)
 // - 아직 안 옮긴 픽은 맨 위(또는 놓인 것 아래)에 자동 줄 · 드로어에서 빠진 픽은 사라져요
 // - 끌기 = 옮기기 · 그냥 떼면 열기 (D26) · 모서리 = 크기(비율 유지) · 위 동그라미 = 돌리기
-// - [⋯] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
+// - [⋮] / 우클릭 = 앞으로·뒤로 메뉴 · 화살표로 10칸씩 · 자동 저장 · ↶↷ (Ctrl+Z / Ctrl+Shift+Z)
 // ✏️ 편집하기 (S41 ~ S44 · D74): 평소엔 배치 잠금 — 끌면 화면 이동 · 누르면 열기 · 펜만. 편집하기를 누르면 아래 것이 다 돼요
 // 🧽 지우개 · 레이저 · 올가미 · ◇ 도형 판은 DrawLayers.tsx
 // ✍️ 꾸미기 ① (S25b · D39): 포스트잇 · 글상자. 글은 그냥 누르면 쓰기, 고르면 글 막대
@@ -3606,7 +3606,7 @@ function FloatBar({
     if (!el || !box) return;
     const W = el.offsetWidth;
     const H = el.offsetHeight;
-    const above = at.y - 44 - H; // 돌리기 손잡이 · ⋯ 위로
+    const above = at.y - 44 - H; // 돌리기 손잡이 · ⋮ 위로
     const below = at.y + at.h + 16;
     const y = above >= 6 ? above : below + H < box.clientHeight - 84 ? below : 6; // 아래 도구 막대는 안 가리게
     const x = Math.min(Math.max(at.x + at.w / 2 - W / 2, 6), box.clientWidth - W - 6);
@@ -3638,7 +3638,7 @@ const TURN_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="5"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 3v4.4h-4.4"/></g><g stroke="#171717" stroke-width="2"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 3v4.4h-4.4"/></g></svg>',
 )}") 12 12, grab`;
 
-/** 보드 위 한 칸의 틀: 자리 · 돌리기 · 손잡이 · [⋯] (픽과 글이 같이 써요) */
+/** 보드 위 한 칸의 틀: 자리 · 돌리기 · 손잡이 · [⋮] (픽과 글이 같이 써요) */
 function ItemFrame({
   item,
   scale,
@@ -3741,7 +3741,7 @@ function ItemFrame({
             style={{ cursor: TURN_CURSOR }}
           />
         ))}
-      {/* [⋯] 메뉴 */}
+      {/* [⋮] 메뉴 */}
       <button
         type="button"
         aria-label={`${label} 메뉴`}
@@ -3752,7 +3752,7 @@ function ItemFrame({
         }}
         className={`absolute ${item.type === "text" && (!item.bg || item.w * scale < 140 || item.h * scale < 64) ? "-right-2 -top-9" : "right-1 top-1"} flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-sm shadow ring-1 ring-neutral-200 focus-visible:opacity-100 ${show} ${hit}`}
       >
-        ⋯
+        ⋮
       </button>
       {/* 돌리기 손잡이 (⌗ 구역은 안 돌려요) */}
       {item.type !== "frame" && (

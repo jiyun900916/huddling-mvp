@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { useSelecting } from "./Selecting";
+import AddMenu from "./AddMenu";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./useObjectUrl";
 import { getDocVeils, getDocViews, liveBlob, markOpened, sameHome, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
@@ -222,7 +223,7 @@ export function DocBadgeCard({ pick, small }: { pick: Pick; small?: boolean }) {
   const e = extOf(pick);
   const [color, name] = look(e);
   return (
-    // 칸이 작으면(홈 줄 · 폰) 그림을 줄이고 [⋯] 아래로 내려요 — 확장자가 잘리지 않게 (D60)
+    // 칸이 작으면(홈 줄 · 폰) 그림을 줄이고 [⋮] 아래로 내려요 — 확장자가 잘리지 않게 (D60)
     <span className="@container flex h-full w-full flex-col items-center justify-center gap-1.5 bg-neutral-50 p-2 text-center @max-[140px]:gap-0.5 @max-[140px]:p-1 @max-[140px]:pt-6">
       <span
         className={`relative flex shrink-0 items-end justify-center rounded-md pb-1.5 font-bold text-white shadow-sm @max-[140px]:h-10 @max-[140px]:pb-1 ${(e || "file").length > 4 ? "@max-[140px]:w-auto @max-[140px]:max-w-full @max-[140px]:min-w-9 @max-[140px]:px-1" : "@max-[140px]:w-9"} ${small ? "h-12 w-10 text-[10px]" : "h-20 w-16 text-xs"}`}
@@ -467,7 +468,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? "🔗 링크" : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
           {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· 🖼️ {pick.thumbPage}쪽</span>}
           {pick.hideLook && (
-            <span className="ml-1" title="가린 문서 — [⋯]에서 풀어요">
+            <span className="ml-1" title="가린 문서 — [⋮]에서 풀어요">
               · 🙈
             </span>
           )}
@@ -745,7 +746,7 @@ function tagOf(p: Pick): [string, string, string] {
 }
 
 /** 작은 형식 아이콘 (📖 아이콘 줄 · ☰ 목록) */
-function TypeIcon({ pick, big }: { pick: Pick; big?: boolean }) {
+export function TypeIcon({ pick, big }: { pick: Pick; big?: boolean }) {
   const [color, tag] = tagOf(pick);
   return (
     <span
@@ -927,11 +928,14 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   }, [drawerId, max]);
   if (!picks.length) {
     return (
-      <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
-        아직 📄 문서가 없어요
-        <br />
-        <span className="text-xs text-neutral-400">한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크</span>
-      </p>
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
+        <p>
+          아직 📄 문서가 없어요
+          <br />
+          <span className="text-xs text-neutral-400">한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크</span>
+        </p>
+        {drawerId && <AddMenu drawerId={drawerId} stage="doc" wide />}
+      </div>
     );
   }
   const pickView = (v: DocView) => {

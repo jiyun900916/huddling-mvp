@@ -17,14 +17,13 @@ import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
-import AddPicks from "./AddPicks";
 import { SelectButton, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
 import { getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { addFiles } from "./addFiles";
-import { usePickInfo } from "./PickMenu";
+import AddMenu from "./AddMenu";
 import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
 import { toPickableUrl } from "@/lib/url";
@@ -47,13 +46,11 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   const [tasks, setTasks] = useState<PlanTask[]>([]); // 📅 일정의 일 (작업 이름 · 색)
   const [uploading, setUploading] = useState(false);
-  const [adding, setAdding] = useState(false); // 📂 더 가져오기 (D98)
   const selecting = useSelecting();
   const stopSelecting = selecting.stop;
   useEffect(() => {
     if (onBoard || onPlan) stopSelecting(); // 보드 · 일정에는 고를 카드가 없어요
   }, [onBoard, onPlan, stopSelecting]);
-  const openInfo = usePickInfo();
   const [width, setWidth] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -134,12 +131,11 @@ export default function DrawerScreen({ id }: { id: string }) {
   // 🏷️ 종류별 개수 · ＋ 추가 (D53 · D114)
   const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0, doc: 0 };
   for (const p of picks) counts[kindOf(p)]++;
-  const upload = async (files: File[], toTask?: string | null) => {
-    const st = toTask !== undefined ? "final" : stage === "all" ? "ref" : stage; // toTask = 🏁 새 버전 (D54)
+  // 🏁 작업에 새 버전 (D54). 다른 추가는 AddMenu에서 해요
+  const upload = async (files: File[], toTask: string | null) => {
     setUploading(true);
-    const first = await addFiles(files, { drawerId: id, stage: st, taskId: toTask });
+    await addFiles(files, { drawerId: id, stage: "final", taskId: toTask });
     setUploading(false);
-    if (first && st !== "ref" && toTask === undefined) openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
   };
 
   // 🔗 문서 링크 넣기 (D60)
@@ -238,15 +234,9 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
-      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} onDocLink={addDocLink}>
+      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
         {picks.length > 0 && <SelectButton />}
-        {!selecting.on && (
-          <button type="button" onClick={() => setAdding(true)} title="다른 프로젝트에 있는 자료를 이 프로젝트에도 넣어요" className="rounded-full px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
-            📂 다른 프로젝트에서 가져오기
-          </button>
-        )}
       </StageBar>}
-      {adding && <AddPicks drawer={drawer} onClose={() => setAdding(false)} />}
 
       {onPlan ? (
         <Schedule drawer={drawer} />
@@ -255,11 +245,18 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage === "doc" ? (
         <DocCards picks={picks.filter(isDoc)} highlight={pickParam} drawerId={id} />
       ) : !onBoard && stage === "final" ? (
-        <FinalVersions picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
+        <FinalVersions drawerId={id} picks={picks.filter((p) => kindOf(p) === "final")} tasks={tasks} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
       ) : !onBoard && stage !== "all" ? (
-        <ConfirmNotes picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
+        <ConfirmNotes drawerId={id} picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
-        <p className="py-10 text-center text-sm text-neutral-500">아직 비어 있어요 · 홈에서 링크나 캡처를 붙여 넣거나 📂 더 가져오기로 담아요</p>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
+          <p>
+            아직 비어 있어요
+            <br />
+            <span className="text-xs text-neutral-400">홈에서 링크나 캡처를 붙여 넣어도 돼요</span>
+          </p>
+          <AddMenu drawerId={id} stage="all" wide />
+        </div>
       ) : onBoard ? (
         <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
       ) : (

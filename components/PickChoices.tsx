@@ -1,0 +1,142 @@
+"use client";
+
+// 📂 가져올 자료 고르기: [정렬 ▾] [보기 ▾] [필터 ▾] (D118). 펼친 목록(AddMenu)과 🔍 찾기 창(AddPicks)이 같이 써요
+
+import { useEffect, useState } from "react";
+import { DocPreview, TypeIcon, isDoc } from "./DocFile";
+import { stageOf, stampOf, stampText } from "./PickInfo";
+import { pickLabel } from "./PickTile";
+import { CheckDot } from "./Selecting";
+import { SORTS } from "./pickSort";
+import ToolSelect from "./ToolSelect";
+import { useObjectUrl } from "./useObjectUrl";
+import { getDocViews, getShelfSorts, setDocView, setShelfSort, type PickSort } from "@/lib/store";
+import { PICK_STAGES, type Pick, type PickStage } from "@/lib/types";
+
+type View = "grid" | "list";
+export type Kind = PickStage | "doc" | "all";
+const KEY = "bring"; // 정렬 · 보기를 기억하는 자리 (프로젝트마다가 아니라 하나로)
+
+const TOOL = "rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100";
+const VIEWS: [View, string][] = [
+  ["grid", "미리보기"],
+  ["list", "목록"],
+];
+const KINDS: [Kind, string][] = [["all", "모든 종류"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [Kind, string]), ["doc", "📄 문서"]];
+export const kindName = (k: Kind) => (k === "all" ? "" : k === "doc" ? "문서" : PICK_STAGES.find(([s]) => s === k)![2]);
+export const ofKind = (p: Pick, k: Kind) => k === "all" || (isDoc(p) ? "doc" : stageOf(p)) === k;
+
+/** 정렬 · 보기 · 필터. 정렬과 보기는 다음에 열 때도 그대로, 필터는 열 때마다 지금 보던 종류부터예요 */
+export function useChoiceTools(start: Kind) {
+  const [view, setView] = useState<View>("grid");
+  const [sort, setSort] = useState<PickSort>("recent");
+  const [kind, setKind] = useState<Kind>(start);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([getDocViews(), getShelfSorts()]).then(([views, sorts]) => {
+      if (!alive) return;
+      if (views[KEY] === "list") setView("list");
+      if (sorts[KEY]) setSort(sorts[KEY]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const bar = (
+    <div role="group" aria-label="정렬 · 보기 · 필터" className="flex flex-wrap items-center">
+      <ToolSelect
+        name="정렬"
+        value={sort}
+        options={SORTS}
+        changed={sort !== "recent"}
+        className={TOOL}
+        onPick={(v) => {
+          setSort(v);
+          void setShelfSort(KEY, v);
+        }}
+      />
+      <ToolSelect
+        name="보기"
+        value={view}
+        options={VIEWS}
+        className={TOOL}
+        onPick={(v) => {
+          setView(v);
+          void setDocView(KEY, v);
+        }}
+      />
+      <ToolSelect name="필터" value={kind} options={KINDS} changed={kind !== "all"} className={TOOL} onPick={setKind} />
+    </div>
+  );
+  return { bar, view, sort, kind };
+}
+
+export function Choices({ picks, view, chosen, onToggle, className = "" }: { picks: Pick[]; view: View; chosen: string[]; onToggle: (id: string) => void; className?: string }) {
+  return (
+    <ul className={`${view === "grid" ? "grid grid-cols-3 gap-2 sm:grid-cols-5" : "flex flex-col gap-0.5"} ${className}`}>
+      {picks.map((p) => (
+        <li key={p.id}>{view === "grid" ? <Card pick={p} on={chosen.includes(p.id)} onClick={() => onToggle(p.id)} /> : <Row pick={p} on={chosen.includes(p.id)} onClick={() => onToggle(p.id)} />}</li>
+      ))}
+    </ul>
+  );
+}
+
+type One = { pick: Pick; on: boolean; onClick: () => void };
+
+/** ☰ 한 줄: 네모 칸 · 종류 · 이름 · 날짜 (그림은 안 불러와요) */
+function Row({ pick, on, onClick }: One) {
+  const stage = PICK_STAGES.find(([k]) => k === stageOf(pick))!;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-label={`${pickLabel(pick)} 고르기`}
+      title={pickLabel(pick)}
+      onClick={onClick}
+      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "bg-sky-50" : "hover:bg-neutral-50"}`}
+    >
+      <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold ${on ? "border-sky-500 bg-sky-500 text-white" : "border-neutral-300 bg-white text-transparent"}`}>
+        ✓
+      </span>
+      {isDoc(pick) ? (
+        <TypeIcon pick={pick} />
+      ) : (
+        <span className="w-6 shrink-0 text-center" title={stage[2]}>
+          {stage[1]}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 truncate text-neutral-800">{pickLabel(pick)}</span>
+      <span className="shrink-0 text-xs tabular-nums text-neutral-400">{stampText(stampOf(pick)).slice(0, 10)}</span>
+    </button>
+  );
+}
+
+/** ▦ 미리보기 카드 */
+function Card({ pick, on, onClick }: One) {
+  const src = useObjectUrl(pick.thumb);
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-label={`${pickLabel(pick)} 고르기`}
+      title={pickLabel(pick)}
+      onClick={onClick}
+      className={`relative block aspect-square w-full overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "ring-4 ring-sky-500" : "ring-1 ring-black/5"}`}
+    >
+      {isDoc(pick) ? (
+        <DocPreview pick={pick} />
+      ) : src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
+        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full items-center justify-center p-2 text-xs text-neutral-500">
+          <span className="line-clamp-3">{pickLabel(pick)}</span>
+        </span>
+      )}
+      {isDoc(pick) && <span className="absolute inset-x-0 bottom-0 truncate bg-white/95 px-1.5 py-1 text-left text-[11px] text-neutral-700">{pickLabel(pick)}</span>}
+      <CheckDot on={on} />
+    </button>
+  );
+}

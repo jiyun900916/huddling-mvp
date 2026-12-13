@@ -1,7 +1,7 @@
 "use client";
 
-// 픽 [⋯] 메뉴 (slices S31 · decisions D7 · D26 · D30)
-// 카드·썸네일의 [⋯]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 지우기]
+// 픽 [⋮] 메뉴 (slices S31 · decisions D7 · D26 · D30)
+// 카드·썸네일의 [⋮]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 지우기]
 // - 메모 고치기: 픽하기 창과 같은 한 줄 칸 → Enter 저장 / Esc 취소 (비우면 메모 없음)
 // - 지우기: "이 자료를 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
@@ -39,12 +39,12 @@ export function useEditMemo() {
   return useContext(EditCtx);
 }
 
-/** 카드에서 메뉴 열기: [⋯] 버튼 자리나 우클릭한 자리 */
+/** 카드에서 메뉴 열기: [⋮] 버튼 자리나 우클릭한 자리 */
 export function usePickMenu() {
   return useContext(Ctx);
 }
 
-/** [⋯] 버튼과 우클릭에 같이 쓰는 도우미 */
+/** [⋮] 버튼과 우클릭에 같이 쓰는 도우미 */
 export function menuHandlers(open: OpenMenu, pick: Pick) {
   return {
     onContextMenu: (e: React.MouseEvent) => {
@@ -70,7 +70,7 @@ export function PickMenuButton({ pick, className = "" }: { pick: Pick; className
       }}
       className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white ${className}`}
     >
-      ⋯
+      ⋮
     </button>
   );
 }
@@ -206,7 +206,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
           className="fixed z-[70] w-52 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
         >
-          {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋯]로 메모를 읽어요 */}
+          {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋮]로 메모를 읽어요 */}
           {menu.pick.memo && (
             <p
               id="pick-menu-memo"

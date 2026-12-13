@@ -1,7 +1,7 @@
 "use client";
 
 // 🏷️ 자료 정보 (decisions D53 · slices S26b)
-// 사진 [⋯] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
+// 사진 [⋮] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
 
 import { useEffect, useState } from "react";
 import { TASK_COLORS } from "./Schedule";

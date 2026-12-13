@@ -1,7 +1,7 @@
 "use client";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
-// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 올리기]
+// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가 | ⋮]
 // - RefGroups: 📌 레퍼런스를 주제 제목별 묶음으로 (제목 ✏️ 한 번에 바꾸기)
 // - StageCards: ✅ 컨펌 자료 · 🏁 최종본을 시간순 카드로 (작업 · 날짜·시간)
 
@@ -14,29 +14,27 @@ import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
+import AddMenu from "./AddMenu";
 import { renameTopic, setApproved, updatePickChanges } from "@/lib/store";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 
 export function StageBar({
+  drawerId,
   stage,
   counts,
-  busy,
   onStage,
-  onUpload,
   onDocLink,
   children,
 }: {
+  drawerId: string;
   stage: StageFilter;
   counts: Record<StageFilter, number>;
-  busy: boolean;
   onStage: (s: StageFilter) => void;
-  onUpload: (files: File[]) => void;
   onDocLink?: (url: string, name: string) => Promise<boolean>; // 🔗 문서 링크 (D60)
-  children?: React.ReactNode; // ☑ 선택 · 📂 더 가져오기 (D98)
+  children?: React.ReactNode; // ☑ 선택
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState("");
   const [linkName, setLinkName] = useState("");
   const items: [StageFilter, string][] = [
@@ -44,7 +42,6 @@ export function StageBar({
     ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [StageFilter, string]),
     ["doc", "📄 문서"],
   ];
-  const upTo = stage === "all" ? "레퍼런스" : stage === "doc" ? "문서" : PICK_STAGES.find(([k]) => k === stage)![2];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <div className="flex flex-wrap gap-1" role="group" aria-label="자료 종류로 보기">
@@ -62,15 +59,7 @@ export function StageBar({
         ))}
       </div>
       <span className="ml-auto flex items-center">{children}</span>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => fileRef.current?.click()}
-        title={`내 컴퓨터 · 폰에 있는 파일을 ${upTo}(으)로 담아요`}
-        className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
-      >
-        {busy ? "담는 중…" : `＋ ${upTo} 추가`}
-      </button>
+      <AddMenu key={stage} drawerId={drawerId} stage={stage} />
       {stage === "doc" && onDocLink && (
         <form
           className="flex w-full flex-wrap items-center gap-1.5 rounded-xl bg-neutral-50 p-2"
@@ -105,18 +94,6 @@ export function StageBar({
           </button>
         </form>
       )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept={stage === "doc" ? undefined : "image/*"}
-        multiple
-        hidden
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = "";
-          if (files.length) onUpload(files);
-        }}
-      />
     </div>
   );
 }
@@ -241,12 +218,12 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const keys = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, "ko")));
-  if (!picks.length) return <Empty stage="ref" />;
+  if (!picks.length) return <Empty stage="ref" drawerId={drawerId} />;
   return (
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
         <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-          💡 [⋯] → <b>🏷️ 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
+          💡 [⋮] → <b>🏷️ 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
@@ -264,15 +241,18 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
   );
 }
 
-function Empty({ stage }: { stage: PickStage }) {
+function Empty({ stage, drawerId }: { stage: PickStage; drawerId?: string }) {
   const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
   return (
-    <p className="rounded-2xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">
-      아직 {icon} {name}
-      {(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어요
-      <br />
-      <span className="text-xs text-neutral-400">[＋ {name} 추가] · 사진 [⋯] → 🏷️ 자료 정보</span>
-    </p>
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
+      <p>
+        아직 {icon} {name}
+        {(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어요
+        <br />
+        <span className="text-xs text-neutral-400">이미 담은 사진은 [⋮] → 🏷️ 자료 정보에서 바꿔요</span>
+      </p>
+      {drawerId && <AddMenu drawerId={drawerId} stage={stage} wide />}
+    </div>
   );
 }
 
@@ -621,9 +601,9 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
 }
 
 /** ✅ 컨펌 자료: 📖 노트(기본, 날짜별 묶음) · ▦ 카드 */
-export function ConfirmNotes({ picks, tasks, onView }: { picks: Pick[]; tasks: PlanTask[]; onView: (p: Pick) => void }) {
+export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: string; picks: Pick[]; tasks: PlanTask[]; onView: (p: Pick) => void }) {
   const [mode, setMode] = useState<"note" | "card">("note");
-  if (!picks.length) return <Empty stage="confirm" />;
+  if (!picks.length) return <Empty stage="confirm" drawerId={drawerId} />;
   const asc = [...picks].sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
   const labels = confirmRounds(picks);
   // 날짜별 묶음 (최근 날짜 위, 안은 시간순)
@@ -903,19 +883,21 @@ function FinalGroup({
 
 /** 🏁 최종본: 작업별 묶음 · 시간순 v1 → v2 → v3 · 고른 버전이 노트로 펼쳐져요 */
 export function FinalVersions({
+  drawerId,
   picks,
   tasks,
   busy,
   onView,
   onUpload,
 }: {
+  drawerId: string;
   picks: Pick[];
   tasks: PlanTask[];
   busy: boolean;
   onView: (p: Pick) => void;
   onUpload: (files: File[], taskId: string | null) => void;
 }) {
-  if (!picks.length) return <Empty stage="final" />;
+  if (!picks.length) return <Empty stage="final" drawerId={drawerId} />;
   const groups = new Map<string, Pick[]>();
   for (const p of picks) {
     const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";
