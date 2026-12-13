@@ -51,7 +51,7 @@ export const STAMP_FRAMES: { id: StampFrame; label: string; d: string; fit: numb
   { id: "heart", label: "하트", d: "M50 92C20 72 5 55 5 34A23 23 0 0 1 50 24A23 23 0 0 1 95 34C95 55 80 72 50 92Z", fit: 0.85, mid: -4 },
   { id: "hexagon", label: "육각", d: corners(6, () => 48, 0), fit: 1 },
   { id: "octagon", label: "팔각", d: corners(8, () => 48, 22.5), fit: 1 },
-  { id: "none", label: "테두리 없이 글자만", d: "", fit: 1.4 },
+  { id: "none", label: "테두리 없음 (내용만)", d: "", fit: 1.4 },
 ];
 const frameOf = (id?: StampFrame) => STAMP_FRAMES.find((f) => f.id === id) ?? STAMP_FRAMES[0];
 /** 눈에 보이는 글자로 나누기: 이모지 하나 = 한 글자 (👨‍👩‍👧 · 🇰🇷 · ❤️도) */

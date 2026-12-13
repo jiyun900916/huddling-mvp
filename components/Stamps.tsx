@@ -137,9 +137,17 @@ export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: b
           onClick={() => onPick(f.id)}
           className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
         >
-          {f.d ? (<svg viewBox="0 0 100 100" className="h-[18px] w-[18px] overflow-visible" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" aria-hidden>
-            <path d={f.d} />
-          </svg>) : <span className="text-[13px] font-black" aria-hidden>가</span>}
+          <svg viewBox="0 0 100 100" className="h-[18px] w-[18px] overflow-visible" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" aria-hidden>
+            {f.d ? (
+              <path d={f.d} />
+            ) : (
+              // ⊘ 없음 표시: [색 없음] 칸처럼 빨간 사선
+              <>
+                <circle cx="50" cy="50" r="45" />
+                <path d="M18 82L82 18" className="stroke-red-500" strokeWidth="11" />
+              </>
+            )}
+          </svg>
         </button>
       ))}
     </div>
