@@ -24,8 +24,8 @@ const ICONS = {
       <path d="M2 2 14 14" />
     </>
   ),
-  펼치기: <path d="M3 2.5h10M4.5 6 8 9.5 11.5 6M4.5 10 8 13.5l3.5-3.5" />,
-  접기: <path d="M3 13.5h10M4.5 10 8 6.5l3.5 3.5M4.5 6 8 2.5 11.5 6" />,
+  펼치기: <path d="M4.5 4.2 8 7.7l3.5-3.5M4.5 8.2 8 11.7l3.5-3.5" />,
+  접기: <path d="M4.5 11.8 8 8.3l3.5 3.5M4.5 7.8 8 4.3l3.5 3.5" />,
   "전체 보기": <path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" />,
 } satisfies Record<string, ReactNode>;
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.3, strokeLinecap: "round", strokeLinejoin: "round" } as const;

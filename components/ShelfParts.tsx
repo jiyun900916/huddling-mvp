@@ -5,6 +5,7 @@
 import Icon, { type IconName } from "./Icon";
 import { KINDS, kindName, ofKind } from "./PickChoices";
 import ToolSelect from "./ToolSelect";
+import type { Period } from "@/lib/period";
 import { setDrawerPinned, type ShelfStage } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export type ShelfData = {
   picks: Pick[];
   stage: ShelfStage; // 🏷️ 고른 종류 (D56)
   onStage: (id: string, stage: ShelfStage) => void;
+  whole?: { period: Period | null; color: string | null; onEdit: () => void; onClear: () => void }; // 전체에만: 🗓️ 볼 기간 · 🎨 필름통 색 (D140)
 };
 
 /** 고른 종류만 남긴 자료 */

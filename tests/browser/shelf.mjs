@@ -23,6 +23,42 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(2500);
     const help = page.getByRole("button", { name: "도움말 닫기" });
     if (await help.isVisible()) await help.click();
+    // 리모컨에서 새 프로젝트 · 담기 (D139)
+    const nav = page.getByRole("navigation", { name: "프로젝트 리모컨" });
+    for (const [btn, win] of [["새 프로젝트 추가하기", "새 프로젝트 추가하기"], ["프로젝트에 담기", "필요한 자료 담기"]]) {
+      await page.getByRole("button", { name: "리모컨 · 도움말" }).click();
+      await nav.getByRole("button", { name: new RegExp(btn) }).click();
+      const win1 = page.getByRole("dialog", { name: win });
+      ok(`리모컨 → ${btn}`, await win1.waitFor({ timeout: 8000 }).then(() => true, () => false));
+      await win1.getByRole("button", { name: "닫기" }).first().click();
+    }
+    // 전체를 기간으로 · 색 (D140)
+    const allRow = page.locator("#shelf-all");
+    const wholeHead = () => allRow.locator("header").innerText();
+    const edit = async () => {
+      if (n !== "iphone") await allRow.locator('[class*="group/can"]').hover();
+      await page.getByRole("button", { name: /전체 기간 · 색 고치기|기간 바꾸기/ }).and(page.locator(":visible")).first().click();
+    };
+    const wd = page.getByRole("dialog", { name: "전체 고치기" });
+    await edit();
+    for (const u of ["주", "달", "년"]) {
+      await wd.getByRole("radio", { name: u, exact: true }).click();
+      ok(`기간: ${u}`, (await wd.locator("[aria-live]").innerText()).length > 4);
+    }
+    const span = async (a, b) => {
+      await wd.getByRole("radio", { name: "직접" }).click();
+      for (const _ of [1, 2]) { await wd.getByLabel("시작일").fill(a); await wd.getByLabel("마지막 날").fill(b); }
+      return (await wd.getByRole("list", { name: "이 기간의 프로젝트" }).innerText()).includes("카페 브랜딩");
+    };
+    ok("시작일이 마지막 날에 걸치면 보임", await span("2026-11-01", "2026-12-01"));
+    ok("끝나는 날이 첫날에 걸치면 보임", await span("2026-12-20", "2026-12-31"));
+    ok("안 걸치면 안 보임", !(await span("2026-11-01", "2026-11-30")));
+    await wd.getByRole("button", { name: "저장" }).click();
+    await page.waitForTimeout(600);
+    ok("기간 표시 · 없으면 안내", /2026\.11/.test(await wholeHead()) && (await allRow.getByText("이 기간에는 없어요").isVisible()));
+    await page.getByRole("button", { name: "전체 기간 보기" }).first().click();
+    await page.waitForTimeout(600);
+    ok("✕ → 전체 기간", !/2026\.11/.test(await wholeHead()));
     const sec = page.locator("section[id^=shelf-]").nth(1);
     for (const s of await sec.locator("select").all()) if ((await s.innerHTML()).includes("문서")) await s.selectOption("doc");
     await page.waitForTimeout(800);

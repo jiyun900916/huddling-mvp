@@ -24,7 +24,7 @@ export default function NewProject() {
   );
 }
 
-function NewProjectDialog({ onClose }: { onClose: () => void }) {
+export function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [items, setItems] = useState<First[]>([]);
   const [fail, setFail] = useState("");
@@ -56,6 +56,7 @@ function NewProjectDialog({ onClose }: { onClose: () => void }) {
       if (images.length) await addFiles(images, { drawerId: id, stage: "ref" });
       if (docs.length) await addFiles(docs, { drawerId: id, stage: "doc" });
       router.push(`/drawer/${id}`);
+      onClose(); // 리모컨에서 열면 화면이 바뀌어도 창이 남아서 직접 닫아요 (D139)
     } catch {
       setFail("만들지 못했어요. 다시 눌러 주세요.");
       setBusy(false);

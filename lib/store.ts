@@ -5,6 +5,7 @@
 import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -1238,6 +1239,16 @@ export async function wasTutorialShown(): Promise<boolean> {
   return (await getSetting<boolean>("tutorialShown")) === true;
 }
 
+/** 이 예시에 문서를 이미 채웠나요 (D138) */
+export async function wereSampleDocsAdded(drawerId: string): Promise<boolean> {
+  return (await getSetting<boolean>(`sampleDocs:${drawerId}`)) === true;
+}
+/** 채웠다고 적어요. last = 저절로 채우기 전에 마지막으로 담던 프로젝트 (그대로 돌려놔요) */
+export async function markSampleDocsAdded(drawerId: string, last?: string): Promise<void> {
+  await setSetting(`sampleDocs:${drawerId}`, true);
+  if (last) await setSetting("lastDrawerId", last);
+}
+
 export async function markTutorialShown(): Promise<void> {
   await setSetting("tutorialShown", true);
 }
@@ -1432,6 +1443,31 @@ export async function setShelfSort(id: string, sort: PickSort): Promise<void> {
 }
 
 /** 🏷️ 드로어 줄마다 종류 고르기 (D56): 없으면 전체 */
+/** 🗓️ 홈 [전체]를 어느 기간만 볼지 (D140). 없으면 전체 기간 */
+export async function getWholePeriod(): Promise<Period | null> {
+  try {
+    return (await getSetting<Period | null>("wholePeriod")) ?? null;
+  } catch {
+    return null;
+  }
+}
+/** 🎨 [전체] 필름통 색. 없으면 기본 회색 */
+export async function getWholeColor(): Promise<string | null> {
+  try {
+    return (await getSetting<string | null>("wholeColor")) ?? null;
+  } catch {
+    return null;
+  }
+}
+export async function saveWhole({ period, color }: { period: Period | null; color: string | null }): Promise<void> {
+  try {
+    await setSetting("wholePeriod", period);
+    await setSetting("wholeColor", color);
+  } catch {
+    // 기억하지 못해도 화면은 그대로 써요
+  }
+}
+
 export type ShelfStage = "all" | NonNullable<Pick["stage"]> | "ref" | "doc";
 export async function getShelfStages(): Promise<Record<string, ShelfStage>> {
   try {

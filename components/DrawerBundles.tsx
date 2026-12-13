@@ -16,6 +16,7 @@ import Icon, { IconText } from "./Icon";
 import { holdHandlers } from "./hold";
 import { pickLabel } from "./PickTile";
 import NoneYet from "./NoneYet";
+import { PeriodTool } from "./WholeDialog";
 import { PinButton, ShelfCount, StageFilter, keepStage, type ShelfData } from "./ShelfParts";
 import { useObjectUrl } from "./useObjectUrl";
 import { setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
@@ -91,7 +92,7 @@ function CoverCell({ pick, color, big, className = "" }: { pick: Pick; color: st
 }
 
 /** 표지 모양: 뒤에 쌓인 종이 두 장 + 사진 + 책등 색 띠 */
-function Cover({ drawer, picks, color }: { drawer?: Drawer; picks: Pick[]; color: string }) {
+function Cover({ drawer, picks, color, own }: { drawer?: Drawer; picks: Pick[]; color: string; own?: boolean }) {
   const cover = coverOf(drawer, picks).picks;
   const n = cover.length;
   return (
@@ -124,20 +125,20 @@ function Cover({ drawer, picks, color }: { drawer?: Drawer; picks: Pick[]; color
           </span>
         )}
         {/* 책등처럼 드로어 색 띠 */}
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: spotColor(color, drawer?.colorOwn) }} />
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: spotColor(color, own || drawer?.colorOwn) }} />
       </span>
     </span>
   );
 }
 
 function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void }) {
-  const { id, name, icon, drawer, picks, stage } = data;
+  const { id, name, icon, drawer, picks, stage, whole } = data;
   const kept = keepStage(picks, stage);
-  const color = !kept.length ? CAN_NONE : (drawer?.color ?? CAN_GRAY); // 볼 자료가 없으면 무채색 (D113)
+  const color = !kept.length ? CAN_NONE : (drawer?.color ?? whole?.color ?? CAN_GRAY); // 볼 자료가 없으면 무채색 (D113)
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const linkCls = "block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
-  const cover = <Cover drawer={drawer} picks={kept} color={color} />;
+  const cover = <Cover drawer={drawer} picks={kept} color={color} own={!!whole?.color} />;
   const filter = (
     <span className="-mr-1 ml-auto">
       <StageFilter {...data} />
@@ -150,7 +151,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
       <div className="group/bundle relative" {...(drawer && holdHandlers(() => setMenu(true)))}>
         {!kept.length ? (
           <div data-no-hold className="flex aspect-[4/3] min-h-fit flex-col items-center justify-center gap-3 rounded-xl border border-neutral-200 bg-neutral-100 p-3 text-center text-sm text-neutral-500 has-[section]:aspect-auto">
-            <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} />
+            <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} onAllTime={data.whole?.period ? data.whole.onClear : undefined} />
           </div>
         ) : drawer ? (
           <Link href={`/drawer/${id}`} aria-label={`${name} 프로젝트 열기`} className={linkCls}>
@@ -189,6 +190,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
           </span>
         )}
         <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
+        {data.whole && <PeriodTool {...data.whole} pencil="grid" />}
         {drawer ? <PinButton drawer={drawer} /> : filter}
       </div>
       {drawer && (

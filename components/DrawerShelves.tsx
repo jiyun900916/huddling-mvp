@@ -22,12 +22,17 @@ import { PinButton, ShelfCount, StageFilter, keepStage, shelfTool, type ShelfDat
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
 import BringDialog from "./BringDialog";
+import WholeDialog, { PeriodTool } from "./WholeDialog";
+import { picksIn, type Period } from "@/lib/period";
 import { useSelecting } from "./Selecting";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
 import {
   getHomeView,
   getMemoShelves,
+  getWholeColor,
+  getWholePeriod,
+  saveWhole,
   getShelfStages,
   setShelfStage,
   type ShelfStage,
@@ -167,13 +172,14 @@ function Shelf({
           <FilmCanister
             name={name}
             none={none}
-            color={drawer?.color ?? CAN_GRAY}
-            own={drawer?.colorOwn}
+            color={drawer?.color ?? data.whole?.color ?? CAN_GRAY}
+            own={drawer?.colorOwn || !!data.whole?.color}
             href={drawer ? `/drawer/${id}` : undefined}
             sub={drawer ? undefined : `${kept.length}장`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
             info={drawer ? canInfoOf(drawer, picks.length) : undefined}
-            onEdit={drawer ? () => setEditing(true) : undefined}
+            onEdit={drawer ? () => setEditing(true) : data.whole?.onEdit}
+            editLabel={data.whole && "기간 · 색 고치기"}
           />
   );
   const canLeft = pos.left > 2;
@@ -222,6 +228,8 @@ function Shelf({
               {icon && <Icon name={icon} />}
               <h2 className="shrink-0 font-semibold">{name}</h2>
               <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
+              {/* 🗓️ 폰과 펼친 줄에는 필름통 연필이 없어서 이름 옆에 (D140) */}
+              {data.whole && <PeriodTool {...data.whole} pencil={open && !none ? "grid" : "grid sm:hidden"} />}
             </>
           )}
         </div>
@@ -260,7 +268,7 @@ function Shelf({
           {canister}
           <FilmStrip attached>
             <div className="flex h-full flex-col items-center justify-center gap-3 px-3 py-3 text-center text-sm text-neutral-500">
-              <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} />
+              <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} onAllTime={data.whole?.period ? data.whole.onClear : undefined} />
             </div>
           </FilmStrip>
         </div>
@@ -416,10 +424,14 @@ export default function DrawerShelves({
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
   const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
 
+  const [period, setPeriod] = useState<Period | null>(null); // 🗓️ 전체에서 볼 기간 (D140)
+  const [wholeColor, setWholeColor] = useState<string | null>(null);
   useEffect(() => {
     getOpenShelves().then(setOpenIds);
     getShelfStages().then(setStages);
     getMemoShelves().then(setMemoIds);
+    getWholePeriod().then(setPeriod);
+    getWholeColor().then(setWholeColor);
     getHomeView()
       .then(setView)
       .catch(() => setView("shelves"));
@@ -427,6 +439,13 @@ export default function DrawerShelves({
 
   const selecting = useSelecting();
   const [bringing, setBringing] = useState(false); // 📂 필요한 자료 담기 (D131)
+  const [editingWhole, setEditingWhole] = useState(false);
+  const changeWhole = useCallback((p: Period | null, color: string | null) => {
+    setPeriod(p);
+    setWholeColor(color);
+    savedScroll.delete("all");
+    void saveWhole({ period: p, color });
+  }, []);
   const choose = (v: HomeView) => {
     selecting.stop();
     setView(v);
@@ -454,11 +473,11 @@ export default function DrawerShelves({
     const live = new Set(drawers.map((d) => d.id));
     const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
     return [
-      { id: "all", name: "전체", icon: "all" as const, into: drawers, picks },
+      { id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(picks, drawers, period) : picks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } },
       ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
       ...(loose.length ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
     ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));
-  }, [picks, drawers, stages, changeStage]);
+  }, [picks, drawers, stages, changeStage, period, wholeColor, changeWhole]);
 
   if (view === null) return <Loading shape="home" />;
 
@@ -472,6 +491,7 @@ export default function DrawerShelves({
         </button>
       )}
       {bringing && <BringDialog onClose={() => setBringing(false)} />}
+      {editingWhole && <WholeDialog now={period} nowColor={wholeColor} picks={picks} drawers={drawers} onSave={changeWhole} onClose={() => setEditingWhole(false)} />}
       <div className="ml-auto flex items-center gap-1" role="group" aria-label="보기 바꾸기">
       {(
         [
@@ -542,7 +562,7 @@ export default function DrawerShelves({
       </div>
       {shelves.map((s) => (
         <Shelf
-          key={`${s.id}-${s.stage}`} // 종류를 바꾸면 새로 그려서 첫 쪽부터
+          key={`${s.id}-${s.stage}${s.whole?.period ? `-${s.whole.period.from}-${s.whole.period.to}` : ""}`} // 종류를 바꾸면 새로 그려서 첫 쪽부터
           {...s}
           showMemo={memoIds.includes(s.id)}
           onToggleMemo={toggleMemo}

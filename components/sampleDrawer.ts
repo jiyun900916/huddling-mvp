@@ -6,6 +6,10 @@ import { addFiles } from "./addFiles";
 import { prepareImage } from "@/lib/image";
 import {
   createDrawer,
+  getLastDrawerId,
+  listDrawers,
+  listPicks,
+  markSampleDocsAdded,
   markSampleDrawer,
   saveSchedule,
   savePick,
@@ -13,8 +17,9 @@ import {
   setDrawerInfo,
   updatePickChanges,
   updatePickInfo,
+  wereSampleDocsAdded,
 } from "@/lib/store";
-import type { PickStage, PlanTask } from "@/lib/types";
+import { isDone, type PickStage, type PlanTask } from "@/lib/types";
 import type { DrawerInfo } from "@/lib/store";
 
 
@@ -401,7 +406,8 @@ const DOCS: { file: string; name: string; type: string; memo: string }[] = [
 const DOC_LINKS: [string, string][] = [
   ["Google 시트 (구글이 공개한 예시)", "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"],
 ];
-async function addSampleDocs(drawerId: string) {
+/** 예시 문서를 넣고, 넣은 파일 수를 알려 줘요 */
+async function addSampleDocs(drawerId: string): Promise<number> {
   const files = await Promise.all(
     DOCS.map(async (d) => {
       try {
@@ -412,11 +418,30 @@ async function addSampleDocs(drawerId: string) {
       }
     }),
   );
+  if (!files.some(Boolean)) return 0; // 하나도 못 받으면 다음에 다시 해 봐요
   // 나중에 넣은 것이 앞에 보여서 거꾸로 넣어요
   for (const [memo, url] of [...DOC_LINKS].reverse()) await savePick({ kind: "link", url, memo, drawerId });
   for (let i = DOCS.length - 1; i >= 0; i--) {
     const f = files[i];
     if (f) await addFiles([f], { drawerId, stage: "doc", memo: DOCS[i].memo });
+  }
+  return files.filter(Boolean).length;
+}
+
+let filling = false;
+/** 문서가 생기기 전에 만든 카페 예시에 문서를 한 번만 채워요 (D138). 채운 뒤 지운 문서는 다시 넣지 않아요 */
+export async function fillOldSampleDocs(): Promise<void> {
+  if (filling) return;
+  filling = true;
+  try {
+    for (const d of await listDrawers()) {
+      if (!d.sample || d.name !== CAFE.name || isDone(d) || (await wereSampleDocsAdded(d.id))) continue;
+      const has = (await listPicks()).some((p) => p.drawerIds.includes(d.id) && DOCS.some((x) => x.name === p.fileName));
+      const last = await getLastDrawerId();
+      if (has || (await addSampleDocs(d.id))) await markSampleDocsAdded(d.id, last);
+    }
+  } finally {
+    filling = false;
   }
 }
 
@@ -437,10 +462,14 @@ export async function createSampleDrawer(key: SampleKey = "cafe"): Promise<strin
     days: Object.fromEntries(Object.entries(spec.days).map(([k, list]) => [k, list.map(([text, done]) => ({ id: crypto.randomUUID(), text, done }))])),
   });
 
-  if (key === "cafe") await addSampleDocs(d.id);
-
   const approve = new Map<string, { ids: string[]; on: string | null }>();
+  let docsIn = key !== "cafe";
   for (const it of spec.items) {
+    // 문서는 레퍼런스 다음에 → 홈 첫 줄에 최종본 · 시안 · 문서 · 레퍼런스가 다 보여요 (D138)
+    if (!docsIn && it.stage !== "ref") {
+      docsIn = true;
+      if (await addSampleDocs(d.id)) await markSampleDocsAdded(d.id);
+    }
     const taskId = it.task ? ids.get(it.task) : undefined;
     const prepared = await prepareImage(await draw(it.art));
     const p = await savePick({ kind: "image", ...prepared, memo: it.memo, drawerId: d.id, stage: it.stage, topic: it.topic, taskId });

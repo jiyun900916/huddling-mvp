@@ -36,6 +36,7 @@ export function FilmCanister({
   info,
   sub,
   onEdit,
+  editLabel,
   onTap,
 }: {
   name: string;
@@ -47,6 +48,7 @@ export function FilmCanister({
   info?: ReactNode;
   sub?: string;
   onEdit?: () => void;
+  editLabel?: string; // 연필이 정보가 아닐 때 (전체의 기간, D140)
   onTap?: () => void;
 }) {
   const sideName = (
@@ -95,8 +97,8 @@ export function FilmCanister({
         <button
           type="button"
           onClick={onEdit}
-          aria-label={`${name} 프로젝트 정보 ${info || photo ? "고치기" : "적기"}`}
-          title={info || photo ? "정보 고치기" : "정보 적기"}
+          aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${info || photo ? "고치기" : "적기"}`}
+          title={editLabel ?? (info || photo ? "정보 고치기" : "정보 적기")}
           className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
           <Icon name="edit" />
