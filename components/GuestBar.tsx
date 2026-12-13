@@ -6,7 +6,7 @@
 // - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { canKeepFiles, countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import { downloadBackup } from "./backupFile";
 import RestoreDialog from "./RestoreDialog";
 
@@ -15,6 +15,10 @@ const PROMPT_AT = 20; // D31-5
 export default function GuestBar() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [blocked, setBlocked] = useState(false); // 🕶️ 사진을 못 담는 시크릿 창 (D104)
+  useEffect(() => {
+    void canKeepFiles().then((ok) => setBlocked(!ok));
+  }, []);
   const [prompt, setPrompt] = useState(false);
   const [file, setFile] = useState<File | null>(null); // 📥 되살릴 백업 (D94)
   const fileRef = useRef<HTMLInputElement>(null);
@@ -91,6 +95,11 @@ export default function GuestBar() {
           }}
         />
       </div>
+      {blocked && (
+        <p role="alert" className="mx-4 mt-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          🕶️ 시크릿(개인정보 보호) 창에서는 사진 · 파일이 저장되지 않아요. 보통 창에서 열어 주세요.
+        </p>
+      )}
       <p className="min-h-0 px-4 text-right text-xs text-neutral-500" role="status">
         {note}
       </p>

@@ -3,7 +3,7 @@
 // 빼도 파일은 남겨 둬요 → 이미 보드에 붙인 것은 그대로 보여요
 
 import { useSyncExternalStore } from "react";
-import { addAsset, listAssets, setAssetGone } from "./store";
+import { addAsset, listAssets, liveBlob, setAssetGone } from "./store";
 import type { Asset } from "./types";
 
 export type MyId = `my:${string}`;
@@ -50,6 +50,7 @@ const toThing = (a: Asset): MyThing => {
 /** 저장해 둔 내 것을 한 번만 꺼내 와요 */
 export function loadMyThings(): Promise<void> {
   first ??= listAssets()
+    .then((all) => Promise.all(all.map(async (a) => ({ ...a, blob: await liveBlob(a.blob) }))))
     .then((all) => show(all.map(toThing)))
     .catch(() => {
       first = null;
@@ -94,7 +95,8 @@ async function picture(file: Blob): Promise<{ blob: Blob; w: number; h: number }
 const FONT_EXT = /\.(ttf|otf|woff2?)$/i;
 
 /** 파일 하나 넣기: 글꼴 파일이면 내 글꼴, 그림이면 내 스티커 */
-export async function addMyThing(file: Blob, rawName: string): Promise<MyThing> {
+export async function addMyThing(given: Blob, rawName: string): Promise<MyThing> {
+  const file = await liveBlob(given);
   const name = rawName.replace(/\.[a-z0-9]+$/i, "").trim().slice(0, 40) || "내 스티커";
   let made: Pick<Asset, "kind" | "blob" | "w" | "h">;
   if (FONT_EXT.test(rawName) || file.type.startsWith("font/")) {

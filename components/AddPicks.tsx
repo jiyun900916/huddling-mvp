@@ -7,7 +7,8 @@ import { buildDigIndex } from "@/lib/search";
 import { listDrawers, listPicks, movePicks, putBackDrawers } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 import { DocPreview, isDoc } from "./DocFile";
-import { pickLabel, useObjectUrl } from "./PickTile";
+import { pickLabel } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import { CheckDot } from "./Selecting";
 import { showUndo } from "./Undo";
 

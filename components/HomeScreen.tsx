@@ -10,7 +10,7 @@ import PickDialog, { type Incoming } from "./PickDialog";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
 import { SelectButton } from "./Selecting";
-import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
+import { FilesBlockedError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import { fillMissingDocText } from "@/lib/office";
 import { fillMissingPreviews } from "@/lib/preview";
@@ -142,10 +142,11 @@ export default function HomeScreen() {
   const makeSample = async (key: SampleKey) => {
     setMaking(key);
     try {
+      if (!(await canKeepFiles())) throw new FilesBlockedError(); // 빈 예시가 남지 않게 먼저 봐요 (D104)
       const id = await createSampleDrawer(key);
       router.push(`/drawer/${id}`);
-    } catch {
-      alert("예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+    } catch (e) {
+      alert(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
       setMaking(null);
     }
   };

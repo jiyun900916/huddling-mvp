@@ -5,12 +5,13 @@
 // - 썸네일이 없으면(사이트가 막았거나 아직 불러오는 중) 사이트 이름 카드로 보여요.
 
 import { DocPreview, isDoc, openPick } from "./DocFile";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ImageViewer from "./ImageViewer";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 import type { FoundLine } from "@/lib/search";
+import { useObjectUrl } from "./useObjectUrl";
 
 function Thumb({ pick }: { pick: Pick }) {
   if (isDoc(pick)) return <DocPreview pick={pick} />;
@@ -18,14 +19,7 @@ function Thumb({ pick }: { pick: Pick }) {
 }
 
 function ImageThumb({ pick }: { pick: Pick }) {
-  const [src, setSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!pick.thumb) return;
-    const url = URL.createObjectURL(pick.thumb);
-    queueMicrotask(() => setSrc(url));
-    return () => URL.revokeObjectURL(url);
-  }, [pick.thumb]);
+  const src = useObjectUrl(pick.thumb);
 
   if (pick.thumb && src) {
     return (

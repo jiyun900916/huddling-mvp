@@ -4,6 +4,7 @@
  * 옛 한글(hwp)은 cfb(OLE) 형식 → cfb. 두 도구는 필요할 때만 불러와요.
  */
 
+import { liveBlob } from "./store";
 import type { Pick } from "./types";
 
 export type OfficeLook = { image?: Blob; table?: string[][]; text?: string };
@@ -144,7 +145,9 @@ const cache = new Map<string, Promise<OfficeLook | null>>();
 export function officeLook(id: string, file: Blob, ext: string): Promise<OfficeLook | null> {
   let p = cache.get(id);
   if (!p) {
-    p = (ext === "hwp" ? hwpLook(file) : zipLook(file, ext)).catch(() => null);
+    p = liveBlob(file)
+      .then((f) => (ext === "hwp" ? hwpLook(f) : zipLook(f, ext)))
+      .catch(() => null);
     cache.set(id, p);
   }
   return p;
@@ -223,7 +226,8 @@ async function hwpText(file: Blob): Promise<string> {
 }
 
 /** 문서 속 글자를 꺼내요 (찾기용, 5만 자까지). 못 꺼내면 빈 글 */
-export async function docTextOf(file: Blob, fileName: string): Promise<string> {
+export async function docTextOf(stored: Blob, fileName: string): Promise<string> {
+  const file = await liveBlob(stored);
   const ext = fileName.includes(".") ? (fileName.split(".").pop() ?? "").toLowerCase() : "";
   try {
     if (TEXT_EXTS.includes(ext) || file.type.startsWith("text/")) return (await file.slice(0, DOC_TEXT_MAX * 4).text()).slice(0, DOC_TEXT_MAX);

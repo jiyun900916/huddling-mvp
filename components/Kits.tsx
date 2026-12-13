@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { ensureFont, fontOf } from "@/lib/fonts";
 import { BASE_KITS, KIT_NAME_MAX, kitSize } from "@/lib/kits";
 import { MY_FILES, MyThingError, addMyThing, hideMyThing, useMyThings, type MyId, type MyThing } from "@/lib/myThings";
-import { StorageFullError, getKits, setKits } from "@/lib/store";
+import { FilesBlockedError, StorageFullError, getKits, setKits } from "@/lib/store";
 import type { BoardItem, Kit } from "@/lib/types";
 import { ShapeArt } from "./Shapes";
 import { InkArt, StickerArt, tapeStyle } from "./Stickers";
@@ -41,11 +41,11 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
         return (
           <span key={it.id} className={`absolute block ${it.type === "frame" ? "rounded-sm border border-dashed border-neutral-400" : ""}`} style={box}>
             {it.type === "text" && (
-              <span className="block h-full w-full overflow-hidden whitespace-pre-wrap rounded-[1px]" style={{ background: it.bg && it.bg !== "none" ? it.bg : undefined, color: it.color, fontSize: it.size * s, fontWeight: it.weight, lineHeight: 1.35, padding: (it.bg ? 16 : 4) * s }}>
+              <span className="block h-full w-full overflow-hidden whitespace-pre-wrap rounded-[1px]" style={{ background: it.bg && it.bg !== "none" ? it.bg : undefined, color: it.color, fontSize: it.size * s, fontWeight: it.weight, lineHeight: 1.35, textAlign: it.align, padding: (it.bg ? 16 : 4) * s }}>
                 {it.text}
               </span>
             )}
-            {it.type === "sticker" && <StickerArt name={it.name} on={it.on} date={it.date} line={it.line} color={it.color} text={it.text} frame={it.frame} />}
+            {it.type === "sticker" && <StickerArt name={it.name} on={it.on} date={it.date} line={it.line} color={it.color} text={it.text} frame={it.frame} words={it.words} checks={it.checks} grid={it} />}
             {it.type === "tape" && <span className="block h-full w-full" style={tapeStyle(it.pattern, it.color, s, it.h * s)} />}
             {it.type === "ink" && <InkArt brush={it.brush} color={it.color} size={it.size} dash={it.dash} closed={it.closed} poly={it.poly} fillColor={it.fillColor} noLine={it.noLine} pts={it.pts} vw={it.vw} vh={it.vh} />}
             {it.type === "shape" && <ShapeArt kind={it.kind} color={it.color} size={it.size} dash={it.dash} fill={it.fill} fillColor={it.fillColor} noLine={it.noLine} w={it.w} h={it.h} radius={it.radius} />}
@@ -58,8 +58,46 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
 
 const tileCls = "flex w-full flex-col items-center gap-1.5 rounded-xl p-2 text-xs text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:ring-neutral-400 focus-visible:outline-2 focus-visible:outline-neutral-900";
 
+/** ＋ 고쳐서 저장한 스티커 (D103): [스티커] 칸 맨 위. 귀퉁이 −로 빼요 */
+export function SavedStickers({ onKit }: { onKit: (k: Kit) => void }) {
+  const [all, setAll] = useState<Kit[]>([]);
+  useEffect(() => {
+    getKits()
+      .then(setAll)
+      .catch(() => {});
+  }, []);
+  const mine = all.filter((k) => k.sticker);
+  if (!mine.length) return null;
+  const save = (next: Kit[]) => {
+    setAll(next);
+    void setKits(next);
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-xs text-neutral-500">내가 고친 스티커</p>
+      <ul className="grid grid-cols-3 gap-1 pr-1 pt-1">
+        {mine.map((k) => (
+          <li key={k.id} className="relative">
+            <button type="button" onClick={() => onKit(k)} aria-label={`${k.name} 붙이기`} title={k.name} className="flex h-20 w-full items-center justify-center rounded-lg p-1 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900">
+              <KitPeek items={k.items} w={84} h={70} />
+            </button>
+            <Minus
+              label={`${k.name} 스티커 빼기`}
+              onClick={() => {
+                save(all.filter((x) => x.id !== k.id));
+                showUndo(`‘${k.name}’ 스티커를 뺐어요`, () => save(all));
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
-  const [mine, setMine] = useState<Kit[]>([]);
+  const [all, setMine] = useState<Kit[]>([]);
+  const mine = all.filter((k) => !k.sticker); // 저장한 스티커는 [스티커] 칸에 (D103)
   const [naming, setNaming] = useState<string | null>(null);
   useEffect(() => {
     getKits()
@@ -73,11 +111,11 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
   const rename = (k: Kit, raw: string) => {
     setNaming(null);
     const name = raw.trim().slice(0, KIT_NAME_MAX);
-    if (name && name !== k.name) save(mine.map((x) => (x.id === k.id ? { ...x, name } : x)));
+    if (name && name !== k.name) save(all.map((x) => (x.id === k.id ? { ...x, name } : x)));
   };
   const drop = (k: Kit) => {
-    const was = mine;
-    save(mine.filter((x) => x.id !== k.id));
+    const was = all;
+    save(all.filter((x) => x.id !== k.id));
     showUndo(`‘${k.name}’ 묶음을 뺐어요`, () => save(was));
   };
   const face = (k: Kit) => (
@@ -88,7 +126,7 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
     </button>
   );
   return (
-    <div className="flex max-h-[min(22rem,48vh)] flex-col gap-2 overflow-y-auto p-1">
+    <div className="flex max-h-[min(22rem,48vh)] max-sm:max-h-[min(22rem,38dvh)] flex-col gap-2 overflow-y-auto p-1">
       <p className="text-xs text-neutral-500">내 묶음</p>
       {mine.length > 0 ? (
         <ul className="grid grid-cols-2 gap-2">
@@ -154,7 +192,7 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
   const save = async () => {
     try {
       const all = await getKits();
-      const title = name.trim().slice(0, KIT_NAME_MAX) || `내 묶음 ${all.length + 1}`;
+      const title = name.trim().slice(0, KIT_NAME_MAX) || `내 묶음 ${all.filter((k) => !k.sticker).length + 1}`;
       await setKits([{ id: crypto.randomUUID(), name: title, items }, ...all]);
       onDone(title);
     } catch {
@@ -213,7 +251,7 @@ export function AddMine({ label, accept = MY_FILES, onAdded, className }: { labe
       try {
         last = await addMyThing(f, f.name);
       } catch (e) {
-        setFail(e instanceof MyThingError ? e.message : e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요" : "넣지 못했어요. 다시 해 주세요");
+        setFail(e instanceof MyThingError ? e.message : e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요" : "넣지 못했어요. 다시 해 주세요");
       }
     }
     setBusy(false);
@@ -264,7 +302,7 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
     showUndo(`‘${t.name}’ 뺐어요 · 보드에 붙인 건 남아요`, () => hideMyThing(t.id, false));
   };
   return (
-    <div className="flex max-h-[min(22rem,48vh)] flex-col gap-2 overflow-y-auto p-1">
+    <div className="flex max-h-[min(22rem,48vh)] max-sm:max-h-[min(22rem,38dvh)] flex-col gap-2 overflow-y-auto p-1">
       <AddMine label="＋ 그림 · 글꼴 파일 넣기" />
       {stickers.length > 0 && (
         <>

@@ -138,6 +138,7 @@ function appCss(): string {
 async function inlineImage(from: HTMLImageElement, to: HTMLImageElement, ratio: number, sharp?: Blob) {
   to.removeAttribute("srcset");
   to.removeAttribute("loading");
+  to.setAttribute("decoding", "sync");
   try {
     if (!from.complete) await from.decode();
     let src: ImageBitmap | HTMLImageElement = from;
@@ -222,19 +223,23 @@ export async function shootBoard(board: HTMLElement, area: Area, opts: { dense: 
   wrap.style.cssText = `position:relative;width:${board.offsetWidth}px;height:${board.offsetHeight}px;font-family:${body.fontFamily};font-size:${body.fontSize};line-height:${body.lineHeight};color:${body.color};-webkit-font-smoothing:antialiased`;
   // next/font 글꼴 이름표가 <html> class에 있어요
   wrap.className = document.documentElement.className.replace(/\bh-full\b/, "");
+  const safari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent); // 그림자가 옆으로 밀려 나와서 빼요
   const style = document.createElement("style");
-  style.textContent = `${fonts}${appCss()}*{animation:none!important;transition:none!important}`;
+  style.textContent = `${fonts}${appCss()}*{animation:none!important;transition:none!important}${safari ? "[data-board-item] *{box-shadow:none!important}" : ""}`;
   wrap.append(style, copy);
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", String(W));
   svg.setAttribute("height", String(H));
-  svg.setAttribute("viewBox", `${area.x} ${area.y} ${area.w} ${area.h}`);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  // 사파리는 SVG의 확대를 안쪽 글 · 그림에 안 먹여서, 확대와 자리 옮기기를 CSS로 해요 (D112)
+  wrap.style.transformOrigin = "0 0";
+  wrap.style.transform = `scale(${dense}) translate(${-area.x}px, ${-area.y}px)`;
   const fo = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
   fo.setAttribute("x", "0");
   fo.setAttribute("y", "0");
-  fo.setAttribute("width", String(board.offsetWidth));
-  fo.setAttribute("height", String(board.offsetHeight));
+  fo.setAttribute("width", String(W));
+  fo.setAttribute("height", String(H));
   fo.setAttribute("style", "overflow:visible");
   fo.append(wrap);
   svg.append(fo);

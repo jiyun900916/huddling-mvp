@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useObjectUrl } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import { showUndo } from "./Undo";
 import { prepareImage } from "@/lib/image";
 import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
@@ -473,7 +473,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   </button>
                 )}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
-                  📁 {busy ? "줄이는 중…" : "새 사진 올리기"}
+                  📁 {busy ? "줄이는 중…" : "새 사진 추가"}
                 </button>
                 <input
                   ref={fileRef}

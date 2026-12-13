@@ -21,16 +21,13 @@ import AddPicks from "./AddPicks";
 import { SelectButton, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { StorageFullError, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
+import { getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
-import { isImageFile, prepareImage } from "@/lib/image";
+import { addFiles } from "./addFiles";
 import { usePickInfo } from "./PickMenu";
 import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
 import { toPickableUrl } from "@/lib/url";
-import { FILE_MAX } from "@/lib/types";
-import { pdfFirstLook } from "@/lib/pdf";
-import { docTextOf } from "@/lib/office";
 /** 📄 서류는 따로 (D60) */
 const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
 import { ConfirmNotes, FinalVersions, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
@@ -134,45 +131,15 @@ export default function DrawerScreen({ id }: { id: string }) {
     );
   }
 
-  // 🏷️ 종류별 개수 · ＋ 올리기 (D53)
+  // 🏷️ 종류별 개수 · ＋ 추가 (D53 · D114)
   const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0, doc: 0 };
   for (const p of picks) counts[kindOf(p)]++;
   const upload = async (files: File[], toTask?: string | null) => {
     const st = toTask !== undefined ? "final" : stage === "all" ? "ref" : stage; // toTask = 🏁 새 버전 (D54)
     setUploading(true);
-    let first: Pick | null = null;
-    if (st === "doc") {
-      // 📄 서류: 어떤 파일이든 그대로 (D60)
-      const big = files.filter((f) => f.size > FILE_MAX);
-      try {
-        for (const f of files) {
-          if (f.size > FILE_MAX) continue;
-          // PDF는 첫 쪽을 그림으로 같이 저장 → 폰에서도 미리보기 (D61)
-          const look = f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? await pdfFirstLook(f) : null;
-          await savePick({ kind: "file", file: f, fileName: f.name, drawerId: id, thumb: look?.thumb ?? null, pageCount: look?.pageCount, docText: await docTextOf(f, f.name) });
-        }
-      } catch (e) {
-        alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 파일을 지워 주세요." : "파일을 저장하지 못했어요");
-      } finally {
-        setUploading(false);
-      }
-      if (big.length) alert(`50MB보다 큰 파일은 못 올려요: ${big.map((f) => f.name).join(", ")}`);
-      return;
-    }
-    try {
-      for (const f of files) {
-        if (!isImageFile(f)) continue;
-        const prepared = await prepareImage(f);
-        const p = await savePick({ kind: "image", ...prepared, drawerId: id, stage: st, taskId: toTask ?? null });
-        first ??= p;
-      }
-    } catch (e) {
-      alert(e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요. 백업 후 안 쓰는 자료를 지워 주세요." : "이 파일은 사진으로 못 읽었어요");
-    } finally {
-      setUploading(false);
-    }
+    const first = await addFiles(files, { drawerId: id, stage: st, taskId: toTask });
+    setUploading(false);
     if (first && st !== "ref" && toTask === undefined) openInfo(first); // 컨펌·최종은 바로 어떤 작업인지 골라요
-    else if (!first) alert("사진 파일만 올릴 수 있어요");
   };
 
   // 🔗 문서 링크 넣기 (D60)
@@ -275,7 +242,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         {picks.length > 0 && <SelectButton />}
         {!selecting.on && (
           <button type="button" onClick={() => setAdding(true)} title="다른 프로젝트에 있는 자료를 이 프로젝트에도 넣어요" className="rounded-full px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
-            📂 더 가져오기
+            📂 다른 프로젝트에서 가져오기
           </button>
         )}
       </StageBar>}

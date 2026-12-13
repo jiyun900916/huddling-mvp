@@ -29,8 +29,13 @@ import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
-import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, STAMP_COLORS, decorLabel, isInkStamp, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
-import { pickLabel, useObjectUrl } from "./PickTile";
+import StickerWords from "./StickerWords";
+import { OFFICE_COLORS, layoutOf, monthOf, officeOf } from "./OfficeStickers";
+import { TableBar, TableGrips } from "./StickerTable";
+import { TintBar, TintPad } from "./StickerTint";
+import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, STAMP_COLORS, decorLabel, isInkStamp, isStamp, stickerOf, tapeStyle, today, wordsOf, mainColor, isDated, slotsOf } from "./Stickers";
+import { pickLabel } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import ShotDialog, { type ShotPart } from "./ShotDialog";
 import { shootBoard } from "@/lib/boardShot";
 import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, StampWipeLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
@@ -43,6 +48,8 @@ import { drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo
 import { kitSize, layKit, packKit } from "@/lib/kits";
 import { loadMyThings, useMyThings } from "@/lib/myThings";
 import { KitSave } from "./Kits";
+import { showUndo } from "./Undo";
+import { stretchInk, unpackSticker } from "@/lib/unpack";
 import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
 import { follow } from "@/lib/follow";
 import { readableOn, splitAlpha } from "@/lib/color";
@@ -57,7 +64,9 @@ import {
   getDrawerTextRoles,
   setTextRoles,
   setDrawerTextRoles,
+  getKits,
   getRecentDecor,
+  setKits,
   getTextStyle,
   getToolbarHidden,
   markBoardBackupShown,
@@ -69,8 +78,10 @@ import {
   setStampStyle,
   setTextStyle,
   setToolbarHidden,
+  FilesBlockedError,
   StorageFullError,
   wasBoardBackupShown,
+  liveBlob,
 } from "@/lib/store";
 import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextStyle } from "@/lib/types";
 
@@ -90,7 +101,7 @@ const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
+type MenuAct = "unpack" | "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
@@ -101,6 +112,12 @@ const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
 const HIDE: [string, MenuAct] = ["👁 숨기기 (Ctrl+Shift+H)", "hide"];
 const MULTI: [string, MenuAct] = ["☑ 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
 const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], COPY, MULTI, HIDE, ["🗑️ 보드에서 빼기 (Delete)", "delete"]];
+const num = (s?: string) => (s === undefined ? undefined : Number(s));
+/** 누른 자리의 스티커 글 칸 · ☐ 칸 번호 (D101) */
+const spotIn = (t: EventTarget) => {
+  const on = t instanceof Element ? t.closest<SVGElement>("[data-word], [data-check]") : null;
+  return { word: num(on?.dataset.word), check: num(on?.dataset.check) };
+};
 const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
 const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["🗑️ 지우기 (Delete)", "delete"]];
 const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["🔭 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["🗑️ 구역 지우기 (안의 것은 남아요)", "delete"]];
@@ -212,7 +229,7 @@ const PAPERS: [string, string][] = [
   ["#262626", "먹"],
 ];
 
-type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string; frame?: StickerItem["frame"] } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number };
+type Patch = Partial<Omit<TextItem, "type" | "id">> & Partial<Omit<ShapeStyle, "dash">> & { on?: boolean; line?: LineStyle; name?: string; frame?: StickerItem["frame"] } & { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean | Dash; label?: string; hidden?: boolean; flipX?: boolean; flipY?: boolean; opacity?: number; radius?: number; tints?: StickerItem["tints"] };
 
 /** 보드에 저절로 놓이는 자료 원본. 지우면 다시 놓여서, 지우는 대신 숨겨요 (D89). Alt로 복제한 자료는 진짜로 지워요 (D88) */
 const isOwn = (it?: BoardItem) => it?.type === "pick" && it.id === it.pickId;
@@ -244,7 +261,9 @@ const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text
 const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
 
 /** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
-const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "sticker" && !!stickerOf(it.name).free);
+const isFree = (it: BoardItem) => it.type === "text" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "ink" && !!it.free) || (it.type === "sticker" && !!stickerOf(it.name).free);
+/** 🧩 낱개로 풀 수 있는 스티커 (D102): 이모지 · 도장 · 내 그림 · 선 그림은 빼고 */
+const canUnpack = (it: BoardItem): it is StickerItem => it.type === "sticker" && !!stickerOf(it.name).slots && !isStamp(it.name);
 
 type Drag =
   | {
@@ -260,6 +279,8 @@ type Drag =
       base?: string[]; // Shift로 눌렀을 때 그 전에 고른 것 (안 끌고 떼면 넣기 · 빼기)
       sel?: string[]; // 같이 고른 칸들 (나 포함)
       copied?: boolean; // Alt로 복제했어요 (D88)
+      word?: number; // 누른 스티커 글 칸 (D101)
+      check?: number; // 누른 ☐ 칸
     }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
   | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number }; // from = 잡은 쪽 각도
@@ -311,6 +332,11 @@ export default function Board({
   const [active, setActive] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // 글을 쓰는 중인 칸
+  const [cellPick, setCellPick] = useState<{ id: string; at: number[] } | null>(null); // ▦ 표에서 고른 칸 (D105)
+  const gridFrom = useRef<BoardItem[] | null>(null); // 표 줄을 끌기 전 모습
+  const [tinting, setTinting] = useState<{ id: string; keys: string[] } | null>(null); // 🎨 조각 색을 바꾸는 중 (D109)
+  const [tintMany, setTintMany] = useState(false); // 조각을 여러 개 고르기
+  const [wording, setWording] = useState<{ id: string; at: number } | null>(null); // ✍️ 글씨를 고치는 중인 스티커 (D101)
   const [draft, setDraft] = useState("");
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
@@ -335,7 +361,7 @@ export default function Board({
   const fresh = useRef<string | null>(null); // 방금 만들어 아직 안 쓴 글상자 (D75)
   const blankTap = useRef(false); // 편집 중 빈 곳을 그냥 누르면 글상자
   const dragHinted = useRef(false); // 끌기 안내는 한 번만
-  const tap = useRef<{ id: string | null; x: number; y: number; moved: boolean } | null>(null); // 평소: 누름인지 끌기인지
+  const tap = useRef<{ id: string | null; check?: number; x: number; y: number; moved: boolean } | null>(null); // 평소: 누름인지 끌기인지
   const [spaceHand, setSpaceHand] = useState(false); // 스페이스바를 누르는 동안 손바닥
   const [dockHidden, setDockHidden] = useState(false);
   const [note, setNote] = useState<NoteChoice>({ bg: NOTE_COLORS[0][0] });
@@ -911,7 +937,7 @@ export default function Board({
     setOverview(false);
     setShooting(true);
   };
-  const shoot = (part: ShotPart, mark: boolean): Promise<Blob> => {
+  const shoot = async (part: ShotPart, mark: boolean): Promise<Blob> => {
     const board = canvasRef.current;
     const box = boxRef.current;
     if (!board || !box) return Promise.reject(new Error("no board"));
@@ -932,22 +958,86 @@ export default function Board({
       const y = Math.max(0, v.top - r.top);
       a = { x, y, w: Math.min(bw, v.right - r.left) - x, h: Math.min(bh, v.bottom - r.top) - y };
     }
-    const sharp = new Map(shown.flatMap((it) => {
-      const image = it.type === "pick" ? pickOf.get(it.pickId)?.image : null;
-      return image ? [[it.id, image] as const] : [];
-    }));
+    const sharp = new Map(
+      await Promise.all(
+        shown.flatMap((it) => {
+          const image = it.type === "pick" ? pickOf.get(it.pickId)?.image : null;
+          return image ? [liveBlob(image).then((b) => [it.id, b] as const)] : [];
+        }),
+      ),
+    );
     // 보드 칸의 2배. 확대해서 좁게 찍을 땐 가로 1600은 되게 [가정]
     return shootBoard(board, a, { dense: Math.max(2 / scale, 1600 / a.w), paper: paper ?? PAPER, mark, sharp });
   };
 
+  /** ☐ ↔ ☑ 스티커 안의 칸 (D101) */
+  const tick = (it: StickerItem, at: number) => {
+    const was = it.checks ?? [];
+    const how = officeOf.get(it.name)?.tick;
+    const on = was.includes(at);
+    // 별점은 누른 별까지 모두 (마지막 별을 또 누르면 하나 줄어요) · 기분은 하나만
+    const checks =
+      how === "fill" ? Array.from({ length: on && was.length === at + 1 ? at : at + 1 }, (_, i) => i)
+      : on ? was.filter((n) => n !== at)
+      : how === "one" ? [at]
+      : [...was, at];
+    commit(items.map((s) => (s.id === it.id ? { ...it, checks } : s)));
+  };
+  /** ✍️ 스티커 글씨 고치기 (D101) */
+  const startWords = (it: StickerItem, at = 0) => {
+    if (!slotsOf(it)[at]) return;
+    setActive(it.id);
+    setMenu(null);
+    setWording({ id: it.id, at });
+  };
+  /** ▦ 표 모양을 바꾼 스티커 (D105): 줄이 높아지면 스티커도 같이 길어져요 */
+  const regrid = (it: StickerItem, patch: Partial<StickerItem>): StickerItem => {
+    const next = { ...it, ...patch };
+    const def = officeOf.get(it.name);
+    if (!def) return next;
+    const l = layoutOf(def, next);
+    return { ...next, h: Math.round((l.h * it.w) / l.w) };
+  };
+  const setGrid = (it: StickerItem, patch: Partial<StickerItem>) => commit(items.map((s) => (s.id === it.id ? regrid(it, patch) : s)));
+  /** 📅 달력의 달 바꾸기 (D106). 적은 글 · 동그라미는 그 달 것이라 비워요 */
+  const turnMonth = (it: StickerItem, by: number) => {
+    const m = monthOf(it.date);
+    const d = by ? new Date(m.year, m.month - 1 + by, 1) : new Date();
+    setCellPick(null);
+    if (it.words || it.checks?.length) showHint("적어 둔 것은 비웠어요 · Ctrl+Z로 되돌려요");
+    setGrid(it, { date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}${by ? "" : `.${String(d.getDate()).padStart(2, "0")}`}`, words: undefined, checks: undefined });
+  };
+  /** 🧩 낱개 도형 · 글로 풀기 (D102) */
+  const unpack = (it: StickerItem) => {
+    const svg = canvasRef.current?.querySelector<SVGSVGElement>(`[data-board-item="${it.id}"] svg`);
+    const parts = svg ? unpackSticker(svg, it) : [];
+    if (!parts.length) return showHint("이 스티커는 풀 수 없어요");
+    setWording(null);
+    setMenu(null);
+    // 스티커가 있던 앞뒤 자리에 차례대로 끼워 넣어요
+    const order = [...without(items, it.id).filter((s) => s.z <= it.z && s.type !== "link").sort((a, b) => a.z - b.z)];
+    const under = new Set(order.map((s) => s.id));
+    commit([...without(items, it.id).map((s) => (s.type === "link" || under.has(s.id) ? s : { ...s, z: s.z + parts.length })), ...parts.map((p, i) => ({ ...p, z: it.z + i + 1 }))]);
+    setActive(null);
+    setMulti(parts.map((p) => p.id));
+    showHint("낱개로 풀었어요 · 도형이나 글을 하나씩 눌러 고쳐요");
+  };
+  const doneWords = (words: string[] | null) => {
+    const it = items.find((s) => s.id === wording?.id);
+    setWording(null);
+    if (!words || it?.type !== "sticker" || words.join("\n") === wordsOf(it).join("\n")) return;
+    commit(items.map((s) => (s.id === it.id ? { ...it, words } : s)));
+  };
+
   /** 평소에 그냥 누르면: 자료는 열기 · ☐ 스티커는 체크 · 글은 안내 */
-  const tapItem = (id: string) => {
+  const tapItem = (id: string, check?: number) => {
     const it = items.find((s) => s.id === id);
+    if (it?.type === "sticker" && check !== undefined) return tick(it, check);
     if (it?.type === "pick") {
       const p = pickOf.get(it.pickId);
       if (p) open(p);
     } else if (it?.type === "sticker" && stickerOf(it.name).toggle) commit(update(it.id, { on: !it.on }));
-    else if (it?.type === "text") showHint("편집하기를 누르면 글을 고칠 수 있어요");
+    else if (it?.type === "text" || (it?.type === "sticker" && stickerOf(it.name).slots)) showHint("편집하기를 누르면 글을 고칠 수 있어요");
   };
 
   /** 🖼️ 막대에서 고른 사진 → 이 프로젝트 레퍼런스로 담고 보이는 곳에 (D74) */
@@ -965,7 +1055,7 @@ export default function Board({
         const w = 280;
         made.push({ id: p.id, w, h: Math.round(Math.min(Math.max((w * img.height) / img.width, 80), 420)) });
       } catch (e) {
-        fail = e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요" : "이 사진은 읽지 못했어요";
+        fail = e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요" : "이 사진은 읽지 못했어요";
       }
     }
     if (fail) showHint(fail);
@@ -1394,7 +1484,8 @@ export default function Board({
     let it: BoardItem;
     if (p.kind === "sticker") {
       const def = stickerOf(p.name);
-      it = { id, type: "sticker", name: def.name, ...(def.name === "date" ? { date: today() } : {}), ...placeAt(def.w, def.h, base), w: def.w, h: def.h, rotate: 0, z: topZ() };
+      it = { id, type: "sticker", name: def.name, ...(isDated(def.name) ? { date: today() } : {}), ...placeAt(def.w, def.h, base), w: def.w, h: def.h, rotate: 0, z: topZ() };
+      it = regrid(it, {}); // 📅 달마다 줄 수가 달라요
     } else {
       it = { id, type: "tape", pattern: p.pattern, color: p.color, ...placeAt(TAPE_W, TAPE_H, base), w: TAPE_W, h: TAPE_H, rotate: -4, z: topZ() };
     }
@@ -1414,14 +1505,29 @@ export default function Board({
     const at = placeAt(w, h, base);
     // 묶음은 커서 겹치기 쉬워요 → 겹치면 맨 아래 빈 곳에 놓고, 다 보이게 화면을 옮겨요
     const there = base.filter((s) => s.type !== "link" && !s.hidden).map(hullOf);
-    if (there.some((s) => s.x < at.x + w && at.x < s.x + s.w && s.y < at.y + h && at.y < s.y + s.h)) at.y = Math.round(Math.max(...there.map((s) => s.y + s.h)) + PAD);
+    if (!kit.sticker && there.some((s) => s.x < at.x + w && at.x < s.x + s.w && s.y < at.y + h && at.y < s.y + s.h)) at.y = Math.round(Math.max(...there.map((s) => s.y + s.h)) + PAD);
     const made = layKit(kit.items, at, topZ(), today());
     commit([...base, ...made]);
     const ids = made.filter((it) => it.type !== "link").map((it) => it.id);
     setMulti(ids.length > 1 ? ids : []);
     setActive(ids.length > 1 ? null : ids[0]);
     setTool("select");
-    fitBox({ ...at, w, h }, 48, Math.max(zoom, 0.5));
+    if (!kit.sticker) fitBox({ ...at, w, h }, 48, Math.max(zoom, 0.5));
+  };
+  /** ＋ 고친 스티커를 스티커 목록에 (D103). 여러 조각이면 붙일 때 한 묶음으로 움직여요 */
+  const toSticker = async (ids: string[]) => {
+    const packed = packKit(items, ids);
+    if (!packed.length) return showHint("사진 · 링크 자료는 스티커 목록에 못 넣어요");
+    const group = packed.length > 1 ? crypto.randomUUID() : undefined;
+    const first = packed.find((it) => it.type === "sticker" || (it.type === "text" && it.text.trim()));
+    const name = (first?.type === "sticker" ? wordsOf(first).find(Boolean) || stickerOf(first.name).label : first?.type === "text" ? plainText(first.text).trim().split("\n")[0] : "내 스티커").slice(0, 20);
+    const kit: Kit = { id: crypto.randomUUID(), name, sticker: true, items: packed.map((it) => ({ ...it, group })) };
+    try {
+      await setKits([kit, ...(await getKits())]);
+      showUndo(`‘${name}’ 스티커를 목록에 넣었어요`, () => void getKits().then((all) => setKits(all.filter((k) => k.id !== kit.id))));
+    } catch {
+      showHint("스티커를 저장하지 못했어요");
+    }
   };
   /** 고른 것(구역이면 안에 든 것까지)을 묶음으로 */
   const toKit = () => {
@@ -1683,7 +1789,7 @@ export default function Board({
       // 뒤따르는 클릭은 한 번 더 열지 않게 막아요
       justDragged.current = true;
       setTimeout(() => (justDragged.current = false), 0);
-      if (t.id && !t.moved) tapItem(t.id);
+      if (t.id && !t.moved) tapItem(t.id, t.check);
       if (edit && blankTap.current && !t.moved) {
         const cv = canvasRef.current!.getBoundingClientRect();
         addBox({ x: (t.x - cv.left) / scale, y: (t.y - cv.top) / scale });
@@ -1814,6 +1920,7 @@ export default function Board({
         if (talking) return closeTalk();
         if (overview) setOverview(false);
         if (multi.length) setMulti([]);
+        if (tinting) return setTinting(null);
         if (active && !menu && !editing) setActive(null); // 고른 하나도 풀어요
         if (tool !== "select") chooseTool("select");
       }
@@ -2098,7 +2205,7 @@ export default function Board({
       const to = {
         x: Math.round(Math.min(Math.max(d.x + dx, -it.w / 2), BOARD_W - it.w / 2)),
         y: Math.round(Math.max(d.y + dy, 0)),
-        z: d.copied || (it.z === topZ() - 1 && it.z > 0) ? it.z : topZ(), // 끌면 맨 앞으로
+        z: d.copied || it.group || (it.z === topZ() - 1 && it.z > 0) ? it.z : topZ(), // 끌면 맨 앞으로 (묶음 안의 것은 앞뒤 그대로, D102)
       };
       glide(list === items ? update(d.id, to) : list.map((s) => (s.id === d.id ? { ...s, ...to } : s)), list);
     } else if (d.kind === "size") {
@@ -2111,6 +2218,12 @@ export default function Board({
       const line = items.find((s) => s.id === d.id);
       if (line?.type === "shape" && isLine(line.kind)) {
         glide(update(d.id, stretchLine(line, Math.max(d.w + along, d.min))));
+        return;
+      }
+      if (line?.type === "ink" && line.free) {
+        // 🧩 풀린 모양: 점을 옮겨서 모양만 바뀌고 선 굵기는 그대로 (D102)
+        const was = before.current?.find((s) => s.id === d.id);
+        if (was?.type === "ink") glide(items.map((s) => (s.id === d.id ? { ...was, ...stretchInk(was, Math.round(Math.min(Math.max(d.w + along, 8), BOARD_W)), Math.round(Math.max(d.h + down, 8))) } : s)));
         return;
       }
       if (d.free) {
@@ -2168,6 +2281,8 @@ export default function Board({
       if (it?.type === "text") startEdit(it); // 글은 그냥 누르면 쓰기 (D39)
       else if (it?.type === "sticker") {
         if (stickerOf(it.name).toggle) commit(update(it.id, { on: !it.on }), prev); // ☐ ↔ ☑
+        else if (d.check !== undefined) tick(it, d.check);
+        else if (d.word !== undefined) startWords(it, d.word); // 글씨를 누르면 고치기 (D101)
       } else if (it?.type === "pick") {
         const p = pickOf.get(it.pickId);
         if (p) open(p);
@@ -2195,6 +2310,11 @@ export default function Board({
     if (it.type === "text" && e.key === "Enter") {
       e.preventDefault();
       startEdit(it);
+      return;
+    }
+    if (it.type === "sticker" && e.key === "Enter" && stickerOf(it.name).slots) {
+      e.preventDefault();
+      startWords(it);
       return;
     }
     if (it.type === "frame" && e.key === "Enter") {
@@ -2237,6 +2357,7 @@ export default function Board({
       if (p) open(p);
     } else if (act === "edit") {
       if (it.type === "text") startEdit(it);
+      else if (it.type === "sticker") startWords(it);
     } else if (act === "reset") {
       if (!p) return;
       const auto = arrange([], [p], ratioOf)[0];
@@ -2252,7 +2373,9 @@ export default function Board({
       setMulti(next.length > 1 ? next : []);
       setActive(next.length > 1 ? null : next[0]);
     }
-    else if (act === "hide") setHidden(it.id, true);
+    else if (act === "unpack") {
+      if (canUnpack(it)) unpack(it);
+    } else if (act === "hide") setHidden(it.id, true);
     else if (act === "multi") toggleMulti(it.id);
     else if (act === "rename") setRenaming(it.id);
     else if (act === "zoomto") goRegion(it);
@@ -2279,6 +2402,7 @@ export default function Board({
   };
   const focusItem = (id: string) => edit && !(multi.length > 1 && multi.includes(id)) && setActive(id); // 여러 개 · 그룹을 잡았을 땐 하나만 고르지 않아요
   const activeStamp = activeItem?.type === "sticker" && isInkStamp(activeItem.name) ? activeItem : null; // 🔖 찍은 도장 색 (D91)
+  const activeOffice = activeItem && canUnpack(activeItem) ? activeItem : null; // 💼 글씨가 든 스티커 (D101)
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
   return (
@@ -2318,6 +2442,11 @@ export default function Board({
                   ⭐ 내 묶음으로
                 </button>
               )}
+              {selItems.length > 1 && (
+                <button type="button" onClick={() => void toSticker(selItems.map((it) => it.id))} title="고른 것을 스티커 하나로 만들어 스티커 목록에 넣어요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                  ＋ 스티커 목록에
+                </button>
+              )}
             </PropBar>
           </div>
         )}
@@ -2345,6 +2474,54 @@ export default function Board({
               what={(n) => `찍은 도장 색 ${n}`}
               onPick={(color) => commit(update(activeStamp.id, { color }))}
             />
+          </div>
+        ) : edit && activeOffice && tinting?.id === activeOffice.id ? (
+          <TintBar item={activeOffice} picked={tinting.keys} many={tintMany} onMany={setTintMany} base={OFFICE_COLORS} onPick={(keys) => setTinting({ id: activeOffice.id, keys })} onTint={(tints) => commit(update(activeOffice.id, { tints }))} onEnd={() => setTinting(null)} />
+        ) : edit && activeOffice ? (
+          <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1" role="group" aria-label="스티커 색">
+            {officeOf.has(activeOffice.name) && <NoteColors ink size="h-6 w-6" base={OFFICE_COLORS} value={mainColor(activeOffice)} what={(n) => `스티커 색 ${n}`} onPick={(color) => commit(update(activeOffice.id, { color }))} />}
+            <button
+              type="button"
+              onClick={() => {
+                setCellPick(null);
+                setTinting({ id: activeOffice.id, keys: [] });
+              }}
+              title="글씨 · 도형을 하나씩 눌러 따로 색을 바꿔요"
+              className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+            >
+              🎨 조각마다 색
+            </button>
+            <button type="button" onClick={() => startWords(activeOffice)} className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+              ✍️ 글 고치기
+            </button>
+            <button type="button" onClick={() => unpack(activeOffice)} title="도형과 글을 하나씩 따로 고칠 수 있게 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+              🧩 도형 풀기
+            </button>
+            <button type="button" onClick={() => void toSticker([activeOffice.id])} title="고친 모습 그대로 스티커 목록에 넣어 두고 다시 써요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+              ＋ 스티커 목록에
+            </button>
+            {officeOf.get(activeOffice.name)?.dated === "month" && (
+              <div className="flex items-center rounded-lg border border-neutral-200" role="group" aria-label="달력의 달">
+                <button type="button" aria-label="이전 달" onClick={() => turnMonth(activeOffice, -1)} className="h-8 w-8 rounded-l-lg hover:bg-neutral-100">
+                  ‹
+                </button>
+                <button type="button" title="이번 달로" onClick={() => turnMonth(activeOffice, 0)} className="h-8 whitespace-nowrap px-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                  {monthOf(activeOffice.date).year}.{monthOf(activeOffice.date).month}
+                </button>
+                <button type="button" aria-label="다음 달" onClick={() => turnMonth(activeOffice, 1)} className="h-8 w-8 rounded-r-lg hover:bg-neutral-100">
+                  ›
+                </button>
+              </div>
+            )}
+            {officeOf.get(activeOffice.name)?.table && (
+              <TableBar
+                item={activeOffice}
+                picked={cellPick?.id === activeOffice.id ? cellPick.at : null}
+                onPick={(at) => setCellPick(at && { id: activeOffice.id, at })}
+                onGrid={(patch) => setGrid(activeOffice, patch)}
+                align={(onAlign) => <AlignButtons where="칸" onAlign={onAlign} />}
+              />
+            )}
           </div>
         ) : activeLine ? (
           <div data-prop-bar className="min-w-0 basis-full">
@@ -2449,7 +2626,7 @@ export default function Board({
           if (!edit) {
             // 🔒 평소: 어디를 끌어도 화면 이동 · 그냥 누르면 그 자료 열기 (D74)
             const on = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-board-item]") : null;
-            tap.current = e.button === 0 ? { id: talking ? null : (on?.dataset.boardItem ?? null), x: e.clientX, y: e.clientY, moved: false } : null;
+            tap.current = e.button === 0 ? { id: talking ? null : (on?.dataset.boardItem ?? null), check: spotIn(e.target).check, x: e.clientX, y: e.clientY, moved: false } : null;
             gDown(e);
             return;
           }
@@ -2646,9 +2823,9 @@ export default function Board({
                 picked={multi.includes(it.id)}
                 locked={!edit}
                 faded={rubbed.includes(it.id)}
-                upright={editing === it.id}
+                upright={editing === it.id || wording?.id === it.id}
                 label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
-                onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false })}
+                onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false, ...spotIn(e.target) })}
                 onSizeDown={(e) =>
                   start(e, {
                     kind: "size",
@@ -2705,7 +2882,27 @@ export default function Board({
                     onKeyDown={(e) => nudge(it, e)}
                   />
                 ) : it.type === "sticker" || it.type === "tape" || it.type === "ink" ? (
-                  <DecorFace item={it} scale={scale} onFocus={() => focusItem(it.id)} onKeyDown={(e) => nudge(it, e)} />
+                  <>
+                    <DecorFace item={it} scale={scale} edit={edit} active={isActive} still={wording?.id === it.id && scale >= 0.5 ? wording.at : undefined} onFocus={() => focusItem(it.id)} onKeyDown={(e) => nudge(it, e)} />
+                    {it.type === "sticker" && isActive && edit && !wording && tinting?.id !== it.id && officeOf.get(it.name)?.table && (
+                      <TableGrips
+                        item={it}
+                        scale={scale}
+                        picked={cellPick?.id === it.id ? cellPick.at : null}
+                        onPick={(at) => setCellPick({ id: it.id, at })}
+                        onLive={(patch) => {
+                          gridFrom.current ??= items;
+                          setSaved(items.map((s) => (s.id === it.id ? regrid(it, patch) : s)));
+                        }}
+                        onEnd={() => {
+                          if (gridFrom.current) commit(items, gridFrom.current);
+                          gridFrom.current = null;
+                        }}
+                      />
+                    )}
+                    {it.type === "sticker" && isActive && edit && tinting?.id === it.id && <TintPad item={it} picked={tinting.keys} many={tintMany} onPick={(keys) => setTinting({ id: it.id, keys })} />}
+                    {it.type === "sticker" && wording?.id === it.id && <StickerWords item={it} at={wording.at} scale={scale} onSpot={(at) => setWording({ id: it.id, at })} onDone={doneWords} />}
+                  </>
                 ) : it.type === "shape" ? (
                   <div
                     role="button"
@@ -3093,7 +3290,7 @@ export default function Board({
           className="fixed z-50 flex w-48 max-h-[calc(100dvh-1rem)] flex-col overflow-y-auto rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-neutral-200"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.max(8, Math.min(menu.y, window.innerHeight - 430)) }}
         >
-          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" ? PICK_MENU : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["🧩 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -3304,15 +3501,25 @@ function FrameFace({
   );
 }
 
+/** 고칠 수 있는 글 칸 알려 주기: 마우스를 올리면 하늘색 테두리 · 고르면 점선 (D101) */
+const WORD_HINT = "[&_[data-word]]:cursor-text [&_g[data-word]:hover>rect]:[stroke:#0ea5e9] [&_rect[data-word]:hover]:[stroke:#0ea5e9]";
+const WORD_SHOW = "[&_g[data-word]>rect]:[stroke:#7dd3fc] [&_rect[data-word]]:[stroke:#7dd3fc] [&_g[data-word]>rect]:[stroke-dasharray:4_3] [&_rect[data-word]]:[stroke-dasharray:4_3]";
+
 /** 🏷️ 스티커 · 🎀 테이프 (S25b ②) */
 function DecorFace({
   item,
   scale,
+  edit,
+  active,
+  still,
   onFocus,
   onKeyDown,
 }: {
   item: Extract<BoardItem, { type: "sticker" | "tape" | "ink" }>;
   scale: number;
+  edit: boolean;
+  active: boolean;
+  still?: number; // 쓰는 중인 글 칸 (D101)
   onFocus: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }) {
@@ -3322,13 +3529,13 @@ function DecorFace({
       role={toggle ? "checkbox" : "button"}
       aria-checked={toggle ? !!(item.type === "sticker" && item.on) : undefined}
       tabIndex={0}
-      aria-label={`${decorLabel(item)} (화살표로 옮기기, Delete로 지우기${toggle ? ", Enter로 체크" : ""})`}
+      aria-label={`${decorLabel(item)} (화살표로 옮기기, Delete로 지우기${toggle ? ", Enter로 체크" : item.type === "sticker" && stickerOf(item.name).slots ? ", Enter로 글 고치기" : ""})`}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
-      className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${toggle ? "cursor-pointer" : "cursor-grab"}`}
+      className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 [&_[data-check]]:cursor-pointer ${edit ? WORD_HINT : ""} ${edit && active ? WORD_SHOW : ""} ${toggle ? "cursor-pointer" : "cursor-grab"}`}
       style={item.type === "tape" ? tapeStyle(item.pattern, item.color, scale, item.h * scale) : undefined}
     >
-      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} text={item.text} frame={item.frame} />}
+      {item.type === "sticker" && <StickerArt name={item.name} on={item.on} date={item.date} line={item.line} color={item.color} text={item.text} frame={item.frame} words={item.words} checks={item.checks} still={still} grid={item} />}
       {item.type === "ink" && <InkArt brush={item.brush} color={item.color} size={item.size} dash={item.dash} closed={item.closed} poly={item.poly} fillColor={item.fillColor} noLine={item.noLine} pts={item.pts} vw={item.vw} vh={item.vh} />}
     </div>
   );

@@ -10,7 +10,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { pickLabel, useObjectUrl } from "./PickTile";
+import { pickLabel } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import { setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
 import { ProjectInfoEditor, ProjectInfoLines, ownerLabel, periodLabel } from "./ProjectInfo";
 import type { Drawer, Pick } from "@/lib/types";

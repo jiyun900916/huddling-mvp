@@ -235,6 +235,12 @@ export interface StickerItem extends BoardItemBase {
   color?: string; // 선 색 (D40). 없으면 처음 색
   text?: string; // 🔖 내 도장 글자 (D90)
   frame?: StampFrame; // 🔖 도장 테두리 모양. 없으면 원 (D92)
+  words?: string[]; // ✍️ 고친 글씨, 글 칸 차례대로 (D101). 없으면 처음 글
+  checks?: number[]; // ☑ 체크한 칸 번호 (D101). 달력은 동그라미 친 날짜 (D106)
+  tints?: Record<string, { f?: string; s?: string }>; // 🎨 조각마다 바꾼 색: 면(글씨) · 선 (D109)
+  rows?: number[]; // ▦ 표 줄 높이 · 칸 너비 (스티커 처음 크기 기준, D105). 없으면 처음대로
+  cols?: number[];
+  cells?: Record<number, { a?: "left" | "center" | "right"; v?: "top" | "middle" | "bottom" }>; // 글 칸 번호 → 정렬
   pin?: string; // 🔖 도장이 찍힌 칸 id. 그 칸을 따라다녀요 (D90)
 }
 
@@ -256,6 +262,7 @@ export interface InkItem extends BoardItemBase {
   poly?: boolean; // 점 사이를 곧게 (다각형)
   fillColor?: string; // 면 색. 없으면 투명
   noLine?: boolean; // 선 없애기
+  free?: boolean; // 🧩 스티커에서 풀린 모양: 가로 · 세로를 따로 늘려요 (D102)
   pts: number[];
   vw: number;
   vh: number;
@@ -366,6 +373,7 @@ export interface Kit {
   id: string;
   name: string;
   items: BoardItem[];
+  sticker?: boolean; // ＋ 고쳐서 스티커 목록에 넣은 것 (D103). 묶음 칸에는 안 보여요
 }
 
 /** ＋ 내 스티커 · 내 글꼴 (D100) */

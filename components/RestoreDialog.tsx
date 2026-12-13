@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
-import { StorageFullError, countPicks, openBackup, restoreBackup } from "@/lib/store";
+import { FilesBlockedError, StorageFullError, countPicks, openBackup, restoreBackup } from "@/lib/store";
 import { downloadBackup } from "./backupFile";
 
 type How = "merge" | "replace" | "aside";
@@ -70,7 +70,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
       setBusy("되살리는 중…");
       setResult(doneText(how, await restoreBackup(backup, how)));
     } catch (e) {
-      setError(e instanceof StorageFullError ? "저장 공간이 모자라서 멈췄어요. 바뀐 건 없어요." : "되살리지 못했어요. 바뀐 건 없어요. 다시 해 주세요.");
+      setError(e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "저장 공간이 모자라서 멈췄어요. 바뀐 건 없어요." : "되살리지 못했어요. 바뀐 건 없어요. 다시 해 주세요.");
     } finally {
       setBusy("");
       setSure(null);

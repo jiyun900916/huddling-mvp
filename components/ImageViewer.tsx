@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useEditMemo } from "./PickMenu";
+import { useObjectUrl } from "./useObjectUrl";
 import { getViewerMemoSide, setViewerMemoSide, type MemoSide } from "@/lib/store";
 import type { Pick } from "@/lib/types";
 
@@ -33,7 +34,7 @@ export default function ImageViewer({
   onClose: () => void;
   pick?: Pick; // 있으면 메모 칸을 보여 줘요 (픽하기 창 미리보기에는 없음)
 }) {
-  const [src, setSrc] = useState<string | null>(null);
+  const src = useObjectUrl(blob);
   const [more, setMore] = useState(false);
   const [side, setSide] = useState<MemoSide>("bottom");
   const [expanded, setExpanded] = useState(false);
@@ -42,12 +43,6 @@ export default function ImageViewer({
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const atSide = !!pick && wide && side === "side";
-
-  useEffect(() => {
-    const url = URL.createObjectURL(blob);
-    queueMicrotask(() => setSrc(url));
-    return () => URL.revokeObjectURL(url);
-  }, [blob]);
 
   useEffect(() => {
     if (pick) getViewerMemoSide().then(setSide);

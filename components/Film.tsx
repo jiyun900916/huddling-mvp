@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 export function FilmCanister({
   name,
   color,
+  none,
   href,
   photo,
   info,
@@ -23,6 +24,7 @@ export function FilmCanister({
 }: {
   name: string;
   color: string;
+  none?: boolean; // 볼 자료가 없으면 무채색 (D113)
   href?: string;
   photo?: ReactNode;
   info?: ReactNode;
@@ -36,10 +38,10 @@ export function FilmCanister({
       className={`group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl shadow-sm sm:w-40 ${
         href ? "transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0" : ""
       }`}
-      style={{ background: color }}
+      style={{ background: none ? "#c4c4c4" : color, filter: none ? "grayscale(1)" : undefined }}
     >
-      <span aria-hidden className={`${cap} -top-0.5`} />
-      <span aria-hidden className={`${cap} -bottom-0.5`} />
+      <span aria-hidden className={`${cap} -top-0.5 ${none ? "opacity-40" : ""}`} />
+      <span aria-hidden className={`${cap} -bottom-0.5 ${none ? "opacity-40" : ""}`} />
 
       {/* 폰: 세로 이름 (href가 있으면 아래 통 전체 링크가 받아요) */}
       {href ? (

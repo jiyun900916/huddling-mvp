@@ -144,12 +144,55 @@ async function requestPersistOnce() {
   }
 }
 
+// ---------- 사파리에서 그림이 사라지지 않게 (D112) ----------
+// 사파리는 자료를 다시 저장하면 전에 꺼내 준 그림 · 파일을 지워 버려요 (열어 본 횟수만 적어도).
+// 그래서 쓰기 바로 전에 메모리로 옮겨 담고, 벌써 지워졌으면 저장소에서 새로 꺼내요.
+
+type Home = { store: "picks" | "drawers" | "assets"; id: string; field: string };
+const homes = new WeakMap<Blob, Home>();
+const isSafari = () => typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent);
+
+function noteHomes<T extends { id: string }>(store: Home["store"], rows: T[], fields: (keyof T & string)[]): T[] {
+  if (isSafari())
+    for (const row of rows)
+      for (const field of fields) {
+        const b = row[field];
+        if (b instanceof Blob) homes.set(b, { store, id: row.id, field });
+      }
+  return rows;
+}
+/** 형식만 바꿔 감싼 파일도 원래 자리를 기억하게 */
+export function sameHome(from: Blob, to: Blob): Blob {
+  const home = homes.get(from);
+  if (home) homes.set(to, home);
+  return to;
+}
+/** 저장소에서 꺼낸 그림 · 파일을 안전하게 쓰기. 사파리가 아니면 그대로 돌려줘요 */
+export async function liveBlob(blob: Blob): Promise<Blob> {
+  const home = homes.get(blob);
+  if (!home) return blob;
+  let from = blob;
+  for (let i = 0; i < 12; i++) {
+    if (i > 1) await new Promise((r) => setTimeout(r, 60 * i)); // 저장이 몰릴 때는 조금씩 더 기다려요 (다 합쳐 약 4초)
+    try {
+      return new Blob([await from.arrayBuffer()], { type: blob.type });
+    } catch {
+      const db = await openDb();
+      const row = (await done(db.transaction(home.store).objectStore(home.store).get(home.id))) as Record<string, unknown> | undefined;
+      const next = row?.[home.field];
+      if (!(next instanceof Blob)) break;
+      from = next;
+    }
+  }
+  return blob;
+}
+
 // ---------- 드로어 ----------
 
 export async function listDrawers(): Promise<Drawer[]> {
   const db = await openDb();
   const all = await done(db.transaction("drawers").objectStore("drawers").getAll() as IDBRequest<Drawer[]>);
-  return all.filter((d) => !d.deletedAt).sort((a, b) => a.order - b.order);
+  return noteHomes("drawers", all.filter((d) => !d.deletedAt), ["labelPhoto"]).sort((a, b) => a.order - b.order);
 }
 
 /** 새 드로어를 만들어요. 같은 이름이 이미 있으면 그걸 돌려줘요. */
@@ -248,7 +291,7 @@ export async function putBackDrawers(was: Map<string, string[]>): Promise<void> 
 export async function listPicks(): Promise<Pick[]> {
   const db = await openDb();
   const all = await done(db.transaction("picks").objectStore("picks").getAll() as IDBRequest<Pick[]>);
-  return all.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return noteHomes("picks", all.filter((p) => !p.deletedAt), ["thumb", "image", "file"]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /**
@@ -275,6 +318,53 @@ export class StorageFullError extends Error {
     super("저장 공간이 부족해요.");
     this.name = "StorageFullError";
   }
+}
+
+/** 🕶️ 사파리 시크릿 창처럼 글은 저장되는데 사진 · 파일은 막힌 곳 (D104) */
+export class FilesBlockedError extends Error {
+  constructor() {
+    super("시크릿(개인정보 보호) 창에서는 사진 · 파일을 저장할 수 없어요. 보통 창에서 열어 주세요.");
+    this.name = "FilesBlockedError";
+  }
+}
+
+let filesOk: Promise<boolean> | null = null;
+/**
+ * 사진 · 파일을 저장할 수 있나요? (사파리 시크릿 창은 안 돼요) 한 번만 물어보고 기억해요.
+ * ⚠️ 꼭 따로 떨어진 저장소에서 해요: 사파리는 같은 저장소에서 파일을 넣었다 바로 빼면
+ *    다음에 저장하는 그림과 자리를 헷갈려서 그림이 망가져요 (2026-12-13 확인)
+ */
+export function canKeepFiles(): Promise<boolean> {
+  if (!isSafari()) return Promise.resolve(true);
+  filesOk ??= new Promise<boolean>((resolve) => {
+    const NAME = "repick-check";
+    const ask = indexedDB.open(NAME, 1);
+    ask.onupgradeneeded = () => ask.result.createObjectStore("s");
+    ask.onerror = () => resolve(true); // 저장소를 못 연 건 다른 문제예요
+    ask.onsuccess = () => {
+      const db = ask.result;
+      const end = (ok: boolean) => {
+        db.close();
+        indexedDB.deleteDatabase(NAME);
+        resolve(ok);
+      };
+      try {
+        const tx = db.transaction("s", "readwrite");
+        tx.oncomplete = () => end(true);
+        tx.onabort = () => end(false);
+        tx.objectStore("s").put(new Blob(["1"]), "a");
+      } catch {
+        end(false);
+      }
+    };
+  });
+  return filesOk;
+}
+
+/** 저장 실패를 쉬운 까닭으로 바꿔요 */
+async function whyFailed(e: unknown, tx?: IDBTransaction): Promise<unknown> {
+  if (isQuotaError(e) || isQuotaError(tx?.error)) return new StorageFullError();
+  return (await canKeepFiles()) ? e : new FilesBlockedError();
 }
 
 function isQuotaError(e: unknown) {
@@ -370,8 +460,7 @@ export async function savePick(input: PickInput): Promise<Pick> {
     if (drawer) drawers.put({ ...drawer, lastUsedAt: t } satisfies Drawer);
     await finished(tx);
   } catch (e) {
-    if (isQuotaError(e)) throw new StorageFullError(); // 조용히 실패하지 않아요
-    throw e;
+    throw input.kind === "link" ? (isQuotaError(e) ? new StorageFullError() : e) : await whyFailed(e); // 조용히 실패하지 않아요
   }
   emitChange();
   void requestPersistOnce();
@@ -769,7 +858,7 @@ export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "a
     } catch {
       // 이미 멈췄어요
     }
-    throw isQuotaError(e) || isQuotaError(tx.error) ? new StorageFullError() : e;
+    throw await whyFailed(e, tx);
   }
 }
 
@@ -871,7 +960,7 @@ export async function setKits(kits: Kit[]): Promise<void> {
 export async function listAssets(): Promise<Asset[]> {
   const db = await openDb();
   const all = await done(db.transaction("assets").objectStore("assets").getAll() as IDBRequest<Asset[]>);
-  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return noteHomes("assets", all, ["blob"]).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 export async function addAsset(a: Omit<Asset, "id" | "createdAt">): Promise<Asset> {
   const asset: Asset = { ...a, id: crypto.randomUUID(), createdAt: now() };
@@ -881,7 +970,7 @@ export async function addAsset(a: Omit<Asset, "id" | "createdAt">): Promise<Asse
     tx.objectStore("assets").add(asset);
     await finished(tx);
   } catch (e) {
-    throw isQuotaError(e) || isQuotaError(tx.error) ? new StorageFullError() : e;
+    throw await whyFailed(e, tx);
   }
   return asset;
 }
@@ -1056,7 +1145,8 @@ export async function setDrawerStatus(drawerId: string, status: Drawer["status"]
 }
 
 /** 🎞️ 프로젝트 정보 한꺼번에 저장 (D35). 설명을 처음 적으면 묶음 미리보기가 [📄 내 설명]으로 */
-export async function setDrawerInfo(drawerId: string, info: DrawerInfo): Promise<void> {
+export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promise<void> {
+  const info = given.labelPhoto ? { ...given, labelPhoto: await liveBlob(given.labelPhoto) } : given;
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");

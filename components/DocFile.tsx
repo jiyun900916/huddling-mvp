@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { useSelecting } from "./Selecting";
 import { stampOf, stampText } from "./PickInfo";
-import { useObjectUrl } from "./PickTile";
-import { getDocVeils, getDocViews, markOpened, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
+import { useObjectUrl } from "./useObjectUrl";
+import { getDocVeils, getDocViews, liveBlob, markOpened, sameHome, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
 import { ChangeList } from "./StageViews";
 import { canLookInside, officeLook, type OfficeLook } from "@/lib/office";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
@@ -151,18 +151,20 @@ const typed = (p: Pick) => {
   let b = typedCache.get(f);
   if (!b) {
     b = new Blob([f], { type: p.fileType || (kindOfFile(p) === "pdf" ? "application/pdf" : "application/octet-stream") });
-    typedCache.set(f, b);
+    typedCache.set(f, sameHome(f, b));
   }
   return b;
 };
 
 /** 원래 파일 이름으로 내려받기 */
 export function downloadFile(p: Pick) {
-  if (!p.file) return;
-  const url = URL.createObjectURL(typed(p));
+  if (p.file) void liveBlob(typed(p)).then((b) => saveAs(b, p.fileName || "file"));
+}
+function saveAs(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = p.fileName || "file";
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -190,10 +192,14 @@ export function openFileTab(p: Pick) {
   if (!p.file) return;
   void markOpened(p.id);
   if (kindOfFile(p) === "other") return downloadFile(p);
-  const url = URL.createObjectURL(typed(p));
-  const w = window.open(url, "_blank", "noopener");
-  if (!w) downloadFile(p); // 새 탭이 막히면 내려받기
-  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+  const w = window.open("", "_blank"); // 누른 순간에 열어야 안 막혀요. 파일은 그다음에 넣어요
+  if (!w) return downloadFile(p); // 새 탭이 막히면 내려받기
+  w.opener = null;
+  void liveBlob(typed(p)).then((b) => {
+    const url = URL.createObjectURL(b);
+    w.location.replace(url);
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+  });
 }
 
 /** 서류를 새 탭으로: 파일은 새 탭/내려받기, 문서 링크는 새 탭 */
@@ -235,9 +241,8 @@ function TextPeek({ blob }: { blob: Blob }) {
   const [text, setText] = useState("");
   useEffect(() => {
     let alive = true;
-    blob
-      .slice(0, 1200)
-      .text()
+    liveBlob(blob)
+      .then((b) => b.slice(0, 1200).text())
       .then((t) => alive && setText(t))
       .catch(() => {});
     return () => {

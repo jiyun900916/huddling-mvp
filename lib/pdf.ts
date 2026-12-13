@@ -2,6 +2,7 @@
 // 파일 내용은 내 브라우저 안에서만 그려요. 서버로 보내지 않아요.
 
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { liveBlob } from "./store";
 
 type PdfJs = typeof import("pdfjs-dist");
 let loading: Promise<PdfJs> | null = null;
@@ -23,7 +24,7 @@ const tasks = new WeakMap<PdfDoc, { destroy: () => Promise<void> }>();
 /** PDF 파일 열기 (다 쓰면 closePdf) */
 export async function openPdf(file: Blob): Promise<PdfDoc> {
   const lib = await pdfjs();
-  const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const task = lib.getDocument({ data: new Uint8Array(await (await liveBlob(file)).arrayBuffer()) });
   const doc = await task.promise;
   tasks.set(doc, task);
   return doc;

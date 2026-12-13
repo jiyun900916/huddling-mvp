@@ -252,7 +252,8 @@ export default function ToolDock({
   return (
     <div
       ref={rootRef}
-      className="fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2"
+      // 고르기 줄이 안 보일 때는 그 빈 자리가 보드를 막지 않게 (D112)
+      className={`fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2 ${showOptions || listOpen || panel ? "" : "pointer-events-none"}`}
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       // 글 쓰는 중에는 마우스가 나가도(이모지 창 · 한자 고르기) 안 접어요. 다 쓰고 다른 곳을 누르면 접혀요 (D91)
       onPointerLeave={(e) => e.pointerType === "mouse" && !isTyping(document.activeElement) && setOpen(false)}
@@ -336,7 +337,7 @@ export default function ToolDock({
       <div
         data-dock-options
         className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
-          showOptions ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+          panel || listOpen ? "hidden" : showOptions ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
@@ -401,7 +402,7 @@ export default function ToolDock({
       </div>
 
       {/* 도구 줄: 지금 도구 하나 → 펼치면 모두 · 옆에 🔭 구역 목록 */}
-      <div className="flex items-end gap-2">
+      <div className="pointer-events-auto flex items-end gap-2">
       <div
         role="toolbar"
         aria-label={edit ? "편집 도구" : "보드 도구"}

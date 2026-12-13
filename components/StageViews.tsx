@@ -7,7 +7,8 @@
 
 import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState } from "react";
-import PickTile, { pickLabel, useObjectUrl } from "./PickTile";
+import PickTile, { pickLabel } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
@@ -65,10 +66,10 @@ export function StageBar({
         type="button"
         disabled={busy}
         onClick={() => fileRef.current?.click()}
-        title={`이 프로젝트에 ${upTo}(으)로 올려요`}
+        title={`내 컴퓨터 · 폰에 있는 파일을 ${upTo}(으)로 담아요`}
         className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
       >
-        {busy ? "올리는 중…" : `＋ ${upTo} 올리기`}
+        {busy ? "담는 중…" : `＋ ${upTo} 추가`}
       </button>
       {stage === "doc" && onDocLink && (
         <form
@@ -270,7 +271,7 @@ function Empty({ stage }: { stage: PickStage }) {
       아직 {icon} {name}
       {(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어요
       <br />
-      <span className="text-xs text-neutral-400">[＋ {name} 올리기] · 사진 [⋯] → 🏷️ 자료 정보</span>
+      <span className="text-xs text-neutral-400">[＋ {name} 추가] · 사진 [⋯] → 🏷️ 자료 정보</span>
     </p>
   );
 }
@@ -806,7 +807,7 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
         onClick={() => ref.current?.click()}
         className="ml-auto shrink-0 rounded-full bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
       >
-        {busy ? "올리는 중…" : "＋ 새 버전 올리기"}
+        {busy ? "담는 중…" : "＋ 새 버전 추가"}
       </button>
       <input
         ref={ref}

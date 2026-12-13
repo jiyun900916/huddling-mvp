@@ -7,9 +7,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ImageViewer from "./ImageViewer";
-import { pickLabel, useObjectUrl } from "./PickTile";
+import { pickLabel } from "./PickTile";
+import { useObjectUrl } from "./useObjectUrl";
 import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } from "@/lib/image";
-import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, savePick, setPickLookHash, StorageFullError } from "@/lib/store";
+import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, liveBlob, savePick, setPickLookHash, FilesBlockedError, StorageFullError } from "@/lib/store";
 import { isChosungOnly, toChosung } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
@@ -76,7 +77,7 @@ export default function PickDialog({
         let h = p.lookHash;
         if (h?.length !== LOOK_LEN) {
           try {
-            h = await lookHashOf(p.thumb);
+            h = await lookHashOf(await liveBlob(p.thumb));
             void setPickLookHash(p.id, h); // 예전 캡처는 처음 비교할 때 한 번만 만들어 둬요
           } catch {
             continue;
@@ -237,7 +238,9 @@ export default function PickDialog({
       onSaved(pick, drawer);
     } catch (e) {
       setError(
-        e instanceof StorageFullError
+        e instanceof FilesBlockedError
+          ? e.message
+          : e instanceof StorageFullError
           ? "저장 공간이 부족해요. 📦 백업을 받아 두고, 안 쓰는 자료를 지워 주세요."
           : "저장하지 못했어요. 다시 눌러 주세요.",
       );

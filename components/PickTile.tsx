@@ -9,21 +9,11 @@
 // - 구석 [⋯]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
 
 import { DocPreview, isDoc, openPick } from "./DocFile";
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
 import type { Pick } from "@/lib/types";
-
-export function useObjectUrl(blob: Blob | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!blob) return;
-    const u = URL.createObjectURL(blob);
-    queueMicrotask(() => setUrl(u));
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return blob ? url : null;
-}
 
 export const pickLabel = (p: Pick) => (p.kind === "image" ? p.memo || "캡처" : p.title || p.siteName);
 

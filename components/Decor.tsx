@@ -35,7 +35,7 @@ import {
 import type { ListAct } from "@/lib/noteText";
 import { isMine, useMyThings, type MyId } from "@/lib/myThings";
 import { CURVES } from "./CurveText";
-import { AddMine, KitTab, MineTab } from "./Kits";
+import { AddMine, KitTab, MineTab, SavedStickers } from "./Kits";
 import NoteColors from "./NoteColors";
 import { readableOn } from "@/lib/color";
 
@@ -51,12 +51,14 @@ const TABS: [Tab, string][] = [
 const tile =
   "flex items-center justify-center rounded-lg hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900";
 
+const isBig = (g: string) => g !== "회의용" && g !== "일상용"; // 글씨가 든 큰 스티커 (D101)
+
 /** 꾸미기 상자 칸 하나의 미리보기 (스티커 · 테이프 · 최근에 같이 써요) */
-function PresetTile({ p, onAdd }: { p: DecorPreset; onAdd: (p: DecorPreset) => void }) {
+function PresetTile({ p, onAdd, wide }: { p: DecorPreset; onAdd: (p: DecorPreset) => void; wide?: boolean }) {
   if (p.kind === "sticker") {
     const s = stickerOf(p.name);
     return (
-      <button type="button" onClick={() => onAdd(p)} aria-label={`${s.label} 붙이기`} title={s.label} className={`${tile} h-11 p-1.5`}>
+      <button type="button" onClick={() => onAdd(p)} aria-label={`${s.label} 붙이기`} title={s.label} className={`${tile} ${wide ? "h-20 p-1" : "h-11 p-1.5"}`}>
         <StickerArt name={p.name} />
       </button>
     );
@@ -100,13 +102,17 @@ export function DecorPanel({ onAdd: add, onKit, onFont, recent: used }: { onAdd:
           </div>
 
           {tab === "sticker" && (
-            <div className="flex max-h-[min(20rem,45vh)] flex-col gap-2 overflow-y-auto">
+            <div className="flex max-h-[min(20rem,45vh)] max-sm:max-h-[min(20rem,38dvh)] flex-col gap-2 overflow-y-auto">
+              <SavedStickers onKit={onKit} />
               {STICKER_GROUPS.map((g) => (
                 <div key={g} className="flex flex-col gap-1">
-                  <p className="text-xs text-neutral-500">{g}</p>
-                  <div className="grid grid-cols-6 gap-0.5">
+                  <p className="text-xs text-neutral-500">
+                    {g}
+                    {g === "회사 생활" && <span className="text-neutral-400"> · 붙이고 글씨를 누르면 고쳐요</span>}
+                  </p>
+                  <div className={`grid ${isBig(g) ? "grid-cols-3 gap-1" : "grid-cols-6 gap-0.5"}`}>
                     {STICKERS.filter((s) => s.group === g).map((s) => (
-                      <PresetTile key={s.name} p={{ kind: "sticker", name: s.name }} onAdd={add} />
+                      <PresetTile key={s.name} p={{ kind: "sticker", name: s.name }} onAdd={add} wide={isBig(g)} />
                     ))}
                   </div>
                 </div>

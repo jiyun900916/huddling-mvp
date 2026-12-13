@@ -13,6 +13,8 @@ import { isDoc } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
+import { addFiles } from "./addFiles";
+import { usePickInfo } from "./PickMenu";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
 import { LabelPhoto, ProjectInfoEditor, periodLabel, StatusPill, labelPhotoOf } from "./ProjectInfo";
 import { RemoteDrawers } from "./Remote";
@@ -37,7 +39,7 @@ import {
   type HomeView,
   type PickSort,
 } from "@/lib/store";
-import { PICK_STAGES, type Drawer, type Pick } from "@/lib/types";
+import { PICK_STAGES, type Drawer, type Pick, type PickStage } from "@/lib/types";
 
 const GAP = 8; // D8
 const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
@@ -207,6 +209,18 @@ function Shelf({
     touched.current = true;
   };
 
+  const canister = (
+          <FilmCanister
+            name={name}
+            none={kept.length === 0}
+            color={color ?? "#737373"}
+            href={drawer ? `/drawer/${id}` : undefined}
+            sub={drawer ? undefined : `${kept.length}장`}
+            photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
+            info={drawer && (drawer.status || periodLabel(drawer)) ? <CanisterInfo drawer={drawer} /> : undefined}
+            onEdit={drawer ? () => setEditing(true) : undefined}
+          />
+  );
   const canLeft = pos.left > 2;
   const canRight = pos.left < pos.max - 2;
   const pages = pageList.length;
@@ -340,13 +354,24 @@ function Shelf({
         </div>
       </header>
 
-      {picks.length === 0 ? (
-        <p className="text-sm text-neutral-400">아직 비어 있어요</p>
-      ) : kept.length === 0 ? (
-        <p className="text-sm text-neutral-400">
-          {isAll ? "아직" : "이 프로젝트엔"} {stageName}{josa(stageName)} 없어요
-          {isAll ? " (홈 아래 🎁 예시로 미리 볼 수도 있어요)" : ""}.
-        </p>
+      {kept.length === 0 ? (
+        // 없을 때도 필름통은 그대로 두고 무채색으로 (D113)
+        <div className="flex items-stretch" style={{ minHeight: h * 2 + GAP + (h >= 160 ? 28 : 24) }}>
+          {canister}
+          <FilmStrip attached>
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-center text-sm text-neutral-500">
+              {picks.length === 0 ? (
+                "아직 비어 있어요"
+              ) : (
+                <span>
+                  {isAll ? "아직" : "이 프로젝트엔"} {stageName}
+                  {josa(stageName)} 없어요{isAll ? " (홈 아래 🎁 예시로 미리 볼 수도 있어요)" : ""}
+                </span>
+              )}
+              {drawer && <AddHere drawerId={id} stage={stage === "all" ? "ref" : stage} what={stage === "all" ? "자료" : stageName.split(" ")[1]} />}
+            </div>
+          </FilmStrip>
+        </div>
       ) : open ? (
         // 펼침: 그 자리에서 아래로 전부 — 은은한 필름 (D34)
         <FilmEdge>
@@ -370,15 +395,7 @@ function Shelf({
           {/* 왼쪽 큰 필름통 + 이어져 나오는 필름 (사용자 그림, D34) */}
           {/* 필름통은 모든 드로어가 같은 크기 (두 줄 높이) — 사용자 요청 */}
           <div className="flex items-stretch" style={{ minHeight: h * 2 + GAP + (h >= 160 ? 28 : 24) }}>
-          <FilmCanister
-            name={name}
-            color={color ?? "#737373"}
-            href={drawer ? `/drawer/${id}` : undefined}
-            sub={drawer ? undefined : `${kept.length}장`}
-            photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
-            info={drawer && (drawer.status || periodLabel(drawer)) ? <CanisterInfo drawer={drawer} /> : undefined}
-            onEdit={drawer ? () => setEditing(true) : undefined}
-          />
+          {canister}
           <FilmStrip attached>
           <div className="group/shelf relative">
             <div
@@ -670,6 +687,42 @@ export default function DrawerShelves({
         />
       )}
     </div>
+  );
+}
+
+/** ＋ 문서 추가하기: 빈 줄에서 바로 파일 고르기 (D114) */
+function AddHere({ drawerId, stage, what }: { drawerId: string; stage: PickStage | "doc"; what: string }) {
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  const openInfo = usePickInfo();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => ref.current?.click()}
+        className="rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+      >
+        {busy ? "담는 중…" : `＋ ${what} 추가하기`}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        multiple
+        accept={stage === "doc" ? undefined : "image/*"}
+        aria-label={`${what} 파일 고르기`}
+        className="hidden"
+        onChange={async (e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (!files.length) return;
+          setBusy(true);
+          const first = await addFiles(files, { drawerId, stage });
+          setBusy(false);
+          if (first && stage !== "ref") openInfo(first); // 시안 · 최종본은 어떤 작업인지 골라요
+        }}
+      />
+    </>
   );
 }
 
