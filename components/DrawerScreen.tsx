@@ -11,19 +11,21 @@
 import justifiedLayout from "justified-layout";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Board from "./Board";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
+import { loadStep } from "./progress";
 import { SelectButton, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
 import { getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { addFiles } from "./addFiles";
-import AddMenu from "./AddMenu";
+import { NoneBox } from "./NoneYet";
+import Loading from "./Loading";
 import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
 import { toPickableUrl } from "@/lib/url";
@@ -52,12 +54,20 @@ export default function DrawerScreen({ id }: { id: string }) {
     if (onBoard || onPlan) stopSelecting(); // 보드 · 일정에는 고를 카드가 없어요
   }, [onBoard, onPlan, stopSelecting]);
   const [width, setWidth] = useState(0);
-  const boxRef = useRef<HTMLDivElement>(null);
+  // 화면 폭이 바뀌면 줄 맞춤을 다시 계산해요. 보드 · 일정에 다녀오면 칸이 새로 생겨서, 칸이 붙을 때마다 다시 재요
+  const boxRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const measure = () => el.clientWidth > 0 && setWidth(el.clientWidth);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let alive = true;
     const load = () => {
-      Promise.all([listDrawers(), listPicks()])
+      Promise.all([loadStep(listDrawers()), loadStep(listPicks())])
         .then(([ds, ps]) => {
           if (!alive) return;
           setDrawer(ds.find((d) => d.id === id) ?? null);
@@ -87,16 +97,6 @@ export default function DrawerScreen({ id }: { id: string }) {
   const shown = useMemo(() => refs.slice((page - 1) * PER_PAGE, page * PER_PAGE), [refs, page]);
   const ratioOf = useRatios(shown);
 
-  // 화면 폭이 바뀌면 줄 맞춤을 다시 계산해요
-  useLayoutEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el);
-    setWidth(el.clientWidth);
-    return () => ro.disconnect();
-  }, [drawer, refs.length > 0, stage]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const layout =
     width > 0
       ? justifiedLayout(shown.map(ratioOf), {
@@ -114,7 +114,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     document.querySelector(`[data-pick-id="${pickParam}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [pickParam, layout === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (drawer === undefined) return <p className="py-16 text-center text-sm text-neutral-400">불러오는 중…</p>;
+  if (drawer === undefined) return <Loading shape="project" />;
 
   if (drawer === null) {
     return (
@@ -249,14 +249,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage !== "all" ? (
         <ConfirmNotes drawerId={id} picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
-          <p>
-            아직 비어 있어요
-            <br />
-            <span className="text-xs text-neutral-400">홈에서 링크나 캡처를 붙여 넣어도 돼요</span>
-          </p>
-          <AddMenu drawerId={id} stage="all" wide />
-        </div>
+        <NoneBox stage="all" drawerId={id} />
       ) : onBoard ? (
         <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
       ) : (
@@ -283,7 +276,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <section className="flex flex-col gap-3" aria-label="레퍼런스">
         {multiKind && <StageHead stage="ref" count={refs.length} onMore={() => setStage("ref")} />}
         {/* 드로어 화면 = 은은한 필름 (D34) */}
-        <FilmEdge>
+        <FilmEdge ready={!!layout}>
         <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
           {layout &&
             shown.map((p, i) => {

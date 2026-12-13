@@ -14,6 +14,7 @@ import { MEMO_MAX } from "@/lib/types";
 import PickInfoDialog from "./PickInfo";
 import { SelectCover, useSelecting } from "./Selecting";
 import { showUndo } from "./Undo";
+import { holdHandlers } from "./hold";
 import { addMyThing, hideMyThing } from "@/lib/myThings";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
@@ -44,9 +45,10 @@ export function usePickMenu() {
   return useContext(Ctx);
 }
 
-/** [⋮] 버튼과 우클릭에 같이 쓰는 도우미 */
+/** 우클릭 · 폰에서 꾹 누르기로 같은 메뉴 열기 */
 export function menuHandlers(open: OpenMenu, pick: Pick) {
   return {
+    ...holdHandlers((at) => open(pick, at)),
     onContextMenu: (e: React.MouseEvent) => {
       e.preventDefault();
       open(pick, { x: e.clientX, y: e.clientY });
@@ -54,6 +56,7 @@ export function menuHandlers(open: OpenMenu, pick: Pick) {
   };
 }
 
+/** 그림 위에 얹을 때는 className에 hover-dots — 마우스를 올렸을 때만 보여요 (D120, globals.css) */
 export function PickMenuButton({ pick, className = "" }: { pick: Pick; className?: string }) {
   const open = usePickMenu();
   if (useSelecting().on) return <SelectCover pick={pick} />; // ☑ 고르는 중 (D98)

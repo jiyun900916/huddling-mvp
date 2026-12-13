@@ -162,7 +162,7 @@ export default function PickList({
               </p>
             )}
             {/* [⋮] 메뉴 (S31): 메모 고치기 · 지우기. 눌러도 카드가 열리지 않아요. 우클릭도 같은 메뉴 */}
-            <PickMenuButton pick={p} className="absolute right-2 top-2" />
+            <PickMenuButton pick={p} className="hover-dots absolute right-2 top-2" />
           </li>
         ))}
       </ul>

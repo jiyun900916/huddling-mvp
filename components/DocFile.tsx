@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { useSelecting } from "./Selecting";
-import AddMenu from "./AddMenu";
+import { NoneBox } from "./NoneYet";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./useObjectUrl";
 import { getDocVeils, getDocViews, liveBlob, markOpened, sameHome, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
@@ -311,6 +311,7 @@ export function DocPreview({ pick, fit, open }: { pick: Pick; fit?: "contain"; o
   return (
     // PC: 마우스를 올린 동안 · 폰: 꾹 누르고 있는 동안만 보여요 (D67)
     <span
+      data-no-hold
       className="block h-full w-full select-none [-webkit-touch-callout:none]"
       onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(true)}
       onPointerLeave={stop}
@@ -487,7 +488,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           </button>
         )}
       </div>
-      <PickMenuButton pick={pick} className="absolute top-1.5 right-1.5 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100" />
+      <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>
   );
 }
@@ -926,18 +927,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
       alive = false;
     };
   }, [drawerId, max]);
-  if (!picks.length) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
-        <p>
-          아직 📄 문서가 없어요
-          <br />
-          <span className="text-xs text-neutral-400">한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크</span>
-        </p>
-        {drawerId && <AddMenu drawerId={drawerId} stage="doc" wide />}
-      </div>
-    );
-  }
+  if (!picks.length) return <NoneBox stage="doc" drawerId={drawerId} />;
   const pickView = (v: DocView) => {
     setView(v);
     if (drawerId) void setDocView(drawerId, v);

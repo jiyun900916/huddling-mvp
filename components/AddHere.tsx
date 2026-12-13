@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { addFiles } from "./addFiles";
 import { usePickInfo } from "./PickMenu";
 import type { PickStage } from "@/lib/types";
 
-/** ＋ 문서 추가: 바로 파일 고르기 (D114). 홈 빈 줄 · 프로젝트 화면이 같이 써요 (⋮이 붙은 것은 AddMenu) */
-export default function AddHere({ drawerId, stage, what, className = "rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700" }: { drawerId: string; stage: PickStage | "doc"; what: string; className?: string }) {
+/** ＋ 문서 추가: 바로 파일 고르기 (D114). 모양은 AddMenu에서 정해요 */
+export default function AddHere({ drawerId, stage, what, className, onAdded, children = `＋ ${what} 추가` }: { drawerId: string; stage: PickStage | "doc"; what: string; className: string; onAdded?: () => void; children?: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   const openInfo = usePickInfo();
@@ -19,7 +19,7 @@ export default function AddHere({ drawerId, stage, what, className = "rounded-fu
         title={`내 컴퓨터 · 폰에 있는 파일을 ${what}(으)로 담아요`}
         className={`${className} disabled:opacity-50`}
       >
-        {busy ? "담는 중…" : `＋ ${what} 추가`}
+        {busy ? "담는 중…" : children}
       </button>
       <input
         ref={ref}
@@ -35,6 +35,7 @@ export default function AddHere({ drawerId, stage, what, className = "rounded-fu
           setBusy(true);
           const first = await addFiles(files, { drawerId, stage });
           setBusy(false);
+          onAdded?.();
           if (first && stage !== "ref") openInfo(first); // 시안 · 최종본은 어떤 작업인지 골라요
         }}
       />

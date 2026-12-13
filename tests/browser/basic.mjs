@@ -31,9 +31,35 @@ for (const n of names) {
   await step("찾기 (초성 ㅂㄱ)", async () => { await page.locator("[data-bigbox] input").first().fill("ㅂㄱ"); await page.getByText(/‘ㅂㄱ’ 1개/).waitFor(); await page.locator("[data-bigbox] input").first().fill(""); });
   await step("예시 프로젝트 만들기", async () => { await page.getByRole("button", { name: "카페 브랜딩" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
   await page.screenshot({ path: `proj-${n}.png` });
-  await step("PDF 올리기·첫 쪽 그림", async () => { await page.getByRole("button", { name: /^📄 문서/ }).first().click(); await page.waitForTimeout(500); const f = page.locator("input[type=file]:not([accept])").first(); await f.setInputFiles({ name: "검사.pdf", mimeType: "application/pdf", buffer: PDF }); await page.waitForTimeout(6000); const d = (await db()).filter((p) => p.kind === "file" && p.file === PDF.length); if (!d.length) throw Error("no pdf"); if (!d[0].thumb) throw Error("no thumb " + JSON.stringify(d[0])); await page.screenshot({ path: `doc-${n}.png` }); return d[0].thumb; });
+  await step("⋮ 올렸을 때만 · 폰은 꾹", async () => {
+    const card = page.locator("[data-pick-id]").filter({ has: page.locator("img") }).first(); await card.scrollIntoViewIfNeeded(); await page.mouse.move(2, 2); await page.waitForTimeout(400);
+    const seen = () => card.getByRole("button", { name: "자료 메뉴" }).evaluate((e) => +getComputedStyle(e).opacity);
+    if (await seen()) throw Error("가만히 있는데 보여요");
+    const menu = page.getByRole("menu", { name: "자료 메뉴" });
+    if (!phone) { await card.hover(); await page.waitForTimeout(400); if ((await seen()) !== 1) throw Error("올려도 안 보여요"); await page.screenshot({ path: `dots-${n}.png` }); await card.getByRole("button", { name: "자료 메뉴" }).click(); await menu.waitFor(); }
+    else {
+      const b = await card.boundingBox(); const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      // 손가락 흉내: 대기 → (밀기) → 떼기
+      const finger = (type, p) => card.evaluate((el, [type, p]) => { const e = new Event(type, { bubbles: true, cancelable: true }); const t = { clientX: p.x, clientY: p.y }; Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [t] }); el.querySelector("img").dispatchEvent(e); return e.defaultPrevented; }, [type, p]);
+      await finger("touchstart", at); await finger("touchmove", { x: at.x - 40, y: at.y }); await page.waitForTimeout(700); await finger("touchend", at); if (await menu.isVisible()) throw Error("밀었는데 메뉴가 열려요");
+      await finger("touchstart", at); await page.waitForTimeout(700); await menu.waitFor(); if (!(await finger("touchend", at))) throw Error("손을 떼면 사진도 열려요"); await page.screenshot({ path: `dots-${n}.png` });
+    }
+    await page.keyboard.press("Escape"); await menu.waitFor({ state: "detached" });
+  });
+  await step("PDF 올리기·첫 쪽 그림", async () => { await page.getByRole("button", { name: /^📄 문서/ }).first().click(); await page.waitForTimeout(500); await page.getByRole("button", { name: /추가하기/ }).first().click(); const [f] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("group", { name: "추가하기" }).getByRole("button", { name: /문서 추가/ }).click()]); await f.setFiles({ name: "검사.pdf", mimeType: "application/pdf", buffer: PDF }); await page.waitForTimeout(6000); const d = (await db()).filter((p) => p.kind === "file" && p.file === PDF.length); if (!d.length) throw Error("no pdf"); if (!d[0].thumb) throw Error("no thumb " + JSON.stringify(d[0])); await page.screenshot({ path: `doc-${n}.png` }); return d[0].thumb; });
   await step("가로 넘침", async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (w > 0) throw Error("넘침 " + w); });
   await step("📅 일정", async () => { await page.getByRole("tab", { name: /일정/ }).click(); await page.waitForTimeout(1500); await page.screenshot({ path: `plan-${n}.png` }); });
+  await step("일정 · 보드에 다녀와도 레퍼런스가 보임", async () => {
+    await page.getByRole("tab", { name: /모아 보기/ }).click(); await page.getByRole("button", { name: /^전체/ }).first().click(); // 앞에서 📄 문서를 골라 뒀어요
+    const refs = page.getByRole("region", { name: "레퍼런스", exact: true });
+    for (const t of [/일정/, /보드/]) {
+      await page.getByRole("tab", { name: t }).click(); await page.waitForTimeout(1200);
+      await page.getByRole("tab", { name: /모아 보기/ }).click(); await page.waitForTimeout(1200);
+      if (!(await refs.locator("[data-pick-id]").count())) throw new Error("레퍼런스가 비어 보여요 " + t);
+    }
+    await refs.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); await page.screenshot({ path: `back-${n}.png` });
+    return (await refs.locator("[data-pick-id]").count()) + "장";
+  });
   await step("🗺️ 보드 열기", async () => { await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1500); await page.screenshot({ path: `board-${n}.png` }); return (await page.locator("[data-board-item]").count()) + "칸"; });
   const ed = page.getByRole("button", { name: "편집하기" }).first(); if (await ed.isVisible()) await ed.click();
   const stick = page.getByRole("button", { name: /^스티커 ·/ }).first();

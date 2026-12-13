@@ -1,9 +1,10 @@
 "use client";
 
-// ＋ 추가 공통 버튼 (D116): [＋ 레퍼런스 추가 | ⋮]. ⋮을 누르면 📂 다른 프로젝트 목록이, 프로젝트를 누르면 그 안의 자료가 펼쳐져요
+// ＋ 추가 공통 버튼 (D116 · D123): 앱 어디서나 [＋ 추가하기 ▾] → 📄 문서 추가 · 📂 프로젝트에서 가져오기
+// 📂 가져오기를 고르면 다른 프로젝트 목록이, 프로젝트를 누르면 그 안의 자료가 펼쳐져요
 // 복사본이 아니라 같은 자료를 이 프로젝트에도 넣어요 (D98)
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AddHere from "./AddHere";
 import AddPicks from "./AddPicks";
 import { Choices, kindName, ofKind, useChoiceTools } from "./PickChoices";
@@ -11,69 +12,117 @@ import { sortPicks } from "./pickSort";
 import { ToolArrow } from "./ToolSelect";
 import { showUndo } from "./Undo";
 import { listDrawers, listPicks, movePicks, onStoreChange, putBackDrawers } from "@/lib/store";
-import { PICK_STAGES, type Pick, type PickStage } from "@/lib/types";
+import { PICK_STAGES, type Drawer, type Pick, type PickStage } from "@/lib/types";
+
+type Stage = PickStage | "doc" | "all";
+/** "전체"를 보는 중에 추가하면 레퍼런스로 담아요 */
+const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
+const iconOf = (stage: Stage) => PICK_STAGES.find(([k]) => k === toOf(stage))?.[1] ?? "📄";
 
 type Group = { id: string; name: string; color: string; picks: Pick[] };
 
 /**
- * ＋ 추가 · 📂 가져오기. 펼치는 내용은 같고 모양만 둘이에요.
- * - 위쪽 줄: 한 덩어리 [＋ 문서 추가 | ⋮] (줄바꿈되는 flex-wrap 줄 안에 넣어요)
- * - 가운데 빈 화면(wide): 나란히 [＋ 문서 추가] [📂 다른 프로젝트에서 가져오기 ▾]
+ * - bar: 프로젝트 화면 위쪽 줄 (flex-wrap 줄 안에 넣어요)
+ * - 아니면 가운데 빈 화면
+ * - 전체 · 미지정에서는 drawerId 대신 into를 줘요 → 고른 다음 어느 프로젝트에 넣을지 골라요
  */
-export default function AddMenu({ drawerId, stage, wide }: { drawerId: string; stage: PickStage | "doc" | "all"; wide?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const [finding, setFinding] = useState(false);
-  const to = stage === "all" ? "ref" : stage;
-  const what = to === "doc" ? "문서" : PICK_STAGES.find(([k]) => k === to)![2];
-  const panel = (
+export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean }) {
+  // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
+  const [step, setStep] = useState<"closed" | "menu" | "addTo" | "takeTo" | "take">("closed");
+  const [target, setTarget] = useState(drawerId);
+  const to = toOf(stage);
+  const what = kindName(to);
+  const item = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-neutral-800 hover:bg-neutral-100";
+  const open = step !== "closed";
+  const addLabel = (
     <>
-      {open && <Groups key={stage} drawerId={drawerId} stage={stage} onFind={() => setFinding(true)} />}
-      {finding && <AddPicks drawerId={drawerId} onClose={() => setFinding(false)} />}
+      <span aria-hidden>{iconOf(stage)}</span> {what} 추가
     </>
   );
-  if (wide)
-    return (
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
-        <AddHere drawerId={drawerId} stage={to} what={what} />
+  const take = (id: string) => {
+    setTarget(id);
+    setStep("take");
+  };
+
+  // 메뉴 밖을 누르거나 Esc면 닫아요 (가져올 목록은 그대로 둬요)
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inMenu = open && step !== "take";
+  useEffect(() => {
+    if (!inMenu) return;
+    const away = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !boxRef.current?.contains(e.target as Node)) setStep("closed");
+    };
+    window.addEventListener("mousedown", away);
+    window.addEventListener("keydown", away);
+    return () => {
+      window.removeEventListener("mousedown", away);
+      window.removeEventListener("keydown", away);
+    };
+  }, [inMenu]);
+  // 메뉴는 화면을 밀지 않고 위에 떠요
+  const box = `absolute top-full z-30 mt-1.5 w-max max-w-64 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg max-sm:max-w-48 ${bar ? "right-0" : "left-1/2 -translate-x-1/2"}`;
+
+  return (
+    <div ref={boxRef} className={bar ? "contents" : "flex w-full flex-col items-center gap-2"}>
+      <div className="relative">
         <button
           type="button"
           aria-expanded={open}
-          aria-label="다른 프로젝트에서 가져오기"
-          title="다른 프로젝트에서 가져오기"
-          onClick={() => setOpen(!open)}
-          className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700 hover:border-neutral-700"
+          onClick={() => setStep(open ? "closed" : "menu")}
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-500 text-sm font-medium text-white hover:bg-neutral-600 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
         >
-          <span aria-hidden>📂</span>
-          <span>
-            <span className="max-sm:hidden">다른 프로젝트에서 </span>가져오기
-          </span>
+          ＋ 추가하기
           <ToolArrow up={open} />
         </button>
-        {panel}
+        {step === "menu" && (
+          <div role="group" aria-label="추가하기" className={box}>
+            {drawerId ? (
+              <AddHere drawerId={drawerId} stage={to} what={what} onAdded={() => setStep("closed")} className={item}>
+                {addLabel}
+              </AddHere>
+            ) : (
+              <button type="button" onClick={() => setStep("addTo")} className={item}>
+                {addLabel}
+              </button>
+            )}
+            <button type="button" onClick={() => (drawerId ? take(drawerId) : setStep("takeTo"))} className={item}>
+              <span aria-hidden>📂</span> 프로젝트에서 가져오기
+            </button>
+          </div>
+        )}
+        {(step === "addTo" || step === "takeTo") && (
+          <div role="group" aria-label="넣을 프로젝트" className={`max-h-56 overflow-y-auto ${box}`}>
+            <button type="button" onClick={() => setStep("menu")} className={`${item} text-xs text-neutral-500`}>
+              ‹ 어느 프로젝트에 넣을까요?
+            </button>
+            {into.map((d) => {
+              const name = (
+                <>
+                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
+                  <span className="min-w-0 truncate">{d.name}</span>
+                </>
+              );
+              return step === "addTo" ? (
+                <AddHere key={d.id} drawerId={d.id} stage={to} what={what} onAdded={() => setStep("closed")} className={item}>
+                  {name}
+                </AddHere>
+              ) : (
+                <button key={d.id} type="button" onClick={() => take(d.id)} className={item}>
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-    );
-  const tone = "text-neutral-700 hover:bg-neutral-100";
-  return (
-    <>
-      <div className="flex items-stretch overflow-hidden rounded-full border border-neutral-300 text-sm">
-        <AddHere drawerId={drawerId} stage={to} what={what} className={`py-1.5 pl-3.5 pr-3 ${tone}`} />
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label="다른 프로젝트에서 가져오기"
-          title="다른 프로젝트에서 가져오기"
-          onClick={() => setOpen(!open)}
-          className={`border-l border-neutral-300 px-3 py-1.5 ${open ? "bg-neutral-100 " : ""}${tone}`}
-        >
-          ⋮
-        </button>
-      </div>
-      {panel}
-    </>
+      {step === "take" && target && <Groups key={stage} drawerId={target} stage={stage} />}
+    </div>
   );
 }
 
-function Groups({ drawerId, stage, onFind }: { drawerId: string; stage: PickStage | "doc" | "all"; onFind: () => void }) {
+/** 📂 다른 프로젝트 목록 → 자료 골라 가져오기 */
+function Groups({ drawerId, stage }: { drawerId: string; stage: Stage }) {
+  const [finding, setFinding] = useState(false);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -120,7 +169,7 @@ function Groups({ drawerId, stage, onFind }: { drawerId: string; stage: PickStag
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-neutral-100 px-4 py-2 text-sm">
         <h3 className="mr-auto min-w-0 truncate font-medium text-neutral-800">📂 다른 프로젝트</h3>
         <div className="order-last -ml-2 w-full sm:order-none sm:ml-0 sm:w-auto">{bar}</div>
-        <button type="button" onClick={onFind} title="모든 종류에서 글자로 찾아 골라요" className="shrink-0 rounded-full px-2 py-0.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+        <button type="button" onClick={() => setFinding(true)} title="모든 종류에서 글자로 찾아 골라요" className="shrink-0 rounded-full px-2 py-0.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
           🔍 찾기
         </button>
       </div>
@@ -155,6 +204,7 @@ function Groups({ drawerId, stage, onFind }: { drawerId: string; stage: PickStag
           가져오기
         </button>
       </div>}
+      {finding && <AddPicks drawerId={drawerId} onClose={() => setFinding(false)} />}
     </section>
   );
 }

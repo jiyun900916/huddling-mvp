@@ -6,7 +6,7 @@
 //   메모 있는 사진엔 작은 📝 · showMemo면 늘 깔아 둬요 (홈 [📝 메모] 켜기)
 // - mode "row": 줄 높이만 정해 두고 가로는 원래 비율대로 (S5 두 줄 보기)
 // - mode "box": 줄 맞춤 계산이 정한 자리·크기에 꽉 채워요 (S6)
-// - 구석 [⋮]와 우클릭은 같은 메뉴예요 (S31 · D26). PC는 마우스를 올리면 보이고, 폰은 늘 보여요
+// - 구석 [⋮]와 우클릭은 같은 메뉴예요 (S31 · D26). 마우스를 올리면 보이고, 폰은 사진을 꾹 눌러요 (D120)
 
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import type { CSSProperties } from "react";
@@ -45,11 +45,14 @@ export default function PickTile({
     <img
       src={src}
       alt=""
-      className={mode === "row" ? "block h-full w-auto max-w-none" : "block h-full w-full object-cover"}
+      className={`photo-in block h-full ${mode === "row" ? "w-auto max-w-none" : "w-full object-cover"}`}
     />
+  ) : pick.thumb ? (
+    // ⏳ 저장된 사진을 꺼내는 중 (D119)
+    <span aria-hidden className={`loading block h-full ${mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"}`} />
   ) : (
     <span
-      className={`flex h-full flex-col items-center justify-center gap-1 bg-neutral-100 p-2 text-center ${
+      className={`flex h-full flex-col items-center justify-center gap-1 ${pick.previewAt ? "bg-neutral-100" : "loading"} p-2 text-center ${
         mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"
       }`}
     >
@@ -124,7 +127,7 @@ export default function PickTile({
       {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53 · D59: 작업 + 버전) */}
       {(pick.stage === "confirm" || pick.stage === "final") && label !== null && (
         <span
-          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-2.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:max-w-[calc(100%-0.5rem)] sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
+          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
           aria-label={label ?? (pick.stage === "final" ? "최종본" : "시안")}
         >
           {label ?? (pick.stage === "final" ? "🏁 최종" : "✅ 시안")}
@@ -132,7 +135,7 @@ export default function PickTile({
       )}
       <PickMenuButton
         pick={pick}
-        className="absolute right-1 top-1 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100 sm:group-focus-within/tile:opacity-100"
+        className="hover-dots absolute right-1 top-1 h-7 w-7 text-sm"
       />
     </div>
   );

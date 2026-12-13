@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import GuestBar from "@/components/GuestBar";
 import PickMenuProvider from "@/components/PickMenu";
 import { DocViewerHost } from "@/components/DocFile";
+import { PhotoLoading } from "@/components/Loading";
 import Remote from "@/components/Remote";
 import SelectingProvider from "@/components/Selecting";
 import UndoHost from "@/components/Undo";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+import { PRETENDARD_CSS } from "@/lib/pretendard";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -28,8 +25,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+        <link rel="stylesheet" href={PRETENDARD_CSS} precedence="default" />
+      </head>
       <body className="min-h-full flex flex-col">
         <SelectingProvider>
         <PickMenuProvider>
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Remote />
           </Suspense>
           <UndoHost />
+          <PhotoLoading />
         </PickMenuProvider>
         </SelectingProvider>
       </body>

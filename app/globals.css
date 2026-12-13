@@ -8,7 +8,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; /* 앱 전체 기본 글꼴 (D121) */
   --font-mono: var(--font-geist-mono);
 }
 
@@ -26,7 +26,46 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ⏳ 불러오는 중 (D119) — 회색 칸 위로 빛이 지나가요. 사진은 다 읽으면 부드럽게 나타나요 */
+@keyframes loading-move {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes loading-in {
+  from { opacity: 0; }
+}
+/* 꽃잎 점: 작게 있다가 → 부드럽게 --far만큼 튀어나왔다가 → 천천히 제자리 (점마다 차례로, 물결처럼 이어져요: Loading.tsx) */
+@keyframes loading-petal {
+  0%, 100% { transform: translateY(9px) scale(0.55); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  32% { transform: translateY(var(--far, -10px)) scale(1.35); animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1); }
+  78% { transform: translateY(10px) scale(0.52); animation-timing-function: ease-in-out; }
+}
+.loading {
+  background: linear-gradient(100deg, #efefef 35%, #fafafa 50%, #efefef 65%) 150% 0 / 200% 100%;
+  animation: loading-move 1.4s linear infinite;
+}
+.loading-petal { transform-box: fill-box; transform-origin: center; animation: loading-petal 1.8s infinite; }
+.loading-in { animation: loading-in 0.2s ease-out 0.2s backwards; }
+.loading-late { animation: loading-in 0.2s ease-out 0.5s backwards; } /* 간혹 느릴 때만 */
+.photo-in { animation: loading-in 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .loading, .loading-petal, .loading-in, .photo-in { animation: none; }
+}
+
+/* ⋮ 그림 위 점 세 개 (D120): 카드([data-hold])에 마우스를 올리거나 Tab으로 골랐을 때만 보여요 */
+.hover-dots { opacity: 0; transition: opacity 0.15s; }
+[data-hold]:has(:focus-visible) .hover-dots { opacity: 1; }
+@media (hover: hover) {
+  [data-hold]:hover .hover-dots { opacity: 1; }
+}
+/* 폰은 카드를 꾹 눌러 메뉴를 열어요 (hold.ts): 안 보이는 버튼 · 글자 고르기 · 링크 미리보기가 끼어들지 않게 */
+@media (hover: none) {
+  .hover-dots { pointer-events: none; }
+  [data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  [data-hold] a, [data-hold] img { -webkit-user-drag: none; }
+  [data-hold] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 }
 
 /* 📖 노트 넘기기 (D58) — 다음 장은 오른쪽에서, 이전 장은 왼쪽에서 넘어와요 */
@@ -42,4 +81,50 @@ body {
 .page-prev { animation: page-prev 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: right center; }
 @media (prefers-reduced-motion: reduce) {
   .page-next, .page-prev { animation: none; }
+}
+
+/* 고르기 목록에 여백 (D126): 크롬 · 엣지만. 모르는 브라우저(사파리 등)는 원래 목록이 그대로 나와요 */
+@supports (appearance: base-select) {
+  .roomy-select, .roomy-select::picker(select) { appearance: base-select; }
+  .roomy-select::picker(select) {
+    margin-top: 6px;
+    min-width: 10rem;
+    padding: 6px;
+    border: 1px solid var(--color-neutral-200);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  }
+  .roomy-select option {
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--color-neutral-800);
+    cursor: pointer;
+  }
+  .roomy-select option::checkmark { display: none; }
+  .roomy-select option:checked { background: var(--color-neutral-100); font-weight: 600; }
+  .roomy-select option:is(:hover, :focus-visible) { background: var(--color-neutral-100); outline: none; }
+}
+
+/* 홈 줄의 그림 버튼 (D125): 평소엔 그림만, 마우스를 올리거나 Tab으로 가면 옆으로 늘어나며 글자가 나와요 */
+.tool-word {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 0.25s ease-out, margin 0.25s ease-out, opacity 0.25s ease-out;
+}
+.tool-word > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.tool-word[data-held], .tool:focus-visible .tool-word, .tool:has(:focus-visible) .tool-word { grid-template-columns: 1fr; margin-left: 6px; opacity: 1; }
+@media (hover: hover) {
+  .tool:hover .tool-word { grid-template-columns: 1fr; margin-left: 6px; opacity: 1; }
+}
+@media (hover: none) {
+  .tool-word[data-on] { grid-template-columns: 1fr; margin-left: 6px; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-word { transition: none; }
 }

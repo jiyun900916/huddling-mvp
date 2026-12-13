@@ -2,6 +2,7 @@
 // 글꼴은 공개 서버에서 "쓴 것만" 불러와요. 글꼴 CSS를 붙여도 실제 파일은 그 글자가 화면에 나올 때만 내려받아져요.
 // 저장소가 아니라 화면 꾸미기용이라 store.ts 밖에 둬요.
 
+import { PRETENDARD_CSS } from "./pretendard";
 import { isMine, myThing } from "./myThings";
 import type { FontId, RoleStyles, TextRole, TextStyle } from "./types";
 
@@ -65,7 +66,7 @@ export const FONTS: FontDef[] = [
     group: "산세리프",
     family: '"Pretendard Variable", sans-serif',
     weights: weightsOf(ALL9),
-    css: "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
+    css: PRETENDARD_CSS,
   },
   g("notoSans", "본고딕", "산세리프", "한글", "Noto Sans KR", "sans-serif", ALL9),
   {
@@ -151,7 +152,7 @@ export function ensureFont(id: FontId) {
   if (typeof document === "undefined" || loaded.has(id) || (isMine(id) && !myThing(id))) return; // 내 글꼴은 꺼내 온 뒤에
   loaded.add(id);
   const f = fontOf(id);
-  if (f.css) {
+  if (f.css && f.css !== PRETENDARD_CSS) { // 프리텐다드는 앱이 처음부터 붙여 둬요 (app/layout)
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = f.css;

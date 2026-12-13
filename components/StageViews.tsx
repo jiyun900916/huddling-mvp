@@ -1,7 +1,7 @@
 "use client";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
-// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가 | ⋮]
+// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가하기 ▾]
 // - RefGroups: 📌 레퍼런스를 주제 제목별 묶음으로 (제목 ✏️ 한 번에 바꾸기)
 // - StageCards: ✅ 컨펌 자료 · 🏁 최종본을 시간순 카드로 (작업 · 날짜·시간)
 
@@ -15,6 +15,7 @@ import { colorOf } from "./Schedule";
 import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
+import { NoneBox } from "./NoneYet";
 import { renameTopic, setApproved, updatePickChanges } from "@/lib/store";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
@@ -59,7 +60,7 @@ export function StageBar({
         ))}
       </div>
       <span className="ml-auto flex items-center">{children}</span>
-      <AddMenu key={stage} drawerId={drawerId} stage={stage} />
+      <AddMenu key={stage} drawerId={drawerId} stage={stage} bar />
       {stage === "doc" && onDocLink && (
         <form
           className="flex w-full flex-wrap items-center gap-1.5 rounded-xl bg-neutral-50 p-2"
@@ -218,7 +219,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const keys = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, "ko")));
-  if (!picks.length) return <Empty stage="ref" drawerId={drawerId} />;
+  if (!picks.length) return <NoneBox stage="ref" drawerId={drawerId} />;
   return (
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
@@ -237,21 +238,6 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
           <JustifiedGroup picks={groups.get(k)!} onView={onView} />
         </section>
       ))}
-    </div>
-  );
-}
-
-function Empty({ stage, drawerId }: { stage: PickStage; drawerId?: string }) {
-  const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
-      <p>
-        아직 {icon} {name}
-        {(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어요
-        <br />
-        <span className="text-xs text-neutral-400">이미 담은 사진은 [⋮] → 🏷️ 자료 정보에서 바꿔요</span>
-      </p>
-      {drawerId && <AddMenu drawerId={drawerId} stage={stage} wide />}
     </div>
   );
 }
@@ -291,14 +277,14 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
         {!!pick.changes?.length && <p className="text-xs text-neutral-500">✍️ 바뀐 점 {pick.changes.length}줄</p>}
         {pick.memo && <p className="line-clamp-2 text-xs text-neutral-700">📝 {pick.memo}</p>}
       </div>
-      <PickMenuButton pick={pick} className="absolute top-1.5 right-1.5 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100" />
+      <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>
   );
 }
 
 /** ▦ 카드 모양 (D53): 시간순 (최신 위) */
 export function StageCards({ stage, picks, tasks, onView }: { stage: PickStage; picks: Pick[]; tasks: PlanTask[]; onView: (p: Pick) => void }) {
-  if (!picks.length) return <Empty stage={stage} />;
+  if (!picks.length) return <NoneBox stage={stage} />;
   const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a)));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -463,7 +449,7 @@ function NoteSpread({
         {pick.memo && <p className="mt-1 text-xs text-neutral-600">📝 {pick.memo}</p>}
         {foot}
       </div>
-      <PickMenuButton pick={pick} className="absolute top-2 right-2 h-7 w-7 text-sm sm:opacity-0 sm:group-hover/tile:opacity-100 sm:focus-visible:opacity-100" />
+      <PickMenuButton pick={pick} className="hover-dots absolute top-2 right-2 h-7 w-7 text-sm" />
     </article>
   );
 }
@@ -603,7 +589,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
 /** ✅ 컨펌 자료: 📖 노트(기본, 날짜별 묶음) · ▦ 카드 */
 export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: string; picks: Pick[]; tasks: PlanTask[]; onView: (p: Pick) => void }) {
   const [mode, setMode] = useState<"note" | "card">("note");
-  if (!picks.length) return <Empty stage="confirm" drawerId={drawerId} />;
+  if (!picks.length) return <NoneBox stage="confirm" drawerId={drawerId} />;
   const asc = [...picks].sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
   const labels = confirmRounds(picks);
   // 날짜별 묶음 (최근 날짜 위, 안은 시간순)
@@ -897,7 +883,7 @@ export function FinalVersions({
   onView: (p: Pick) => void;
   onUpload: (files: File[], taskId: string | null) => void;
 }) {
-  if (!picks.length) return <Empty stage="final" drawerId={drawerId} />;
+  if (!picks.length) return <NoneBox stage="final" drawerId={drawerId} />;
   const groups = new Map<string, Pick[]>();
   for (const p of picks) {
     const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";

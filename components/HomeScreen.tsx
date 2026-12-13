@@ -6,9 +6,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BigBox from "./BigBox";
+import Loading from "./Loading";
 import PickDialog, { type Incoming } from "./PickDialog";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
+import { loadStep } from "./progress";
 import { SelectButton } from "./Selecting";
 import { FilesBlockedError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
@@ -78,7 +80,7 @@ export default function HomeScreen() {
   useEffect(() => {
     let alive = true;
     const load = () => {
-      Promise.all([listPicks(), listDrawers()])
+      Promise.all([loadStep(listPicks()), loadStep(listDrawers())])
         .then(([p, d]) => {
           if (!alive) return;
           setPicks(p);
@@ -161,7 +163,7 @@ export default function HomeScreen() {
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
-      {picks === null ? null : picks.length === 0 ? (
+      {picks === null ? <Loading shape="home" /> : picks.length === 0 ? (
         // 처음 빈 화면 세 줄 안내 (S1b · D31-4) — 픽이 하나라도 생기면 사라져요. 모양은 3주차에 다듬어요
         <ol className="flex flex-col gap-2 text-sm text-neutral-600" aria-label="리픽 쓰는 법">
           <li>① 링크·캡처 붙여 넣기</li>

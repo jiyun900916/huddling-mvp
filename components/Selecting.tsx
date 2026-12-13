@@ -45,6 +45,7 @@ export function SelectCover({ pick }: { pick: Pick }) {
       aria-checked={on}
       aria-label={`${pickLabel(pick)} 고르기`}
       data-select-id={pick.id}
+      data-no-hold
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

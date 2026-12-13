@@ -25,6 +25,7 @@ import { downloadBackup } from "./backupFile";
 import { LIST_ACTS, LineBar, LinkBar, ListIcon, TextBar } from "./Decor";
 import CurveText from "./CurveText";
 import { CurveLayer, EraserLayer, LaserLayer, LassoLayer, ShapeLayer } from "./DrawLayers";
+import Loading from "./Loading";
 import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, type PropField } from "./PropBar";
@@ -2382,7 +2383,7 @@ export default function Board({
     else reorder(it.id, act);
   };
 
-  if (saved === null) return <p className="py-16 text-center text-sm text-neutral-400">보드 불러오는 중…</p>;
+  if (saved === null) return <Loading shape="rows" label="보드 불러오는 중" />;
 
   const menuItem = menu && items.find((it) => it.id === menu.id);
   const fd = frameDraft;

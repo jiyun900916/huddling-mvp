@@ -7,6 +7,7 @@
 // - 날짜를 누르면 하루 체크리스트
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Loading from "./Loading";
 import { getSchedule, saveSchedule } from "@/lib/store";
 import type { DateRange, DayCheck, Drawer, PlanTask, Schedule as Sched } from "@/lib/types";
 
@@ -231,7 +232,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
   const inPeriod = (d: string) =>
     (!!drawer.periodStart || !!drawer.periodEnd) && (!drawer.periodStart || d >= drawer.periodStart) && (!drawer.periodEnd || d <= drawer.periodEnd);
 
-  if (!sched) return <p className="py-10 text-center text-sm text-neutral-400">일정을 불러오는 중…</p>;
+  if (!sched) return <Loading shape="rows" label="일정 불러오는 중" />;
 
   const sel = tasks.find((t) => t.id === selTask) ?? null;
   const seg = (on: boolean) =>

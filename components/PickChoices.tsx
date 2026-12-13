@@ -22,7 +22,8 @@ const VIEWS: [View, string][] = [
   ["grid", "미리보기"],
   ["list", "목록"],
 ];
-const KINDS: [Kind, string][] = [["all", "모든 종류"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [Kind, string]), ["doc", "📄 문서"]];
+/** 필터 목록: 홈과 📂 가져오기가 같이 써요 (D124) */
+export const KINDS: [Kind, string][] = [["all", "전체 보기"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [Kind, string]), ["doc", "📄 문서"]];
 export const kindName = (k: Kind) => (k === "all" ? "" : k === "doc" ? "문서" : PICK_STAGES.find(([s]) => s === k)![2]);
 export const ofKind = (p: Pick, k: Kind) => k === "all" || (isDoc(p) ? "doc" : stageOf(p)) === k;
 

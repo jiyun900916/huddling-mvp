@@ -131,12 +131,13 @@ export function FilmStrip({ children, attached }: { children: ReactNode; attache
 const edge =
   "pointer-events-none absolute inset-x-0 h-[3px] [background-image:repeating-linear-gradient(90deg,var(--color-neutral-300)_0_6px,transparent_6px_12px)]";
 
-export function FilmEdge({ children }: { children: ReactNode }) {
+/** ready = false면 사진 자리가 아직이라 점선을 숨겨요 (빈 점선만 보이지 않게) */
+export function FilmEdge({ ready = true, children }: { ready?: boolean; children: ReactNode }) {
   return (
     <div className="relative py-3 [&_.rounded-lg]:rounded-[4px]">
-      <span aria-hidden className={`${edge} top-0`} />
+      {ready && <span aria-hidden className={`${edge} top-0`} />}
       {children}
-      <span aria-hidden className={`${edge} bottom-0`} />
+      {ready && <span aria-hidden className={`${edge} bottom-0`} />}
     </div>
   );
 }

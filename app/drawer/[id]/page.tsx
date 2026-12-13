@@ -4,13 +4,12 @@
 
 import { Suspense } from "react";
 import DrawerScreen from "@/components/DrawerScreen";
-
-const Loading = () => <p className="py-16 text-center text-sm text-neutral-400">불러오는 중…</p>;
+import Loading from "@/components/Loading";
 
 export default function DrawerPage({ params }: PageProps<"/drawer/[id]">) {
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
-      <Suspense fallback={<Loading />}>{params.then(({ id }) => <DrawerScreen id={id} />)}</Suspense>
+      <Suspense fallback={<Loading shape="project" />}>{params.then(({ id }) => <DrawerScreen id={id} />)}</Suspense>
     </main>
   );
 }

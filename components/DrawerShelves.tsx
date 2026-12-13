@@ -9,14 +9,15 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { isDoc } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ImageViewer from "./ImageViewer";
-import AddMenu from "./AddMenu";
-import ToolSelect, { Tip, ToolIcon, ToolText } from "./ToolSelect";
+import Loading from "./Loading";
+import { ToolIcon, ToolWord } from "./ToolSelect";
 import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
-import { LabelPhoto, ProjectInfoEditor, periodLabel, StatusPill, labelPhotoOf } from "./ProjectInfo";
+import { LabelPhoto, ProjectInfoEditor, periodLabel, labelPhotoOf } from "./ProjectInfo";
+import NoneYet from "./NoneYet";
+import { PinButton, ShelfCount, ShelfInfo, StageFilter, keepStage, shelfTool, type ShelfData } from "./ShelfParts";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
 import { SelectButton, useSelecting } from "./Selecting";
@@ -30,27 +31,18 @@ import {
   type ShelfStage,
   getOpenShelves,
   homeDrawerOrder,
-  setDrawerPinned,
   setHomeView,
   setShelfOpen,
   setMemoShelf,
   type HomeView,
 } from "@/lib/store";
-import { PICK_STAGES, type Drawer, type Pick } from "@/lib/types";
+import type { Drawer, Pick } from "@/lib/types";
 
 const GAP = 8; // D8
 const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
 const MIN_RATIO = 0.6; // 아주 긴 세로 캡처도 폭이 높이의 0.6배보다 좁아지지 않게
 const MAX_RATIO = 3;
 const DOTS_MAX = 5; // 이보다 쪽이 많으면 "2 / 8"
-
-// 🏷️ 종류 고르기 (D56)
-const STAGES: [ShelfStage, string][] = [["all", "전체"], ...PICK_STAGES.map(([k, icon, name]) => [k, `${icon} ${name}`] as [ShelfStage, string]), ["doc", "📄 문서"]];
-/** 받침이 있으면 "이", 없으면 "가" (최종본이 · 레퍼런스가) */
-const josa = (w: string) => {
-  const c = w.charCodeAt(w.length - 1) - 0xac00;
-  return c >= 0 && c < 11172 && c % 28 !== 0 ? "이" : "가";
-};
 
 // 보던 자리 (이 탭을 쓰는 동안만, 새로고침하면 처음부터)
 const savedScroll = new Map<string, number>();
@@ -105,47 +97,27 @@ function packPages(items: Item[], natW: (it: Item) => number, pageW: number): Ce
 }
 
 function Shelf({
-  id,
-  name,
-  color,
-  icon = "📚",
-  pinned,
-  picks,
   open,
   onToggle,
   highlightId,
   onView,
   showMemo,
   onToggleMemo,
-  stage,
-  onStage,
-  drawer,
-}: {
-  drawer?: Drawer; // 없으면 📚 전체
+  ...data
+}: ShelfData & {
   showMemo: boolean;
   onToggleMemo: (id: string, on: boolean) => void;
-  stage: ShelfStage;
-  onStage: (id: string, stage: ShelfStage) => void;
-  id: string;
-  name: string;
-  color?: string; // 없으면 📚 전체 · 📂 미지정
-  icon?: string;
-  pinned?: boolean;
-  picks: Pick[];
   open: boolean;
   onToggle: (id: string, open: boolean) => void;
   highlightId?: string | null;
   onView: (p: Pick) => void;
 }) {
-  const isAll = !color;
+  const { id, name, icon, drawer, picks, stage } = data;
   const [editing, setEditing] = useState(false); // ✏️ 프로젝트 정보 적기
   const photo = drawer ? labelPhotoOf(drawer, picks) : null;
   const h = useRowHeight();
-  const kept = useMemo(
-    () => (stage === "all" ? picks : stage === "doc" ? picks.filter(isDoc) : picks.filter((p) => !isDoc(p) && (p.stage ?? "ref") === stage)),
-    [picks, stage],
-  );
-  const stageName = STAGES.find(([k]) => k === stage)?.[1] ?? "";
+  const kept = useMemo(() => keepStage(picks, stage), [picks, stage]);
+  const none = kept.length === 0; // 비어 있다가 처음 담으면 칸이 새로 생겨서 폭을 다시 재요
   const shown = useMemo(() => (open ? kept : kept.slice(0, SHELF_MAX)), [kept, open]);
   const ratioOf = useRatios(shown);
   const more = kept.length - SHELF_MAX; // 옆줄에 다 못 담은 장수
@@ -177,7 +149,7 @@ function Shelf({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [id, pageList.length, open, measure]);
+  }, [id, pageList.length, open, none, measure]);
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -192,12 +164,12 @@ function Shelf({
   const canister = (
           <FilmCanister
             name={name}
-            none={kept.length === 0}
-            color={color ?? "#737373"}
+            none={none}
+            color={drawer?.color ?? "#737373"}
             href={drawer ? `/drawer/${id}` : undefined}
             sub={drawer ? undefined : `${kept.length}장`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
-            info={drawer && (drawer.status || periodLabel(drawer)) ? <CanisterInfo drawer={drawer} /> : undefined}
+            info={drawer && (drawer.status || periodLabel(drawer)) ? <ShelfInfo drawer={drawer} /> : undefined}
             onEdit={drawer ? () => setEditing(true) : undefined}
           />
   );
@@ -213,14 +185,6 @@ function Shelf({
   const step = (dir: 1 | -1) => goPage(page + dir);
 
   const empty = picks.length === 0;
-  // 조용하게 (D32): 평소엔 연한 회색, 드로어에 마우스를 올리면 조금 진하게,
-  // 기본값에서 바꿔 둔 것(메모 켜짐 · 고른 종류 · 펼침)만 늘 진하게
-  const tool = (on = false) =>
-    `flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-sm transition-colors disabled:opacity-40 has-[:disabled]:opacity-40 ${
-      on
-        ? "bg-neutral-100 font-medium text-neutral-900"
-        : "text-neutral-400 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
-    }`;
   const endCls =
     "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-200/80 text-xs text-neutral-600 hover:bg-neutral-300/80";
   const arrowCls =
@@ -230,95 +194,58 @@ function Shelf({
     <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 프로젝트`}>
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
-          {!color && <span aria-hidden>{icon}</span>}
-          {isAll ? (
+          {drawer ? (
             <>
-              <h2 className="shrink-0 font-semibold">{name}</h2>
-              <span className="shrink-0 text-sm text-neutral-400">
-                {picks.length}
-                {stage !== "all" && <span className="text-neutral-600"> · {stageName.split(" ")[1]} {kept.length}</span>}
-              </span>
+              <Link href={`/drawer/${id}`} className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2">
+                <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+                <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
+              </Link>
+              <PinButton drawer={drawer} />
             </>
           ) : (
-            <Link
-              href={`/drawer/${id}`}
-              className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2"
-            >
-              <h2 className="min-w-0 truncate font-semibold">{name}</h2>
-              <span className="shrink-0 text-sm text-neutral-400">
-                {picks.length}
-                {stage !== "all" && <span className="text-neutral-600"> · {stageName.split(" ")[1]} {kept.length}</span>}
-              </span>
-            </Link>
-          )}
-          {!isAll && (
-            <button
-              type="button"
-              aria-pressed={!!pinned}
-              aria-label={pinned ? `${name} 고정 풀기` : `${name} 맨 위에 고정`}
-              title={pinned ? "고정 풀기" : "맨 위에 고정"}
-              onClick={() => void setDrawerPinned(id, !pinned)}
-              className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${
-                pinned ? "" : "opacity-30 grayscale hover:opacity-70"
-              }`}
-            >
-              📌
-            </button>
+            <>
+              <span aria-hidden>{icon}</span>
+              <h2 className="shrink-0 font-semibold">{name}</h2>
+              <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
+            </>
           )}
         </div>
 
         {/* 드로어마다 똑같이, 늘 같은 자리: 메모 보기 · 필터 · 펼치기 · 전체 보기 (D32 · D118, 늘 최근순).
             빈 프로젝트는 흐리게(누를 수 없게). 폰에서 좁으면 아랫줄로 내려가요 */}
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
-          <Tip text={showMemo ? "메모 숨기기" : "메모 보기"}>
-            <button
-              type="button"
-              aria-pressed={showMemo}
-              aria-label={showMemo ? `${name} 메모 숨기기` : `${name} 사진에 메모 보이기`}
-              onClick={() => onToggleMemo(id, !showMemo)}
-              disabled={empty}
-              className={tool(showMemo)}
-            >
-              <ToolIcon name="메모" />
-              <ToolText>메모 보기</ToolText>
-            </button>
-          </Tip>
-          {/* 빈 프로젝트에서도 무엇을 추가할지 고를 수 있게 (D116) */}
-          <Tip text="필터 · 종류 고르기">
-            <ToolSelect iconOnly name="필터" label={`${name} 종류`} value={stage} options={STAGES} changed={stage !== "all"} disabled={empty && isAll} onPick={(v) => onStage(id, v)} className={tool(stage !== "all")} />
-          </Tip>
-          <Tip text={open ? "접기" : "모두 펼치기"}>
-            <button type="button" aria-label={`${name} ${open ? "접기" : "펼치기"}`} onClick={() => onToggle(id, !open)} aria-expanded={open} disabled={empty} className={tool(open)}>
-              <ToolIcon name={open ? "접기" : "펼치기"} />
-              <ToolText>{open ? "접기" : "펼치기"}</ToolText>
-            </button>
-          </Tip>
-          {!isAll && (
-            <Tip text="프로젝트 전체 보기">
-              <Link href={`/drawer/${id}`} aria-label={`${name} 전체 보기`} className={tool()}>
-                <ToolText>전체 보기</ToolText>
-                <ToolIcon name="전체 보기" />
-              </Link>
-            </Tip>
+          <button
+            type="button"
+            aria-pressed={showMemo}
+            aria-label={showMemo ? `${name} 메모 숨기기` : `${name} 사진에 메모 보이기`}
+            onClick={() => onToggleMemo(id, !showMemo)}
+            disabled={empty}
+            className={shelfTool(showMemo)}
+          >
+            <ToolIcon name={showMemo ? "메모 숨기기" : "메모"} />
+            <ToolWord on={showMemo}>{showMemo ? "메모 숨기기" : "메모 보기"}</ToolWord>
+          </button>
+          <StageFilter {...data} />
+          <button type="button" aria-label={`${name} ${open ? "접기" : "펼치기"}`} onClick={() => onToggle(id, !open)} aria-expanded={open} disabled={empty} className={shelfTool(open)}>
+            <ToolIcon name={open ? "접기" : "펼치기"} />
+            <ToolWord on={open}>{open ? "접기" : "펼치기"}</ToolWord>
+          </button>
+          {drawer && (
+            <Link href={`/drawer/${id}`} aria-label={`${name} 전체 보기`} className={shelfTool()}>
+              <ToolIcon name="전체 보기" />
+              <ToolWord on>전체 보기</ToolWord>
+            </Link>
           )}
         </div>
       </header>
 
-      {kept.length === 0 ? (
+      {none ? (
         // 없을 때도 필름통은 그대로 두고 무채색으로 (D113)
         <div className="flex items-stretch" style={{ minHeight: h * 2 + GAP + (h >= 160 ? 28 : 24) }}>
           {canister}
           <FilmStrip attached>
             <div className="flex h-full flex-col items-center justify-center gap-3 px-3 py-3 text-center text-sm text-neutral-500">
-              {picks.length === 0 ? (
-                "아직 비어 있어요"
-              ) : (
-                <span>
-                  {isAll ? "아직" : "이 프로젝트엔"} {stageName}
-                  {josa(stageName)} 없어요{isAll ? " (홈 아래 🎁 예시로 미리 볼 수도 있어요)" : ""}
-                </span>
-              )}
-              {drawer && <AddMenu drawerId={id} stage={stage} wide />}
+              <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} />
             </div>
           </FilmStrip>
         </div>
@@ -504,27 +431,18 @@ export default function DrawerShelves({
     void setMemoShelf(id, on);
   }, []);
 
-  // 드로어마다 같은 도구 (종류를 바꾸면 key가 바뀌어 새로 그려서 첫 쪽부터)
-  const shelfProps = (id: string) => {
-    const stage = stages[id] ?? "all";
-    return {
-      key: `${id}-${stage}`,
-      id,
-      stage,
-      onStage: changeStage,
-      showMemo: memoIds.includes(id),
-      onToggleMemo: toggleMemo,
-      open: openIds.includes(id),
-      onToggle: toggle,
-      highlightId,
-      onView: setViewing,
-    };
-  };
+  // 두 보기가 같은 목록을 그려요 (D122): 📚 전체 · 프로젝트마다 · 📂 어느 프로젝트에도 없는 자료 (D27 · D97)
+  const shelves = useMemo<ShelfData[]>(() => {
+    const live = new Set(drawers.map((d) => d.id));
+    const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
+    return [
+      { id: "all", name: "전체", icon: "📚", into: drawers, picks },
+      ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
+      ...(loose.length ? [{ id: "none", name: "미지정", icon: "📂", into: drawers, picks: loose }] : []),
+    ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));
+  }, [picks, drawers, stages, changeStage]);
 
-  const byDrawer = new Map<string, Pick[]>();
-  for (const p of picks) for (const id of p.drawerIds) byDrawer.set(id, [...(byDrawer.get(id) ?? []), p]);
-
-  if (view === null) return null;
+  if (view === null) return <Loading shape="home" />;
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
@@ -559,7 +477,14 @@ export default function DrawerShelves({
     return (
       <div className="flex w-full max-w-5xl flex-col gap-5">
         {switcher}
-        <DrawerBundles picks={picks} drawers={drawers} />
+        <DrawerBundles
+          shelves={shelves}
+          onOpen={(id) => {
+            // 전체 · 미지정은 프로젝트 화면이 없어서 줄 보기의 그 자리로 가요
+            choose("shelves");
+            setTimeout(() => document.getElementById(`shelf-${id}`)?.scrollIntoView({ block: "start" }), 100);
+          }}
+        />
       </div>
     );
   }
@@ -591,31 +516,18 @@ export default function DrawerShelves({
           </nav>
         )}
       </div>
-      {(() => {
-        const { key, ...rest } = shelfProps("all");
-        return <Shelf key={key} {...rest} name="전체" picks={picks} />;
-      })()}
-      {drawers.map((d) => {
-        const { key, ...rest } = shelfProps(d.id);
-        return (
-          <Shelf
-            key={key}
-            {...rest}
-            drawer={d}
-            name={d.name}
-            color={d.color}
-            pinned={!!d.pinnedAt}
-            picks={byDrawer.get(d.id) ?? []}
-          />
-        );
-      })}
-      {/* 📂 어느 프로젝트에도 없는 자료 (D27 · D97) */}
-      {(() => {
-        const live = new Set(drawers.map((d) => d.id));
-        const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
-        const { key, ...rest } = shelfProps("none");
-        return loose.length > 0 && <Shelf key={key} {...rest} name="미지정" icon="📂" picks={loose} />;
-      })()}
+      {shelves.map((s) => (
+        <Shelf
+          key={`${s.id}-${s.stage}`} // 종류를 바꾸면 새로 그려서 첫 쪽부터
+          {...s}
+          showMemo={memoIds.includes(s.id)}
+          onToggleMemo={toggleMemo}
+          open={openIds.includes(s.id)}
+          onToggle={toggle}
+          highlightId={highlightId}
+          onView={setViewing}
+        />
+      ))}
       <RemoteDrawers drawers={drawers} />
       {viewing?.image && (
         <ImageViewer
@@ -629,13 +541,3 @@ export default function DrawerShelves({
   );
 }
 
-/** 🎞️ 필름통 이름표: 상태 · 기간만 (D63) — 협업 · 담당자 · 설명은 드로어 화면에서 */
-function CanisterInfo({ drawer }: { drawer: Drawer }) {
-  const period = periodLabel(drawer);
-  return (
-    <>
-      {drawer.status && <StatusPill status={drawer.status} className="mb-0.5" />}
-      {period && <p className="truncate text-neutral-500">🗓️ {period}</p>}
-    </>
-  );
-}
