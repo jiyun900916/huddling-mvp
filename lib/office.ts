@@ -9,7 +9,7 @@ import type { Pick } from "./types";
 
 export type OfficeLook = { image?: Blob; table?: string[][]; text?: string };
 
-const ZIP_EXT = ["docx", "xlsx", "pptx", "hwpx", "odt", "ods", "odp", "pages", "numbers", "key"];
+const ZIP_EXT = ["docx", "xlsx", "cell", "pptx", "hwpx", "odt", "ods", "odp", "pages", "numbers", "key"];
 export const canLookInside = (ext: string) => ZIP_EXT.includes(ext) || ext === "hwp";
 
 // 저장할 때 같이 넣어 두는 미리보기 그림 자리
@@ -23,6 +23,9 @@ const PICTURES = [
   "QuickLook/Thumbnail.jpg",
   "QuickLook/Preview.jpg",
 ];
+
+/** 한셀은 표 이름표 앞에 x:를 붙여요 (<x:row>) → 떼면 엑셀과 똑같이 읽혀요 (D138) */
+const noPrefix = (xml: string) => xml.replace(/<(\/?)x:/g, "<$1");
 
 const unxml = (s: string) =>
   s
@@ -63,14 +66,15 @@ function imageType(b: Uint8Array): string | null {
 async function xlsxTable(zip: import("jszip")): Promise<string[][] | undefined> {
   const shared: string[] = [];
   const ss = await zip.file("xl/sharedStrings.xml")?.async("string");
-  if (ss) for (const si of ss.split("</si>")) shared.push(paragraphs(si, "zz-none", "t").replace(/\n/g, ""));
+  if (ss) for (const si of noPrefix(ss).split("</si>")) shared.push(paragraphs(si, "zz-none", "t").replace(/\n/g, ""));
   const sheetName =
     (zip.file("xl/worksheets/sheet1.xml") && "xl/worksheets/sheet1.xml") ||
     Object.keys(zip.files)
       .filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n))
       .sort()[0];
-  const xml = sheetName && (await zip.file(sheetName)?.async("string"));
-  if (!xml) return;
+  const raw = sheetName && (await zip.file(sheetName)?.async("string"));
+  if (!raw) return;
+  const xml = noPrefix(raw);
   const col = (ref: string) => [...ref.replace(/\d+/g, "")].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
   const rows: string[][] = [];
   for (const m of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
@@ -108,7 +112,8 @@ async function zipLook(file: Blob, ext: string): Promise<OfficeLook | null> {
     if (type && bytes.length > 200) return { image: new Blob([bytes as BlobPart], { type }) };
   }
   const read = (n: string) => zip.file(n)?.async("string");
-  if (ext === "xlsx") {
+  if (ext === "xlsx" || ext === "cell") {
+    // 한셀(cell)도 속은 엑셀과 같은 구조예요 (D138)
     const table = await xlsxTable(zip);
     return table ? { table } : null;
   }
@@ -189,11 +194,11 @@ async function zipText(file: Blob, ext: string): Promise<string> {
       add(paragraphs((await read(n)).replace(/<a:br\s*\/>/g, "<a:t> </a:t>"), "a:p", "a:t", DOC_TEXT_MAX));
       if (full()) break;
     }
-  if (ext === "xlsx") {
-    const ss = await read("xl/sharedStrings.xml");
+  if (ext === "xlsx" || ext === "cell") {
+    const ss = noPrefix(await read("xl/sharedStrings.xml"));
     add(ss.split("</si>").map((si) => paragraphs(si, "zz-none", "t").replace(/\n/g, "")).filter(Boolean).join("\n"));
     for (const n of numbered(names, /^xl\/worksheets\/sheet(\d+)\.xml$/)) {
-      const xml = await read(n);
+      const xml = noPrefix(await read(n));
       const cells: string[] = [];
       for (const c of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
         const t = /\bt="(\w+)"/.exec(c[1])?.[1];

@@ -2,6 +2,7 @@
 // 예시 1 "카페 브랜딩"(D55) · 예시 2 가상 회사 "그린핏 앱 런칭"(D57): 협업 정보 · 📅 일정 · 📌 레퍼런스 · ✅ 컨펌 자료(바뀐 점) · 🏁 최종본 버전
 // 그림은 브라우저에서 바로 그린 가짜 이미지예요. 크기·비율을 일부러 여러 가지로 (정사각 · 세로 · 가로 · 아주 긴 가로)
 
+import { addFiles } from "./addFiles";
 import { prepareImage } from "@/lib/image";
 import {
   createDrawer,
@@ -388,6 +389,37 @@ export const SAMPLES = [
 ] as const;
 export type SampleKey = (typeof SAMPLES)[number]["key"];
 
+/** 📄 예시 문서 (D138): public/samples의 진짜 파일과, Google이 누구나 보게 열어 둔 예시 링크 */
+const DOCS: { file: string; name: string; type: string; memo: string }[] = [
+  { file: "proposal.hwp", name: "브랜드 제안서.hwp", type: "application/x-hwp", memo: "한글 문서 예시" },
+  { file: "contract.docx", name: "로고 사용 계약서.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", memo: "워드 문서 예시" },
+  { file: "budget.xlsx", name: "카페 예산표.xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", memo: "엑셀 표 예시" },
+  { file: "prices.cell", name: "재료 단가표.cell", type: "application/octet-stream", memo: "한셀 표 예시" },
+  { file: "pitch.pptx", name: "리브랜딩 발표.pptx", type: "application/vnd.openxmlformats-officedocument.presentationml.presentation", memo: "PPT 발표 자료 예시" },
+  { file: "print.pdf", name: "메뉴판 인쇄 확인서.pdf", type: "application/pdf", memo: "PDF 예시" },
+];
+const DOC_LINKS: [string, string][] = [
+  ["Google 시트 (구글이 공개한 예시)", "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"],
+];
+async function addSampleDocs(drawerId: string) {
+  const files = await Promise.all(
+    DOCS.map(async (d) => {
+      try {
+        const r = await fetch(`/samples/${d.file}`);
+        return r.ok ? new File([await r.arrayBuffer()], d.name, { type: d.type }) : null;
+      } catch {
+        return null; // 인터넷이 끊겼으면 그 문서만 빼고 만들어요
+      }
+    }),
+  );
+  // 나중에 넣은 것이 앞에 보여서 거꾸로 넣어요
+  for (const [memo, url] of [...DOC_LINKS].reverse()) await savePick({ kind: "link", url, memo, drawerId });
+  for (let i = DOCS.length - 1; i >= 0; i--) {
+    const f = files[i];
+    if (f) await addFiles([f], { drawerId, stage: "doc", memo: DOCS[i].memo });
+  }
+}
+
 /** 예시 드로어를 만들고 id를 돌려줘요 */
 export async function createSampleDrawer(key: SampleKey = "cafe"): Promise<string> {
   const spec = SAMPLES.find((s) => s.key === key)!.spec;
@@ -404,6 +436,8 @@ export async function createSampleDrawer(key: SampleKey = "cafe"): Promise<strin
     tasks,
     days: Object.fromEntries(Object.entries(spec.days).map(([k, list]) => [k, list.map(([text, done]) => ({ id: crypto.randomUUID(), text, done }))])),
   });
+
+  if (key === "cafe") await addSampleDocs(d.id);
 
   const approve = new Map<string, { ids: string[]; on: string | null }>();
   for (const it of spec.items) {

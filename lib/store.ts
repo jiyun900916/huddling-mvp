@@ -913,6 +913,13 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
+/** 내가 담은 자료 수 (예시 프로젝트에만 든 것은 빼요) — 백업 권유에 써요 (D138) */
+export async function countOwnPicks(): Promise<number> {
+  const [picks, drawers] = await Promise.all([listPicks(), listDrawers()]);
+  const samples = new Set(drawers.filter((d) => d.sample).map((d) => d.id));
+  return picks.filter((p) => !p.drawerIds.length || p.drawerIds.some((id) => !samples.has(id))).length;
+}
+
 /** 지우지 않은 픽 수 (게스트 표시 · 백업 권유) */
 export async function countPicks(): Promise<number> {
   const db = await openDb();

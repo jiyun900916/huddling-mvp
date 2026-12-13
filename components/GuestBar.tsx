@@ -6,7 +6,7 @@
 // - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { canKeepFiles, countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { canKeepFiles, countOwnPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
@@ -29,7 +29,7 @@ export default function GuestBar() {
   useEffect(() => {
     let alive = true;
     const check = () => {
-      Promise.all([countPicks(), wasBackupPromptShown()])
+      Promise.all([countOwnPicks(), wasBackupPromptShown()])
         .then(([n, shown]) => {
           if (!alive || shown || n < PROMPT_AT) return;
           setPrompt(true); // 먼저 띄우고

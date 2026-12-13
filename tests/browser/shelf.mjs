@@ -9,6 +9,16 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForURL(/drawer/, { timeout: 60000 });
     await page.waitForTimeout(3000);
     const project = page.url();
+    // 예시에 문서 일곱 가지 (D138) · 한셀 안의 표도 보여요
+    await page.getByRole("button", { name: /^문서/ }).first().click();
+    const docs = ["브랜드 제안서.hwp", "로고 사용 계약서.docx", "카페 예산표.xlsx", "재료 단가표.cell", "리브랜딩 발표.pptx", "메뉴판 인쇄 확인서.pdf", "Google 시트 (구글이 공개한 예시)"];
+    let seen = 0;
+    for (const d of docs) if (await page.getByText(d, { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false)) seen++;
+    ok("예시에 문서 일곱 가지", seen === docs.length, String(seen));
+    ok("한셀 안의 표", await page.getByText("에티오피아 원두").first().waitFor({ timeout: 8000 }).then(() => true, () => false));
+    ok("예시만으로는 백업 권유 없음", (await page.getByText("백업해 둘까요?").count()) === 0);
+    // 아래 검사는 문서가 없는 데서 시작해요
+    await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => p.kind !== "image").forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.goto(site);
     await page.waitForTimeout(2500);
     const help = page.getByRole("button", { name: "도움말 닫기" });
