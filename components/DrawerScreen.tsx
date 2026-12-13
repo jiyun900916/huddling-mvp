@@ -273,7 +273,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : picks.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-500">아직 비어 있어요 · 홈에서 링크나 캡처를 붙여 넣으면 담겨요</p>
       ) : onBoard ? (
-        <Board drawerId={id} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
+        <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
       ) : (
         <div className="flex flex-col gap-8">
           {multiKind && page === 1 && (

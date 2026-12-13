@@ -1,0 +1,166 @@
+"use client";
+
+// 🖼️ 보드를 이미지로 저장하는 창 (slices S32 · decisions D95)
+// 미리보기 → 보드 전체 · 지금 화면 → 내려받기 · 복사 · (폰) 공유
+
+import { useEffect, useState } from "react";
+
+export type ShotPart = "all" | "view";
+type Shot = { url: string; blob: Blob; w: number; h: number };
+
+export default function ShotDialog({ name, shoot, onClose }: { name: string; shoot: (part: ShotPart, mark: boolean) => Promise<Blob>; onClose: () => void }) {
+  const [part, setPart] = useState<ShotPart>("all");
+  const [mark, setMark] = useState(true);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [note, setNote] = useState("");
+  const [take, setTake] = useState(0); // 다시 찍기
+
+  useEffect(() => {
+    let alive = true;
+    let url = "";
+    // 편집 손잡이가 화면에서 빠진 다음에 찍어요
+    const t = setTimeout(() => {
+      shoot(part, mark)
+        .then(async (blob) => {
+          const bmp = await createImageBitmap(blob);
+          const size = { w: bmp.width, h: bmp.height };
+          bmp.close();
+          if (!alive) return;
+          url = URL.createObjectURL(blob);
+          setShot({ url, blob, ...size });
+          setBusy(false);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setShot(null);
+          setBusy(false);
+          setNote("이미지를 만들지 못했어요");
+        });
+    }, 120);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      if (url) URL.revokeObjectURL(url);
+    };
+    // shoot은 창을 여는 동안 같은 보드를 찍어요
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part, mark, take]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      e.stopPropagation(); // 뒤에 있는 보드 단축키가 안 먹게
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+
+  const again = (f: () => void) => {
+    setNote("");
+    setBusy(true);
+    f();
+  };
+  const d = new Date();
+  const fileName = `repick-${name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40)}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.png`;
+  const fileOf = (s: Shot) => new File([s.blob], fileName, { type: "image/png" });
+  const canShare = !!shot && typeof navigator.canShare === "function" && navigator.maxTouchPoints > 0 && navigator.canShare({ files: [fileOf(shot)] });
+
+  const download = () => {
+    if (!shot) return;
+    const a = document.createElement("a");
+    a.href = shot.url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setNote("내려받았어요");
+  };
+  const copy = async () => {
+    if (!shot) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": shot.blob })]);
+      setNote("복사했어요 · 붙여 넣으면 돼요");
+    } catch {
+      setNote("복사가 막혀 있어요 · 내려받기를 써 주세요");
+    }
+  };
+  const share = async () => {
+    if (!shot) return;
+    try {
+      await navigator.share({ files: [fileOf(shot)] });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setNote("공유하지 못했어요 · 내려받기를 써 주세요");
+    }
+  };
+
+  const side = "flex-1 rounded-xl bg-neutral-100 py-2.5 text-neutral-800 hover:bg-neutral-200 disabled:opacity-40";
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="보드를 이미지로"
+        onMouseDown={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm shadow-xl sm:rounded-2xl"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">🖼️ 이미지로 저장</h2>
+          <button type="button" aria-label="닫기" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100">
+            ✕
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="찍을 곳">
+            {(
+              [
+                ["all", "보드 전체"],
+                ["view", "지금 화면"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={part === k}
+                onClick={() => part !== k && again(() => setPart(k))}
+                className={`h-8 rounded-md px-3 ${part === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="flex cursor-pointer items-center gap-1.5 text-neutral-600">
+            <input type="checkbox" checked={mark} onChange={(e) => again(() => setMark(e.target.checked))} className="h-4 w-4 accent-neutral-900" />
+            repick 표시
+          </label>
+        </div>
+        <div className="relative flex min-h-40 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(Blob) */}
+          {shot && <img src={shot.url} alt="보드 미리보기" className={`max-h-[50dvh] max-w-full rounded shadow-sm ${busy ? "opacity-40" : ""}`} />}
+          {busy && <span className="absolute rounded-full bg-white/90 px-3 py-1.5 text-neutral-600 shadow-sm">그리는 중…</span>}
+          {!busy && !shot && (
+            <button type="button" onClick={() => again(() => setTake(take + 1))} className="rounded-lg bg-white px-3 py-1.5 shadow-sm">
+              다시 해 보기
+            </button>
+          )}
+        </div>
+        <p role="status" className="min-h-4 text-center text-xs text-neutral-500">
+          {note || (shot && !busy ? `${shot.w} × ${shot.h} · 말풍선 의견은 안 나와요` : "")}
+        </p>
+        <div className="flex gap-2">
+          {canShare && (
+            <button type="button" disabled={busy} onClick={() => void share()} className={side}>
+              공유
+            </button>
+          )}
+          <button type="button" disabled={busy || !shot} onClick={() => void copy()} className={side}>
+            복사
+          </button>
+          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-xl bg-neutral-900 py-2.5 font-medium text-white hover:bg-neutral-700 disabled:opacity-40">
+            내려받기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

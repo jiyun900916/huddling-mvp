@@ -1,0 +1,266 @@
+// 📥 백업 파일 읽기 · 합치기 (slices S20 · decisions D14 · D22 · D94)
+// 여기는 셈만 해요. 저장은 lib/store.ts의 restoreBackup이 한 번에 해요 (D21).
+
+import type { Board, BoardItem, Drawer, MyStamp, Pick, Schedule, StampStyle } from "./types";
+
+export interface Kept {
+  picks: Pick[];
+  drawers: Drawer[];
+  boards: Board[];
+  settings: Record<string, unknown>;
+}
+export interface BackupFile extends Kept {
+  at: string; // 백업을 만든 때
+}
+export interface RestoreCount {
+  added: number; // 새로 들어온 자료
+  revived: number; // 지웠다가 되살아난 자료
+  known: number; // 이미 있던 자료
+}
+
+/** 사용자에게 그대로 보여 줄 말이 담긴 오류 */
+export class BackupError extends Error {}
+
+type Loose = Record<string, unknown>;
+const isObj = (v: unknown): v is Loose => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** 글자로 담긴 그림 · 파일을 되돌려요 */
+async function toBlob(v: unknown): Promise<Blob | null> {
+  if (typeof v !== "string" || !v.startsWith("data:")) return null;
+  try {
+    return await (await fetch(v)).blob();
+  } catch {
+    return null;
+  }
+}
+
+/** 백업 파일을 읽어요. 리픽 파일이 아니면 BackupError */
+export async function readBackup(file: Blob, newest: number): Promise<BackupFile> {
+  let data: unknown;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new BackupError("리픽 백업 파일이 아니에요. repick-backup-날짜.json 파일을 골라 주세요.");
+  }
+  if (!isObj(data) || data.app !== "repick" || !Array.isArray(data.picks) || !Array.isArray(data.drawers)) {
+    throw new BackupError("리픽 백업 파일이 아니에요. repick-backup-날짜.json 파일을 골라 주세요.");
+  }
+  if (typeof data.version !== "number" || data.version > newest) {
+    throw new BackupError("더 새로운 리픽에서 만든 백업이에요. 화면을 새로고침한 뒤 다시 해 주세요.");
+  }
+  const at = str(data.exportedAt) || new Date().toISOString();
+
+  const drawers: Drawer[] = [];
+  for (const d of data.drawers) {
+    if (!isObj(d) || !str(d.id) || !str(d.name)) continue;
+    drawers.push({
+      ...(d as unknown as Drawer),
+      order: typeof d.order === "number" ? d.order : drawers.length,
+      createdAt: str(d.createdAt) || at,
+      updatedAt: str(d.updatedAt) || at,
+      deletedAt: null,
+      labelPhoto: await toBlob(d.labelPhoto),
+    });
+  }
+  const picks: Pick[] = [];
+  for (const p of data.picks) {
+    if (!isObj(p) || !str(p.id)) continue;
+    const url = str(p.url);
+    if (p.kind !== "image" && p.kind !== "file" && !(p.kind === "link" && /^https?:\/\//i.test(url))) continue; // 이상한 주소는 안 담아요
+    picks.push({
+      ...(p as unknown as Pick),
+      url: p.kind === "link" ? url : "",
+      urlKey: str(p.urlKey),
+      siteName: str(p.siteName),
+      memo: str(p.memo),
+      drawerIds: texts(p.drawerIds),
+      chips: texts(p.chips),
+      createdAt: str(p.createdAt) || at,
+      updatedAt: str(p.updatedAt) || at,
+      deletedAt: null,
+      thumb: await toBlob(p.thumb),
+      image: await toBlob(p.image),
+      file: await toBlob(p.file),
+    });
+  }
+  const boards = (Array.isArray(data.boards) ? data.boards : []).filter((b): b is Board => isObj(b) && !!str(b.drawerId) && Array.isArray(b.items)) as Board[];
+  return { at, drawers, picks, boards, settings: isObj(data.settings) ? data.settings : {} };
+}
+
+const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+/** first를 바탕으로 빈 칸만 second로 채워요 */
+function fill<T extends object>(first: T, second: T): T {
+  const out = { ...second } as Loose;
+  for (const [k, v] of Object.entries(first)) if (!blank(v) || !(k in out)) out[k] = v;
+  return out as T;
+}
+const key = (s: string) => s.trim().toLowerCase();
+const uniq = (a: string[]) => [...new Set(a)];
+
+/** 같은 링크 · 같은 캡처 · 같은 파일인가요? (id가 달라도) */
+const sameThing = (a: Pick, b: Pick) =>
+  a.kind === b.kind &&
+  (a.kind === "link" ? !!a.urlKey && a.urlKey === b.urlKey : a.kind === "image" ? !!a.imageHash && a.imageHash === b.imageHash : !!a.fileName && a.fileName === b.fileName && a.fileSize === b.fileSize);
+
+/** 글 속의 옛 id를 새 id로 (보드 · 설정 안 어디에 있든) */
+function swapIds<T>(v: T, to: Map<string, string>): T {
+  const turns = [...to].filter(([a, b]) => a !== b && a.length >= 8);
+  if (!turns.length) return v;
+  let s = JSON.stringify(v);
+  for (const [a, b] of turns) s = s.replaceAll(a, b);
+  return JSON.parse(s) as T;
+}
+
+const decorated = (b: Board) => b.items.some((it) => it.type !== "pick") || !!b.comments?.length;
+
+/** 이름만 같은 두 보드: 백업 보드를 지금 보드 아래에 이어 붙여요 */
+function stitch(mine: Board, theirs: Board): Board {
+  const have = new Set(mine.items.map((it) => it.id));
+  const down = Math.max(0, ...mine.items.map((it) => it.y + it.h)) + 80;
+  const top = Math.max(0, ...mine.items.map((it) => it.z));
+  const more = theirs.items.filter((it) => !have.has(it.id)).map((it) => (it.type === "link" ? it : { ...it, y: it.y + down, z: it.z + top })) as BoardItem[];
+  const talks = (theirs.comments ?? []).map((t) => (t.on ? t : { ...t, y: t.y + down }));
+  return { ...mine, items: [...mine.items, ...more], comments: [...(mine.comments ?? []), ...talks], updatedAt: new Date().toISOString() };
+}
+
+const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {} });
+
+function mergeSchedule(mine: Schedule, theirs: Schedule): Schedule {
+  const ids = new Set(mine.tasks.map((t) => t.id));
+  const days = { ...mine.days };
+  for (const [d, list] of Object.entries(theirs.days)) {
+    const now = days[d] ?? [];
+    days[d] = [...now, ...list.filter((c) => !now.some((x) => x.id === c.id || x.text === c.text))];
+  }
+  return { tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !ids.has(t.id))], days };
+}
+
+const NOT_BROUGHT = new Set(["schemaVersion", "persistAsked"]);
+const BY_DRAWER = new Set(["shelfSorts", "shelfStages", "docViews", "docVeils"]);
+
+/** 합치기 (D94): 저장할 것만 골라 돌려줘요. 지금 것을 지우지 않아요 */
+export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: RestoreCount } {
+  const put: Kept = { picks: [], drawers: [], boards: [], settings: {} };
+  const count: RestoreCount = { added: 0, revived: 0, known: 0 };
+  const to = new Map<string, string>(); // 백업 id → 지금 id
+
+  // ---------- 프로젝트 ----------
+  const coming = new Set(b.drawers.map((d) => d.id));
+  const twins = new Set<string>(); // 이름으로 합친 지금 프로젝트
+  let order = Math.max(-1, ...mine.drawers.map((d) => d.order)) + 1;
+  for (const d of b.drawers) {
+    const same = mine.drawers.find((x) => x.id === d.id && !x.deletedAt);
+    if (same) {
+      to.set(d.id, d.id);
+      if (d.updatedAt > same.updatedAt) put.drawers.push({ ...d, order: same.order });
+      continue;
+    }
+    const twin = mine.drawers.find((x) => !x.deletedAt && !coming.has(x.id) && !twins.has(x.id) && key(x.name) === key(d.name));
+    if (twin) {
+      twins.add(twin.id);
+      to.set(d.id, twin.id);
+      const sample = !!d.sample && !!twin.sample;
+      const merged = sample || d.updatedAt > twin.updatedAt ? fill(d, twin) : fill(twin, d);
+      put.drawers.push({ ...merged, id: twin.id, order: twin.order, sample: sample || undefined });
+      continue;
+    }
+    to.set(d.id, d.id);
+    put.drawers.push({ ...d, order: order++ });
+  }
+
+  // ---------- 일정의 일 (자료가 가리켜서 먼저) ----------
+  for (const d of b.drawers) {
+    const id = to.get(d.id)!;
+    if (id === d.id) continue;
+    const now = schedOf(mine.settings[`schedule:${id}`]).tasks;
+    for (const t of schedOf(b.settings[`schedule:${d.id}`]).tasks) {
+      const twin = now.find((x) => key(x.name) === key(t.name));
+      if (twin) to.set(t.id, twin.id);
+    }
+  }
+
+  // ---------- 자료 ----------
+  const byId = new Map(mine.picks.map((p) => [p.id, p]));
+  const ids = new Set(b.picks.map((p) => p.id));
+  const spare = mine.picks.filter((p) => !p.deletedAt && !ids.has(p.id));
+  const used = new Set<string>();
+  for (const raw of b.picks) {
+    const drawerIds = uniq(raw.drawerIds.flatMap((d) => to.get(d) ?? []));
+    const p: Pick = { ...raw, drawerIds, ...(raw.taskId ? { taskId: to.get(raw.taskId) ?? raw.taskId } : {}) };
+    const same = byId.get(p.id);
+    if (same && !same.deletedAt) {
+      count.known++;
+      if (p.updatedAt > same.updatedAt) put.picks.push(p);
+      else if (!same.drawerIds.length && drawerIds.length) put.picks.push({ ...same, drawerIds });
+      continue;
+    }
+    const twin = spare.find((x) => !used.has(x.id) && sameThing(x, p) && x.drawerIds.some((d) => drawerIds.includes(d)));
+    if (twin) {
+      used.add(twin.id);
+      to.set(p.id, twin.id);
+      count.known++;
+      const inSample = twin.drawerIds.some((d) => put.drawers.some((x) => x.id === d && x.sample));
+      const merged = inSample || p.updatedAt > twin.updatedAt ? fill(p, twin) : fill(twin, p);
+      put.picks.push({ ...merged, id: twin.id, drawerIds: uniq([...twin.drawerIds, ...drawerIds]) });
+      continue;
+    }
+    if (same) count.revived++;
+    else count.added++;
+    put.picks.push(p);
+  }
+  // 표지 · 대표 사진이 가리키는 자료도 새 id로
+  put.drawers = put.drawers.map((d) => ({
+    ...d,
+    ...(d.coverPickId ? { coverPickId: to.get(d.coverPickId) ?? d.coverPickId } : {}),
+    ...(d.labelPickId ? { labelPickId: to.get(d.labelPickId) ?? d.labelPickId } : {}),
+  }));
+
+  // ---------- 보드 ----------
+  for (const raw of b.boards) {
+    const id = to.get(raw.drawerId);
+    if (!id) continue;
+    const board: Board = { ...swapIds(raw, to), drawerId: id };
+    const now = mine.boards.find((x) => x.drawerId === id);
+    if (!now || (!now.items.length && !now.comments?.length)) put.boards.push(board);
+    else if (!twins.has(id)) {
+      if (board.updatedAt > now.updatedAt) put.boards.push(board);
+    } else if (!decorated(now) || put.drawers.some((d) => d.id === id && d.sample)) put.boards.push(board);
+    else if (decorated(board)) put.boards.push(stitch(now, board));
+  }
+
+  // ---------- 설정 ----------
+  for (const [k, v] of Object.entries(swapIds(b.settings, to))) {
+    if (NOT_BROUGHT.has(k)) continue;
+    const now = mine.settings[k];
+    if (now === undefined) put.settings[k] = v;
+    else if (k.startsWith("schedule:")) put.settings[k] = mergeSchedule(schedOf(now), schedOf(v));
+    else if (BY_DRAWER.has(k) && isObj(now) && isObj(v)) put.settings[k] = { ...v, ...now };
+    else if (k === "palettes" && isObj(now) && isObj(v) && Array.isArray(now.sets) && Array.isArray(v.sets)) {
+      const colors = (s: unknown) => JSON.stringify(Array.isArray(s) ? s : isObj(s) ? s.colors : s);
+      const have = new Set(now.sets.map(colors));
+      put.settings[k] = { ...now, sets: [...now.sets, ...v.sets.filter((s) => !have.has(colors(s)))].slice(0, Math.max(5, now.sets.length)) };
+    } else if (k === "stampStyle" && isObj(now) && isObj(v)) {
+      const stamps = (s: StampStyle): MyStamp[] => s.mine ?? (str(s.text).trim() ? [{ text: s.text, color: s.colors?.["st-own"], frame: s.frames?.["st-own"] }] : []);
+      const a = stamps(now as unknown as StampStyle);
+      const more = stamps(v as unknown as StampStyle).filter((m) => !a.some((x) => x.text === m.text && x.color === m.color && x.frame === m.frame));
+      if (more.length) put.settings[k] = { ...now, mine: [...a, ...more].slice(0, Math.max(12, a.length)) };
+    }
+  }
+  return { put, count };
+}
+
+/** 따로 넣기 (D94): 새 프로젝트 하나에 자료만 새로 넣어요 */
+export function asideBackup(mine: Kept, b: BackupFile, color: string): { put: Kept; count: RestoreCount } {
+  const t = new Date().toISOString();
+  const d = new Date(b.at);
+  const base = `백업 ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const names = new Set(mine.drawers.filter((x) => !x.deletedAt).map((x) => key(x.name)));
+  let name = base;
+  for (let i = 2; names.has(key(name)); i++) name = `${base} (${i})`;
+  const id = crypto.randomUUID();
+  const drawer: Drawer = { id, name, color, order: Math.max(-1, ...mine.drawers.map((x) => x.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null };
+  const picks = b.picks.map((p): Pick => ({ ...p, id: crypto.randomUUID(), drawerIds: [id], taskId: null, updatedAt: t }));
+  return { put: { picks, drawers: [drawer], boards: [], settings: {} }, count: { added: picks.length, revived: 0, known: 0 } };
+}

@@ -31,6 +31,8 @@ import PropBar, { hasRadius, type PropField } from "./PropBar";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import { BRUSHES, InkArt, INK_COLORS, LINE_STICKERS, colorsOf, StickerArt, TAPE_H, TAPE_W, STAMP_COLORS, decorLabel, isInkStamp, isStamp, stickerOf, tapeStyle, today } from "./Stickers";
 import { pickLabel, useObjectUrl } from "./PickTile";
+import ShotDialog, { type ShotPart } from "./ShotDialog";
+import { shootBoard } from "@/lib/boardShot";
 import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, StampWipeLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
@@ -289,11 +291,13 @@ const BAR_H = 36; // 위쪽 막대 한 줄
 
 export default function Board({
   drawerId,
+  name,
   picks,
   people,
   onView,
 }: {
   drawerId: string;
+  name: string; // 🖼️ 이미지 파일 이름에 (D95)
   people: string[]; // 💬 누구 말인지 고를 담당자 (D86)
   picks: Pick[];
   onView: (p: Pick) => void;
@@ -313,6 +317,7 @@ export default function Board({
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
   const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
+  const [shooting, setShooting] = useState(false); // 🖼️ 이미지로 저장 창 (D95)
   const [wipe, setWipe] = useState(false); // 🔖 − 찍힌 도장 지우기 (D93)
   const [talks, setTalks] = useState<Talk[]>([]); // 💬 말풍선 (D86)
   const talksRef = useRef<Talk[]>([]); // 저장할 최신 목록
@@ -892,6 +897,42 @@ export default function Board({
     setHoverLink(null);
     if (!on && EDIT_TOOLS.has(tool)) setTool("select");
     setEdit(on);
+  };
+
+  // ---------- 🖼️ 이미지로 저장 (D95) ----------
+  const openShot = () => {
+    toggleEdit(false); // 손잡이 · 고른 표시 없이
+    chooseTool("select");
+    setOverview(false);
+    setShooting(true);
+  };
+  const shoot = (part: ShotPart, mark: boolean): Promise<Blob> => {
+    const board = canvasRef.current;
+    const box = boxRef.current;
+    if (!board || !box) return Promise.reject(new Error("no board"));
+    const [bw, bh] = [BOARD_W * scale, boardH * scale];
+    let a = { x: 0, y: 0, w: bw, h: bh };
+    if (part === "all") {
+      // 놓인 것에 맞춰 여백만 조금 (구역 이름은 네모 위에 붙어요)
+      const list = shown.filter((it) => it.type !== "link" && (it.type !== "pick" || pickOf.has(it.pickId)));
+      if (list.length) {
+        const tag = 32 / scale; // 이름표는 화면 크기가 늘 같아서, 폰처럼 작게 볼수록 자리를 더 차지해요
+        const b = boundsOf(list.map(hullOf).map((h, i) => (list[i].type === "frame" ? { ...h, y: h.y - tag, h: h.h + tag } : h)));
+        a = { x: (b.x - 48) * scale, y: (b.y - 48) * scale, w: (b.w + 96) * scale, h: (b.h + 96) * scale };
+      }
+    } else {
+      const r = board.getBoundingClientRect();
+      const v = box.getBoundingClientRect();
+      const x = Math.max(0, v.left - r.left);
+      const y = Math.max(0, v.top - r.top);
+      a = { x, y, w: Math.min(bw, v.right - r.left) - x, h: Math.min(bh, v.bottom - r.top) - y };
+    }
+    const sharp = new Map(shown.flatMap((it) => {
+      const image = it.type === "pick" ? pickOf.get(it.pickId)?.image : null;
+      return image ? [[it.id, image] as const] : [];
+    }));
+    // 보드 칸의 2배. 확대해서 좁게 찍을 땐 가로 1600은 되게 [가정]
+    return shootBoard(board, a, { dense: Math.max(2 / scale, 1600 / a.w), paper: paper ?? PAPER, mark, sharp });
   };
 
   /** 평소에 그냥 누르면: 자료는 열기 · ☐ 스티커는 체크 · 글은 안내 */
@@ -2334,7 +2375,12 @@ export default function Board({
                           : "누르면 크게 보기 · 끌면 화면 이동 · ⌨️ 단축키"}
             </span>
           </p>
-          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
+            <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+              🖼️ 이미지로
+            </button>
+          </div>
           </>
         )}
       </div>
@@ -2421,7 +2467,7 @@ export default function Board({
         >
         {scale > 0 && (
           // 🔗 연결선 층: 칸들 뒤, 구역 앞 (D43)
-          <div className="pointer-events-none absolute left-0 top-0" style={{ width: BOARD_W * scale, height: boardH * scale, zIndex: 0 }}>
+          <div data-board-links className="pointer-events-none absolute left-0 top-0" style={{ width: BOARD_W * scale, height: boardH * scale, zIndex: 0 }}>
             <svg width={BOARD_W * scale} height={boardH * scale} viewBox={`0 0 ${BOARD_W} ${boardH}`} className="absolute inset-0 overflow-visible">
               {items.map((l) => {
                 if (l.type !== "link") return null;
@@ -2486,6 +2532,7 @@ export default function Board({
                 <button
                   key={`del-${l.id}`}
                   type="button"
+                  data-no-shot
                   aria-label="연결선 지우기"
                   title="연결선 지우기 (Delete)"
                   onPointerEnter={() => linkHover(l.id)}
@@ -2931,6 +2978,8 @@ export default function Board({
         talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
         talkCount={talks.filter((t) => !t.doneAt).length}
       />
+
+      {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} />}
 
       {/* 🔒 잠깐 뜨는 안내 (D74) */}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 max-sm:bottom-40">

@@ -4,6 +4,7 @@
 
 import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
+import { asideBackup, mergeBackup, readBackup, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
@@ -602,7 +603,7 @@ export async function countPicks(): Promise<number> {
 
 /**
  * 📦 백업 파일 하나 만들기: 픽·드로어·설정·이미지를 JSON 하나로 (D14, version 1)
- * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 3주차예요 (D22).
+ * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 아래 restoreBackup (D94).
  */
 export async function exportBackup(): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
   const db = await openDb();
@@ -646,6 +647,53 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     picks: outPicks.length,
     drawers: liveDrawers.length,
   };
+}
+
+/** 📥 백업 파일 열어 보기 (D94). 아직 아무것도 안 바꿔요. 틀린 파일이면 BackupError */
+export const openBackup = (file: Blob): Promise<BackupFile> => readBackup(file, SCHEMA_VERSION);
+
+/**
+ * 📥 백업 되살리기 (D22 · D94): merge = 합치기 · replace = 전부 바꾸기 · aside = 새 프로젝트에 따로
+ * 한 묶음(transaction)으로 저장해서, 중간에 멈추면 하나도 안 바뀌어요.
+ */
+export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "aside"): Promise<RestoreCount> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "settings", "boards"], "readwrite");
+  const end = finished(tx);
+  const store = (name: "picks" | "drawers" | "settings" | "boards") => tx.objectStore(name);
+  try {
+    let put: Kept = b;
+    let count: RestoreCount = { added: b.picks.length, revived: 0, known: 0 };
+    if (how === "replace") {
+      for (const name of ["picks", "drawers", "settings", "boards"] as const) store(name).clear();
+    } else {
+      const [picks, drawers, rows, boards] = await Promise.all([
+        done(store("picks").getAll() as IDBRequest<Pick[]>),
+        done(store("drawers").getAll() as IDBRequest<Drawer[]>),
+        done(store("settings").getAll() as IDBRequest<SettingRow[]>),
+        done(store("boards").getAll() as IDBRequest<Board[]>),
+      ]);
+      const mine: Kept = { picks, drawers, boards, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+      const live = drawers.filter((d) => !d.deletedAt).length;
+      ({ put, count } = how === "merge" ? mergeBackup(mine, b) : asideBackup(mine, b, DRAWER_COLORS[live % DRAWER_COLORS.length]));
+    }
+    for (const d of put.drawers) store("drawers").put(d);
+    for (const p of put.picks) store("picks").put(p);
+    for (const x of put.boards) store("boards").put(x);
+    for (const [key, value] of Object.entries(put.settings)) if (key !== "persistAsked") store("settings").put({ key, value } satisfies SettingRow);
+    store("settings").put({ key: "schemaVersion", value: SCHEMA_VERSION } satisfies SettingRow);
+    await end;
+    emitChange();
+    return count;
+  } catch (e) {
+    end.catch(() => {});
+    try {
+      tx.abort();
+    } catch {
+      // 이미 멈췄어요
+    }
+    throw isQuotaError(e) || isQuotaError(tx.error) ? new StorageFullError() : e;
+  }
 }
 
 // ---------- 🗺️ 보드 (D28 · D38, S25a) ----------

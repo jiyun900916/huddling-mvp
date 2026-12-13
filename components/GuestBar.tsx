@@ -1,13 +1,14 @@
 "use client";
 
 // 🎮 게스트 표시 + 📦 백업 (slices S10 · decisions D1 · D14 · D31-5)
-// - 모든 화면 맨 위에 작게: "게스트로 쓰는 중 · 이 브라우저에만 저장돼요 [📦 백업 내려받기]"
+// - 모든 화면 맨 위에 작게: "게스트로 쓰는 중 · 이 브라우저에만 저장돼요 [📦 백업 내려받기] [📥 불러오기]"
 //   떠 있는 막대가 아니라 화면 맨 위 한 줄이라, 폰에서도 픽을 가리지 않아요
 // - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { countPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import { downloadBackup } from "./backupFile";
+import RestoreDialog from "./RestoreDialog";
 
 const PROMPT_AT = 20; // D31-5
 
@@ -15,6 +16,8 @@ export default function GuestBar() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [prompt, setPrompt] = useState(false);
+  const [file, setFile] = useState<File | null>(null); // 📥 되살릴 백업 (D94)
+  const fileRef = useRef<HTMLInputElement>(null);
 
   // 픽 수를 보고 20개째에 권유를 한 번만
   useEffect(() => {
@@ -65,12 +68,34 @@ export default function GuestBar() {
           disabled={busy}
           className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600 disabled:opacity-50"
         >
-          {busy ? "만드는 중…" : "📦 백업 내려받기"}
+          {busy ? (
+            "만드는 중…"
+          ) : (
+            <>
+              📦 백업<span className="hidden sm:inline"> 내려받기</span>
+            </>
+          )}
         </button>
+        <button type="button" onClick={() => fileRef.current?.click()} className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600">
+          📥 불러오기
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="백업 파일 고르기"
+          onChange={(e) => {
+            setFile(e.target.files?.[0] ?? null);
+            e.target.value = ""; // 같은 파일을 또 고를 수 있게
+          }}
+        />
       </div>
       <p className="min-h-0 px-4 text-right text-xs text-neutral-500" role="status">
         {note}
       </p>
+
+      {file && <RestoreDialog file={file} onClose={() => setFile(null)} />}
 
       {prompt && (
         <div
