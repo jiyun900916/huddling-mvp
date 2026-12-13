@@ -1,12 +1,13 @@
 // 📥 백업 파일 읽기 · 합치기 (slices S20 · decisions D14 · D22 · D94)
 // 여기는 셈만 해요. 저장은 lib/store.ts의 restoreBackup이 한 번에 해요 (D21).
 
-import type { Board, BoardItem, Drawer, MyStamp, Pick, Schedule, StampStyle } from "./types";
+import type { Asset, Board, BoardItem, Drawer, Kit, MyStamp, Pick, Schedule, StampStyle } from "./types";
 
 export interface Kept {
   picks: Pick[];
   drawers: Drawer[];
   boards: Board[];
+  assets: Asset[]; // 내 스티커 · 글꼴 (D100)
   settings: Record<string, unknown>;
 }
 export interface BackupFile extends Kept {
@@ -86,7 +87,14 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
     });
   }
   const boards = (Array.isArray(data.boards) ? data.boards : []).filter((b): b is Board => isObj(b) && !!str(b.drawerId) && Array.isArray(b.items)) as Board[];
-  return { at, drawers, picks, boards, settings: isObj(data.settings) ? data.settings : {} };
+  const assets: Asset[] = [];
+  for (const a of Array.isArray(data.assets) ? data.assets : []) {
+    if (!isObj(a) || !str(a.id) || (a.kind !== "sticker" && a.kind !== "font")) continue;
+    const blob = await toBlob(a.blob);
+    if (!blob || (a.kind === "sticker" && !blob.type.startsWith("image/"))) continue;
+    assets.push({ ...(a as unknown as Asset), name: str(a.name) || "내 것", createdAt: str(a.createdAt) || at, blob });
+  }
+  return { at, drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
 }
 
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -142,7 +150,7 @@ const BY_DRAWER = new Set(["shelfSorts", "shelfStages", "docViews", "docVeils"])
 
 /** 합치기 (D94): 저장할 것만 골라 돌려줘요. 지금 것을 지우지 않아요 */
 export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: RestoreCount } {
-  const put: Kept = { picks: [], drawers: [], boards: [], settings: {} };
+  const put: Kept = { picks: [], drawers: [], boards: [], assets: [], settings: {} };
   const count: RestoreCount = { added: 0, revived: 0, known: 0 };
   const to = new Map<string, string>(); // 백업 id → 지금 id
 
@@ -230,13 +238,22 @@ export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: Rest
     else if (decorated(board)) put.boards.push(stitch(now, board));
   }
 
+  // ---------- 내 스티커 · 글꼴: 없는 것만 (뺐던 것은 백업 목록에 있으면 다시) ----------
+  for (const a of b.assets) {
+    const now = mine.assets.find((x) => x.id === a.id);
+    if (!now || (now.deletedAt && !a.deletedAt)) put.assets.push(a);
+  }
+
   // ---------- 설정 ----------
   for (const [k, v] of Object.entries(swapIds(b.settings, to))) {
     if (NOT_BROUGHT.has(k)) continue;
     const now = mine.settings[k];
     if (now === undefined) put.settings[k] = v;
     else if (k.startsWith("schedule:")) put.settings[k] = mergeSchedule(schedOf(now), schedOf(v));
-    else if (BY_DRAWER.has(k) && isObj(now) && isObj(v)) put.settings[k] = { ...v, ...now };
+    else if (k === "kits" && Array.isArray(now) && Array.isArray(v)) {
+      const have = new Set((now as Kit[]).map((x) => x.id));
+      put.settings[k] = [...now, ...(v as Kit[]).filter((x) => !have.has(x.id))];
+    } else if (BY_DRAWER.has(k) && isObj(now) && isObj(v)) put.settings[k] = { ...v, ...now };
     else if (k === "palettes" && isObj(now) && isObj(v) && Array.isArray(now.sets) && Array.isArray(v.sets)) {
       const colors = (s: unknown) => JSON.stringify(Array.isArray(s) ? s : isObj(s) ? s.colors : s);
       const have = new Set(now.sets.map(colors));
@@ -262,5 +279,5 @@ export function asideBackup(mine: Kept, b: BackupFile, color: string): { put: Ke
   const id = crypto.randomUUID();
   const drawer: Drawer = { id, name, color, order: Math.max(-1, ...mine.drawers.map((x) => x.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null };
   const picks = b.picks.map((p): Pick => ({ ...p, id: crypto.randomUUID(), drawerIds: [id], taskId: null, updatedAt: t }));
-  return { put: { picks, drawers: [drawer], boards: [], settings: {} }, count: { added: picks.length, revived: 0, known: 0 } };
+  return { put: { picks, drawers: [drawer], boards: [], assets: [], settings: {} }, count: { added: picks.length, revived: 0, known: 0 } };
 }

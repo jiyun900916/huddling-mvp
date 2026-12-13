@@ -6,7 +6,8 @@
 // - 평소엔 지금 도구만 보이고 PC는 마우스를 올리면, 폰은 누르면 펼쳐져요. 편집 중 PC에서는 늘 펼쳐 둬요
 
 import { useEffect, useRef, useState } from "react";
-import type { DecorPreset, PenStyle, ShapeStyle } from "@/lib/types";
+import type { MyId } from "@/lib/myThings";
+import type { DecorPreset, Kit, PenStyle, ShapeStyle } from "@/lib/types";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
 import { ShapeBar } from "./Shapes";
@@ -85,7 +86,7 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   note: ["포스트잇", "포스트잇 (M) · 보드를 누른 자리에"],
   text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
   path: ["경로 글자", "경로 글자 · 선을 그으면 글이 따라가요"],
-  sticker: ["스티커", "스티커 · 테이프"],
+  sticker: ["스티커", "스티커 · 내 것 · 묶음 · 테이프"],
   image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
   shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
@@ -120,6 +121,8 @@ export default function ToolDock({
   onShape,
   onDecor,
   recent,
+  onKit,
+  onMyFont,
   onImages,
   onUndo,
   onRedo,
@@ -136,6 +139,8 @@ export default function ToolDock({
   onShape: (s: ShapeStyle) => void;
   onDecor: (p: DecorPreset) => void;
   recent: DecorPreset[];
+  onKit: (k: Kit) => void; // ⭐ 묶음 꺼내기 (D99)
+  onMyFont: (id: MyId) => void; // ＋ 내 글꼴로 글 쓰기 (D100)
   onImages: (files: File[]) => void;
   onUndo: (() => void) | null; // null = 되돌릴 게 없어요
   onRedo: (() => void) | null;
@@ -295,6 +300,16 @@ export default function ToolDock({
       {panel === "sticker" && (
         <DecorPanel
           recent={recent}
+          onKit={(k) => {
+            setPanel("");
+            setOpen(false);
+            onKit(k);
+          }}
+          onFont={(id) => {
+            setPanel("");
+            setOpen(false);
+            onMyFont(id);
+          }}
           onAdd={(d) => {
             setPanel("");
             setOpen(false);

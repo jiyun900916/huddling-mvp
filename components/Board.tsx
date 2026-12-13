@@ -22,7 +22,7 @@ import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
-import { LineBar, LinkBar, TextBar } from "./Decor";
+import { LIST_ACTS, LineBar, LinkBar, ListIcon, TextBar } from "./Decor";
 import CurveText from "./CurveText";
 import { CurveLayer, EraserLayer, LaserLayer, LassoLayer, ShapeLayer } from "./DrawLayers";
 import NoteColors from "./NoteColors";
@@ -40,11 +40,14 @@ import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
 import { drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
+import { kitSize, layKit, packKit } from "@/lib/kits";
+import { loadMyThings, useMyThings } from "@/lib/myThings";
+import { KitSave } from "./Kits";
 import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
 import { follow } from "@/lib/follow";
 import { readableOn, splitAlpha } from "@/lib/color";
 import { isImageFile, prepareImage } from "@/lib/image";
-import { afterTyping, boxAt, checkLine, lineOf, plainText, toggleBoxes, upgradeNotes } from "@/lib/noteText";
+import { afterTyping, applyList, boxAt, checkLine, lineOf, noWords, plainText, upgradeNotes, type ListAct } from "@/lib/noteText";
 import {
   addRecentDecor,
   getBoard,
@@ -69,7 +72,7 @@ import {
   StorageFullError,
   wasBoardBackupShown,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextStyle } from "@/lib/types";
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextStyle } from "@/lib/types";
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -317,6 +320,7 @@ export default function Board({
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
   const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
+  const [kitting, setKitting] = useState<{ items: BoardItem[]; left: number } | null>(null); // ⭐ 묶음 저장 창 (D99)
   const [shooting, setShooting] = useState(false); // 🖼️ 이미지로 저장 창 (D95)
   const [wipe, setWipe] = useState(false); // 🔖 − 찍힌 도장 지우기 (D93)
   const [talks, setTalks] = useState<Talk[]>([]); // 💬 말풍선 (D86)
@@ -383,8 +387,8 @@ export default function Board({
 
   useEffect(() => {
     let alive = true;
-    getBoard(drawerId)
-      .then((b) => {
+    Promise.all([getBoard(drawerId), loadMyThings()]) // 내 스티커 · 글꼴도 먼저 꺼내 둬요 (D100)
+      .then(([b]) => {
         if (!alive) return;
         setSaved(upgradeNotes(b.items));
         setPaper(b.paper);
@@ -500,10 +504,11 @@ export default function Board({
   const looked = (it: TextItem): TextItem => (it.role ? { ...it, ...roleLooks[it.role] } : it);
   /** 🎨 배경색과 비슷해서 안 읽히는 글만 화면에서 밝게(어둡게). 저장된 색은 그대로 (D84) */
   const onPaper = (it: TextItem): TextItem => (paper && (it.bg === null || it.bg === "none" || splitAlpha(it.bg).alpha < 30) ? { ...it, color: readableOn(paper, it.color) } : it);
+  const things = useMyThings();
   const usedFonts = [...new Set(items.flatMap((it) => (it.type === "text" ? [looked(it).font] : [])))].join(",");
   useEffect(() => {
     for (const f of usedFonts.split(",")) if (f) ensureFont(f as TextItem["font"]);
-  }, [usedFonts]);
+  }, [usedFonts, things]);
 
   const latest = useRef(items); // 사진을 담는 동안 바뀐 보드까지 (D74)
   const putTalks = useCallback(
@@ -1220,7 +1225,7 @@ export default function Board({
   const finished = (): BoardItem[] | null => {
     const it = editing ? items.find((s) => s.id === editing) : undefined;
     if (!it || it.type !== "text") return null;
-    if (it.bg === null && !plainText(draft).trim()) return without(items, it.id);
+    if (it.bg === null && noWords(draft)) return without(items, it.id);
     return draft !== it.text ? update(it.id, { text: draft }) : null;
   };
 
@@ -1258,8 +1263,8 @@ export default function Board({
     const visY = box ? Math.min(Math.max(window.innerHeight / 2, box.top), box.bottom) : 0;
     const midY = cv && scale ? (visY - cv.top) / scale : PAD + h / 2;
     const midX = box && cv && scale ? (box.left + box.width / 2 - cv.left) / scale : BOARD_W / 2;
-    let y = Math.round(Math.min(Math.max(midY - h / 2, PAD / 2), boardH - h - PAD));
-    let x = Math.round(Math.min(Math.max(midX - w / 2, 0), BOARD_W - w));
+    let y = Math.round(Math.max(Math.min(Math.max(midY - h / 2, PAD / 2), boardH - h - PAD), PAD / 2)); // 보드보다 큰 묶음이면 위에 맞춰요
+    let x = Math.round(Math.max(Math.min(Math.max(midX - w / 2, 0), BOARD_W - w), 0));
     // 가운데 점끼리 비교해요 (크기가 달라도 겹침을 알아채게)
     const near = (s: BoardItem) => s.type !== "pick" && Math.abs(s.x + s.w / 2 - (x + w / 2)) < 24 && Math.abs(s.y + s.h / 2 - (y + h / 2)) < 24;
     for (let n = 0; n < 20 && base.some(near); n++) {
@@ -1281,13 +1286,14 @@ export default function Board({
   };
 
   /** at = 누른 자리(보드 칸). 없으면 보이는 곳 가운데 */
-  const addText = (bg: string | null, lined = false, at?: { x: number; y: number }) => {
+  const addText = (bg: string | null, lined = false, at?: { x: number; y: number }, look: TextStyle = style) => {
     if (!bg && at) return addBox(at);
+    setMulti([]); // 새것만 고른 채로
     const w = bg ? 240 : 360;
     const h = bg ? 220 : Math.max(60, Math.round(style.size * 1.5 + 16));
     const base = finished() ?? items; // 쓰던 글이 있으면 먼저 마무리해요
     const pos = at ? { x: Math.round(Math.min(Math.max(at.x - w / 2, 0), BOARD_W - w)), y: Math.round(Math.max(at.y - (bg ? h / 2 : 20), 0)) } : placeAt(w, h, base);
-    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(lined ? { lined: true } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...style, ...(bg ? { color: readableOn(bg === "none" ? (paper ?? PAPER) : bg, style.color) } : {}) };
+    const it: TextItem = { id: crypto.randomUUID(), type: "text", text: "", bg, ...(lined ? { lined: true } : {}), ...pos, w, h, rotate: 0, z: topZ(), ...look, ...(bg ? { color: readableOn(bg === "none" ? (paper ?? PAPER) : bg, style.color) } : {}) };
     commit([...base, it]);
     ensureFont(it.font);
     setActive(it.id);
@@ -1381,6 +1387,7 @@ export default function Board({
   const addDecor = (p: DecorPreset) => {
     askBackupOnce();
     if (p.kind === "text") return addText(p.bg, p.lined);
+    setMulti([]);
     const base = finished() ?? items;
     setEditing(null);
     const id = crypto.randomUUID();
@@ -1396,6 +1403,32 @@ export default function Board({
     addRecentDecor(p)
       .then(setRecent)
       .catch(() => {});
+  };
+
+  /** ⭐ 묶음을 통째로 꺼내기 (D99). 꺼낸 것이 모두 골라져 있어서 바로 끌어 옮겨요 */
+  const addKit = (kit: Kit) => {
+    askBackupOnce();
+    const base = finished() ?? items;
+    setEditing(null);
+    const { w, h } = kitSize(kit.items);
+    const at = placeAt(w, h, base);
+    // 묶음은 커서 겹치기 쉬워요 → 겹치면 맨 아래 빈 곳에 놓고, 다 보이게 화면을 옮겨요
+    const there = base.filter((s) => s.type !== "link" && !s.hidden).map(hullOf);
+    if (there.some((s) => s.x < at.x + w && at.x < s.x + s.w && s.y < at.y + h && at.y < s.y + s.h)) at.y = Math.round(Math.max(...there.map((s) => s.y + s.h)) + PAD);
+    const made = layKit(kit.items, at, topZ(), today());
+    commit([...base, ...made]);
+    const ids = made.filter((it) => it.type !== "link").map((it) => it.id);
+    setMulti(ids.length > 1 ? ids : []);
+    setActive(ids.length > 1 ? null : ids[0]);
+    setTool("select");
+    fitBox({ ...at, w, h }, 48, Math.max(zoom, 0.5));
+  };
+  /** 고른 것(구역이면 안에 든 것까지)을 묶음으로 */
+  const toKit = () => {
+    const ids = [...new Set(selItems.flatMap((it) => [it.id, ...kidsOf(it, items).map((s) => s.id)]))];
+    const packed = packKit(items, ids);
+    if (!packed.length) return showHint("글 · 스티커 · 도형을 골라 주세요. 자료는 묶음에 안 들어가요");
+    setKitting({ items: packed, left: items.filter((it) => it.type === "pick" && ids.includes(it.id)).length });
   };
 
   const saveBackup = async () => {
@@ -1481,14 +1514,14 @@ export default function Board({
     caretTo.current = null;
   }, [draft, editing]);
 
-  /** [☑ 체크박스] (D72): 쓰는 중이면 지금 줄, 고르기만 했으면 모든 줄 */
-  const toggleBoxesOf = (it: TextItem) => {
+  /** ☑ · • · 1. · 들여쓰기 (D72 · D96): 쓰는 중이면 지금 줄, 고르기만 했으면 모든 줄 */
+  const listOf = (it: TextItem, act: ListAct) => {
     const area = areaRef.current;
     if (editing === it.id && area) {
-      const r = toggleBoxes(draft, area.selectionStart, area.selectionEnd);
+      const r = applyList(draft, area.selectionStart, area.selectionEnd, act);
       area.focus();
       writeDraft(it.id, r.text, r.caret);
-    } else commit(update(it.id, { text: toggleBoxes(it.text, 0, it.text.length).text }));
+    } else commit(update(it.id, { text: applyList(it.text, 0, it.text.length, act).text }));
   };
 
   const remove = (id: string) => {
@@ -2280,6 +2313,11 @@ export default function Board({
                   {oneGroup ? "그룹 풀기" : "⧉ 그룹"}
                 </button>
               )}
+              {selItems.length > 1 && (
+                <button type="button" onClick={toKit} title="자주 쓰는 조합을 저장해 두고 다른 보드에서도 꺼내요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                  ⭐ 내 묶음으로
+                </button>
+              )}
             </PropBar>
           </div>
         )}
@@ -2659,7 +2697,7 @@ export default function Board({
                     draft={draft}
                     areaRef={areaRef}
                     onDraft={(t, caret) => writeDraft(it.id, t, caret)}
-                    onBoxes={() => toggleBoxesOf(it)}
+                    onList={(act) => listOf(it, act)}
                     onDone={finishEdit}
                     onFit={(w, h) => fitText(it.id, w, h)}
                     onToggle={(line) => toggleLine(it, line)}
@@ -2970,6 +3008,13 @@ export default function Board({
         shape={shape}
         onShape={setShape}
         onDecor={addDecor}
+        onKit={addKit}
+        onMyFont={(font) => {
+          const next = { ...style, font, weight: 400 };
+          setStyle(next);
+          void setTextStyle(next);
+          addText(null, false, undefined, next);
+        }}
         recent={recent}
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
@@ -2979,6 +3024,16 @@ export default function Board({
         talkCount={talks.filter((t) => !t.doneAt).length}
       />
 
+      {kitting && (
+        <KitSave
+          {...kitting}
+          onClose={() => setKitting(null)}
+          onDone={(name) => {
+            setKitting(null);
+            showHint(`⭐ ‘${name}’ 저장했어요 · 스티커 → ⭐ 묶음에서 꺼내요`);
+          }}
+        />
+      )}
       {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} />}
 
       {/* 🔒 잠깐 뜨는 안내 (D74) */}
@@ -3020,7 +3075,7 @@ export default function Board({
             onStyle={(patch) => restyle(activeText.id, patch)}
             onCurve={(k) => setCurve(activeText.id, k)}
             onStrike={(on) => tweak(activeText.id, { strike: on || undefined })}
-            onBoxes={() => toggleBoxesOf(activeText)}
+            onList={(act) => listOf(activeText, act)}
             onLined={(on) => tweak(activeText.id, { lined: on || undefined })}
             onBg={(bg) => tweak(activeText.id, { bg, ...(bg && !activeText.role ? { color: readableOn(bg === "none" ? (paper ?? PAPER) : bg, activeText.color) } : {}) })}
             onRole={(r) => setRole(activeText.id, r)}
@@ -3586,7 +3641,7 @@ function TextFace({
   draft,
   areaRef,
   onDraft,
-  onBoxes,
+  onList,
   onDone,
   onFit,
   onToggle,
@@ -3601,7 +3656,7 @@ function TextFace({
   draft: string;
   areaRef: React.RefObject<HTMLTextAreaElement | null>;
   onDraft: (t: string, caret?: number) => void; // caret = 글을 바꾼 뒤 깜빡이는 자리
-  onBoxes: () => void; // 지금 줄에 체크박스 넣기·빼기
+  onList: (act: ListAct) => void; // 지금 줄에 ☑ · • · 1. · 들여쓰기
   onDone: () => void;
   onFocus: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
@@ -3613,6 +3668,7 @@ function TextFace({
     fontWeight: nearestWeight(item.font, item.weight),
     fontSize: item.size * scale,
     lineHeight: 1.35,
+    tabSize: 6, // 들여쓰기 한 칸 (D96)
     color: item.color,
     textAlign: item.align,
     padding: (note ? 16 : 4) * scale,
@@ -3665,7 +3721,7 @@ function TextFace({
   const change = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const ev = e.nativeEvent as InputEvent;
     const t = e.target;
-    const fixed = ev.isComposing ? null : afterTyping(t.value, t.selectionStart, ev.inputType ?? "");
+    const fixed = ev.isComposing ? null : afterTyping(t.value, t.selectionStart, ev.inputType ?? "", draft);
     if (fixed) onDraft(fixed.text, fixed.caret);
     else onDraft(t.value);
   };
@@ -3683,6 +3739,10 @@ function TextFace({
   };
   const areaKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Escape") e.currentTarget.blur();
+    if (e.key === "Tab" && !item.curve && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      onList(e.shiftKey ? "out" : "in");
+    }
     e.stopPropagation();
   };
 
@@ -3709,15 +3769,21 @@ function TextFace({
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={onBoxes}
-                disabled={!!item.curve}
-                className="disabled:opacity-30 rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-800"
-              >
-                ☑ 체크박스
-              </button>
+              <div className="flex items-center gap-1" role="group" aria-label="목록 · 들여쓰기">
+                {LIST_ACTS.map(([act, label]) => (
+                  <button
+                    key={act}
+                    type="button"
+                    aria-label={label}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => onList(act)}
+                    disabled={!!item.curve}
+                    className="flex h-9 w-10 items-center justify-center rounded-lg text-neutral-800 hover:bg-neutral-100 disabled:opacity-30"
+                  >
+                    <ListIcon act={act} />
+                  </button>
+                ))}
+              </div>
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
                 완료
               </button>
@@ -3808,10 +3874,12 @@ function TextFace({
         ? curved
         : item.text
         ? item.text.split("\n").map((raw, i) => {
-            const { box, on, text } = lineOf(raw);
+            const { mark, depth, head, on, text } = lineOf(raw);
             return (
               <span key={i} className="block" style={{ minHeight: lineH }}>
-                {box && (
+                {depth > 0 && "\t".repeat(depth)}
+                {mark && mark !== "box" && head}
+                {mark === "box" && (
                   <span
                     role="checkbox"
                     aria-checked={on}

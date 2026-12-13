@@ -12,6 +12,9 @@ import { isDoc } from "./DocFile";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
 import PickInfoDialog from "./PickInfo";
+import { SelectCover, useSelecting } from "./Selecting";
+import { showUndo } from "./Undo";
+import { addMyThing, hideMyThing } from "@/lib/myThings";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
@@ -23,10 +26,12 @@ export function usePickInfo() {
   return useContext(InfoCtx);
 }
 
-/** 지금 보고 있는 드로어 (주소 /drawer/아이디), 아니면 픽의 첫 드로어 */
-const drawerFor = (pick: Pick) => {
+/** 지금 보고 있는 드로어 (주소 /drawer/아이디), 아니면 픽의 첫 드로어 (지운 프로젝트는 건너뛰어요, D97) */
+const drawerFor = async (pick: Pick) => {
   const m = window.location.pathname.match(/^\/drawer\/([^/?#]+)/);
-  return m && pick.drawerIds.includes(m[1]) ? m[1] : pick.drawerIds[0];
+  if (m && pick.drawerIds.includes(m[1])) return m[1];
+  const live = new Set((await listDrawers()).map((d) => d.id));
+  return pick.drawerIds.find((id) => live.has(id)) ?? pick.drawerIds[0] ?? "";
 };
 
 /** 메뉴 없이 바로 메모 고치기 창 열기 (크게 보기의 [📝 고치기]) */
@@ -51,6 +56,7 @@ export function menuHandlers(open: OpenMenu, pick: Pick) {
 
 export function PickMenuButton({ pick, className = "" }: { pick: Pick; className?: string }) {
   const open = usePickMenu();
+  if (useSelecting().on) return <SelectCover pick={pick} />; // ☑ 고르는 중 (D98)
   return (
     <button
       type="button"
@@ -69,19 +75,17 @@ export function PickMenuButton({ pick, className = "" }: { pick: Pick; className
   );
 }
 
-const UNDO_MS = 5000; // D30
-
 export default function PickMenuProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<{ pick: Pick; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<Pick | null>(null);
   const [info, setInfo] = useState<{ pick: Pick; drawerId: string } | null>(null); // 🏷️ D53
   const openInfo = useCallback((pick: Pick) => {
     setMenu(null);
-    setInfo({ pick, drawerId: drawerFor(pick) });
+    void drawerFor(pick).then((drawerId) => setInfo({ pick, drawerId }));
   }, []);
+  const { start: startSelecting } = useSelecting();
   const [memo, setMemo] = useState("");
   const [confirming, setConfirming] = useState<Pick | null>(null);
-  const [undo, setUndo] = useState<{ ids: string[]; key: number } | null>(null);
   const [error, setError] = useState("");
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -150,13 +154,6 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     return () => window.removeEventListener("keydown", onKey, true);
   }, [editing, confirming, closeAll]);
 
-  // 되돌리기는 5초만
-  useEffect(() => {
-    if (!undo) return;
-    const t = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => clearTimeout(t);
-  }, [undo]);
-
   async function saveMemo() {
     if (!editing) return;
     try {
@@ -173,7 +170,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     try {
       await deletePicks(ids);
       closeAll();
-      setUndo({ ids, key: Date.now() });
+      showUndo("지웠어요", () => restorePicks(ids));
     } catch {
       setError("지우지 못했어요. 다시 눌러 주세요.");
     }
@@ -186,7 +183,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
         // 메모 전문이 있으면 메뉴가 길어져요
         top: Math.max(
           8,
-          Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - (menu.pick.memo ? 260 : 160)),
+          Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - (menu.pick.memo ? 340 : 240)),
         ),
       }
     : undefined;
@@ -233,6 +230,23 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
             🏷️ 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
           </button>
+          {/* ＋ 내 스티커 (D100) */}
+          {menu.pick.kind === "image" && (menu.pick.image || menu.pick.thumb) && (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => {
+                const p = menu.pick;
+                setMenu(null);
+                addMyThing((p.image ?? p.thumb)!, p.memo || "내 스티커")
+                  .then((t) => showUndo("보드의 [스티커 → 내 것]에 넣었어요", () => hideMyThing(t.id, true)))
+                  .catch(() => alert("스티커로 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
+              }}
+            >
+              ＋ 스티커로 만들기
+            </button>
+          )}
           {/* 🙈 서류 하나 미리보기 가리기 (D67) */}
           {isDoc(menu.pick) && (
             <button
@@ -269,6 +283,17 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               );
             });
           })()}
+          <button
+            type="button"
+            role="menuitem"
+            className={itemCls}
+            onClick={() => {
+              startSelecting(menu.pick.id);
+              setMenu(null);
+            }}
+          >
+            ☑ 여러 개 고르기
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -360,27 +385,6 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
         </div>
       )}
 
-      {undo && (
-        <div
-          key={undo.key}
-          role="status"
-          data-toast
-          className="fixed inset-x-0 bottom-5 z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
-        >
-          <span>지웠어요</span>
-          <button
-            type="button"
-            onClick={() => {
-              const ids = undo.ids;
-              setUndo(null);
-              void restorePicks(ids);
-            }}
-            className="shrink-0 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25"
-          >
-            되돌리기
-          </button>
-        </div>
-      )}
       </InfoCtx.Provider>
       </EditCtx.Provider>
     </Ctx.Provider>

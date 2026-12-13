@@ -17,6 +17,8 @@ import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
+import AddPicks from "./AddPicks";
+import { SelectButton, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
 import { StorageFullError, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
@@ -48,6 +50,12 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   const [tasks, setTasks] = useState<PlanTask[]>([]); // 📅 일정의 일 (작업 이름 · 색)
   const [uploading, setUploading] = useState(false);
+  const [adding, setAdding] = useState(false); // 📂 더 가져오기 (D98)
+  const selecting = useSelecting();
+  const stopSelecting = selecting.stop;
+  useEffect(() => {
+    if (onBoard || onPlan) stopSelecting(); // 보드 · 일정에는 고를 카드가 없어요
+  }, [onBoard, onPlan, stopSelecting]);
   const openInfo = usePickInfo();
   const [width, setWidth] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -186,20 +194,25 @@ export default function DrawerScreen({ id }: { id: string }) {
 
   return (
     <div className="flex w-full max-w-5xl flex-col gap-4">
-      <header className="flex items-center gap-3">
-        <Link href="/" className="rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
-          ← 홈
+      <header className="flex items-center gap-3 max-sm:gap-2">
+        <Link href="/" className="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
+          ←<span className="max-sm:hidden"> 홈</span>
         </Link>
         <FilmCan color={drawer.color} size="md" />
-        <h1 className="min-w-0 truncate text-xl font-semibold">{drawer.name}</h1>
+        <h1 className="min-w-0 text-xl font-semibold">
+          <button type="button" onClick={() => setEditInfo(true)} title="이름 바꾸기" className="block w-full truncate rounded-md decoration-neutral-300 underline-offset-4 hover:underline">
+            {drawer.name}
+          </button>
+        </h1>
         <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
         <StatusSelect drawer={drawer} />
         <button
           type="button"
           onClick={() => setEditInfo(true)}
+          aria-label="프로젝트 정보 고치기"
           className="ml-auto shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
         >
-          ✏️ {hasInfo(drawer) ? "정보" : "정보 적기"}
+          ✏️<span className="max-sm:hidden"> {hasInfo(drawer) ? "정보" : "정보 적기"}</span>
         </button>
       </header>
       {/* 🎞️ 프로젝트 정보 (D35) */}
@@ -258,7 +271,15 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
-      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} onDocLink={addDocLink} />}
+      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} busy={uploading} onStage={setStage} onUpload={(f) => void upload(f)} onDocLink={addDocLink}>
+        {picks.length > 0 && <SelectButton />}
+        {!selecting.on && (
+          <button type="button" onClick={() => setAdding(true)} title="다른 프로젝트에 있는 자료를 이 프로젝트에도 넣어요" className="rounded-full px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
+            📂 더 가져오기
+          </button>
+        )}
+      </StageBar>}
+      {adding && <AddPicks drawer={drawer} onClose={() => setAdding(false)} />}
 
       {onPlan ? (
         <Schedule drawer={drawer} />
@@ -271,7 +292,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : !onBoard && stage !== "all" ? (
         <ConfirmNotes picks={picks.filter((p) => kindOf(p) === "confirm")} tasks={tasks} onView={setViewing} />
       ) : picks.length === 0 ? (
-        <p className="py-10 text-center text-sm text-neutral-500">아직 비어 있어요 · 홈에서 링크나 캡처를 붙여 넣으면 담겨요</p>
+        <p className="py-10 text-center text-sm text-neutral-500">아직 비어 있어요 · 홈에서 링크나 캡처를 붙여 넣거나 📂 더 가져오기로 담아요</p>
       ) : onBoard ? (
         <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
       ) : (

@@ -25,6 +25,7 @@ export function StageBar({
   onStage,
   onUpload,
   onDocLink,
+  children,
 }: {
   stage: StageFilter;
   counts: Record<StageFilter, number>;
@@ -32,6 +33,7 @@ export function StageBar({
   onStage: (s: StageFilter) => void;
   onUpload: (files: File[]) => void;
   onDocLink?: (url: string, name: string) => Promise<boolean>; // 🔗 문서 링크 (D60)
+  children?: React.ReactNode; // ☑ 선택 · 📂 더 가져오기 (D98)
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState("");
@@ -58,12 +60,13 @@ export function StageBar({
           </button>
         ))}
       </div>
+      <span className="ml-auto flex items-center">{children}</span>
       <button
         type="button"
         disabled={busy}
         onClick={() => fileRef.current?.click()}
         title={`이 프로젝트에 ${upTo}(으)로 올려요`}
-        className="ml-auto rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+        className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
       >
         {busy ? "올리는 중…" : `＋ ${upTo} 올리기`}
       </button>

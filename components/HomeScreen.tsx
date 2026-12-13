@@ -9,6 +9,7 @@ import BigBox from "./BigBox";
 import PickDialog, { type Incoming } from "./PickDialog";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
+import { SelectButton } from "./Selecting";
 import { addRecentDig, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import { fillMissingDocText } from "@/lib/office";
@@ -169,9 +170,12 @@ export default function HomeScreen() {
       ) : results ? (
         results.length > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
-            <p className="text-sm text-neutral-500" role="status">
-              🔍 ‘{query.trim()}’ {results.length}개
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
+                🔍 ‘{query.trim()}’ {results.length}개
+              </p>
+              <SelectButton />
+            </div>
             <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
           </div>
         ) : (

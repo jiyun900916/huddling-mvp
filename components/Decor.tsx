@@ -19,7 +19,7 @@ import {
   nearestWeight,
 } from "@/lib/fonts";
 import { getTextSizes, setTextSizes } from "@/lib/store";
-import type { CurveKind, DecorPreset, FontId, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
+import type { CurveKind, DecorPreset, FontId, Kit, LineStyle, LinkItem, StickerItem, TextItem, TextRole, TextStyle } from "@/lib/types";
 import {
   INK_COLORS,
   MARK_COLORS,
@@ -32,12 +32,18 @@ import {
   tapeStyle,
 } from "./Stickers";
 
+import type { ListAct } from "@/lib/noteText";
+import { isMine, useMyThings, type MyId } from "@/lib/myThings";
 import { CURVES } from "./CurveText";
+import { AddMine, KitTab, MineTab } from "./Kits";
 import NoteColors from "./NoteColors";
+import { readableOn } from "@/lib/color";
 
-type Tab = "sticker" | "tape" | "recent";
+type Tab = "sticker" | "mine" | "kit" | "tape" | "recent";
 const TABS: [Tab, string][] = [
   ["sticker", "스티커"],
+  ["mine", "내 것"],
+  ["kit", "⭐ 묶음"],
   ["tape", "테이프"],
   ["recent", "최근"],
 ];
@@ -67,14 +73,16 @@ function PresetTile({ p, onAdd }: { p: DecorPreset; onAdd: (p: DecorPreset) => v
 }
 
 /** 🏷️ 스티커 상자 (D74): 도구 막대 [스티커]를 누르면 떠요 */
-export function DecorPanel({ onAdd: add, recent }: { onAdd: (p: DecorPreset) => void; recent: DecorPreset[] }) {
+export function DecorPanel({ onAdd: add, onKit, onFont, recent: used }: { onAdd: (p: DecorPreset) => void; onKit: (k: Kit) => void; onFont: (id: MyId) => void; recent: DecorPreset[] }) {
   const [tab, setTab] = useState<Tab>("sticker");
+  const things = useMyThings();
+  const recent = used.filter((p) => p.kind !== "sticker" || !isMine(p.name) || things.some((t) => t.id === p.name && !t.gone)); // 뺀 스티커는 안 보여요
   return (
         <div
           data-dock-panel
           role="dialog"
-          aria-label="스티커 · 테이프"
-          className="flex w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
+          aria-label="스티커 · 묶음 · 테이프"
+          className="flex w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
         >
           <div className="flex gap-1 text-sm" role="tablist">
             {TABS.map(([t, label]) => (
@@ -84,7 +92,7 @@ export function DecorPanel({ onAdd: add, recent }: { onAdd: (p: DecorPreset) => 
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`rounded-full px-3 py-1 ${tab === t ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tab === t ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
               >
                 {label}
               </button>
@@ -105,6 +113,9 @@ export function DecorPanel({ onAdd: add, recent }: { onAdd: (p: DecorPreset) => 
               ))}
             </div>
           )}
+
+          {tab === "mine" && <MineTab onSticker={(name) => add({ kind: "sticker", name })} onFont={onFont} />}
+          {tab === "kit" && <KitTab onKit={onKit} />}
 
           {tab === "tape" && (
             <div className="flex flex-col gap-2">
@@ -151,6 +162,29 @@ function AlignIcon({ align }: { align: TextStyle["align"] }) {
   );
 }
 
+/** ☑ 목록 · 들여쓰기 단추 (D96): [하는 일, 이름, 마우스를 올리면] */
+export const LIST_ACTS: [ListAct, string, string][] = [
+  ["box", "체크박스", "체크박스 (줄 맨 앞에서 ㅁ + 스페이스 · 어디서든 /ㅁ)"],
+  ["dot", "글머리 점", "글머리 점 (줄 맨 앞에서 - + 스페이스)"],
+  ["num", "번호 목록", "번호 목록 (줄 맨 앞에서 1. + 스페이스)"],
+  ["out", "내어쓰기", "내어쓰기 (Shift + Tab)"],
+  ["in", "들여쓰기", "들여쓰기 (Tab)"],
+];
+const LIST_DRAW: Record<ListAct, string> = {
+  box: "M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM8 12l3 3 5-6",
+  dot: "M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  num: "M11 6h9M11 12h9M11 18h9M4 4.5l1.5-.7V8.5M3.8 15.8c.4-1 2.5-1 2.5.4 0 1-2.5 2-2.5 3.3h2.7",
+  in: "M4 5h16M12 10h8M12 14h8M4 19h16M4 9l3.5 3L4 15",
+  out: "M4 5h16M12 10h8M12 14h8M4 19h16M7.5 9L4 12l3.5 3",
+};
+export function ListIcon({ act }: { act: ListAct }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={act === "dot" ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={LIST_DRAW[act]} />
+    </svg>
+  );
+}
+
 /** 🗒️ 종이 고르기 (D72): 일반 · 줄 메모지 */
 export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLined: (on: boolean) => void; tabIndex?: number }) {
   return (
@@ -178,12 +212,12 @@ export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLine
 }
 
 type Pop = "color" | "font" | "size" | "align" | "curve" | "bg" | "role";
-const POP_W: Record<Pop, number> = { color: 264, font: 224, size: 176, align: 124, curve: 168, bg: 264, role: 232 };
+const POP_W: Record<Pop, number> = { color: 284, font: 224, size: 176, align: 190, curve: 168, bg: 284, role: 232 };
 
 /** ✍️ 글 막대 (D39 · D77): 글을 누르면 글 바로 위에 떠요. 자리는 Board의 FloatBar가 잡아요 */
 export function TextBar({
   item,
-  onBoxes,
+  onList,
   onLined,
   onStyle,
   onStrike,
@@ -194,7 +228,7 @@ export function TextBar({
   onScope,
 }: {
   item: TextItem;
-  onBoxes: () => void; // ☑ 지금 줄에 체크박스 넣기·빼기 (D72)
+  onList: (act: ListAct) => void; // ☑ · • · 1. · 들여쓰기 (D72 · D96)
   onLined: (on: boolean) => void; // 🗒️ 일반 · 줄 메모지 (D72)
   onStyle: (patch: Partial<TextStyle>) => void;
   onStrike: (on: boolean) => void;
@@ -205,6 +239,7 @@ export function TextBar({
   onScope: (drawer: boolean) => void;
 }) {
   const font = fontOf(item.font);
+  const myFonts = useMyThings().filter((t) => t.kind === "font" && (!t.gone || t.id === item.font)); // 쓰는 중인 글꼴은 빼도 보여요
   const [pop, setPop] = useState<{ id: Pop; left: number; up: boolean } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<number[]>(() => SIZE_PRESETS.map(([n]) => n));
@@ -264,7 +299,14 @@ export function TextBar({
       }}
       className="relative flex flex-wrap items-center gap-0.5 rounded-xl bg-white p-1 shadow-lg ring-1 ring-neutral-200"
     >
-      {opener("color", "글자 색", <span className="h-5 w-5 rounded-full ring-1 ring-black/15" style={{ background: item.color }} />)}
+      {opener(
+        "color",
+        "글자 색",
+        <span className="flex h-6 w-5 flex-col items-center justify-center" aria-hidden>
+          <span className="font-serif text-base leading-[1.1]">T</span>
+          <span className="h-1 w-full rounded-full ring-1 ring-black/15" style={{ background: item.color }} />
+        </span>,
+      )}
       {opener("font", "글꼴 · 두께", <span className="max-w-24 truncate">{font.label}</span>)}
       {opener("size", "글자 크기", <span className="whitespace-nowrap tabular-nums">{named >= 0 ? SIZE_PRESETS[named][1] : item.size}</span>)}
       {line}
@@ -285,10 +327,13 @@ export function TextBar({
       <button type="button" aria-label="취소선" title="취소선" aria-pressed={!!item.strike} onClick={() => onStrike(!item.strike)} className={`${btn(!!item.strike)} w-8 line-through`}>
         S
       </button>
-      <button type="button" aria-label="체크박스" disabled={!!item.curve} onClick={onBoxes} title="지금 줄에 체크박스 넣기 · 빼기 (줄 맨 앞에서 ㅁ + 스페이스 · 어디서든 /ㅁ)" className={`${btn(false)} w-8 disabled:opacity-30`}>
-        ☑
-      </button>
-      {opener("align", "정렬", <AlignIcon align={item.align} />)}
+      {line}
+      {LIST_ACTS.slice(0, 3).map(([act, label, hint]) => (
+        <button key={act} type="button" aria-label={label} title={hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${btn(false)} w-8 disabled:opacity-30`}>
+          <ListIcon act={act} />
+        </button>
+      ))}
+      {opener("align", "정렬 · 들여쓰기", <AlignIcon align={item.align} />)}
       {opener(
         "curve",
         "휘는 글자",
@@ -300,8 +345,12 @@ export function TextBar({
       {opener(
         "bg",
         "배경",
-        <span className="relative h-5 w-5 overflow-hidden rounded ring-1 ring-black/15" style={{ background: item.bg ?? "#fff" }}>
-          {(item.bg === null || item.bg === "none") && <span className="absolute left-1/2 top-[-2px] h-6 w-px origin-center rotate-45 bg-red-400" />}
+        <span
+          className="flex h-5 w-5 items-center justify-center rounded border border-neutral-500 font-serif text-xs leading-none"
+          style={item.bg && item.bg !== "none" ? { background: item.bg, color: readableOn(item.bg, "#171717") } : undefined}
+          aria-hidden
+        >
+          T
         </span>,
       )}
       {opener(
@@ -318,7 +367,7 @@ export function TextBar({
         >
           {pop.id === "color" && (
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="글자 색">
-              <NoteColors ink size="h-6 w-6" base={TEXT_COLORS} value={item.color} what={(n) => `글자 ${n}`} onPick={(color) => onStyle({ color })} />
+              <NoteColors ink grid size="h-6 w-6" base={TEXT_COLORS} value={item.color} what={(n) => `글자 ${n}`} onPick={(color) => onStyle({ color })} />
             </div>
           )}
 
@@ -333,6 +382,15 @@ export function TextBar({
                 }}
                 className={sel}
               >
+                {myFonts.length > 0 && (
+                  <optgroup label="내 글꼴">
+                    {myFonts.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
                 {FONT_LANGS.flatMap((l) =>
                   FONT_GROUPS.map((g) => (
                     <optgroup key={`${l}-${g}`} label={`${l} · ${g}`}>
@@ -352,6 +410,12 @@ export function TextBar({
                   </option>
                 ))}
               </select>
+              <AddMine
+                label="＋ 내 글꼴 넣기"
+                accept=".ttf,.otf,.woff,.woff2"
+                onAdded={(t) => t.kind === "font" && onStyle({ font: t.id, weight: 400 })}
+                className="h-8 rounded-lg px-2 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+              />
             </>
           )}
 
@@ -409,6 +473,11 @@ export function TextBar({
                   <AlignIcon align={a} />
                 </button>
               ))}
+              {LIST_ACTS.slice(3).map(([act, label, hint]) => (
+                <button key={act} type="button" aria-label={label} title={hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${iconBtn(false)} disabled:opacity-30`}>
+                  <ListIcon act={act} />
+                </button>
+              ))}
             </div>
           )}
 
@@ -446,7 +515,7 @@ export function TextBar({
                 >
                   T
                 </button>
-                <NoteColors onNone={item.bg === null ? undefined : () => onBg("none")} value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
+                <NoteColors grid onNone={item.bg === null ? undefined : () => onBg("none")} value={item.bg} size="h-6 w-6" what={(n) => `포스트잇 ${n}`} onPick={onBg} />
               </div>
               {item.bg !== null && <PaperPick lined={!!item.lined} onLined={onLined} />}
             </>

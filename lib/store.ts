@@ -2,14 +2,14 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Board, BoardItem, DecorPreset, Drawer, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
+import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isEmail } from "./types";
 import { asideBackup, mergeBackup, readBackup, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import { siteNameOf, urlKey } from "./url";
 
 const DB_NAME = "repick";
-const DB_VERSION = 2; // 2: 🗺️ boards 칸 추가 (D38)
-export const SCHEMA_VERSION = 2; // 형식 번호 (slices S1 · 2 = 보드 포함, D38)
+const DB_VERSION = 3; // 2: 🗺️ boards 칸 (D38) · 3: 내 스티커 · 글꼴 assets 칸 (D100)
+export const SCHEMA_VERSION = 3; // 형식 번호 (slices S1 · 2 = 보드 포함, D38 · 3 = 내 스티커 · 글꼴 포함, D100)
 
 const DRAWER_COLORS = [
   "#4F7CFF",
@@ -49,6 +49,9 @@ function openDb(): Promise<IDBDatabase> {
         }
         if (!db.objectStoreNames.contains("boards")) {
           db.createObjectStore("boards", { keyPath: "drawerId" });
+        }
+        if (!db.objectStoreNames.contains("assets")) {
+          db.createObjectStore("assets", { keyPath: "id" });
         }
         req.transaction
           ?.objectStore("settings")
@@ -173,6 +176,70 @@ export async function createDrawer(rawName: string): Promise<Drawer> {
   await finished(tx);
   emitChange();
   return drawer;
+}
+
+/** ✏️ 프로젝트 이름 바꾸기 (S13 · D97). 같은 이름이 이미 있으면 false */
+export async function renameDrawer(id: string, rawName: string): Promise<boolean> {
+  const name = rawName.trim().slice(0, 40);
+  if (!name) return false;
+  if ((await listDrawers()).some((d) => d.id !== id && d.name.toLowerCase() === name.toLowerCase())) return false;
+  await patchDrawer(id, { name });
+  return true;
+}
+
+/** 🗑️ 프로젝트만 지우기 (S13 · D97). 안의 자료 · 보드 · 일정은 건드리지 않아서 그대로 되돌릴 수 있어요 */
+export const deleteDrawer = (id: string) => patchDrawer(id, { deletedAt: now() });
+export const restoreDrawer = (id: string) => patchDrawer(id, { deletedAt: null });
+
+async function patchDrawer(id: string, patch: Partial<Drawer>): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const d = (await done(store.get(id))) as Drawer | undefined;
+  if (d) store.put({ ...d, ...patch, updatedAt: now() } satisfies Drawer);
+  await finished(tx);
+  emitChange();
+}
+
+/**
+ * ☑ 여러 자료를 프로젝트에 넣기(add) · 빼기(drop) (S29 · D98). 복사하지 않고 "어디에 있나"만 바꿔요.
+ * 돌려받은 것(바꾸기 전 모습)을 putBackDrawers에 주면 되돌려요.
+ */
+export async function movePicks(ids: string[], to: { add?: string; drop?: string }): Promise<Map<string, string[]>> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers"], "readwrite");
+  const drawers = tx.objectStore("drawers");
+  const live = new Set(((await done(drawers.getAll())) as Drawer[]).filter((d) => !d.deletedAt).map((d) => d.id));
+  const store = tx.objectStore("picks");
+  const was = new Map<string, string[]>();
+  const t = now();
+  for (const id of ids) {
+    const p = (await done(store.get(id))) as Pick | undefined;
+    if (!p || p.deletedAt) continue;
+    was.set(id, p.drawerIds);
+    const next = p.drawerIds.filter((d) => live.has(d) && d !== to.drop && d !== to.add); // 지운 프로젝트 자리는 정리해요
+    store.put({ ...p, drawerIds: to.add ? [...next, to.add] : next, updatedAt: t } satisfies Pick);
+  }
+  if (to.add) {
+    const d = (await done(drawers.get(to.add))) as Drawer | undefined;
+    if (d) drawers.put({ ...d, lastUsedAt: t } satisfies Drawer);
+  }
+  await finished(tx);
+  emitChange();
+  return was;
+}
+
+export async function putBackDrawers(was: Map<string, string[]>): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const t = now();
+  for (const [id, drawerIds] of was) {
+    const p = (await done(store.get(id))) as Pick | undefined;
+    if (p) store.put({ ...p, drawerIds, updatedAt: t } satisfies Pick);
+  }
+  await finished(tx);
+  emitChange();
 }
 
 // ---------- 픽 ----------
@@ -607,12 +674,13 @@ export async function countPicks(): Promise<number> {
  */
 export async function exportBackup(): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
   const db = await openDb();
-  const tx = db.transaction(["picks", "drawers", "settings", "boards"]);
-  const [picks, drawers, settings, boards] = await Promise.all([
+  const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets"]);
+  const [picks, drawers, settings, boards, assets] = await Promise.all([
     done(tx.objectStore("picks").getAll() as IDBRequest<Pick[]>),
     done(tx.objectStore("drawers").getAll() as IDBRequest<Drawer[]>),
     done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
     done(tx.objectStore("boards").getAll() as IDBRequest<Board[]>),
+    done(tx.objectStore("assets").getAll() as IDBRequest<Asset[]>),
   ]);
   const livePicks = picks.filter((p) => !p.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const liveDrawers = await Promise.all(
@@ -631,6 +699,11 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
   );
   const d = new Date();
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const liveBoards = boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)); // 🗺️ (D38)
+  const settingsOut = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  // 내 스티커 · 글꼴 (D100): 목록에 있는 것 + 뺐지만 보드나 묶음이 아직 쓰는 것
+  const inUse = JSON.stringify([liveBoards, settingsOut]);
+  const liveAssets = await Promise.all(assets.filter((a) => !a.deletedAt || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) })));
   const data = {
     app: "repick",
     version: SCHEMA_VERSION,
@@ -638,8 +711,9 @@ export async function exportBackup(): Promise<{ blob: Blob; fileName: string; pi
     counts: { picks: outPicks.length, drawers: liveDrawers.length },
     drawers: liveDrawers,
     picks: outPicks,
-    boards: boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)), // 🗺️ (D38)
-    settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
+    boards: liveBoards,
+    assets: liveAssets,
+    settings: settingsOut,
   };
   return {
     blob: new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
@@ -658,28 +732,31 @@ export const openBackup = (file: Blob): Promise<BackupFile> => readBackup(file, 
  */
 export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "aside"): Promise<RestoreCount> {
   const db = await openDb();
-  const tx = db.transaction(["picks", "drawers", "settings", "boards"], "readwrite");
+  const STORES = ["picks", "drawers", "settings", "boards", "assets"] as const;
+  const tx = db.transaction(STORES, "readwrite");
   const end = finished(tx);
-  const store = (name: "picks" | "drawers" | "settings" | "boards") => tx.objectStore(name);
+  const store = (name: (typeof STORES)[number]) => tx.objectStore(name);
   try {
     let put: Kept = b;
     let count: RestoreCount = { added: b.picks.length, revived: 0, known: 0 };
     if (how === "replace") {
-      for (const name of ["picks", "drawers", "settings", "boards"] as const) store(name).clear();
+      for (const name of STORES) store(name).clear();
     } else {
-      const [picks, drawers, rows, boards] = await Promise.all([
+      const [picks, drawers, rows, boards, assets] = await Promise.all([
         done(store("picks").getAll() as IDBRequest<Pick[]>),
         done(store("drawers").getAll() as IDBRequest<Drawer[]>),
         done(store("settings").getAll() as IDBRequest<SettingRow[]>),
         done(store("boards").getAll() as IDBRequest<Board[]>),
+        done(store("assets").getAll() as IDBRequest<Asset[]>),
       ]);
-      const mine: Kept = { picks, drawers, boards, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+      const mine: Kept = { picks, drawers, boards, assets, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
       const live = drawers.filter((d) => !d.deletedAt).length;
       ({ put, count } = how === "merge" ? mergeBackup(mine, b) : asideBackup(mine, b, DRAWER_COLORS[live % DRAWER_COLORS.length]));
     }
     for (const d of put.drawers) store("drawers").put(d);
     for (const p of put.picks) store("picks").put(p);
     for (const x of put.boards) store("boards").put(x);
+    for (const a of put.assets) store("assets").put(a);
     for (const [key, value] of Object.entries(put.settings)) if (key !== "persistAsked") store("settings").put({ key, value } satisfies SettingRow);
     store("settings").put({ key: "schemaVersion", value: SCHEMA_VERSION } satisfies SettingRow);
     await end;
@@ -780,6 +857,41 @@ export async function addRecentDecor(p: DecorPreset): Promise<DecorPreset[]> {
   const next = [p, ...(await getRecentDecor()).filter((x) => JSON.stringify(x) !== key)].slice(0, 12);
   await setSetting("recentDecor", next);
   return next;
+}
+
+/** ⭐ 내 묶음 (D99) */
+export async function getKits(): Promise<Kit[]> {
+  return (await getSetting<Kit[]>("kits")) ?? [];
+}
+export async function setKits(kits: Kit[]): Promise<void> {
+  await setSetting("kits", kits);
+}
+
+/** ＋ 내 스티커 · 내 글꼴 (D100). 목록에서 뺀 것도 함께 줘요 (보드에 붙어 있을 수 있어서) */
+export async function listAssets(): Promise<Asset[]> {
+  const db = await openDb();
+  const all = await done(db.transaction("assets").objectStore("assets").getAll() as IDBRequest<Asset[]>);
+  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+export async function addAsset(a: Omit<Asset, "id" | "createdAt">): Promise<Asset> {
+  const asset: Asset = { ...a, id: crypto.randomUUID(), createdAt: now() };
+  const db = await openDb();
+  const tx = db.transaction("assets", "readwrite");
+  try {
+    tx.objectStore("assets").add(asset);
+    await finished(tx);
+  } catch (e) {
+    throw isQuotaError(e) || isQuotaError(tx.error) ? new StorageFullError() : e;
+  }
+  return asset;
+}
+export async function setAssetGone(id: string, gone: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("assets", "readwrite");
+  const store = tx.objectStore("assets");
+  const a = (await done(store.get(id))) as Asset | undefined;
+  if (a) store.put({ ...a, deletedAt: gone ? now() : null } satisfies Asset);
+  await finished(tx);
 }
 
 /** 🧰 보드 도구 막대를 숨겼나요? (D41) */

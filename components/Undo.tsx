@@ -1,0 +1,50 @@
+"use client";
+
+// ↺ "○○했어요 [되돌리기]" 알림 하나 (decisions D30 · D97 · D98) — layout에 한 번 두고, 어디서든 showUndo()로 불러요.
+// 화면을 옮겨도 남아 있어요 (프로젝트를 지우면 홈으로 가니까요).
+
+import { useEffect, useState } from "react";
+
+const UNDO_MS = 5000; // D30
+type Note = { text: string; undo: () => unknown; key: number };
+let tell: (n: Note) => void = () => {};
+
+export function showUndo(text: string, undo: () => unknown) {
+  tell({ text, undo, key: Date.now() });
+}
+
+export default function UndoHost() {
+  const [note, setNote] = useState<Note | null>(null);
+  useEffect(() => {
+    tell = setNote;
+    return () => {
+      tell = () => {};
+    };
+  }, []);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [note]);
+  if (!note) return null;
+  return (
+    <div
+      key={note.key}
+      role="status"
+      data-toast
+      className="fixed inset-x-0 bottom-5 z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+    >
+      <span className="min-w-0 truncate">{note.text}</span>
+      <button
+        type="button"
+        onClick={() => {
+          setNote(null);
+          void note.undo();
+        }}
+        className="shrink-0 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25"
+      >
+        되돌리기
+      </button>
+    </div>
+  );
+}

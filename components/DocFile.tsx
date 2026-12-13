@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
+import { useSelecting } from "./Selecting";
 import { stampOf, stampText } from "./PickInfo";
 import { useObjectUrl } from "./PickTile";
 import { getDocVeils, getDocViews, markOpened, setDocVeil, setDocView, setPickThumb, type DocView } from "@/lib/store";
@@ -896,6 +897,7 @@ const checkBox = (picked: boolean) =>
 export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; highlight?: string | null; max?: number; drawerId?: string }) {
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
+  const selecting = useSelecting(); // ☑ 정리하려고 고르는 중엔 늘 ▦ (D98)
   // 보기 방식: 드로어마다 기억 (전체 보기 안 5개 칸은 늘 ▦)
   const [view, setView] = useState<DocView>("grid");
   const [curId, setCurId] = useState<string | null>(highlight ?? null);
@@ -1017,7 +1019,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
           )
         )}
       </div>
-      {view === "grid" || max ? (
+      {view === "grid" || max || selecting.on ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
           {sorted.map((p) => (
             <DocCard key={p.id} pick={p} highlight={p.id === highlight} picking={picking} picked={chosen.includes(p.id)} onPick={() => toggle(p.id)} />

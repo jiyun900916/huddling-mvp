@@ -3,9 +3,10 @@
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
 import { useId, useMemo } from "react";
+import { isMine, myThing, useMyThings } from "@/lib/myThings";
 import type { Brush, Dash, InkItem, LineStyle, ShapeItem, StampFrame, StickerItem, TapeItem, TapePattern } from "@/lib/types";
 
-type Group = "회의용" | "일상용" | "도장";
+type Group = "회의용" | "일상용" | "도장" | "내 것";
 
 export interface StickerDef {
   name: string;
@@ -16,6 +17,7 @@ export interface StickerDef {
   emoji?: string; // 기기 이모지
   free?: boolean; // 비율 안 지키고 늘리기 (형광펜 밑줄)
   toggle?: boolean; // 누르면 ☐ ↔ ☑
+  picture?: string; // 내 스티커 그림 주소 (D100)
   rubber?: [string, string]; // 🔖 결재 도장 [글자, 색] (D90)
 }
 
@@ -106,7 +108,11 @@ export const STICKERS: StickerDef[] = [
 export const STICKER_GROUPS: Group[] = ["회의용", "일상용"];
 
 const byName = new Map([...STICKERS, ...STAMPS].map((s) => [s.name, s]));
-export const stickerOf = (name: string): StickerDef => byName.get(name) ?? STICKERS[0];
+export const stickerOf = (name: string): StickerDef => {
+  if (!isMine(name)) return byName.get(name) ?? STICKERS[0];
+  const t = myThing(name); // ＋ 내 스티커 (D100)
+  return { name, label: t?.name ?? "내", group: "내 것", w: t?.w ?? 90, h: t?.h ?? 90, picture: t?.url ?? "" };
+};
 
 /** 오늘 날짜 "2026.12.12" (📆 날짜 도장은 붙인 날을 기억해요) */
 export function today(): string {
@@ -273,6 +279,7 @@ const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans
 /** 스티커 그림 하나 (보드 위 · 꾸미기 상자 미리보기 같이 써요) */
 export function StickerArt({ name, on, date, line = "pen", color, text, frame }: { name: string; on?: boolean; date?: string; line?: LineStyle; color?: string; text?: string; frame?: StampFrame }) {
   const fid = useId().replace(/:/g, "");
+  useMyThings(); // 내 스티커를 꺼내 오면 다시 그려요
   const s = stickerOf(name);
   const defs = line === "pencil" && (
     <defs>
@@ -284,6 +291,11 @@ export function StickerArt({ name, on, date, line = "pen", color, text, frame }:
       {body}
     </svg>
   );
+  if (s.picture !== undefined) {
+    if (!s.picture) return <span className="block h-full w-full rounded-lg border border-dashed border-neutral-300" aria-hidden />;
+    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 그림
+    return <img src={s.picture} alt="" draggable={false} className="block h-full w-full object-contain" />;
+  }
   if (s.emoji)
     return svg(
       "0 0 100 100",

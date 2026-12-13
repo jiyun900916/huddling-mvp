@@ -6,10 +6,12 @@
 // - ProjectInfoLines / ProjectInfoSheet: 보여 주기
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useObjectUrl } from "./PickTile";
+import { showUndo } from "./Undo";
 import { prepareImage } from "@/lib/image";
-import { setDrawerInfo, setDrawerStatus } from "@/lib/store";
+import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
 import {
   DRAWER_STATUSES,
   NOTE_MAX,
@@ -290,6 +292,10 @@ function PickThumb({ pick, on, onClick }: { pick: Pick; on: boolean; onClick: ()
 
 /** ✏️ 프로젝트 정보 적기 창 */
 export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; picks: Pick[]; onClose: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState(drawer.name);
+  const [nameFail, setNameFail] = useState("");
+  const [asking, setAsking] = useState(false); // 🗑️ 지울지 한 번 더 묻기
   const [mode, setMode] = useState<"date" | "text">(drawer.periodText ? "text" : "date");
   const [start, setStart] = useState(drawer.periodStart ?? "");
   const [end, setEnd] = useState(drawer.periodEnd ?? "");
@@ -332,7 +338,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
     }
   };
 
-  const save = () => {
+  const save = async () => {
+    const want = name.trim();
+    if (!want) return setNameFail("이름을 적어 주세요");
+    if (want !== drawer.name && !(await renameDrawer(drawer.id, want))) return setNameFail("같은 이름의 프로젝트가 이미 있어요");
     void setDrawerInfo(drawer.id, {
       periodStart: mode === "date" ? start || null : null,
       periodEnd: mode === "date" ? end || null : null,
@@ -346,6 +355,15 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       labelPickId: look === "photo" && !photo ? pickId : null,
     });
     onClose();
+  };
+
+  /** 🗑️ 프로젝트만 지워요. 자료는 남고, 5초 안에 되돌릴 수 있어요 (D97) */
+  const remove = async () => {
+    onClose();
+    if (window.location.pathname === `/drawer/${drawer.id}`) router.push("/");
+    if (drawer.sample) return removeSampleDrawer(drawer.id);
+    await deleteDrawer(drawer.id);
+    showUndo(`‘${drawer.name}’ 프로젝트를 지웠어요`, () => restoreDrawer(drawer.id));
   };
 
   const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
@@ -368,9 +386,30 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
         <div className="flex flex-col gap-5 overflow-y-auto p-5">
           <p className="flex items-center gap-2 font-semibold">
             <span className="h-3 w-3 rounded-full" style={{ background: drawer.color }} aria-hidden />
-            {drawer.name} · 프로젝트 정보
-            <span className="text-xs font-normal text-neutral-400">모두 안 적어도 돼요</span>
+            프로젝트 정보
+            <span className="text-xs font-normal text-neutral-400">이름 말고는 안 적어도 돼요</span>
           </p>
+
+          {/* ✏️ 이름 (S13 · D97) */}
+          <section>
+            <p className={label}>이름</p>
+            <input
+              aria-label="프로젝트 이름"
+              aria-invalid={!!nameFail}
+              value={name}
+              maxLength={40}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameFail("");
+              }}
+              className={`${field} ${nameFail ? "border-red-400" : ""}`}
+            />
+            {nameFail && (
+              <p role="alert" className="mt-1 text-xs text-red-600">
+                {nameFail}
+              </p>
+            )}
+          </section>
 
           {/* 📌 진행 상태 (D49) */}
           <section>
@@ -483,9 +522,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             </div>
             {mode === "date" ? (
               <div className="flex items-center gap-2">
-                <input type="date" aria-label="시작일" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
+                <input type="date" aria-label="시작일" value={start} onChange={(e) => setStart(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
                 <span className="text-neutral-400">–</span>
-                <input type="date" aria-label="마감일" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={field} />
+                <input type="date" aria-label="마감일" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
               </div>
             ) : (
               <input value={ptext} maxLength={30} onChange={(e) => setPtext(e.target.value)} placeholder="예: 11월 중, 상반기" className={field} />
@@ -634,14 +673,36 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             />
           </section>
         </div>
+        {asking ? (
+          <div role="alertdialog" aria-label="프로젝트 지우기" className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-3">
+            <p className="text-sm">
+              <b className="font-semibold">‘{drawer.name}’ 프로젝트를 지울까요?</b>
+              <span className="mt-0.5 block text-neutral-500">
+                {drawer.sample ? "예시 사진도 함께 지워져요." : picks.length ? `보드와 일정도 사라져요. 자료 ${picks.length}개는 안 지워져요 (다른 프로젝트에 없으면 홈의 📂 미지정에 남아요).` : "보드와 일정도 사라져요."}
+              </span>
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setAsking(false)} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+                취소
+              </button>
+              <button type="button" autoFocus onClick={() => void remove()} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700">
+                지우기
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="flex gap-2 border-t border-neutral-100 px-5 py-3">
+          <button type="button" onClick={() => setAsking(true)} className="-ml-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+            🗑️ 프로젝트 지우기
+          </button>
           <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
             취소
           </button>
-          <button type="button" onClick={save} disabled={busy} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={busy} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">
             저장
           </button>
         </div>
+        )}
       </div>
     </div>
   );

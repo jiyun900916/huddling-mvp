@@ -17,6 +17,7 @@ import { FilmCanister, FilmEdge, FilmStrip } from "./Film";
 import { LabelPhoto, ProjectInfoEditor, periodLabel, StatusPill, labelPhotoOf } from "./ProjectInfo";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
+import { SelectButton, useSelecting } from "./Selecting";
 import DrawerBundles from "./DrawerBundles";
 import { useRatios } from "./useRatios";
 import {
@@ -120,6 +121,7 @@ function Shelf({
   id,
   name,
   color,
+  icon = "📚",
   pinned,
   picks,
   open,
@@ -143,7 +145,8 @@ function Shelf({
   onStage: (id: string, stage: ShelfStage) => void;
   id: string;
   name: string;
-  color?: string; // 없으면 📚 전체
+  color?: string; // 없으면 📚 전체 · 📂 미지정
+  icon?: string;
   pinned?: boolean;
   picks: Pick[];
   open: boolean;
@@ -233,7 +236,7 @@ function Shelf({
     <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 프로젝트`}>
       <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
-          {!color && <span aria-hidden>📚</span>}
+          {!color && <span aria-hidden>{icon}</span>}
           {isAll ? (
             <>
               <h2 className="shrink-0 font-semibold">{name}</h2>
@@ -513,7 +516,9 @@ export default function DrawerShelves({
       .catch(() => setView("shelves"));
   }, []);
 
+  const selecting = useSelecting();
   const choose = (v: HomeView) => {
+    selecting.stop();
     setView(v);
     void setHomeView(v);
   };
@@ -567,7 +572,9 @@ export default function DrawerShelves({
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
-    <div className="flex items-center justify-end gap-1" role="group" aria-label="보기 바꾸기">
+    <div className="flex items-center justify-end gap-1">
+      {view === "shelves" && <SelectButton className="mr-auto" />}
+      <div className="flex items-center gap-1" role="group" aria-label="보기 바꾸기">
       {(
         [
           ["shelves", "🧱 줄 보기"],
@@ -588,6 +595,7 @@ export default function DrawerShelves({
           {label}
         </button>
       ))}
+      </div>
     </div>
   );
 
@@ -645,6 +653,13 @@ export default function DrawerShelves({
           />
         );
       })}
+      {/* 📂 어느 프로젝트에도 없는 자료 (D27 · D97) */}
+      {(() => {
+        const live = new Set(drawers.map((d) => d.id));
+        const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
+        const { key, ...rest } = shelfProps("none");
+        return loose.length > 0 && <Shelf key={key} {...rest} name="미지정" icon="📂" picks={loose} />;
+      })()}
       <RemoteDrawers drawers={drawers} />
       {viewing?.image && (
         <ImageViewer

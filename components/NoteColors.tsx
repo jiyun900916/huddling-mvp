@@ -13,6 +13,13 @@ import { paletteName } from "@/lib/paletteName";
 import { Num } from "./PropBar";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
+/** ⠿ 많은 색 (D96): 또렷한 색 · 차분한 색 · 밝은 색 · 연한 색, 8개씩 */
+const MORE_COLORS: [string, string][] = [
+  ["#E5383B", "또렷한 빨강"], ["#F77F00", "또렷한 주황"], ["#FFC300", "또렷한 노랑"], ["#2DC653", "또렷한 초록"], ["#00B4A6", "또렷한 청록"], ["#1D8CF8", "또렷한 파랑"], ["#6D3BE8", "또렷한 보라"], ["#E0359B", "또렷한 분홍"],
+  ["#9B2C2C", "차분한 빨강"], ["#A65A2A", "차분한 갈색"], ["#8A7420", "차분한 겨자"], ["#3B6B3A", "차분한 초록"], ["#1F5F63", "차분한 청록"], ["#2B4C7E", "차분한 남색"], ["#54407A", "차분한 보라"], ["#7D3C5D", "차분한 자주"],
+  ["#FF8A80", "밝은 산호"], ["#FFB36B", "밝은 살구"], ["#FFE066", "밝은 노랑"], ["#9BE27B", "밝은 연두"], ["#6FDCCB", "밝은 민트"], ["#85BFFF", "밝은 하늘"], ["#B79CFF", "밝은 라벤더"], ["#FF9BCB", "밝은 분홍"],
+  ["#F3D9CE", "연한 살색"], ["#EADBC0", "연한 베이지"], ["#E3E8C4", "연한 올리브"], ["#CFE6D6", "연한 풀색"], ["#CFE3EA", "연한 물색"], ["#D9D6EE", "연한 보라"], ["#BDBDBD", "연한 회색"], ["#525252", "진한 회색"],
+];
 const SET_MAX = 5; // 사용자: 5세트까지 (D73)
 const COLOR_MAX = 6; // 사용자: 한 세트에 6색
 const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
@@ -62,10 +69,12 @@ export default function NoteColors({
   tabIndex,
   base = NOTE_COLORS,
   ink = false,
+  grid = false,
   onNone,
 }: {
   base?: [string, string][]; // 기본색 (펜 · 형광펜은 자기 색)
   onNone?: () => void; // 있으면 맨 앞에 [색 없음] 칸. 지금 색이 null 또는 "none"이면 눌린 모습
+  grid?: boolean; // ⠿ 많은 색 판도 같이 (D96)
   ink?: boolean; // 펜 · 선 색 = 동그란 칸 (D76)
   value: string | null; // 지금 색 (없으면 null)
   onPick: (c: string) => void;
@@ -103,6 +112,7 @@ export default function NoteColors({
       style={{ background: c }}
     />
   );
+  const [more, setMore] = useState(() => grid && MORE_COLORS.some(([c]) => c === value)); // 판 색을 쓰는 중이면 펼쳐서
   const title = `mr-0.5 max-w-36 truncate whitespace-nowrap text-left text-[11px] text-neutral-500`;
 
   return (
@@ -123,6 +133,26 @@ export default function NoteColors({
         </button>
       )}
       {base.map((c) => chip(c))}
+      {grid && (
+        <button
+          type="button"
+          tabIndex={tabIndex}
+          aria-label="많은 색"
+          title={more ? "많은 색 접기" : "많은 색 보기"}
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+          className={`${size} grid shrink-0 grid-cols-3 place-content-center gap-0.5 rounded-full ${more ? "bg-neutral-200" : "hover:bg-neutral-100"}`}
+        >
+          {["#E5484D", "#F5B800", "#30A46C", "#4DC8F0", "#3E63DD", "#8E4EC6"].map((c) => (
+            <span key={c} className="h-1 w-1 rounded-full" style={{ background: c }} />
+          ))}
+        </button>
+      )}
+      {grid && more && (
+        <span className="grid basis-full grid-cols-8 justify-items-center gap-1 py-1" role="group" aria-label="많은 색">
+          {MORE_COLORS.map((c) => chip(c, `more-${c[0]}`))}
+        </span>
+      )}
       {my.length > 0 && (
         <>
           {sets.length > 1 ? (

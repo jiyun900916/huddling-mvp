@@ -6,6 +6,8 @@ import GuestBar from "@/components/GuestBar";
 import PickMenuProvider from "@/components/PickMenu";
 import { DocViewerHost } from "@/components/DocFile";
 import Remote from "@/components/Remote";
+import SelectingProvider from "@/components/Selecting";
+import UndoHost from "@/components/Undo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <SelectingProvider>
         <PickMenuProvider>
           <GuestBar />
           {children}
@@ -38,7 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <Remote />
           </Suspense>
+          <UndoHost />
         </PickMenuProvider>
+        </SelectingProvider>
       </body>
     </html>
   );

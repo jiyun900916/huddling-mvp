@@ -2,6 +2,7 @@
 // 글꼴은 공개 서버에서 "쓴 것만" 불러와요. 글꼴 CSS를 붙여도 실제 파일은 그 글자가 화면에 나올 때만 내려받아져요.
 // 저장소가 아니라 화면 꾸미기용이라 store.ts 밖에 둬요.
 
+import { isMine, myThing } from "./myThings";
 import type { FontId, RoleStyles, TextRole, TextStyle } from "./types";
 
 export type FontGroup = "산세리프" | "세리프" | "필기체";
@@ -121,7 +122,22 @@ export const FONTS: FontDef[] = [
 export const FONT_GROUPS: FontGroup[] = ["산세리프", "세리프", "필기체"];
 export const FONT_LANGS: FontLang[] = ["한글", "영문"];
 
-export const fontOf = (id: FontId): FontDef => FONTS.find((f) => f.id === id) ?? FONTS[0];
+export const fontOf = (id: FontId): FontDef => FONTS.find((f) => f.id === id) ?? myFont(id) ?? FONTS[0];
+
+/** ＋ 내 글꼴 (D100). 이 브라우저에 없는 글꼴이면 기본 글꼴로 보여요 */
+function myFont(id: FontId): FontDef | null {
+  const t = isMine(id) ? myThing(id) : undefined;
+  if (!t || t.kind !== "font") return null;
+  const family = `Repick ${id.slice(3)}`;
+  return {
+    id,
+    label: t.name,
+    group: "산세리프",
+    family: `"${family}", "Pretendard Variable", sans-serif`,
+    weights: weightsOf([400]),
+    faces: `@font-face{font-family:"${family}";font-display:swap;src:url(${t.url})}`,
+  };
+}
 
 /** 글꼴에 없는 두께면 가장 가까운 두께로 (D28) */
 export function nearestWeight(id: FontId, w: number): number {
@@ -132,7 +148,7 @@ const loaded = new Set<FontId>();
 
 /** 이 글꼴의 CSS를 한 번만 붙여요 */
 export function ensureFont(id: FontId) {
-  if (typeof document === "undefined" || loaded.has(id)) return;
+  if (typeof document === "undefined" || loaded.has(id) || (isMine(id) && !myThing(id))) return; // 내 글꼴은 꺼내 온 뒤에
   loaded.add(id);
   const f = fontOf(id);
   if (f.css) {

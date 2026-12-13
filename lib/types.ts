@@ -169,7 +169,8 @@ export type FontId =
   | "cormorant"
   | "baskerville"
   | "kalam"
-  | "greatVibes";
+  | "greatVibes"
+  | `my:${string}`; // 내 글꼴 (D100)
 
 /** ✍️ 글 모양 (D28 · D39). size는 보드 칸 기준이에요 */
 export interface TextStyle {
@@ -358,6 +359,25 @@ export interface Talk {
   fy?: number;
   remarks: Remark[];
   doneAt?: string | null; // ✓ 해결한 때
+}
+
+/** ⭐ 묶음 (D99): 왼쪽 위 끝이 (0, 0)인 칸들 */
+export interface Kit {
+  id: string;
+  name: string;
+  items: BoardItem[];
+}
+
+/** ＋ 내 스티커 · 내 글꼴 (D100) */
+export interface Asset {
+  id: string;
+  kind: "sticker" | "font";
+  name: string;
+  blob: Blob;
+  w?: number; // 스티커 그림 크기 (픽셀)
+  h?: number;
+  createdAt: string;
+  deletedAt?: string | null; // 목록에서 뺀 때. 파일은 남겨요 (이미 붙인 보드가 쓰니까)
 }
 
 export interface Board {
