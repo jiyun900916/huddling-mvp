@@ -190,12 +190,13 @@ export default function Remote() {
     <>
       <div
         ref={boxRef}
-        className="fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [body:has([data-toast])_&]:bottom-24"
+        // 접혀 있을 때 보이지 않는 빈칸이 아래 버튼(보드 도구)의 누름을 가로채지 않게 (D159)
+        className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [body:has([data-toast])_&]:bottom-24"
       >
         {open && (
           <nav
             aria-label="프로젝트 리모컨"
-            className="flex max-h-[45vh] w-56 flex-col rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
+            className="pointer-events-auto flex max-h-[45vh] w-56 flex-col rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
           >
             <div className="min-h-0 overflow-y-auto">
             {drawers.map((d, i) => {
@@ -275,7 +276,7 @@ export default function Remote() {
             inert={!open}
             aria-hidden={!open}
             className={`flex flex-col gap-2.5 transition-all duration-200 ${
-              open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+              open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
             }`}
           >
             {HELP.map((h) => (
@@ -309,7 +310,7 @@ export default function Remote() {
               if (!open) setCur(currentId(drawers));
               setOpen((v) => !v);
             }}
-            className={`relative h-13 w-13 rounded-full shadow-lg ring-1 transition-colors ${
+            className={`pointer-events-auto relative h-13 w-13 rounded-full shadow-lg ring-1 transition-colors ${
               open ? "bg-neutral-900 text-white ring-neutral-900" : "bg-white ring-neutral-200 hover:bg-neutral-50"
             }`}
           >

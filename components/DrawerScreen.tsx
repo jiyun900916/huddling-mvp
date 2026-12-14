@@ -19,10 +19,11 @@ import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
 import { loadStep } from "./progress";
+import { ToolArrow } from "./ToolSelect";
 import { SelectButton, SelectGroup, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick } from "@/lib/store";
+import { getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, type InfoTab } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { askIfDone, askUser, tellUser } from "./DoneAsk";
 import { addFiles } from "./addFiles";
@@ -69,6 +70,8 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
   const [picks, setPicks] = useState<Pick[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
+  const tab: InfoTab = onPlan ? "plan" : onBoard ? "board" : "grid";
+  const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   const [tasks, setTasks] = useState<PlanTask[]>([]); // 📅 일정의 일 (작업 이름 · 색)
@@ -92,9 +95,10 @@ export default function DrawerScreen({ id }: { id: string }) {
   useEffect(() => {
     let alive = true;
     const load = () => {
-      Promise.all([loadStep(listDrawers()), loadStep(listPicks())])
-        .then(([ds, ps]) => {
+      Promise.all([loadStep(listDrawers()), loadStep(listPicks()), getInfoOpen()])
+        .then(([ds, ps, open]) => {
           if (!alive) return;
+          setOpen(open);
           setDrawer(ds.find((d) => d.id === id) ?? null);
           setPicks(ps.filter((p) => p.drawerIds.includes(id)));
         })
@@ -216,6 +220,8 @@ export default function DrawerScreen({ id }: { id: string }) {
     window.scrollTo({ top: 0 });
   };
 
+  const details = !!(periodLabel(drawer) || ownerLabel(drawer) || drawer.note);
+
   return (
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <header className="flex items-center gap-3 max-sm:gap-2">
@@ -230,18 +236,35 @@ export default function DrawerScreen({ id }: { id: string }) {
         </h1>
         <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
         <StatusSelect drawer={drawer} />
+        {details && (
+          <button
+            type="button"
+            aria-expanded={infoOpen[tab]}
+            aria-controls="project-details"
+            aria-label={infoOpen[tab] ? "상세 정보 접기" : "상세 정보 펼치기"}
+            title={infoOpen[tab] ? "기간 · 담당 · 설명 접기" : "기간 · 담당 · 설명 펼치기"}
+            onClick={() => {
+              const next = { ...infoOpen, [tab]: !infoOpen[tab] };
+              setOpen(next);
+              void setInfoOpen(next).catch(() => {}); // 못 기억해도 지금 화면은 그대로
+            }}
+            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 max-sm:px-2"
+          >
+            <span className="max-sm:hidden">상세</span> <ToolArrow up={infoOpen[tab]} />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setEditInfo(true)}
           aria-label="프로젝트 정보 고치기"
-          className="ml-auto shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+          className={`${details ? "-ml-2" : "ml-auto"} shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 max-sm:px-2`}
         >
           <Icon name="info" /><span className="max-sm:hidden"> {hasInfo(drawer) ? "정보" : "정보 적기"}</span>
         </button>
       </header>
       {/* 🎞️ 프로젝트 정보 (D35) */}
-      {(periodLabel(drawer) || ownerLabel(drawer) || drawer.note) && (
-        <div className="-mt-1 pl-[4.5rem] text-sm text-neutral-700 max-sm:pl-2">
+      {details && infoOpen[tab] && (
+        <div id="project-details" className="-mt-1 pl-[4.5rem] text-sm text-neutral-700 max-sm:pl-2">
           <ProjectInfoLines
             drawer={drawer}
             noteLines={4}

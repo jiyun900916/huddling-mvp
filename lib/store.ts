@@ -1189,6 +1189,13 @@ export async function setToolbarHidden(hidden: boolean): Promise<void> {
   await setSetting("toolbarHidden", hidden);
 }
 
+/** 프로젝트 상세 정보를 펼쳐 둘까요? 탭마다 하나씩 기억해요 (D158). 처음에는 모아 보기만 펼쳐요 */
+export type InfoTab = "grid" | "board" | "plan";
+export async function getInfoOpen(): Promise<Record<InfoTab, boolean>> {
+  return { grid: true, board: false, plan: false, ...(await getSetting<Partial<Record<InfoTab, boolean>>>("infoOpen").catch(() => undefined)) };
+}
+export const setInfoOpen = (open: Record<InfoTab, boolean>) => setSetting("infoOpen", open);
+
 /** 📅 드로어 일정 (D52) */
 export async function getSchedule(drawerId: string): Promise<Schedule> {
   const s = await getSetting<Schedule>(`schedule:${drawerId}`);

@@ -7,9 +7,9 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const phone = /iphone|android/.test(n);
     if (!phone) await page.setViewportSize({ width: 1400, height: 1100 });
     await sampleBoard(page);
-    const panelBtn = page.getByRole("button", { name: /^스티커 ·/ }).first();
+    const panelBtn = page.getByRole("button", { name: /^넣기 · 이미지/ }).first();
     if ((await panelBtn.getAttribute("tabindex")) === "-1" || !(await panelBtn.isVisible().catch(() => false))) { await page.getByRole("button", { name: /도구 막대|선택 \(V\)/ }).first().click(); await page.waitForTimeout(600); }
-    await panelBtn.click(); await page.locator("[data-dock-panel]").getByRole("button", { name: "급해요 붙이기", exact: true }).click(); await page.waitForTimeout(1200);
+    await panelBtn.click(); await page.getByRole("menuitemradio", { name: "스티커" }).click(); await page.locator("[data-dock-panel]").getByRole("button", { name: "급해요 붙이기", exact: true }).click(); await page.waitForTimeout(1200);
     const put = async (items) => {
       await page.evaluate((js) => new Promise((ok) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction(["boards", "picks"], "readwrite"); const s = t.objectStore("boards"); const q = s.getAll(); q.onsuccess = () => { const b = q.result[0]; b.items = JSON.parse(js); s.put(b); }; t.objectStore("picks").getAll().onsuccess = (e) => e.target.result.slice(1).forEach((p) => t.objectStore("picks").delete(p.id)); t.oncomplete = () => { r.result.close(); ok(); }; }; }), JSON.stringify(items));
       await page.reload(); await page.waitForTimeout(3000); const b = page.getByRole("button", { name: "편집하기" }).first(); if (await b.isVisible()) await b.click(); await page.waitForTimeout(500); for (let z = page.getByRole("button", { name: "나중에" }); await z.count(); ) await z.first().click(); if (phone) { const hide = page.getByRole("button", { name: /도구 막대 숨기기|숨기기/ }).first(); if (await hide.isVisible()) await hide.click(); }

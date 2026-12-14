@@ -404,6 +404,7 @@ export default function Board({
   const [talkWho, setTalkWho] = useState("나");
   const [talkShow, setTalkShow] = useState<TalkShow>("open");
   const endTalk = useRef(() => {}); // 떠날 때 쓰던 의견 마무리용
+  const [unsaved, setUnsaved] = useState<BoardItem[] | null>(null); // 저장하지 못한 보드 (D158)
   const [hintDo, setHintDo] = useState<{ label: string; run: () => void } | null>(null); // 안내 옆 단추
   const [hint, setHint] = useState(""); // 잠깐 뜨는 안내
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -509,7 +510,7 @@ export default function Board({
       if (saveTimer.current) clearTimeout(saveTimer.current);
       const next = finishRef.current() ?? pending.current;
       pending.current = null;
-      if (next) void saveBoard(drawerId, next);
+      if (next) void saveBoard(drawerId, next).catch(() => {}); // 떠나는 중이라 안내할 화면이 없어요
     };
     window.addEventListener("pagehide", flush); // 새로고침 · 탭 닫기
     return () => {
@@ -532,6 +533,8 @@ export default function Board({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     ro.observe(bar);
+    const page = bar.parentElement?.parentElement;
+    if (page) ro.observe(page); // 프로젝트 상세 정보를 접고 펴면 보드가 그만큼 커지고 작아져요 (D158)
     measure();
     return () => ro.disconnect();
   }, [saved === null]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -613,6 +616,15 @@ export default function Board({
     [drawerId, setHint],
   );
 
+  /** 저장해요. 안 되면 알려 주고, 다음 저장이 되면 안내가 사라져요 (D158) */
+  const saveNow = useCallback(
+    (next: BoardItem[]) =>
+      saveBoard(drawerId, next).then(
+        () => setUnsaved(null),
+        () => setUnsaved(next),
+      ),
+    [drawerId],
+  );
   const scheduleSave = useCallback(
     (next: BoardItem[]) => {
       // 💬 꽂힌 칸이 움직이거나 지워지면 말풍선의 마지막 자리도 고쳐요 (D86)
@@ -622,10 +634,10 @@ export default function Board({
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
         pending.current = null;
-        void saveBoard(drawerId, next);
+        void saveNow(next);
       }, SAVE_DELAY);
     },
-    [drawerId, putTalks],
+    [saveNow, putTalks],
   );
 
   /** 바뀐 모습을 확정: 실행 취소 기록에 이전 모습을 넣고 저장해요 */
@@ -991,7 +1003,7 @@ export default function Board({
   });
 
   const toggleEdit = (on: boolean) => {
-    setTrial(null); // [완료]를 누르면 정리한 모습 그대로 적용돼요 (D154)
+    setTrial(null); // [편집 끝내기]를 누르면 정리한 모습 그대로 적용돼요 (D154)
     setTidySet(null);
     if (editing) finishEdit();
     setHint("");
@@ -2627,10 +2639,10 @@ export default function Board({
           type="button"
           onClick={() => toggleEdit(!edit)}
           aria-pressed={edit}
-          title={edit ? "배치를 잠그고 보기로" : "옮기기 · 꾸미기"}
-          className={`flex h-9 items-center gap-1 rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
+          title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
+          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
         >
-          {edit ? "✓ 완료" : <><Icon name="edit" />{" 편집하기"}</>}
+          {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
         {edit && propItems.length > 0 && (
           <div className="min-w-0 sm:ml-1 sm:basis-0 sm:flex-1">
@@ -3448,6 +3460,18 @@ export default function Board({
         />
       )}
       {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} />}
+
+      {/* 저장하지 못했을 때: 저장될 때까지 떠 있어요 (D158) */}
+      {unsaved && (
+        <div role="alert" className="fixed inset-x-0 top-4 z-[70] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm shadow-lg">
+          <p className="min-w-0 flex-1">
+            <b className="font-medium text-red-700">보드를 저장하지 못했어요.</b> 이 창을 닫으면 방금 바꾼 것이 사라져요.
+          </p>
+          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-full bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-700">
+            다시 시도
+          </button>
+        </div>
+      )}
 
       {/* 🔒 잠깐 뜨는 안내 (D74) */}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 max-sm:bottom-40">
