@@ -7,7 +7,7 @@
 import { useRef, useState } from "react";
 import type { MyStamp, StampFrame, StampStyle, StickerItem } from "@/lib/types";
 import NoteColors from "./NoteColors";
-import { Num } from "./PropBar";
+import { Num } from "./Num";
 import { STAMPS, STAMP_COLORS, STAMP_FRAMES, StickerArt, letters, stickerOf } from "./Stickers";
 
 const SIZE_NAMES = ["소", "중", "대"];

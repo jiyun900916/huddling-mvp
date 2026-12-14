@@ -3,7 +3,7 @@
 // ━ 획 설정 (slices S51 · decisions D81): 실선 · 파선 · 점선 + 두께 막대 + 숫자 (펜 · 형광펜 · 도형이 같이 써요)
 import { useState } from "react";
 import type { Dash } from "@/lib/types";
-import { Num } from "./PropBar";
+import { Num } from "./Num";
 
 export const MAX_STROKE = 60;
 const DASHES: [Dash | undefined, string, string | undefined][] = [

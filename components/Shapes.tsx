@@ -1,26 +1,45 @@
-// ◇ 도형 (slices S43 · decisions D74): 네모 · 동그라미 · 선 · 화살표
+// ◇ 도형 (slices S43 · decisions D74 · D160): 선 · 네모 · 동그라미 · 마름모 · 사다리꼴 · 평행사변형 · 다각형 · 별
 import { isLine } from "@/lib/boardGeo";
 import type { ShapeItem, ShapeKind, ShapeStyle } from "@/lib/types";
 import { splitAlpha, withAlpha } from "@/lib/color";
+import { sidesOf, shapePath } from "@/lib/shapePath";
+import { SHAPE_NAMES } from "@/lib/shapeNames";
 import Icon from "./Icon";
 import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
+import { SideNum } from "./Num";
 import { INK_COLORS, dashOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 
-export const SHAPES: [ShapeKind, string][] = [
-  ["rect", "네모"],
-  ["ellipse", "동그라미"],
-  ["line", "선"],
-  ["arrow", "화살표"],
+/** 목록 차례: 선 | 기본 | 변의 수를 바꾸는 도형. [모양, 단축키] */
+export const SHAPE_GROUPS: [ShapeKind, string][][] = [
+  [["line", ""], ["arrow", "Shift+L"]],
+  [["rect", "R"], ["ellipse", "O"], ["diamond", ""], ["trapezoid", ""], ["parallelogram", ""]],
+  [["polygon", ""], ["star", ""]],
 ];
+
+/** 모양 그림 (목록 · 도구 막대 · 모양 바꾸기). 다각형은 목록에서 삼각형으로 보여요 */
+export function ShapeIcon({ kind, className = "h-5 w-5" }: { kind: ShapeKind; className?: string }) {
+  const flat = kind === "trapezoid" || kind === "parallelogram";
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {kind === "line" ? (
+        <path d="M5 19L19 5" />
+      ) : kind === "arrow" ? (
+        <path d="M5 19L19 5M11 5h8v8" />
+      ) : (
+        <path d={shapePath({ kind, radius: kind === "rect" ? 1.5 : 0 }, 18, flat ? 13 : 17)} transform={`translate(3 ${flat ? 5.5 : 3.5})`} />
+      )}
+    </svg>
+  );
+}
 export const DEFAULT_SHAPE: ShapeStyle = { kind: "rect", color: INK_COLORS[1][0], size: 6 };
 
 /** 보이는 면 색 (없으면 null). 예전에 [채우기]한 도형은 선 색을 연하게 */
 const fillOf = (s: ShapeStyle) => (isLine(s.kind) ? null : (s.fillColor ?? (s.fill ? withAlpha(splitAlpha(s.color).hex, 18) : null)));
 
 /** 도형 그림. 칸 크기 그대로 그려서 늘려도 선 굵기가 안 변해요. hit = 눌리는 넓은 투명 테두리 */
-export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius = 6 }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number }) {
+export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius, sides, ratio, lean, corners }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number }) {
   const { hex: color, alpha } = splitAlpha(full); // 선의 불투명도 (화살촉과 겹친 자리가 진해지지 않게 묶어서, D82)
   const area = fillOf({ kind, color: full, size, fill, fillColor });
   const line = { fill: "none", stroke: color, strokeWidth: size, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -28,8 +47,9 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
   const inset = size / 2;
   const body = (p: React.SVGProps<SVGElement>) => {
     const a = p as Record<string, unknown>;
-    if (kind === "rect") return <rect x={inset} y={inset} width={Math.max(w - size, 1)} height={Math.max(h - size, 1)} rx={radius} {...a} />;
+    if (kind === "rect" && !corners) return <rect x={inset} y={inset} width={Math.max(w - size, 1)} height={Math.max(h - size, 1)} rx={radius ?? 6} {...a} />;
     if (kind === "ellipse") return <ellipse cx={w / 2} cy={h / 2} rx={Math.max(w - size, 1) / 2} ry={Math.max(h - size, 1) / 2} {...a} />;
+    if (!isLine(kind)) return <path d={shapePath({ kind, radius, sides, ratio, lean, corners }, w, h, inset)} {...a} />;
     const y = h / 2;
     const end = w - inset;
     // 화살촉은 파선이어도 끊지 않아요
@@ -56,33 +76,31 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
 }
 
 /** 도형 고르기 · 고른 도형 바꾸기 (도구 막대와 위 막대가 같이 써요) */
-export function ShapeBar({ value, onChange, tabIndex, onDelete }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; onDelete?: () => void }) {
+export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void }) {
   const line = isLine(value.kind);
-  // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (네모 ↔ 동그라미 · 선 ↔ 화살표)
-  const kinds = onDelete ? SHAPES.filter(([k]) => isLine(k) === line) : SHAPES;
+  // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (면이 있는 도형끼리 · 선 ↔ 화살표). 그리기 전에는 도구 막대 목록에서 골라요 (D160)
+  const kinds = drawn ? SHAPE_GROUPS.flat().map(([k]) => k).filter((k) => isLine(k) === line) : [];
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start" role="toolbar" aria-label="도형 막대">
-      <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="모양">
-        {kinds.map(([k, label]) => (
+      {kinds.length > 0 && <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="모양">
+        {kinds.map((k) => (
           <button
             key={k}
             type="button"
             tabIndex={tabIndex}
-            aria-label={label}
-            title={label}
+            aria-label={SHAPE_NAMES[k]}
+            title={SHAPE_NAMES[k]}
             aria-pressed={value.kind === k}
             onClick={() => onChange({ kind: k })}
-            className={`flex h-7 w-9 items-center justify-center rounded-md px-1.5 ${value.kind === k ? "bg-white shadow-sm" : ""}`}
+            className={`flex h-7 w-8 items-center justify-center rounded-md ${value.kind === k ? "bg-white shadow-sm" : ""}`}
           >
-            <svg viewBox="0 0 24 18" className="h-4 w-6" fill="none" stroke="#262626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              {k === "rect" && <rect x="3" y="3" width="18" height="12" rx="1.5" />}
-              {k === "ellipse" && <ellipse cx="12" cy="9" rx="9" ry="6.5" />}
-              {k === "line" && <path d="M4 14L20 4" />}
-              {k === "arrow" && <path d="M4 14L20 4M12.5 4H20v7" />}
-            </svg>
+            <ShapeIcon kind={k} className="h-4 w-4" />
           </button>
         ))}
-      </div>
+      </div>}
+      {!drawn && (value.kind === "polygon" || value.kind === "star") && (
+        <SideNum kind={value.kind} value={sidesOf(value)} tabIndex={tabIndex} onSet={(sides) => onChange({ sides })} />
+      )}
       <StrokeBar size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />
       {onDelete && (
         <button type="button" onClick={onDelete} aria-label="도형 지우기" title="지우기 (Delete)" className="flex h-7 w-7 items-center justify-center rounded-md text-sm hover:bg-neutral-100">

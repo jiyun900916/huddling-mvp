@@ -5,12 +5,16 @@
 import { useState } from "react";
 import { LINE_H, isLine } from "@/lib/boardGeo";
 import Icon from "./Icon";
-import type { BoardItem } from "@/lib/types";
+import { DEFAULT_RATIO, hasCorners, leanOf, radiusOfShape, sidesOf } from "@/lib/shapePath";
+import type { BoardItem, ShapeItem, ShapeKind } from "@/lib/types";
+import { Num, SideNum } from "./Num";
 
-export type PropField = "x" | "y" | "w" | "h" | "rotate" | "opacity" | "radius";
+/** corners = 네 모서리 따로 켜기(1) · 끄기(0), c0 ~ c3 = 왼위부터 시계 방향 */
+export type PropField = "x" | "y" | "w" | "h" | "rotate" | "opacity" | "radius" | "sides" | "ratio" | "lean" | "corners" | "c0" | "c1" | "c2" | "c3";
 
-export const hasRadius = (it: BoardItem) => it.type === "pick" || (it.type === "text" && it.bg !== null) || (it.type === "shape" && it.kind === "rect");
-const radiusOf = (it: BoardItem) => it.radius ?? (it.type === "text" ? 2 : 6);
+export const hasRadius = (it: BoardItem) => it.type === "pick" || (it.type === "text" && it.bg !== null) || (it.type === "shape" && hasCorners(it.kind));
+export const radiusOf = (it: BoardItem) => (it.type === "shape" ? radiusOfShape(it) : (it.radius ?? (it.type === "text" ? 2 : 6)));
+const isRect = (it: BoardItem): it is ShapeItem => it.type === "shape" && it.kind === "rect";
 const isFlat = (it: BoardItem) => it.type === "shape" && isLine(it.kind); // 선은 높이가 없어요
 
 export default function PropBar({
@@ -36,6 +40,12 @@ export default function PropBar({
   };
   const frames = items.some((it) => it.type === "frame");
   const rounds = items.filter(hasRadius);
+  // ◇ 도형마다 다른 칸 (D160): 고른 것이 모두 그 모양일 때
+  const allOf = (kind: ShapeKind) => items.every((it) => it.type === "shape" && it.kind === kind);
+  const asShape = (of: (it: ShapeItem) => number) => same((it) => (it.type === "shape" ? of(it) : 0));
+  const rects = items.every(isRect);
+  const split = rects && items.some((it) => isRect(it) && it.corners);
+  const corner = (i: number) => same((it) => (isRect(it) && it.corners ? it.corners[i] : radiusOf(it)));
   const btn = "flex h-8 w-7 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100";
   const icon = (d: string) => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -67,52 +77,23 @@ export default function PropBar({
           </>
         )}
         <Num label="투명도" face="◐" unit="%" value={same((it) => it.opacity ?? 100)} onSet={(n) => onSet("opacity", n)} />
-        {rounds.length > 0 && <Num label="모서리 둥글기" face="◜" value={same(radiusOf, rounds)} onSet={(n) => onSet("radius", n)} />}
+        {(allOf("polygon") || allOf("star")) && <SideNum kind={allOf("star") ? "star" : "polygon"} value={asShape(sidesOf)} onSet={(n) => onSet("sides", n)} />}
+        {allOf("star") && <Num label="안쪽 크기 (작을수록 뾰족해요)" face="뾰족" unit="%" value={asShape((s) => s.ratio ?? DEFAULT_RATIO)} onSet={(n) => onSet("ratio", n)} />}
+        {allOf("trapezoid") && <Num label="윗변 길이 (100% = 아랫변과 같아요)" face="윗변" unit="%" value={asShape(leanOf)} onSet={(n) => onSet("lean", n)} />}
+        {allOf("parallelogram") && <Num label="기울기 (−는 반대쪽)" face="기울기" unit="%" value={asShape(leanOf)} onSet={(n) => onSet("lean", n)} />}
+        {split ? (
+          (["왼쪽 위", "오른쪽 위", "오른쪽 아래", "왼쪽 아래"] as const).map((where, i) => (
+            <Num key={where} label={`${where} 모서리 둥글기`} face={"◜◝◞◟"[i]} narrow value={corner(i)} onSet={(n) => onSet(`c${i}` as PropField, n)} />
+          ))
+        ) : rounds.length > 0 && <Num label="모서리 둥글기" face="◜" value={same(radiusOf, rounds)} onSet={(n) => onSet("radius", n)} />}
+        {rects && (
+          <button type="button" className={`${btn} ${split ? "bg-neutral-200" : ""}`} aria-pressed={split} aria-label="네 모서리 따로" title={split ? "네 모서리 같이" : "네 모서리 따로"} onClick={() => onSet("corners", split ? 0 : 1)}>
+            {icon("M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3")}
+          </button>
+        )}
         {align}
       </div>
       {children}
     </div>
-  );
-}
-
-/** 숫자 칸: Enter · 다른 곳 누르기 = 적용 · ↑↓ = 1씩 (Shift 10씩) · Esc = 그만두기 */
-export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex, slim }: { label: string; face: string; unit?: string; value: number | null; onSet: (n: number) => void; decimal?: boolean; tabIndex?: number; slim?: boolean }) {
-  const read = (s: string | null) => (decimal ? Math.round(parseFloat(s ?? "") * 10) / 10 : parseInt(s ?? "", 10)); // decimal = 0.1까지
-  const [text, setText] = useState<string | null>(null);
-  const done = () => {
-    const n = read(text);
-    if (Number.isFinite(n) && n !== value) onSet(n);
-    setText(null);
-  };
-  return (
-    <label title={label} className={`flex items-center rounded-lg bg-neutral-100 ${slim ? "h-7" : "h-8 gap-1 pl-2 pr-1"} text-xs text-neutral-500 ring-sky-500 focus-within:ring-1`}>
-      {!slim && <span aria-hidden>{face}</span>}
-      <input
-        aria-label={label}
-        inputMode={decimal ? "decimal" : "numeric"}
-        tabIndex={tabIndex}
-        value={text ?? (value === null ? "혼합됨" : `${value}${unit}`)}
-        placeholder={value === null ? "혼합됨" : undefined}
-        onFocus={(e) => {
-          setText(value === null ? "" : String(value));
-          const el = e.currentTarget;
-          requestAnimationFrame(() => el.select());
-        }}
-        onChange={(e) => setText(e.target.value.replace(decimal ? /[^\d.]/g : /[^\d-]/g, "").slice(0, 5))}
-        onBlur={done}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === "Enter") e.currentTarget.blur();
-          else if (e.key === "Escape") setText(value === null ? "" : String(value));
-          else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && value !== null) {
-            e.preventDefault();
-            const n = (read(text) || 0) + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1);
-            setText(String(n));
-            onSet(n);
-          }
-        }}
-        className={`w-10 ${slim ? "text-center" : ""} bg-transparent tabular-nums text-neutral-900 outline-none max-sm:text-base ${value === null ? "max-sm:w-12 sm:text-xs" : "text-sm"}`}
-      />
-    </label>
   );
 }

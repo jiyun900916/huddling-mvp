@@ -27,6 +27,13 @@ function toSegment(px: number, py: number, ax: number, ay: number, bx: number, b
 }
 
 /** 🧽 (x, y) 둘레 reach 안에 이 펜 선이 지나가나요? */
+export function boxHit(b: Turned, x: number, y: number): boolean {
+  const r = (-(b.rotate ?? 0) * Math.PI) / 180;
+  const dx = x - (b.x + b.w / 2);
+  const dy = y - (b.y + b.h / 2);
+  return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) <= b.w / 2 && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) <= b.h / 2;
+}
+
 export function inkHit(it: InkItem, x: number, y: number, reach: number): boolean {
   // 누른 자리를 돌리기 · 크기 바꾸기 전 그림 안 자리로 되돌려요
   const r = (-it.rotate * Math.PI) / 180;
@@ -69,6 +76,7 @@ export function shapeBox(kind: ShapeKind, x0: number, y0: number, x1: number, y1
     const cy = tap ? y0 : y0 + (Math.sin(r) * len) / 2;
     return { x: cx - len / 2, y: cy - LINE_H / 2, w: len, h: LINE_H, rotate: Math.round(deg * 10) / 10 };
   }
+  if (tap && (kind === "polygon" || kind === "star" || kind === "diamond")) return { x: x0 - 80, y: y0 - 80, w: 160, h: 160, rotate: 0 };
   if (tap) return { x: x0 - 100, y: y0 - 70, w: 200, h: 140, rotate: 0 };
   if (snap) {
     const m = Math.max(Math.abs(dx), Math.abs(dy));

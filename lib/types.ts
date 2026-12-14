@@ -237,7 +237,21 @@ export interface PickItem extends BoardItemBase {
   type: "pick";
   pickId: string;
   mark?: TidyMark;
+  mask?: PickMask; // ◇ 도형 모양대로 잘라 보여요 (D161)
   bin?: string; // 🧹 직접 나눈 이름 "후보 A" (D152). 보드를 정리할 때만 써요. 자료 정보는 안 바꿔요
+}
+
+/** ◇ 클리핑 마스크 (D161): 칸의 자리 · 크기 = 도형, 사진은 그 안에서 따로 움직여요 */
+export interface PickMask {
+  shape: ShapeStyle & { radius?: number };
+  dx: number; // 도형 가운데에서 사진 가운데까지 (칸 너비 · 높이를 1로)
+  dy: number;
+  k: number; // 사진 크기. 1 = 도형 칸을 꼭 채워요
+  ratio: number; // 사진 칸의 가로 ÷ 세로
+  rotate?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  opacity?: number;
 }
 
 /** 🧹 나누는 기준 (D152): 작업물 · 종류 · 날짜 · 색감 · 직접 */
@@ -363,7 +377,7 @@ export interface StampStyle {
 }
 
 /** ◇ 도형 (D74). 선 · 화살표는 "가로로 누운 칸 + rotate"로 담아요 */
-export type ShapeKind = "rect" | "ellipse" | "line" | "arrow";
+export type ShapeKind = "rect" | "ellipse" | "diamond" | "trapezoid" | "parallelogram" | "polygon" | "star" | "line" | "arrow";
 export interface ShapeStyle {
   kind: ShapeKind;
   color: string;
@@ -372,6 +386,10 @@ export interface ShapeStyle {
   fill?: boolean; // 예전 "채우기": 선 색을 18%로 (D74)
   fillColor?: string; // 면 색 (D83)
   noLine?: boolean; // 선 없애기 (D83)
+  sides?: number; // 다각형의 변 · 별의 꼭짓점 수 (D160)
+  ratio?: number; // 별 안쪽 크기 %
+  lean?: number; // 사다리꼴 윗변 길이 % · 평행사변형 기울기 %
+  corners?: [number, number, number, number]; // 네모의 네 모서리 따로 (왼위 · 오위 · 오아래 · 왼아래)
 }
 export interface ShapeItem extends BoardItemBase, ShapeStyle {
   type: "shape";

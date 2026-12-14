@@ -1,11 +1,11 @@
 "use client";
 
 // 보드 위를 덮는 도구 판 (slices S42 ~ S44 · decisions D74)
-// - 🧽 지우개: 문지른 펜 선을 한 획씩 · 레이저: 저장 안 되는 빛나는 선 · 올가미: 둘러서 고르기 · ◇ 도형: 끌어서 그리기
+// - 🧽 지우개: 누르거나 문지른 것을 통째로 (D164) · 레이저: 저장 안 되는 빛나는 선 · 올가미: 둘러서 고르기 · ◇ 도형: 끌어서 그리기
 // - 자리는 모두 보드 칸 단위예요. scale = 1칸이 몇 px인지
 
 import { useEffect, useRef, useState } from "react";
-import { inkHit, shapeBox } from "@/lib/boardGeo";
+import { boxHit, inkHit, shapeBox } from "@/lib/boardGeo";
 import type { BoardItem, InkItem, ShapeStyle } from "@/lib/types";
 import { ShapeArt } from "./Shapes";
 import { smoothPath } from "./Stickers";
@@ -32,33 +32,63 @@ const ERASER_CURSOR = ring(22, "#525252", "rgba(255,255,255,0.6)");
 const LASER_CURSOR = ring(14, "#ffffff", "#ef4444");
 const REACH = 10; // 지우개 반지름 (px)
 
-export function EraserLayer({ items, scale, toBoard, onRub, onErase }: { items: BoardItem[]; scale: number; toBoard: ToBoard; onRub: (ids: string[]) => void; onErase: (ids: string[]) => void }) {
+/** 그 자리(px)에 있는 도형 테두리 · 채운 도형 · 연결선. 지우개 판 아래를 화면에서 바로 찾아요 */
+const drawnAt = (x: number, y: number) =>
+  document.elementsFromPoint(x, y).flatMap((el) => {
+    const link = el.getAttribute("data-board-link");
+    const id = link ?? el.closest<HTMLElement>('[data-board-type="shape"]')?.dataset.boardItem;
+    return id ? [id] : [];
+  });
+
+/** 사진(자료) · 구역은 안 지워요. 빈 곳을 콕 누르면 onMiss */
+export function EraserLayer({ items, scale, toBoard, onRub, onErase, onMiss }: { items: BoardItem[]; scale: number; toBoard: ToBoard; onRub: (ids: string[]) => void; onErase: (ids: string[]) => void; onMiss: (x: number, y: number) => void }) {
+  const moved = useRef(false);
+  /** 펜 선이 하나라도 닿았으면 펜 선만: 포스트잇 위 낙서를 지울 때 포스트잇이 같이 안 지워지게 */
+  const chosen = () => {
+    const ids = [...hits.current];
+    const inks = ids.filter((id) => items.find((s) => s.id === id)?.type === "ink");
+    return inks.length ? inks : ids;
+  };
   const last = useRef<readonly [number, number] | null>(null);
   const hits = useRef(new Set<string>());
   const rub = (e: React.PointerEvent) => {
     const [x, y] = toBoard(e);
     const [lx, ly] = last.current ?? [x, y];
+    if (last.current && Math.hypot(x - lx, y - ly) * scale > 3) moved.current = true;
     last.current = [x, y];
     const reach = REACH / scale;
     const steps = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / reach)); // 빨리 문질러도 안 건너뛰게
     const before = hits.current.size;
     for (const it of items) {
-      if (it.type !== "ink" || it.hidden || hits.current.has(it.id)) continue;
-      for (let i = 0; i <= steps; i++)
-        if (inkHit(it as InkItem, lx + ((x - lx) * i) / steps, ly + ((y - ly) * i) / steps, reach)) {
+      if (it.hidden || hits.current.has(it.id) || !["ink", "text", "sticker", "tape"].includes(it.type)) continue;
+      for (let i = 0; i <= steps; i++) {
+        const [px, py] = [lx + ((x - lx) * i) / steps, ly + ((y - ly) * i) / steps];
+        if (it.type === "ink" ? inkHit(it as InkItem, px, py, reach) : boxHit(it, px, py)) {
           hits.current.add(it.id);
           break;
         }
+      }
     }
-    if (hits.current.size !== before) onRub([...hits.current]);
+    for (let i = 0; i <= steps; i++) for (const id of drawnAt(e.clientX - ((x - lx) * scale * i) / steps, e.clientY - ((y - ly) * scale * i) / steps)) hits.current.add(id);
+    if (hits.current.size !== before) onRub(chosen());
   };
   const done = () => {
     if (!last.current) return;
+    const [x, y] = last.current;
     last.current = null;
-    const ids = [...hits.current];
+    let ids = chosen();
+    if (!ids.length && !moved.current)
+      // 안 채운 도형은 안쪽을 콕 눌러도 지워요 (겹쳤으면 작은 것)
+      ids = items
+        .filter((it) => it.type === "shape" && !it.hidden && boxHit(it, x, y))
+        .sort((a, b) => a.w * a.h - b.w * b.h)
+        .slice(0, 1)
+        .map((it) => it.id);
     hits.current.clear();
     onRub([]);
     if (ids.length) onErase(ids);
+    else if (!moved.current) onMiss(x, y);
+    moved.current = false;
   };
   return (
     <div
@@ -69,7 +99,7 @@ export function EraserLayer({ items, scale, toBoard, onRub, onErase }: { items: 
       onPointerUp={done}
       onPointerCancel={done}
       onLostPointerCapture={done}
-      aria-label="지우개 판 (펜 선을 문질러요)"
+      aria-label="지우개 판 (지울 것을 누르거나 문질러요)"
     />
   );
 }

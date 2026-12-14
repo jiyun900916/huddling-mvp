@@ -12,7 +12,7 @@ import { NOTE_COLORS } from "@/lib/fonts";
 import { paletteName } from "@/lib/paletteName";
 import Icon from "./Icon";
 import { putAt, showUndo } from "./Undo";
-import { Num } from "./PropBar";
+import { Num } from "./Num";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
 /** ⠿ 많은 색 (D96): 또렷한 색 · 차분한 색 · 밝은 색 · 연한 색, 8개씩 */

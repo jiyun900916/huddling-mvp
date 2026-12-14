@@ -3,6 +3,7 @@
 // - 모든 그림은 viewBox라서 크기를 바꾸면 같이 커지고 작아져요
 
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { SHAPE_NAMES } from "@/lib/shapeNames";
 import { paintParts } from "./StickerTint";
 import { isMine, myThing, useMyThings } from "@/lib/myThings";
 import { OFFICE, SlotText, layoutOf, officeOf, wordWidth, type Slot } from "./OfficeStickers";
@@ -533,7 +534,7 @@ export function tapeStyle(pattern: TapePattern, color: string, s: number, h: num
 
 /** 보드 위 칸에 붙일 이름 (화면 읽기용) */
 export function decorLabel(it: StickerItem | TapeItem | InkItem | ShapeItem): string {
-  if (it.type === "shape") return `${{ rect: "네모", ellipse: "동그라미", line: "선", arrow: "화살표" }[it.kind]} 도형`;
+  if (it.type === "shape") return `${SHAPE_NAMES[it.kind]} 도형`;
   if (it.type === "ink") return `${BRUSHES.find(([b]) => b === it.brush)?.[1] ?? ""} 그림`;
   if (it.type === "tape") return `${TAPE_PATTERNS.find(([p]) => p === it.pattern)?.[1] ?? ""} 테이프`;
   const s = stickerOf(it.name);

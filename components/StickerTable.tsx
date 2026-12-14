@@ -7,7 +7,7 @@
 import { useRef } from "react";
 import type { StickerItem } from "@/lib/types";
 import { COL_MIN, ROW_MIN, layoutOf, officeOf, type Layout } from "./OfficeStickers";
-import { Num } from "./PropBar";
+import { Num } from "./Num";
 
 const ROW_MAX = 400;
 const ROWS_MAX = 20;

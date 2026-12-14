@@ -715,7 +715,7 @@ export function tidyBoard(items: BoardItem[], { picks, tasks, ratioOf, lookOf }:
   const base = items.filter((it) => !gone.has(it.id) && !(it.type === "link" && (gone.has(it.from) || gone.has(it.to))));
   const frames = only ? [] : base.filter((it) => it.type === "frame" && !it.hidden);
   const movable = base.filter(
-    (it): it is PickItem => it.type === "pick" && (!only || only.has(it.id)) && pickOf.has(it.pickId) && !it.hidden && !it.group && !frames.some((f) => holds(f, hullOf(it))),
+    (it): it is PickItem => it.type === "pick" && (!only || only.has(it.id)) && pickOf.has(it.pickId) && !it.hidden && !it.group && !it.mask && !frames.some((f) => holds(f, hullOf(it))),
   );
   if (!movable.length) return null;
 

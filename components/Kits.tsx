@@ -49,7 +49,7 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
             {it.type === "sticker" && <StickerArt name={it.name} on={it.on} date={it.date} line={it.line} color={it.color} text={it.text} frame={it.frame} words={it.words} checks={it.checks} grid={it} />}
             {it.type === "tape" && <span className="block h-full w-full" style={tapeStyle(it.pattern, it.color, s, it.h * s)} />}
             {it.type === "ink" && <InkArt brush={it.brush} color={it.color} size={it.size} dash={it.dash} closed={it.closed} poly={it.poly} fillColor={it.fillColor} noLine={it.noLine} pts={it.pts} vw={it.vw} vh={it.vh} />}
-            {it.type === "shape" && <ShapeArt kind={it.kind} color={it.color} size={it.size} dash={it.dash} fill={it.fill} fillColor={it.fillColor} noLine={it.noLine} w={it.w} h={it.h} radius={it.radius} />}
+            {it.type === "shape" && <ShapeArt {...it} />}
           </span>
         );
       })}

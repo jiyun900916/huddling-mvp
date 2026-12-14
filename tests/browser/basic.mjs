@@ -95,6 +95,33 @@ for (const n of names) {
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; }); await alert.getByRole("button", { name: "다시 시도" }).click(); await alert.waitFor({ state: "detached" });
     await end.click(); return "접힘 · 다시 저장됨";
   });
+  await step("도형 · 마스크 · 편집 전에 지우기 · × · 지우개 (D160 ~ D164)", async () => {
+    const must = (ok, why) => { if (!ok) throw new Error(why); };
+    const phone = !!page.viewportSize() && page.viewportSize().width < 640, hit = (l) => (phone ? l.tap() : l.click()), W = (t = 500) => page.waitForTimeout(t);
+    const T = (t) => page.locator(`[data-board-type="${t}"]`), end = page.getByRole("button", { name: "편집 끝내기" }), start = page.getByRole("button", { name: "편집하기" }).first();
+    const later = async () => { for (let z = page.getByRole("button", { name: "나중에" }); await z.count(); ) { await z.first().click(); await W(200); } };
+    await page.evaluate(() => scrollTo(0, 0)); if (!(await end.count())) await start.click(); await end.waitFor(); await W();
+    const open = async () => { if (phone) { await page.locator('[role=toolbar] [data-cell] button[tabindex="0"]').first().tap(); await W(700); } else await page.getByRole("toolbar", { name: "편집 도구" }).hover(); };
+    const n0 = await T("shape").count(), picks = await T("pick").count();
+    await open(); await hit(page.getByRole("button", { name: "도형 목록" })); await W(); await hit(page.getByRole("menuitemradio", { name: "다각형" })); await W();
+    // 레이어 단추 아래 · 도구 막대 위에 다 보이는 사진 하나
+    const spot = await page.evaluate(() => { const v = document.querySelector('[role=region][aria-label="보드"]').getBoundingClientRect(); return [...document.querySelectorAll('[data-board-type="pick"]')].findIndex((e) => { const b = e.getBoundingClientRect(); return e.querySelector("img") && b.width > 25 && b.height > 25 && b.top > v.top + 50 && b.left > v.left && b.right < v.right && b.bottom < innerHeight - 160; }); });
+    must(spot >= 0, "보이는 사진이 없어요"); const photo = T("pick").nth(spot), q = await photo.boundingBox();
+    await page.mouse.move(q.x + 6, q.y + 6); await page.mouse.down(); await page.mouse.move(q.x + q.width - 6, q.y + q.height - 6, { steps: 6 }); await page.mouse.up(); await W(700); await later();
+    must((await T("shape").count()) === n0 + 1, "다각형이 안 그려졌어요");
+    const d = await T("shape").last().locator("path").first().getAttribute("d"); must((d.match(/[ML]/g) ?? []).length === 5, "오각형이 아니에요");
+    await page.getByRole("button", { name: "마스크", exact: true }).click(); await W(); must((await T("shape").count()) === n0, "마스크가 안 씌워졌어요");
+    await page.getByRole("button", { name: "마스크 풀기" }).click(); await W(); must((await T("shape").count()) === n0 + 1, "마스크가 안 풀려요");
+    await end.click(); await W(); const s = await T("shape").last().boundingBox();
+    await (phone ? page.touchscreen.tap(s.x + s.width / 2, s.y + 4) : page.mouse.click(s.x + s.width / 2, s.y + 4)); await W(); must(await end.isVisible(), "편집 전에 도형이 안 골라져요");
+    await hit(T("shape").last().getByRole("button", { name: /지우기$/ })); await W(); must((await T("shape").count()) === n0, "× 로 안 지워져요");
+    await page.keyboard.press("Control+z"); await W(); must((await T("shape").count()) === n0 + 1, "되돌리기가 안 돼요");
+    await page.keyboard.press("Escape"); await page.keyboard.press("e"); await W(); const e = await T("shape").last().boundingBox();
+    await (phone ? page.touchscreen.tap(e.x + e.width / 2, e.y + 4) : page.mouse.click(e.x + e.width / 2, e.y + 4)); await W(); must((await T("shape").count()) === n0, "지우개로 안 지워져요"); must((await T("pick").count()) === picks, "사진이 지워졌어요");
+    await page.keyboard.press("Escape"); await end.click(); await W(); const r = await photo.boundingBox();
+    await (phone ? page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2) : page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)); await W(900); must(await page.getByRole("dialog", { name: "크게 보기" }).count(), "자료가 바로 닫혀요"); await page.keyboard.press("Escape"); await W();
+    return "오각형 · 마스크 · × · 지우개 · 크게 보기";
+  });
   await step("💧 스포이드", async () => ((await page.evaluate(() => "EyeDropper" in window)) ? "됨" : "브라우저에 없음 (버튼 숨김)"));
   const dump = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("repick"); q.onsuccess = async () => { const db = q.result; const all = (n) => new Promise((r) => { const a = db.transaction(n).objectStore(n).getAll(); a.onsuccess = () => r(a.result); }); const [d, p, b, s] = await Promise.all(["drawers", "picks", "boards", "settings"].map(all)); const pics = await Promise.all(p.filter((x) => !x.deletedAt).map(async (x) => ({ id: x.id, in: x.drawerIds, kind: x.kind, stage: x.stage, memo: x.memo, taskId: x.taskId ?? null, from: x.fromName ?? null, bytes: x.image ?? x.file ?? x.thumb ? await (x.image ?? x.file ?? x.thumb).arrayBuffer().then((z) => z.byteLength, () => -2) : -1 }))); db.close(); ok({ d: d.filter((x) => !x.deletedAt).map((x) => ({ id: x.id, name: x.name, status: x.status ?? null })), p: pics, b, s: s.filter((x) => x.key.startsWith("schedule:")) }); }; }));
   await step("담기: 통째로 · 여러 개를 하나로 · 진행 중에 더하기", async () => {

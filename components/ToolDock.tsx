@@ -2,7 +2,7 @@
 
 // 🧰 보드 도구 막대 (slices S25f · S41 · decisions D41 · D74) — 화면 아래 가운데에 떠 있어요
 // - 평소: 선택 · 손바닥 | 펜 · 지우개 · 레이저 | 도장 (D90) · 💬 말풍선 (D86) | ↶ ↷
-// - ✏️ 편집: 선택▴(올가미) | 펜 · 지우개 | 포스트잇 · 글상자 · 도형 · 넣기▴(이미지 · 스티커 · 도장) | 구역 · 연결선 · 💬 말풍선 | ↶ ↷
+// - ✏️ 편집: 선택▴(올가미) | 펜 · 지우개 | 포스트잇 · 글상자 · 도형▴ · 넣기▴(이미지 · 스티커 · 도장) | 구역 · 연결선 · 💬 말풍선 | ↶ ↷
 // - 형광펜은 펜 종류 가운데 하나예요 (D159)
 // - 평소엔 지금 도구만 보이고 PC는 마우스를 올리면, 폰은 누르면 펼쳐져요. 편집 중 PC에서는 늘 펼쳐 둬요
 
@@ -12,7 +12,8 @@ import type { DecorPreset, Kit, PenStyle, ShapeStyle } from "@/lib/types";
 import LineIcon from "./Icon";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
-import { ShapeBar } from "./Shapes";
+import { SHAPE_GROUPS, ShapeBar, ShapeIcon } from "./Shapes";
+import { SHAPE_NAMES } from "@/lib/shapeNames";
 import { BRUSHES, colorsOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 import { ToolArrow } from "./ToolSelect";
@@ -25,8 +26,8 @@ type Slot = Tool | "marker" | "insert" | "sticker" | "image" | "hide" | "|";
 const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "eraser", "laser", "|", "stamp", "comment", "|"];
 const EDIT_SLOTS: Slot[] = ["select", "|", "pen", "eraser", "|", "note", "text", "shape", "insert", "|", "frame", "link", "comment", "|"];
 /** 묶음 (D159): 옆의 ▴를 누르면 위로 열려요. [도구, 단축키] */
-type Group = "select" | "insert";
-const GROUPS: Record<Group, [Exclude<Slot, "|">, string][]> = {
+type Group = "select" | "insert" | "shape";
+const GROUPS: Record<"select" | "insert", [Exclude<Slot, "|">, string][]> = {
   select: [["select", "V"], ["lasso", "Q"]],
   insert: [["image", ""], ["sticker", ""], ["stamp", "D"]],
 };
@@ -91,14 +92,14 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   lasso: ["올가미", "올가미 (Q) · 둘러서 여러 개 고르기"],
   pen: ["펜", "펜 (P · 또 누르면 다음 펜)"],
   marker: ["형광펜", "형광펜 · 비치는 선"],
-  eraser: ["지우개", "지우개 (E) · 펜 선을 문질러 지우기"],
+  eraser: ["지우개", "지우개 (E) · 누르거나 문질러 지우기"],
   laser: ["레이저", "레이저 (K) · 잠시 뒤 사라지는 선"],
   note: ["포스트잇", "포스트잇 (M) · 보드를 누른 자리에"],
   text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
   path: ["경로 글자", "경로 글자 · 선을 그으면 글이 따라가요"],
   sticker: ["스티커", "스티커 · 내 것 · 묶음 · 테이프"],
   image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
-  shape: ["도형", "도형 (S) · 네모 · 동그라미 · 선 · 화살표"],
+  shape: ["도형", "도형 (S) · 옆의 화살표에서 모양을 골라요"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
   link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
   stamp: ["도장", "도장 (D) · 누를 때마다 콕콕 찍기"],
@@ -140,7 +141,9 @@ export default function ToolDock({
   talkBar,
   talkCount,
   stampBar,
+  eraserBar,
 }: {
+  eraserBar: (tabIndex: number) => React.ReactNode; // 지우개 · 한꺼번에 지우기 (D164)
   stampBar: (tabIndex: number, fold: () => void) => React.ReactNode; // 🔖 도장 고르기 (D90)
   talkBar: (tabIndex: number) => React.ReactNode; // 💬 말풍선 목록 (D86)
   talkCount: number; // 남은 의견 수
@@ -278,7 +281,7 @@ export default function ToolDock({
   };
 
   const isText = tool === "text" || tool === "path";
-  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || tool === "stamp" || isText);
+  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || tool === "stamp" || tool === "eraser" || isText);
 
   return (
     <div
@@ -373,7 +376,7 @@ export default function ToolDock({
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "stamp" ? "도장 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
+        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "stamp" ? "도장 고르기" : tool === "eraser" ? "지우개 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
       >
         {isText ? (
           // 〰️ 글상자 · 경로 글자 (D78)
@@ -402,6 +405,8 @@ export default function ToolDock({
           talkBar(showOptions ? 0 : -1)
         ) : tool === "stamp" ? (
           stampBar(showOptions ? 0 : -1, () => setOpen(false))
+        ) : tool === "eraser" ? (
+          eraserBar(showOptions ? 0 : -1)
         ) : tool === "note" ? (
           <>
             <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
@@ -441,13 +446,13 @@ export default function ToolDock({
         aria-label={edit ? "편집 도구" : "보드 도구"}
         className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
       >
-        {(panel === "select" || panel === "insert") && (
+        {(panel === "select" || panel === "insert" || panel === "shape") && (
           <div
             data-dock-panel
             data-group-menu
             role="menu"
-            aria-label={panel === "select" ? "선택 도구" : "넣기"}
-            className="absolute bottom-full z-10 mb-2 flex flex-col rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
+            aria-label={panel === "select" ? "선택 도구" : panel === "shape" ? "도형 고르기" : "넣기"}
+            className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
             style={{ left: menuAt, width: MENU_W }}
             onKeyDown={(e) => {
               if (e.key === "Tab") return setPanel("");
@@ -460,7 +465,29 @@ export default function ToolDock({
               all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
             }}
           >
-            {GROUPS[panel].map(([t, key]) => (
+            {panel === "shape" && SHAPE_GROUPS.map((list, g) => (
+              <div key={g} role="group" className={g ? "mt-1 border-t border-neutral-100 pt-1" : ""}>
+                {list.map(([k, key]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={shape.kind === k}
+                    onClick={() => {
+                      if (shape.kind !== k) onShape({ ...shape, kind: k, sides: undefined });
+                      pick("shape");
+                      if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그릴 수 있게 접어요
+                    }}
+                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${shape.kind === k ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                  >
+                    <ShapeIcon kind={k} />
+                    {SHAPE_NAMES[k]}
+                    {key && <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">{key}</span>}
+                  </button>
+                ))}
+              </div>
+            ))}
+            {panel !== "shape" && GROUPS[panel].map(([t, key]) => (
               <button
                 key={t}
                 type="button"
@@ -482,7 +509,7 @@ export default function ToolDock({
           const on = t === current;
           const shown = wideOpen || t === current;
           const face = faceOf(t);
-          const group: Group | null = edit && (t === "select" || t === "insert") ? t : null;
+          const group: Group | null = edit && (t === "select" || t === "insert" || t === "shape") ? t : null;
           const label = t === "insert" ? LABEL.insert[1] : LABEL[face][1];
           return (
             <div
@@ -523,7 +550,7 @@ export default function ToolDock({
                   on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
-                <Icon name={t === "insert" && face === "insert" ? "image" : face} />
+                {t === "shape" && tool === "shape" ? <ShapeIcon kind={shape.kind} /> : <Icon name={t === "insert" && face === "insert" ? "image" : face} />}
                 <span className="whitespace-nowrap text-[10px] leading-none">{LABEL[face][0]}</span>
                 {t === "pen" && (
                   <span
@@ -544,8 +571,8 @@ export default function ToolDock({
               {group && wideOpen && (
                 <button
                   type="button"
-                  aria-label={group === "select" ? "선택 도구 더 보기" : "넣기 목록"}
-                  title={group === "select" ? "선택 · 올가미" : "이미지 · 스티커 · 도장"}
+                  aria-label={{ select: "선택 도구 더 보기", shape: "도형 목록", insert: "넣기 목록" }[group]}
+                  title={{ select: "선택 · 올가미", shape: "네모 · 동그라미 · 다각형 · 별 …", insert: "이미지 · 스티커 · 도장" }[group]}
                   aria-haspopup="menu"
                   aria-expanded={panel === group}
                   onClick={(e) => openGroup(group, e.currentTarget, e.detail === 0)}
