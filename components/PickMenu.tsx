@@ -1,9 +1,9 @@
 "use client";
 
 // 픽 [⋮] 메뉴 (slices S31 · decisions D7 · D26 · D30)
-// 카드·썸네일의 [⋮]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 지우기]
+// 카드·썸네일의 [⋮]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 삭제]
 // - 메모 고치기: 픽하기 창과 같은 한 줄 칸 → Enter 저장 / Esc 취소 (비우면 메모 없음)
-// - 지우기: "이 자료를 지울까요?" [지우기] [취소] → 아래에 "지웠어요 [되돌리기]" 5초
+// - 삭제 (D145): "이 자료를 삭제할까요?" [삭제] [취소] → 아래에 "삭제했어요 [되돌리기]" 5초
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -176,9 +176,9 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     try {
       await deletePicks(ids);
       closeAll();
-      showUndo("지웠어요", () => restorePicks(ids));
+      showUndo("삭제했어요", () => restorePicks(ids));
     } catch {
-      setError("지우지 못했어요. 다시 눌러 주세요.");
+      setError("삭제하지 못했어요. 다시 눌러 주세요.");
     }
   }
 
@@ -246,7 +246,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 const p = menu.pick;
                 setMenu(null);
                 addMyThing((p.image ?? p.thumb)!, p.memo || "내 스티커")
-                  .then((t) => showUndo("보드의 [스티커 → 내 것]에 넣었어요", () => hideMyThing(t.id, true)))
+                  .then((t) => showUndo("보드의 [스티커 > 내 것]에 넣었어요", () => hideMyThing(t.id, true)))
                   .catch(() => tellUser("스티커로 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
               }}
             >
@@ -309,7 +309,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            <Icon name="trash" /> 지우기
+            <Icon name="trash" /> 삭제
           </button>
         </div>
       )}
@@ -353,9 +353,9 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             ) : (
               <>
                 <h2 id="pick-menu-title" className="font-semibold">
-                  이 자료를 지울까요?
+                  이 자료를 삭제할까요?
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">지운 뒤 5초 안에는 되돌릴 수 있어요.</p>
+                <p className="mt-1 text-sm text-neutral-500">모든 프로젝트와 [전체]에서 삭제돼요. 삭제한 뒤 5초 안에는 되돌릴 수 있어요.</p>
               </>
             )}
             <p className="mt-2 min-h-5 text-sm text-red-600" role="alert">
@@ -384,7 +384,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   onClick={() => void remove()}
                   className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700"
                 >
-                  지우기
+                  삭제
                 </button>
               )}
             </div>

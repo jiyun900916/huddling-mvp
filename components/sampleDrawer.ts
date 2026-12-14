@@ -19,7 +19,7 @@ import {
   updatePickInfo,
   wereSampleDocsAdded,
 } from "@/lib/store";
-import { isDone, type PickStage, type PlanTask } from "@/lib/types";
+import { isDone, type DayCheck, type PickStage, type PlanTask } from "@/lib/types";
 import type { DrawerInfo } from "@/lib/store";
 
 
@@ -277,7 +277,7 @@ type Spec = {
   name: string;
   info: DrawerInfo;
   tasks: { key: string; name: string; color: string; plan: [string, string]; actual: [string, string] | null }[];
-  days: Record<string, [string, boolean][]>;
+  days: Record<string, [string, boolean, (Pick<DayCheck, "state" | "rank"> & { task?: string })?][]>;
   items: Item[];
 };
 
@@ -302,7 +302,13 @@ const CAFE: Spec = {
     { key: "poster", name: "포스터", color: "#f4a68f", plan: ["2026-12-06", "2026-12-12"], actual: ["2026-12-08", "2026-12-12"] },
     { key: "menu", name: "메뉴판", color: "#a8d8c5", plan: ["2026-12-13", "2026-12-20"], actual: null },
   ],
-  days: { "2026-12-12": [["포스터 최종 파일 보내기", true], ["메뉴판 가격표 받기", false]] },
+  days: {
+    "2026-12-07": [["로고 PNG · SVG 파일 대표님께 보내기", true, { task: "logo" }]],
+    "2026-12-12": [["포스터 A2 인쇄용 PDF 인쇄소에 보내기", true, { task: "poster", rank: "high" }], ["음료 12가지 가격표 대표님께 받기", false, { task: "menu", state: "hold", rank: "high" }]],
+    "2026-12-15": [["대표 메뉴 3개 사진 고르기", false, { task: "menu", state: "doing" }], ["로고 최소 크기와 여백 규칙 적기", false, { task: "logo", rank: "low" }]],
+    "2026-12-17": [["1m 떨어져서 가격이 읽히는지 보기", false, { task: "menu" }]],
+    "2026-12-18": [["코팅지 · 일반지 견적 비교하기", false, { task: "menu", rank: "low" }]],
+  },
   items: [
     { stage: "ref", topic: "로고 무드", at: day("2026-11-28", "10:12:05"), memo: "둥근 심볼 · 따뜻한 느낌", art: { w: 1200, h: 1200, bg: ["#fff4e8", "#f7d58b"], ink: "#5a3e2b", big: "MOON", small: "round mark", shape: "circle" } },
     { stage: "ref", topic: "로고 무드", at: day("2026-11-28", "10:15:41"), memo: "선으로만 그린 컵", art: { w: 900, h: 1200, bg: ["#f3efe9", "#e2d6c8"], ink: "#3b3b3b", big: "CUP", small: "line icon", shape: "cup" } },
@@ -352,8 +358,9 @@ const GREENFIT: Spec = {
     { key: "subway", name: "지하철 광고", color: "#f4a68f", plan: ["2026-12-08", "2026-12-19"], actual: ["2026-12-09", "2026-12-12"] },
   ],
   days: {
-    "2026-12-10": [["카드뉴스 5장 최종 업로드", true], ["지하철 광고 사이즈 매체사 확인", true]],
-    "2026-12-12": [["지하철 광고 2차 시안 공유", true], ["팀장님 컨펌 받기", false], ["인쇄 파일(CMYK) 변환", false]],
+    "2026-12-10": [["카드뉴스 5장 저녁 7시에 올리기", true, { task: "sns", rank: "high" }], ["지하철 광고 크기 매체사에 물어보기", true, { task: "subway" }]],
+    "2026-12-12": [["지하철 광고 2차 시안 팀장님께 보내기", true, { task: "subway", rank: "high" }], ["팀장님 의견 받아 문구 고치기", false, { task: "subway", state: "doing", rank: "high" }]],
+    "2026-12-16": [["인쇄용 색(CMYK)으로 바꾸기", false, { task: "subway" }], ["앱 스토어 화면 영어 문구 받기", false, { task: "store", state: "hold", rank: "low" }]],
   },
   items: [
     // 📌 레퍼런스
@@ -459,7 +466,7 @@ export async function createSampleDrawer(key: SampleKey = "cafe"): Promise<strin
   });
   await saveSchedule(d.id, {
     tasks,
-    days: Object.fromEntries(Object.entries(spec.days).map(([k, list]) => [k, list.map(([text, done]) => ({ id: crypto.randomUUID(), text, done }))])),
+    days: Object.fromEntries(Object.entries(spec.days).map(([k, list]) => [k, list.map(([text, done, more]) => ({ id: crypto.randomUUID(), text, done, state: done ? ("done" as const) : more?.state, rank: more?.rank, taskId: more?.task && ids.get(more.task) }))])),
   });
 
   const approve = new Map<string, { ids: string[]; on: string | null }>();

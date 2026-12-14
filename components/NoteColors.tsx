@@ -11,6 +11,7 @@ import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, splitAlph
 import { NOTE_COLORS } from "@/lib/fonts";
 import { paletteName } from "@/lib/paletteName";
 import Icon from "./Icon";
+import { putAt, showUndo } from "./Undo";
 import { Num } from "./PropBar";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
@@ -57,6 +58,7 @@ function subscribe(f: () => void) {
     subs.delete(f);
   };
 }
+export const nowPalettes = () => mine; // 되돌릴 때: 그사이 바뀐 것까지 (D148)
 export const usePalettes = () => useSyncExternalStore(subscribe, () => mine, () => EMPTY);
 
 type Dropper = { open: () => Promise<{ sRGBHex: string }> };
@@ -631,7 +633,9 @@ export function ColorMaker({
                     setSel(null);
                     setNaming(false);
                     setNameText("");
+                    const name = nameOf(sets, si);
                     savePalettes(sets.filter((_, i) => i !== si), si);
+                    showUndo(`‘${name}’ 팔레트를 지웠어요`, () => savePalettes(putAt(nowPalettes().sets, si, s), si));
                   }}
                   className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-red-600 px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
                 >

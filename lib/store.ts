@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle } from "./types";
+import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
@@ -277,10 +277,10 @@ async function patchDrawer(id: string, patch: Partial<Drawer>): Promise<void> {
 }
 
 /**
- * ☑ 여러 자료를 프로젝트에 넣기(add) · 빼기(drop) (S29 · D98). 복사하지 않고 "어디에 있나"만 바꿔요.
+ * ☑ 여러 자료를 프로젝트에 넣기(add) · 빼기(drop) · 들어 있던 곳을 모두 비우기(only, D145) (S29 · D98). 복사하지 않고 "어디에 있나"만 바꿔요.
  * 돌려받은 것(바꾸기 전 모습)을 putBackDrawers에 주면 되돌려요.
  */
-export async function movePicks(ids: string[], to: { add?: string; drop?: string }): Promise<Map<string, string[]>> {
+export async function movePicks(ids: string[], to: { add?: string; drop?: string; only?: boolean }): Promise<Map<string, string[]>> {
   const safe = await holdFiles("picks", ids);
   const safeDrawer = await holdFiles("drawers", to.add ? [to.add] : []);
   const db = await openDb();
@@ -294,7 +294,7 @@ export async function movePicks(ids: string[], to: { add?: string; drop?: string
     const p = (await done(store.get(id))) as Pick | undefined;
     if (!p || p.deletedAt) continue;
     was.set(id, p.drawerIds);
-    const next = p.drawerIds.filter((d) => live.has(d) && d !== to.drop && d !== to.add); // 지운 프로젝트 자리는 정리해요
+    const next = p.drawerIds.filter((d) => !to.only && live.has(d) && d !== to.drop && d !== to.add); // 지운 프로젝트 자리는 정리해요
     store.put(safe({ ...p, drawerIds: to.add ? [...next, to.add] : next, updatedAt: t } satisfies Pick));
   }
   if (to.add) {
@@ -342,13 +342,16 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
 
     // 일정: 일마다 새 id. 여러 프로젝트를 합칠 때는 일 이름 앞에 원래 프로젝트 이름을 붙여요
     const plan: Schedule = { tasks: [], days: {} };
+    const newAuto = (key: string) => key.replace(/^[^:]+/, (t) => to.get(t) ?? t); // 자동 할 일은 일 번호를 따라가요 (D156)
     for (const d of from.filter((x) => papersOf.includes(x.id))) {
       const s = (await setting(`schedule:${d.id}`)) as Schedule | undefined;
       for (const task of s?.tasks ?? []) {
         to.set(task.id, crypto.randomUUID());
         plan.tasks.push({ ...task, id: to.get(task.id)!, name: titled ? `${d.name} · ${task.name}` : task.name });
       }
-      for (const [day, list] of Object.entries(s?.days ?? {})) plan.days[day] = [...(plan.days[day] ?? []), ...list.map((c) => ({ ...c, id: crypto.randomUUID() }))];
+      for (const [day, list] of Object.entries(s?.days ?? {})) plan.days[day] = [...(plan.days[day] ?? []), ...list.map((c) => ({ ...c, id: crypto.randomUUID(), ...(c.taskId ? { taskId: to.get(c.taskId) } : {}), ...(c.auto ? { auto: newAuto(c.auto) } : {}) }))];
+      if (s?.skip) plan.skip = [...(plan.skip ?? []), ...s.skip.map(newAuto)];
+      if (s?.noAuto) plan.noAuto = true;
     }
 
     const copies: Pick[] = [];
@@ -816,8 +819,9 @@ export async function setApproved(groupIds: string[], approvedId: string | null)
   emitChange();
 }
 
-/** 📌 레퍼런스 묶음 이름 한 번에 바꾸기 — 이 드로어에서 그 주제인 픽 모두 (D53) */
-export async function renameTopic(drawerId: string, from: string, rawTo: string): Promise<void> {
+/** 📌 레퍼런스 묶음 이름 한 번에 바꾸기 — 이 드로어에서 그 주제인 픽 모두 (D53). 바꾼 픽 id를 돌려줘요.
+ *  only = 이 픽들만 (되돌릴 때: 원래 그 주제였던 자료는 안 건드려요, D148) */
+export async function renameTopic(drawerId: string, from: string, rawTo: string, only?: string[]): Promise<string[]> {
   const to = rawTo.trim().slice(0, TOPIC_MAX);
   const safe = await holdFiles("picks", (await listPicks()).filter((p) => p.drawerIds.includes(drawerId) && (p.topic ?? "") === from).map((p) => p.id));
   const db = await openDb();
@@ -825,13 +829,16 @@ export async function renameTopic(drawerId: string, from: string, rawTo: string)
   const store = tx.objectStore("picks");
   const all = (await done(store.getAll())) as Pick[];
   const t = now();
+  const changed: string[] = [];
   for (const p of all) {
-    if (p.deletedAt || !p.drawerIds.includes(drawerId) || (p.topic ?? "") !== from) continue;
+    if (p.deletedAt || !p.drawerIds.includes(drawerId) || (p.topic ?? "") !== from || (only && !only.includes(p.id))) continue;
+    changed.push(p.id);
     const { topic: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     store.put(safe({ ...rest, ...(to ? { topic: to } : {}), updatedAt: t } satisfies Pick));
   }
   await finished(tx);
   emitChange();
+  return changed;
 }
 
 async function setDeletedAt(ids: string[], value: string | null) {
@@ -1185,7 +1192,7 @@ export async function setToolbarHidden(hidden: boolean): Promise<void> {
 /** 📅 드로어 일정 (D52) */
 export async function getSchedule(drawerId: string): Promise<Schedule> {
   const s = await getSetting<Schedule>(`schedule:${drawerId}`);
-  return { tasks: s?.tasks ?? [], days: s?.days ?? {} };
+  return { ...s, tasks: s?.tasks ?? [], days: s?.days ?? {} };
 }
 
 export async function saveSchedule(drawerId: string, schedule: Schedule): Promise<void> {
@@ -1264,6 +1271,17 @@ export async function markSampleDocsAdded(drawerId: string, last?: string): Prom
 
 export async function markTutorialShown(): Promise<void> {
   await setSetting("tutorialShown", true);
+}
+
+// ---------- 🧹 자동 정리 설정 (D149) ----------
+
+/** 마지막에 고른 트리 방향과 기울기. 다음에 정리할 때 그대로 써요 */
+export type TidyPrefs = { by?: TidyBy; gaps?: Partial<Record<TidyMark["style"], number>>; tree?: "treeH" | "treeV"; gallery?: { tilt: number; way: "sym" | "left" | "right" }; herring?: { tilt: number; way: "sym" | "left" | "right" } };
+export async function getTidyPrefs(): Promise<TidyPrefs> {
+  return (await getSetting<TidyPrefs>("tidyPrefs")) ?? {};
+}
+export async function setTidyPrefs(prefs: TidyPrefs): Promise<void> {
+  await setSetting("tidyPrefs", prefs);
 }
 
 // ---------- 📔 묶음 보기 · 표지 (slices S34) ----------

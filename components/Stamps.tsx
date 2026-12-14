@@ -402,7 +402,7 @@ export function StampWipeLayer({ stamps, scale, toBoard, onWipe }: { stamps: Sti
   const on = stamps.find((s) => s.id === over);
   return (
     <div
-      className={`absolute inset-0 touch-none ${on ? "cursor-pointer" : "cursor-default"}`}
+      className={`board-cover absolute inset-0 touch-none ${on ? "cursor-pointer" : "cursor-default"}`}
       style={{ zIndex: 100000 }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -440,7 +440,7 @@ export function StampLayer({
   const s = stampSize(style) * scale;
   return (
     <div
-      className={`absolute inset-0 touch-none ${at && ready ? "cursor-none" : "cursor-pointer"}`}
+      className={`board-cover absolute inset-0 touch-none ${at && ready ? "cursor-none" : "cursor-pointer"}`}
       style={{ zIndex: 100000 }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;

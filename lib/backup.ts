@@ -128,7 +128,8 @@ const decorated = (b: Board) => b.items.some((it) => it.type !== "pick") || !!b.
 /** 이름만 같은 두 보드: 백업 보드를 지금 보드 아래에 이어 붙여요 */
 function stitch(mine: Board, theirs: Board): Board {
   const have = new Set(mine.items.map((it) => it.id));
-  const down = Math.max(0, ...mine.items.map((it) => it.y + it.h)) + 80;
+  const boxes = theirs.items.filter((it) => it.type !== "link");
+  const down = Math.max(0, ...mine.items.map((it) => it.y + it.h)) + 80 - Math.min(0, ...boxes.map((it) => it.y)); // 위쪽(음수)에 놓은 것도 안 겹치게 (D143)
   const top = Math.max(0, ...mine.items.map((it) => it.z));
   const more = theirs.items.filter((it) => !have.has(it.id)).map((it) => (it.type === "link" ? it : { ...it, y: it.y + down, z: it.z + top })) as BoardItem[];
   const talks = (theirs.comments ?? []).map((t) => (t.on ? t : { ...t, y: t.y + down }));
@@ -148,6 +149,7 @@ export function stackBoards(parts: { name: string; board: Board; rest: Pick[] }[
       down += 120;
     }
     const base = z;
+    down -= Math.min(0, ...board.items.filter((it) => it.type !== "link").map((it) => it.y)); // 위쪽(음수)에 놓은 것도 제목과 안 겹치게 (D143)
     for (const it of board.items) {
       items.push(it.type === "link" ? it : { ...it, y: it.y + down, z: it.z + base });
       z = Math.max(z, it.z + base);
@@ -174,16 +176,16 @@ export function stackBoards(parts: { name: string; board: Board; rest: Pick[] }[
   return { drawerId, items, comments, updatedAt: new Date().toISOString(), ...(paper ? { paper } : {}), ...(noDots ? { noDots } : {}) };
 }
 
-const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {} });
+const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {}, ...(isObj(v) && Array.isArray(v.skip) ? { skip: v.skip as string[] } : {}), ...(isObj(v) && v.noAuto === true ? { noAuto: true } : {}) });
 
 function mergeSchedule(mine: Schedule, theirs: Schedule): Schedule {
   const ids = new Set(mine.tasks.map((t) => t.id));
   const days = { ...mine.days };
   for (const [d, list] of Object.entries(theirs.days)) {
     const now = days[d] ?? [];
-    days[d] = [...now, ...list.filter((c) => !now.some((x) => x.id === c.id || x.text === c.text))];
+    days[d] = [...now, ...list.filter((c) => !now.some((x) => x.id === c.id || (x.text === c.text && x.taskId === c.taskId)))];
   }
-  return { tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !ids.has(t.id))], days };
+  return { tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !ids.has(t.id))], days, ...(mine.skip || theirs.skip ? { skip: [...new Set([...(mine.skip ?? []), ...(theirs.skip ?? [])])] } : {}), ...(mine.noAuto ? { noAuto: true } : {}) };
 }
 
 const NOT_BROUGHT = new Set(["schemaVersion", "persistAsked"]);

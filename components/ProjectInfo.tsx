@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CanLabel, canLook } from "./Film";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
+import { StateIcon, StateMenu, stateName, statePill } from "./WorkState";
 import ColorUses from "./ColorUses";
 import { tellUser } from "./DoneAsk";
 import { useObjectUrl } from "./useObjectUrl";
@@ -21,17 +22,17 @@ import {
   CAN_DEFAULT,
   CAN_ITEMS,
   type CanItem,
-  DRAWER_STATUSES,
+  WORK_STATES,
   NOTE_MAX,
   OWNER_KINDS,
   PEOPLE_MAX,
   ROLE_HINTS,
   isEmail,
   type Drawer,
-  type DrawerStatus,
   type OwnerKind,
   type Person,
   type Pick,
+  type WorkState,
 } from "@/lib/types";
 
 /** 🤝 협업 담당자 — 최종 컨펌한 사람이 먼저. 예전 "누구랑" 한 줄도 한 사람으로 (D50) */
@@ -62,50 +63,19 @@ function CopyEmail({ email }: { email: string }) {
 
 const personText = (p: Person) => `${p.confirm ? "✓ " : ""}${p.role ? `${p.role} ` : ""}${p.name}`;
 
-/** 📌 진행 상태 색 (D49) */
-const STATUS_LOOK: Record<DrawerStatus, { pill: string; dot: string }> = {
-  todo: { pill: "bg-neutral-100 text-neutral-600", dot: "bg-neutral-400" },
-  doing: { pill: "bg-sky-50 text-sky-700", dot: "bg-sky-500" },
-  done: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  hold: { pill: "bg-amber-50 text-amber-800", dot: "bg-amber-400" },
-  closed: { pill: "bg-neutral-200 text-neutral-700", dot: "bg-neutral-700" },
-};
-export const statusLabel = (s: DrawerStatus) => DRAWER_STATUSES.find(([k]) => k === s)?.[1] ?? "";
-
-/** 📌 상태 동그라미 글씨 (보여 주기만) */
-export function StatusPill({ status, className = "" }: { status: DrawerStatus; className?: string }) {
-  const look = STATUS_LOOK[status];
-  return (
-    <span className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${look.pill} ${className}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden />
-      {statusLabel(status)}
-    </span>
-  );
-}
-
-/** 📌 드로어 화면 이름 옆: 눌러서 바로 바꾸는 상태 칸 (D49) */
+/** 📌 드로어 화면 이름 옆: 눌러서 바로 바꾸는 상태 칸 (D49 · D157) */
 export function StatusSelect({ drawer }: { drawer: Drawer }) {
   const st = drawer.status ?? null;
-  const look = st ? STATUS_LOOK[st] : null;
   return (
-    <label className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${look ? look.pill : "border border-dashed border-neutral-300 text-neutral-400 hover:text-neutral-700"}`}>
-      {look && <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden />}
-      {st ? statusLabel(st) : "＋ 상태"}
+    <StateMenu
+      state={st}
+      label={`진행 상태: ${st ? stateName(st) : "상태 없음"}`}
+      onPick={(s) => void setDrawerStatus(drawer.id, s)}
+      onNone={() => void setDrawerStatus(drawer.id, null)}
+      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statePill(st ?? "none")}`}
+    >
       <span aria-hidden className="text-[10px] opacity-60">▾</span>
-      <select
-        aria-label="진행 상태"
-        value={st ?? ""}
-        onChange={(e) => void setDrawerStatus(drawer.id, (e.target.value || null) as DrawerStatus | null)}
-        className="absolute inset-0 cursor-pointer opacity-0"
-      >
-        <option value="">상태 없음</option>
-        {DRAWER_STATUSES.map(([k, label]) => (
-          <option key={k} value={k}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
+    </StateMenu>
   );
 }
 
@@ -186,11 +156,10 @@ function InfoRow({ name, children }: { name: string; children: ReactNode }) {
     </div>
   );
 }
-function StatusText({ status }: { status: DrawerStatus }) {
+function StatusText({ status, dark }: { status: WorkState; dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_LOOK[status].dot}`} aria-hidden />
-      {statusLabel(status)}
+      <StateIcon state={status} dark={dark} /> {stateName(status)}
     </span>
   );
 }
@@ -217,7 +186,7 @@ export function ProjectInfoLines({
   const clamp = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" }[noteLines];
   return (
     <InfoList dark={dark} wide={chips}>
-      {!noStatus && drawer.status && <InfoRow name="상태"><StatusText status={drawer.status} /></InfoRow>}
+      {!noStatus && drawer.status && <InfoRow name="상태"><StatusText status={drawer.status} dark={dark} /></InfoRow>}
       {period && (
         <InfoRow name="기간">
           {onPeriod ? (
@@ -309,7 +278,7 @@ export function ProjectInfoSheet({
               <Icon name="edit" /> {hasInfo(drawer) ? "고치기" : "정보 적기"}
             </button>
             <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
-              프로젝트 열기 →
+              프로젝트 열기 <Icon name="next" />
             </Link>
           </div>
         </div>
@@ -349,7 +318,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   // open = 연락처 칸을 펼쳤나요 (창 안에서만 써요, 저장 안 함 · 사용자: 추가할 때만 보이게)
   const [people, setPeople] = useState<(Person & { open?: boolean })[]>(() => (drawer.people?.length ? drawer.people : drawer.withWhom ? [{ role: "", name: drawer.withWhom }] : []));
   const setPerson = (i: number, patch: Partial<Person & { open?: boolean }>) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
-  const [status, setStatus] = useState<DrawerStatus | null>(drawer.status ?? null);
+  const [status, setStatus] = useState<WorkState | null>(drawer.status ?? null);
   const [note, setNote] = useState(drawer.note ?? "");
   const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
   const [pickId, setPickId] = useState<string | null>(drawer.labelPickId ?? null);
@@ -484,7 +453,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <section>
             <p className={label}>진행 상태</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="진행 상태">
-              {DRAWER_STATUSES.map(([k, name]) => (
+              {WORK_STATES.map(([k, name]) => (
                 <button
                   key={k}
                   type="button"
@@ -494,7 +463,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     status === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${STATUS_LOOK[k].dot}`} aria-hidden />
+                  <StateIcon state={k} dark={status === k} />
                   {name}
                 </button>
               ))}

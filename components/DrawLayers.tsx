@@ -11,7 +11,7 @@ import { ShapeArt } from "./Shapes";
 import { smoothPath } from "./Stickers";
 
 type ToBoard = (e: React.PointerEvent) => readonly [number, number];
-const COVER = "absolute inset-0 touch-none";
+const COVER = "board-cover absolute inset-0 touch-none";
 const Z = { zIndex: 100000 };
 
 /** 끌기를 놓치지 않게 손가락(마우스)을 붙잡아요 */

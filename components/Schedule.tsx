@@ -10,8 +10,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import Loading from "./Loading";
+import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from "./Todos";
+import { StateIcon } from "./WorkState";
+import { putAt, showUndo } from "./Undo";
 import { getSchedule, saveSchedule } from "@/lib/store";
-import type { DateRange, DayCheck, Drawer, PlanTask, Schedule as Sched } from "@/lib/types";
+import { byRank, ideasFor, isOver, stateOf, todoRows, withState, type Idea, type Row } from "@/lib/todos";
+import type { DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
 type Drag = {
@@ -80,11 +84,20 @@ function dateAt(x: number, y: number): string | null {
   return null;
 }
 
-export default function Schedule({ drawer }: { drawer: Drawer }) {
+/** ↺ 일정 되돌리기 (D148): 그사이 고친 것은 두고, 지우거나 옮긴 것만 돌려놔요. 다른 화면에 가 있어도 돼요 */
+const opened = new Map<string, (s: Sched) => void>(); // 지금 열려 있는 일정 화면
+const undoable = (drawerId: string, said: string, fix: (s: Sched) => Sched) =>
+  showUndo(said, async () => {
+    const back = fix(await getSchedule(drawerId));
+    await saveSchedule(drawerId, back);
+    opened.get(drawerId)?.(back);
+  });
+
+export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
   const today = iso(new Date());
   const [sched, setSched] = useState<Sched | null>(null);
   const [month, setMonth] = useState(() => today.slice(0, 7) + "-01");
-  const [view, setView] = useState<"month" | "gantt">("month");
+  const [view, setView] = useState<"month" | "gantt" | "todo">("month");
   const [selTask, setSelTask] = useState<string | null>(null);
   const [selDay, setSelDay] = useState<string>(today);
   const [live, setLive] = useState<Drag | null>(null);
@@ -97,8 +110,10 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
     getSchedule(drawer.id)
       .then((s) => alive && setSched(s))
       .catch(() => alive && setSched({ tasks: [], days: {} }));
+    opened.set(drawer.id, setSched);
     return () => {
       alive = false;
+      opened.delete(drawer.id);
     };
   }, [drawer.id]);
 
@@ -107,14 +122,29 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
     void saveSchedule(drawer.id, next);
   };
   const tasks = useMemo(() => sched?.tasks ?? [], [sched]);
-  const days = sched?.days ?? {};
+  // 내가 적은 할 일 + 담아 둔 자료에서 채운 할 일 (D156)
+  const rows = useMemo(() => (sched ? todoRows(sched, picks, drawer, today) : []), [sched, picks, drawer, today]);
+  const days: Record<string, DayCheck[]> = {};
+  for (const r of rows) (days[r.day] ??= []).push(r.item);
+  const ideasOf = (day: string, taskId?: string) => ideasFor({ tasks, picks, rows, day, taskId });
   const patchTask = (id: string, patch: Partial<PlanTask>) => sched && save({ ...sched, tasks: tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
   const removeTask = (id: string) => {
     if (!sched) return;
     save({ ...sched, tasks: tasks.filter((t) => t.id !== id) });
     setSelTask(null);
+    const at = tasks.findIndex((t) => t.id === id);
+    const gone = tasks[at];
+    if (gone) undoable(drawer.id, `‘${gone.name}’ 일을 지웠어요`, (s) => ({ ...s, tasks: putAt(s.tasks, at, gone) }));
   };
-  const addTask = (name: string, which: Which, range: DateRange) => {
+  /** 날짜를 옮기거나 지워요. 원래 날짜로 되돌릴 수 있어요 (D148) */
+  const moveDates = (id: string, which: Which, range: DateRange | null) => {
+    const t = tasks.find((x) => x.id === id);
+    patchTask(id, { [which]: range });
+    const was = t?.[which];
+    if (!t || !was || (range && range.start === was.start && range.end === was.end)) return;
+    undoable(drawer.id, `‘${t.name}’ 날짜를 ${range ? "옮겼어요" : "지웠어요"}`, (s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, [which]: was } : x)) }));
+  };
+  const addTask = (name: string, which: Which | null, range: DateRange | null) => {
     if (!sched) return;
     const t: PlanTask = {
       id: crypto.randomUUID(),
@@ -124,13 +154,44 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
       actual: which === "actual" ? range : null,
     };
     save({ ...sched, tasks: [...tasks, t] });
-    setSelTask(t.id);
+    if (which) setSelTask(t.id);
+    return t.id;
   };
   const setChecks = (day: string, list: DayCheck[]) => {
     if (!sched) return;
     const next = { ...sched.days };
     if (list.length) next[day] = list;
     else delete next[day];
+    save({ ...sched, days: next });
+  };
+
+  // ---------- ✅ 할 일 (D155) ----------
+  const kept = (day: string) => sched?.days[day] ?? []; // 저장된 것만 (자동으로 채운 것은 고칠 때 저장돼요)
+  const patchCheck = (day: string, item: DayCheck) => {
+    const was = days[day]?.find((c) => c.id === item.id);
+    const next = item.auto && was && stateOf(was) !== stateOf(item) ? { ...item, own: true } : item;
+    setChecks(day, kept(day).some((c) => c.id === item.id) ? kept(day).map((c) => (c.id === item.id ? next : c)) : [...kept(day), next]);
+  };
+  const addCheck = (day: string, item: DayCheck) => setChecks(day, [...kept(day), item]);
+  const removeCheck = (day: string, item: DayCheck) => {
+    const was = kept(day);
+    const id = item.id;
+    const at = was.findIndex((c) => c.id === id);
+    if (item.auto && sched) {
+      // 자동 할 일: 다시 채우지 않게 적어 둬요
+      const key = item.auto;
+      save({ ...sched, days: { ...sched.days, ...(at < 0 ? {} : { [day]: was.filter((c) => c.id !== id) }) }, skip: [...(sched.skip ?? []), key] });
+      undoable(drawer.id, `‘${item.text}’ 할 일을 지웠어요`, (s) => ({ ...s, skip: (s.skip ?? []).filter((k) => k !== key), ...(at < 0 ? {} : { days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }) }));
+      return;
+    }
+    if (at < 0) return;
+    setChecks(day, was.filter((c) => c.id !== id));
+    undoable(drawer.id, `‘${was[at].text}’ 할 일을 지웠어요`, (s) => ({ ...s, days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }));
+  };
+  const moveCheck = (from: string, to: string, item: DayCheck) => {
+    if (!sched || from === to) return;
+    const next = { ...sched.days, [from]: kept(from).filter((c) => c.id !== item.id), [to]: [...kept(to), item] };
+    if (!next[from].length) delete next[from];
     save({ ...sched, days: next });
   };
 
@@ -189,7 +250,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
       if (!g) return;
       if (g.kind === "new") {
         if (g.row) {
-          if (g.moved) patchTask(g.row.taskId, { [g.row.which]: g.cur });
+          if (g.moved) moveDates(g.row.taskId, g.row.which, g.cur);
           else setSelTask(g.row.taskId);
         } else if (!g.moved) {
           setSelDay(g.anchor); // 누르기만 = 그날 체크리스트
@@ -201,7 +262,7 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
         return;
       }
       if (g.taskId && g.which) {
-        if (g.moved) patchTask(g.taskId, { [g.which]: g.cur });
+        if (g.moved) moveDates(g.taskId, g.which, g.cur);
         setSelTask(g.taskId);
       }
     };
@@ -244,6 +305,9 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
     <div className="flex flex-col gap-3">
       {/* 머리: 달 넘기기 · 보기 바꾸기 */}
       <div className="flex flex-wrap items-center gap-2">
+        {view === "todo" ? (
+          <p className="text-lg font-semibold">할 일 모아 보기</p>
+        ) : (<>
         <button type="button" aria-label="지난달" onClick={() => goMonth(-1)} className="h-8 w-8 rounded-full hover:bg-neutral-100">
           ◀
         </button>
@@ -263,20 +327,40 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
         >
           오늘
         </button>
-        <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5" role="group" aria-label="일정 보기">
+        </>)}
+        <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
           <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")} className={seg(view === "month")}>
             <Icon name="cal" /> 한 달
           </button>
           <button type="button" aria-pressed={view === "gantt"} onClick={() => setView("gantt")} className={seg(view === "gantt")}>
             <Icon name="chart" /> 타임라인
           </button>
+          <button type="button" aria-pressed={view === "todo"} onClick={() => setView("todo")} className={seg(view === "todo")}>
+            <Icon name="select" /> 할 일
+          </button>
         </div>
       </div>
-      <p className="text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
+      {view === "todo" ? (
+        <TodoBoard
+          rows={rows}
+          tasks={tasks}
+          today={today}
+          auto={!sched.noAuto}
+          titleOf={dayTitle}
+          ideasOf={ideasOf}
+          onAuto={(on) => save({ ...sched, noAuto: !on, ...(on ? { skip: [] } : {}) })}
+          onAdd={addCheck}
+          onAddTask={(n) => addTask(n, null, null)}
+          onPatch={patchCheck}
+          onMove={moveCheck}
+          onRemove={removeCheck}
+        />
+      ) : (<>
+      <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
         {view === "month" ? "날짜를 끌어 일 만들기" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 새 일"}
         <span className="ml-2 inline-flex items-center gap-1">
-          <span className="inline-block h-2.5 w-5 rounded-sm border-2 border-dashed border-neutral-500" /> 계획
-          <span className="ml-1 inline-block h-2.5 w-5 rounded-sm bg-neutral-500" /> 실제
+          <PlanMark which="plan" color="#737373" /> 계획
+          <span className="ml-1 inline-flex"><PlanMark which="actual" color="#737373" /></span> 실제
         </span>
       </p>
 
@@ -323,12 +407,13 @@ export default function Schedule({ drawer }: { drawer: Drawer }) {
         {/* 옆 칸: 고른 일 고치기 또는 하루 체크리스트 */}
         <aside className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-white p-4 lg:sticky lg:top-4 lg:w-72">
           {sel ? (
-            <TaskEditor task={sel} onPatch={(p) => patchTask(sel.id, p)} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} />
+            <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} />
           ) : (
-            <DayPanel day={selDay} tasks={tasks} checks={days[selDay] ?? []} onChecks={(l) => setChecks(selDay, l)} onPickTask={setSelTask} />
+            <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay)} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} />
           )}
         </aside>
       </div>
+      </>)}
 
       {/* 드래그한 기간 → 새 일 또는 있는 일에 넣기 */}
       {pending && (
@@ -515,7 +600,6 @@ function MonthGrid({
                 const d = addDays(w0, di);
                 const out = d.slice(0, 7) !== month.slice(0, 7);
                 const list = days[d] ?? [];
-                const done = list.filter((c) => c.done).length;
                 return (
                   <div
                     key={d}
@@ -533,8 +617,8 @@ function MonthGrid({
                       {Number(d.slice(8))}
                     </span>
                     {list.length > 0 && (
-                      <span className={`absolute right-1 bottom-1 text-[10px] ${done === list.length ? "text-emerald-600" : "text-neutral-400"}`}>
-                        <Icon name="select" /> {done}/{list.length}
+                      <span className="absolute right-1 bottom-1">
+                        <StateDots list={list} />
                       </span>
                     )}
                   </div>
@@ -630,7 +714,7 @@ function Gantt({
             <span className="truncate">{t.name}</span>
           </button>
         ))}
-        <div className="flex h-10 items-center px-2 text-xs text-neutral-400">＋ 새 일 →</div>
+        <div className="flex h-10 items-center px-2 text-xs text-neutral-400">＋ 새 일&nbsp;<Icon name="next" /></div>
       </div>
       {/* 오른쪽: 날짜 */}
       <div className="min-w-0 flex-1 overflow-x-auto">
@@ -739,11 +823,21 @@ function DateRow({
 
 function TaskEditor({
   task,
+  today,
+  rows,
+  ideas,
+  onTodo,
+  onAdd,
   onPatch,
   onRemove,
   onClose,
 }: {
   task: PlanTask;
+  today: string;
+  rows: Row[]; // 이 일(카테고리)의 할 일
+  ideas: Idea[];
+  onTodo: (day: string, c: DayCheck) => void;
+  onAdd: (day: string, c: DayCheck) => void;
   onPatch: (p: Partial<PlanTask>) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -754,7 +848,9 @@ function TaskEditor({
     setLastId(task.id);
     setName(task.name);
   }
-  const today = iso(new Date());
+  // 새 할 일의 날짜: 오늘, 오늘이 이 일의 기간 밖이면 가까운 끝
+  const span = task.actual ?? task.plan;
+  const addOn = !span ? today : today < span.start ? span.start : today > span.end ? span.end : today;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
@@ -789,6 +885,22 @@ function TaskEditor({
       </div>
       <DateRow label="◻ 계획" range={task.plan} onChange={(plan) => onPatch({ plan })} onAdd={() => onPatch({ plan: task.actual ?? { start: today, end: today } })} />
       <DateRow label="■ 실제" range={task.actual} onChange={(actual) => onPatch({ actual })} onAdd={() => onPatch({ actual: task.plan ?? { start: today, end: today } })} />
+      <div>
+        <p className="mb-1.5 text-xs font-medium text-neutral-500">할 일</p>
+        {rows.length > 0 && <Progress list={rows.map((r) => r.item)} wide />}
+        <ul className="mt-1.5 flex flex-col">
+          {[...rows].sort((a, b) => a.day.localeCompare(b.day)).map(({ day, item }) => (
+            <li key={item.id} className="flex items-center gap-2 py-1 text-sm">
+              <button type="button" aria-label={`${item.text} ${item.done ? "시작 전으로" : "완료로"}`} title={item.done ? "시작 전으로" : "완료로"} onClick={() => onTodo(day, withState(item, item.done ? "todo" : "done"))} className="flex shrink-0">
+                <StateIcon state={stateOf(item)} size={16} />
+              </button>
+              <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-400 line-through" : ""}`}>{item.text}</span>
+              <span className={`ml-auto shrink-0 text-xs ${!isOver(item) && day < today ? "text-rose-600" : "text-neutral-400"}`}>{short(day)}</span>
+            </li>
+          ))}
+        </ul>
+        <QuickAdd key={task.id} ideas={ideas} tasks={[]} taskId={task.id} onAdd={(c) => onAdd(addOn, c)} />
+      </div>
       {task.plan && task.actual && (
         <p className="text-xs text-neutral-500">
           {(() => {
@@ -805,24 +917,43 @@ function TaskEditor({
   );
 }
 
+/** 계획 · 실제 표시: 모서리가 둥근 정사각형. 계획은 점선, 실제는 꽉 찬 색 */
+function PlanMark({ which, color }: { which: "plan" | "actual"; color: string }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+      {which === "plan" ? (
+        <rect x="1" y="1" width="12" height="12" rx="2.5" fill="none" stroke={color} strokeWidth="1.6" pathLength="80" strokeDasharray="6.4 3.6" strokeDashoffset="-3.2" />
+      ) : (
+        <rect x="0.5" y="0.5" width="13" height="13" rx="3" fill={color} />
+      )}
+    </svg>
+  );
+}
+
 function DayPanel({
   day,
   tasks,
-  checks,
-  onChecks,
+  rows,
+  ideas,
+  onAdd,
+  onPatch,
+  onRemove,
   onPickTask,
 }: {
   day: string;
   tasks: PlanTask[];
-  checks: DayCheck[];
-  onChecks: (l: DayCheck[]) => void;
+  rows: Row[];
+  ideas: Idea[];
+  onAdd: (c: DayCheck) => void;
+  onPatch: (c: DayCheck) => void;
+  onRemove: (c: DayCheck) => void;
   onPickTask: (id: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const checks = rows.map((r) => r.item);
   const on = tasks.flatMap((t) =>
     (["plan", "actual"] as const).filter((w) => touches(t[w], day, day)).map((w) => ({ t, w })),
   );
-  const done = checks.filter((c) => c.done).length;
+  const done = checks.filter(isOver).length;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold">
@@ -840,11 +971,7 @@ function DayPanel({
             {on.map(({ t, w }) => (
               <li key={t.id + w}>
                 <button type="button" onClick={() => onPickTask(t.id)} className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-sm hover:bg-neutral-100">
-                  <span
-                    className="h-2.5 w-4 shrink-0 rounded-sm"
-                    style={w === "plan" ? { border: `1.5px dashed ${colorOf(t.color)}` } : { background: colorOf(t.color) }}
-                    aria-hidden
-                  />
+                  <PlanMark which={w} color={colorOf(t.color)} />
                   <span className="truncate">{t.name}</span>
                   <span className="ml-auto shrink-0 text-xs text-neutral-400">{w === "plan" ? "계획" : "실제"}</span>
                 </button>
@@ -855,57 +982,23 @@ function DayPanel({
       )}
       <div>
         <p className="mb-1 text-xs text-neutral-500"><Icon name="select" /> 이날 할 일</p>
-        <ul className="flex flex-col gap-1">
-          {checks.map((c) => (
-            <li key={c.id} className="group flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={c.done}
-                aria-label={`${c.text} 했어요`}
-                onChange={() => onChecks(checks.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))}
-                className="h-4 w-4 shrink-0 accent-neutral-900"
-              />
-              <input
-                aria-label="할 일"
-                defaultValue={c.text}
-                maxLength={60}
-                onBlur={(e) => {
-                  const v = e.target.value.trim();
-                  if (!v) onChecks(checks.filter((x) => x.id !== c.id));
-                  else if (v !== c.text) onChecks(checks.map((x) => (x.id === c.id ? { ...x, text: v } : x)));
-                }}
-                onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-                className={`min-w-0 flex-1 rounded px-1 py-0.5 text-sm outline-none focus:bg-neutral-100 ${c.done ? "text-neutral-400 line-through" : ""}`}
-              />
-              <button
-                type="button"
-                aria-label={`${c.text} 지우기`}
-                onClick={() => onChecks(checks.filter((x) => x.id !== c.id))}
-                className="shrink-0 rounded px-1 text-neutral-300 hover:text-red-600"
-              >
-                ✕
-              </button>
+        <ul className="flex flex-col gap-2">
+          {byRank(checks).map((c) => (
+            <li key={c.id} className="border-b border-neutral-100 pb-2 last:border-b-0">
+              <div className="flex items-center gap-2">
+                <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-neutral-900" />
+                <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} onPatch={onPatch} onRemove={() => onRemove(c)} />
+                <button type="button" aria-label={`${c.text} 지우기`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-red-600">
+                  ✕
+                </button>
+              </div>
+              <div className="mt-1 pl-6">
+                <TodoPills item={c} tasks={tasks} onPatch={onPatch} />
+              </div>
             </li>
           ))}
         </ul>
-        <form
-          className="mt-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const v = text.trim();
-            if (!v) return;
-            onChecks([...checks, { id: crypto.randomUUID(), text: v.slice(0, 60), done: false }]);
-            setText("");
-          }}
-        >
-          <input
-            aria-label="할 일 더하기"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="＋ 할 일 적고 Enter"
-            className="w-full rounded-lg border border-neutral-300 px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
-          />
-        </form>
+        <QuickAdd ideas={ideas} tasks={tasks} onAdd={onAdd} />
       </div>
     </div>
   );

@@ -84,25 +84,40 @@ export interface PlanTask {
   plan: DateRange | null; // ◻ 계획
   actual: DateRange | null; // ■ 실제
 }
+/** 진행 상태 한 벌 (D157): 프로젝트와 할 일이 같이 써요. 차례는 준비 → 하는 중 → 기다리는 중 → 끝 */
+export const WORK_STATES = [
+  ["todo", "시작 전"],
+  ["doing", "진행 중"],
+  ["fixing", "수정 중"],
+  ["wrap", "마무리 중"],
+  ["review", "검토 중"],
+  ["reply", "피드백 대기"],
+  ["fix", "수정 필요"],
+  ["hold", "보류"],
+  ["done", "완료"],
+  ["part", "미완성"],
+  ["closed", "미완성 마무리"],
+] as const;
+export type WorkState = (typeof WORK_STATES)[number][0];
+/** 할 일의 진행 상황 · 우선순위 (D155) */
+export type TodoState = WorkState;
+export type TodoRank = "urgent" | "high" | "mid" | "low";
 export interface DayCheck {
   id: string;
   text: string;
-  done: boolean;
+  done: boolean; // state가 done일 때만 true (예전 할 일은 이것만 있어요)
+  state?: TodoState; // 없으면 시작 전
+  rank?: TodoRank; // 없으면 보통
+  taskId?: string; // 카테고리 = 일정의 일
+  auto?: string; // 자료에서 채운 할 일 (일 id:단계, D156). 고쳤을 때만 저장돼요
+  own?: boolean; // 자동으로 채운 것의 진행 상황을 직접 골랐어요
 }
 export interface Schedule {
   tasks: PlanTask[];
   days: Record<string, DayCheck[]>; // 날짜 → 그날 할 일
+  skip?: string[]; // 지운 자동 할 일 (D156)
+  noAuto?: boolean; // 자료에서 자동으로 채우기를 껐어요
 }
-
-/** 📌 드로어 진행 상태 (D49) */
-export const DRAWER_STATUSES = [
-  ["todo", "시작 전"],
-  ["doing", "진행 중"],
-  ["done", "완료"],
-  ["hold", "보류"],
-  ["closed", "미완성 마무리"],
-] as const;
-export type DrawerStatus = (typeof DRAWER_STATUSES)[number][0];
 
 /** 🎞️ 필름통에 보일 것 — 이름은 늘 보이고, 나머지는 프로젝트마다 골라요 (D133) */
 export const CAN_ITEMS = [
@@ -135,7 +150,7 @@ export interface Drawer {
   ownerKind?: OwnerKind | "주최" | "클라이언트" | "팀" | null; // 주체 종류 (뒤의 셋은 예전 값)
   withWhom?: string; // 🤝 누구랑 한 줄 (D49, 예전 값 — D50부터 people)
   people?: Person[]; // 🤝 협업 담당자 (D50)
-  status?: DrawerStatus | null; // 📌 진행 상태 (D49)
+  status?: WorkState | null; // 📌 진행 상태 (D49)
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
   labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진
@@ -214,11 +229,41 @@ interface BoardItemBase {
   flipY?: boolean; // 위아래 뒤집기
   radius?: number; // 모서리 둥글기, 보드 칸 (D79). 자료 · 포스트잇 · 네모
   group?: string; // 같은 값끼리 한 묶음 (D80)
+  tidy?: boolean; // 🧹 자동 정리가 만든 구역 · 제목 (D144). 다시 정리하면 새로 만들어요. 내가 고치면 내 것이 돼요
+  set?: string; // 어느 묶음이 만들었나요 (D149)
 }
 
 export interface PickItem extends BoardItemBase {
   type: "pick";
   pickId: string;
+  mark?: TidyMark;
+  bin?: string; // 🧹 직접 나눈 이름 "후보 A" (D152). 보드를 정리할 때만 써요. 자료 정보는 안 바꿔요
+}
+
+/** 🧹 나누는 기준 (D152): 작업물 · 종류 · 날짜 · 색감 · 직접 */
+export type TidyBy = "work" | "stage" | "date" | "tone" | "hand";
+
+/** 🧹 자동 정리가 이 자료를 어떻게 놓았나요 (D149). x · y · w · h · turn이 지금과 다르면 사람이 옮긴 거예요 */
+export interface TidyMark {
+  set: string;
+  style: "grid" | "treeH" | "treeV" | "time" | "mind" | "gallery" | "collage" | "herring";
+  tilt: number; // 기울기 0~45도
+  way: "sym" | "left" | "right"; // 대칭 · 왼쪽 · 오른쪽
+  by?: TidyBy; // 나누는 기준. 없으면 작업물 (D152)
+  gap?: number; // 자료 사이 간격(%). 없으면 100 (D151)
+  px: number; // 기울기의 가운데 점
+  py: number;
+  ox: number; // 처음 정리한 자리 (왼쪽 위)
+  oy: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot: number; // 놓았을 때의 돌린 각도
+  turn: number; // 그중 자동 정리가 돌린 만큼
+  open?: boolean; // 헤링본에서 원본으로 펼쳤나요
+  free?: boolean; // 사람이 직접 옮기거나 키웠어요: 자리와 크기는 안 바꿔요 (D150)
+  tie?: "with" | "solo"; // 기울기 같이 · 따로. 없으면 놓인 자료는 같이, 직접 옮긴 자료는 따로 (D150)
 }
 
 /** 〰️ 글이 따라가는 선 (D78). pts = 직접 그은 선: 칸을 1000×1000으로 본 x, y, x, y, … */
@@ -352,7 +397,8 @@ export interface LinkItem extends BoardItemBase {
   type: "link";
   from: string;
   to: string;
-  shape?: "curve" | "straight"; // 기본 곡선
+  shape?: "curve" | "straight" | "elbow"; // 기본 곡선 · 꺾은선 (D147)
+  axis?: "x" | "y"; // 늘 옆면(x) · 위아래(y)끼리 이어요. 없으면 가까운 쪽 (D147)
   ends?: "none" | "end" | "both"; // 기본 → 한쪽
   dash?: boolean;
   color?: string;

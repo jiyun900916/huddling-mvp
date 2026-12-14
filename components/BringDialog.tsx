@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { askIfDone } from "./DoneAsk";
 import Icon, { type IconName } from "./Icon";
 import { Choices, ofKind, useChoiceTools, type Kind } from "./PickChoices";
-import { statusLabel } from "./ProjectInfo";
+import { stateName } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import { showUndo } from "./Undo";
 import { sortPicks } from "./pickSort";
@@ -285,7 +285,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
                     {targets.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}
-                        {d.status ? ` · ${statusLabel(d.status)}` : ""}
+                        {d.status ? ` · ${stateName(d.status)}` : ""}
                       </option>
                     ))}
                   </select>

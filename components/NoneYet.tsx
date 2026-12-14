@@ -12,7 +12,7 @@ type Stage = PickStage | "doc" | "all";
 const iconOf = (stage: Stage) => (stage === "all" ? "all" : (PICK_STAGES.find(([k]) => k === stage)?.[1] ?? "doc"));
 
 const hintOf = (stage: Stage) =>
-  stage === "all" ? "홈에서 링크나 캡처를 붙여 넣어도 돼요" : stage === "doc" ? "한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크" : "이미 담은 사진은 [⋮] → [:tag:] 자료 정보에서 바꿔요";
+  stage === "all" ? "홈에서 링크나 캡처를 붙여 넣어도 돼요" : stage === "doc" ? "한글 · 엑셀 · 워드 · PPT · PDF · 구글 문서 링크" : "이미 담은 사진은 [⋮] [:next:] [:tag:] 자료 정보에서 바꿔요";
 
 /** 홈 칸 안: 글 + 버튼. 전체 · 미지정은 drawerId 대신 into를 줘요 */
 export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { stage: Stage; drawerId?: string; into?: Drawer[]; hint?: boolean; onAllTime?: () => void }) {

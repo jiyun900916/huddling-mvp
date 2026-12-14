@@ -344,7 +344,7 @@ export default function PickDialog({
                       }}
                       className="shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700"
                     >
-                      바로 가기 →
+                      바로 가기 <Icon name="next" />
                     </button>
                   )}
                 </li>
@@ -393,7 +393,7 @@ export default function PickDialog({
                       }}
                       className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs hover:border-neutral-700"
                     >
-                      보기 →
+                      보기 <Icon name="next" />
                     </button>
                   )}
                 </li>

@@ -615,6 +615,7 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
           [
             ["curve", "곡선"],
             ["straight", "직선"],
+            ["elbow", "꺾은선"],
           ] as const
         ).map(([v, label]) => (
           <button key={v} type="button" aria-pressed={shape === v} onClick={() => onChange({ shape: v })} className={seg(shape === v)}>

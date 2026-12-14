@@ -13,6 +13,9 @@ export function showUndo(text: string, undo: () => unknown) {
   tell({ text, undo, key: Date.now() });
 }
 
+/** 뺀 것을 원래 자리에 다시 끼워요 (D148) */
+export const putAt = <T,>(list: T[], at: number, x: T) => [...list.slice(0, at), x, ...list.slice(at)];
+
 export default function UndoHost() {
   const [note, setNote] = useState<Note | null>(null);
   useEffect(() => {
@@ -32,9 +35,9 @@ export default function UndoHost() {
       key={note.key}
       role="status"
       data-toast
-      className="fixed inset-x-0 bottom-5 z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+      className="fixed inset-x-0 bottom-5 z-[95] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
     >
-      <span className="min-w-0 truncate">{note.text}</span>
+      <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{note.text}</span>
       <button
         type="button"
         onClick={() => {

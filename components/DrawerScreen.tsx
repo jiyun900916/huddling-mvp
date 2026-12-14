@@ -202,7 +202,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             <span className="text-sm text-neutral-400">{of("doc").length}</span>
             <SelectGroup list={of("doc")} />
             <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-              문서만 보기 →
+              문서만 보기 <Icon name="next" />
             </button>
           </div>
           <DocCards picks={of("doc")} highlight={pickParam} max={5} />
@@ -220,7 +220,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <header className="flex items-center gap-3 max-sm:gap-2">
         <Link href="/" className="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
-          ←<span className="max-sm:hidden"> 홈</span>
+          <Icon name="prev" /><span className="max-sm:hidden"> 홈</span>
         </Link>
         <FilmCan color={drawer.color} own={drawer.colorOwn} size="md" />
         <h1 className="min-w-0 text-xl font-semibold">
@@ -301,7 +301,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       </StageBar>}
 
       {onPlan ? (
-        <Schedule drawer={drawer} />
+        <Schedule drawer={drawer} picks={picks} />
       ) : !onBoard && stage !== "all" ? (
         origins && counts[stage] ? (
           <div className="flex flex-col gap-10">

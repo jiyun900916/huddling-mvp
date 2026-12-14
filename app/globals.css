@@ -128,3 +128,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tool-word { transition: none; }
 }
+
+/* 보드의 그리기 · 도장 · 글상자 판 (D143): 자리는 좌표판 그대로 두고, 누를 수 있는 곳만 지금 보이는 화면 전체로 넓혀요 */
+.board-cover::before { content: ""; position: absolute; left: var(--view-x); top: var(--view-y); width: var(--view-w); height: var(--view-h); }

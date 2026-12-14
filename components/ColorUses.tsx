@@ -5,7 +5,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { askUser } from "./DoneAsk";
-import { COLOR_MAX, ColorMaker, SET_MAX, nameOf, savePalettes, usePalettes } from "./NoteColors";
+import { putAt, showUndo } from "./Undo";
+import { COLOR_MAX, ColorMaker, SET_MAX, nameOf, nowPalettes, savePalettes, usePalettes } from "./NoteColors";
 import { getUsePalettes, setUsePalettes, type Palette } from "@/lib/store";
 
 const SLOTS = 5; // 한 줄에 보이는 칸 [가정]
@@ -263,7 +264,10 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
             onClick={() => {
               setNaming(null);
               setSel(null);
-              savePalettes(sets.filter((_, i) => i !== r - uses.length), on);
+              const at = r - uses.length;
+              const gone = sets[at];
+              savePalettes(sets.filter((_, i) => i !== at), on);
+              showUndo(`‘${gone.name}’ 팔레트를 지웠어요`, () => savePalettes(putAt(nowPalettes().sets, at, gone), on));
             }}
             className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-red-600 hover:underline"
           >

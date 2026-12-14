@@ -196,7 +196,7 @@ async function settled(img: HTMLImageElement, w: number, h: number) {
  * 보드를 찍어요.
  * area = 보드 판 왼쪽 위에서 잰 화면 픽셀 · dense = 화면 픽셀 하나를 몇 픽셀로 · sharp = 칸 id → 원본 그림
  */
-export async function shootBoard(board: HTMLElement, area: Area, opts: { dense: number; paper: string; mark: boolean; sharp: Map<string, Blob> }): Promise<Blob> {
+export async function shootBoard(board: HTMLElement, area: Area, opts: { dense: number; paper: string; mark: boolean; sharp: Map<string, Blob>; back?: { image: string; gap: number } }): Promise<Blob> {
   const dense = Math.min(opts.dense, SIDE_MAX / area.w, SIDE_MAX / area.h, Math.sqrt(PIXELS_MAX / (area.w * area.h)));
   const W = Math.max(1, Math.round(area.w * dense));
   const H = Math.max(1, Math.round(area.h * dense));
@@ -226,7 +226,15 @@ export async function shootBoard(board: HTMLElement, area: Area, opts: { dense: 
   const safari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent); // 그림자가 옆으로 밀려 나와서 빼요
   const style = document.createElement("style");
   style.textContent = `${fonts}${appCss()}*{animation:none!important;transition:none!important}${safari ? "[data-board-item] *{box-shadow:none!important}" : ""}`;
-  wrap.append(style, copy);
+  if (opts.back) {
+    // 바탕 점: 찍는 자리만큼만 깔아요 (대지에는 끝이 없어요, D143)
+    const dots = document.createElement("div");
+    const { image, gap } = opts.back;
+    dots.style.cssText = `position:absolute;left:${area.x}px;top:${area.y}px;width:${area.w}px;height:${area.h}px;background-image:${image};background-size:${gap}px ${gap}px;background-position:${-area.x}px ${-area.y}px`;
+    wrap.append(dots);
+  }
+  wrap.prepend(style);
+  wrap.append(copy);
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", String(W));

@@ -70,6 +70,13 @@ for (const n of names) {
   });
   await step("🗺️ 보드 열기", async () => { await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1500); await page.screenshot({ path: `board-${n}.png` }); return (await page.locator("[data-board-item]").count()) + "칸"; });
   const ed = page.getByRole("button", { name: "편집하기" }).first(); if (await ed.isVisible()) await ed.click();
+  await step("🧹 자동 정리 하고 취소", async () => {
+    const spots = () => page.locator('[data-board-type="frame"]').count();
+    const was = await spots(); await page.getByRole("button", { name: "자동 정리" }).click(); await page.getByRole("menuitem", { name: /^그리드/ }).click(); await page.waitForTimeout(1500); await page.screenshot({ path: `tidy-${n}.png` });
+    const now = await spots(); if (now < was + 3) throw Error(`구역 ${was} → ${now}`);
+    await page.getByRole("toolbar", { name: /막대/ }).getByRole("button", { name: "취소" }).click(); await page.waitForTimeout(900);
+    if ((await spots()) !== was) throw Error("안 되돌아가요"); return `구역 ${now}개`;
+  });
   const stick = page.getByRole("button", { name: /^스티커 ·/ }).first();
   const openDock = async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(300); for (let z = page.getByRole("button", { name: "나중에" }); await z.count(); ) { await z.first().click(); await page.waitForTimeout(200); } if ((await stick.getAttribute("tabindex").catch(() => "-1")) === "-1" || !(await stick.isVisible().catch(() => false))) { await page.getByRole("button", { name: /도구 막대|선택 \(V\)/ }).first().click(); await page.waitForTimeout(700); } await stick.click(); await page.waitForTimeout(500); };
   await step("스티커 붙이고 글 고치기", async () => { await openDock(); await page.locator("[data-dock-panel]").getByRole("button", { name: "마감 D-day 달력 붙이기" }).click(); await page.waitForTimeout(700); for (let z = page.getByRole("button", { name: "나중에" }); await z.count(); ) { await z.first().click(); await page.waitForTimeout(200); } await page.keyboard.press("Escape"); await page.waitForTimeout(400); const w = page.locator('[data-board-type="sticker"] [data-word="1"]').last(); if (phone) { const x = page.getByRole("button", { name: /접기|숨기기|닫기/ }).last(); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300); await w.evaluate((e) => { const it = e.closest("[data-board-item]"); let p = it.parentElement; while (p && p !== document.body) { p.scrollTop = 0; p = p.parentElement; } }); await w.evaluate((e) => scrollBy(0, e.getBoundingClientRect().y - 330)); await page.waitForTimeout(500); } const b = await w.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(500); await page.screenshot({ path: `word-${n}.png` }); await page.locator('input[data-spot="1"]').fill("D-9"); const done = page.getByRole("button", { name: "완료", exact: true }); if (phone) await done.last().click(); else await page.keyboard.press("Enter"); await page.waitForTimeout(1300); const t = await page.locator('[data-board-type="sticker"] [data-word="1"] text').last().textContent(); if (t !== "D-9") throw Error(t); });
@@ -119,7 +126,7 @@ for (const n of names) {
     const dump2 = async () => { const now = await dump(); const d = now.d.find((z) => z.name === "모음"); return { d, n: now.p.filter((p) => p.in.includes(d.id)).length }; };
     const same = (a, b, what) => { if (a !== b) throw new Error(`${what}: ${a} (${b}여야 해요)`); };
     const { d, n: count } = await dump2();
-    await page.goto(SITE + "/drawer/" + d.id); await page.getByLabel("진행 상태").selectOption("done"); await page.waitForTimeout(500);
+    await page.goto(SITE + "/drawer/" + d.id); await page.getByRole("button", { name: /^진행 상태:/ }).click(); await page.getByRole("menuitemradio", { name: "완료", exact: true }).click(); await page.waitForTimeout(500);
     const ask = page.getByRole("alertdialog", { name: "완료한 프로젝트인데 넣을까요?" });
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
     // 1) 추가하기로 파일 넣기 → Esc로 취소하면 아무것도 안 바뀌어요
@@ -135,7 +142,7 @@ for (const n of names) {
     now = await dump2(); same(now.n, count + 1, "넣으면 자료 수"); same(now.d.status, "doing", "넣으면 상태");
     await page.getByRole("button", { name: /되돌리기/ }).click(); await page.waitForTimeout(900); now = await dump2(); same(now.n, count, "되돌리면 자료 수"); same(now.d.status, "done", "되돌리면 상태");
     // 3) 보류 · 미완성 마무리는 묻지 않아요
-    await page.goto(SITE + "/drawer/" + d.id); await page.getByLabel("진행 상태").selectOption("hold"); await page.waitForTimeout(500);
+    await page.goto(SITE + "/drawer/" + d.id); await page.getByRole("button", { name: /^진행 상태:/ }).click(); await page.getByRole("menuitemradio", { name: "보류", exact: true }).click(); await page.waitForTimeout(500);
     await page.getByRole("button", { name: /추가하기/ }).first().click(); await page.getByLabel("레퍼런스 파일 고르기").first().setInputFiles({ name: "b.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(1500);
     now = await dump2(); same(now.n, count + 1, "보류면 바로 들어가요"); same(now.d.status, "hold", "보류 상태 그대로");
     await page.goto(SITE); await page.waitForTimeout(2000);

@@ -2,15 +2,15 @@
 
 // ☑ 여러 개 골라 정리하기 (slices S29 · decisions D27 · D98)
 // - [☑ 선택]을 누르면 카드마다 ✓ 덮개가 생겨요 (카드의 [⋮] 자리를 대신 그려요 → PickMenuButton)
-// - 하나라도 고르면: [새 프로젝트 만들기] [기존 프로젝트에 담기] 중에 정해요 (D128)
-// - 아래 막대: 빼기(프로젝트 안에서만) · 🗑️ 지우기
+// - 아래 막대: 이동 · 복사 · 제외(프로젝트 안에서만) · 삭제 (D145)
+// - 이동 · 복사는 같은 프로젝트 고르기 창을 써요. 새 프로젝트도 거기서 바로 만들어요
 // - 큰 창으로 찾아 가며 골라도 고른 것은 남아요. Esc나 화면을 옮기면 끝나요
 
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { bringPicks, deletePicks, listDrawers, listPicks, movePicks, putBackDrawers, restorePicks, setDrawerStatus, undoBring, type BringTo } from "@/lib/store";
+import { bringPicks, createDrawer, deleteDrawer, deletePicks, listDrawers, listPicks, movePicks, putBackDrawers, restorePicks, setDrawerStatus, undoBring, type BringTo } from "@/lib/store";
 import { isDone, type Drawer, type Pick } from "@/lib/types";
-import { askIfDone } from "./DoneAsk";
+import { askIfDone, askUser } from "./DoneAsk";
 import Icon from "./Icon";
 import { pickLabel } from "./PickTile";
 import { showUndo } from "./Undo";
@@ -129,13 +129,28 @@ export default function SelectingProvider({ children }: { children: ReactNode })
   );
 }
 
+/** 이름 뒤 "로/으로": 받침이 없거나 ㄹ이면 "로" */
+export const josa = (word: string) => {
+  const c = word.trim().charCodeAt(word.trim().length - 1) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? "으로" : "로";
+};
+
+/** 버튼에 올리면 바로 뜨는 설명. 문구는 사용자가 정했어요 (D145) */
+const TIPS = {
+  move: "다른 프로젝트로 이동합니다.",
+  copy: "원본을 유지하고 다른 프로젝트에 복사합니다.",
+  out: "현재 프로젝트에서만 제외합니다. 전체에서 확인할 수 있습니다.",
+  trash: "모든 프로젝트와 전체에서 삭제합니다.",
+};
+
 function SelectBar() {
   const { ids, stop } = useSelecting();
   const path = usePathname();
   const router = useRouter();
   const from = useRef(path);
   const here = /^\/drawer\/([^/]+)/.exec(path)?.[1]; // 지금 보는 프로젝트
-  const [open, setOpen] = useState<"" | "new" | "old" | "delete">("");
+  const [open, setOpen] = useState<"" | "move" | "copy">("");
+  const [tip, setTip] = useState<keyof typeof TIPS | "">("");
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [name, setName] = useState("");
   const [fail, setFail] = useState("");
@@ -182,127 +197,144 @@ function SelectBar() {
       if (asked === "no") return false;
       const done = await bringPicks(items, to);
       if (done.isNew) router.push(`/drawer/${done.drawer.id}`);
-      showUndo(`${n}개를 ‘${done.drawer.name}’에 담았어요`, async () => {
+      showUndo(`${n}개를 ‘${done.drawer.name}’에 복사했어요`, async () => {
         await undoBring(done);
         if (asked === "reopened") await setDrawerStatus(done.drawer.id, "done");
         if (done.isNew) router.push("/");
       });
     });
 
-  const btn = "flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-sm hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent sm:px-3";
+  /** 옮겨요: 지금 프로젝트에서 빠지고 고른 프로젝트로 (D145). 홈에서 골랐으면 들어 있던 곳 모두에서 빠져요 */
+  const moveTo = (to: { name: string } | { id: string }) =>
+    run(async () => {
+      const list = [...ids];
+      const asked = "id" in to ? await askIfDone(to.id) : "yes"; // 🔒 완료한 프로젝트 (D132)
+      if (asked === "no") return false;
+      const isNew = "name" in to && !drawers.some((d) => d.name.toLowerCase() === to.name.trim().toLowerCase());
+      const dest = "id" in to ? drawers.find((d) => d.id === to.id)! : await createDrawer(to.name);
+      if (dest.id === here) {
+        setFail("지금 이 프로젝트예요");
+        return false;
+      }
+      const was = await movePicks(list, here ? { add: dest.id, drop: here } : { add: dest.id, only: true });
+      if (isNew) router.push(`/drawer/${dest.id}`);
+      showUndo(`${n}개를 ‘${dest.name}’${josa(dest.name)} 이동했어요`, async () => {
+        await putBackDrawers(was);
+        if (isNew) await deleteDrawer(dest.id);
+        if (asked === "reopened") await setDrawerStatus(dest.id, "done");
+        if (isNew) router.push(path);
+      });
+    });
+  const sendTo = (to: { name: string } | { id: string }) => void (open === "move" ? moveTo(to) : putInto(to));
+
+  const exclude = () =>
+    run(async () => {
+      const was = await movePicks([...ids], { drop: here });
+      showUndo("현재 프로젝트에서만 제외했습니다. 전체에서 확인할 수 있습니다.", () => putBackDrawers(was)); // 문구는 사용자 (D145)
+    });
+
+  const remove = () =>
+    run(async () => {
+      const list = [...ids];
+      if (!(await askUser({ title: `자료 ${n}개를 삭제할까요?`, more: "모든 프로젝트와 [전체]에서 삭제돼요. 삭제한 뒤 5초 안에는 되돌릴 수 있어요.", no: "취소", yes: "삭제", danger: true }))) return false;
+      await deletePicks(list);
+      showUndo(`${n}개를 삭제했어요`, () => restorePicks(list));
+    });
+
+  const hover = (k: keyof typeof TIPS) => ({
+    "aria-description": TIPS[k],
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setTip(k),
+    onPointerLeave: () => setTip(""),
+    onFocus: (e: React.FocusEvent) => e.currentTarget.matches(":focus-visible") && setTip(k),
+    onBlur: () => setTip(""),
+  });
+
+  const btn = "flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-sm hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent max-sm:h-12 max-sm:min-w-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:text-base sm:px-3 [&_svg]:text-[#D5D9DE]"; // 아이콘 색은 사용자 표 (D157)
 
   return (
     <div data-toast className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[calc(100%-1rem)] max-w-xl flex-col gap-2">
-      {n > 0 && open === "new" && (
-        <form
-          aria-label="새 프로젝트 만들기"
-          className="flex gap-1.5 rounded-2xl bg-white p-2 text-neutral-900 shadow-xl ring-1 ring-neutral-200"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name.trim()) void putInto({ name });
+      {/* 창 바깥을 누르면 이동 · 복사만 취소해요. 고른 자료는 그대로 (사용자, D145) */}
+      {n > 0 && open && (
+        <div
+          data-cancel
+          aria-hidden
+          className="fixed inset-0 -z-10"
+          onClick={() => {
+            setOpen("");
+            setName("");
           }}
-        >
-          <input
-            autoFocus
-            aria-label="새 프로젝트 이름"
-            value={name}
-            maxLength={40}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="새 프로젝트 이름"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
-          />
-          <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-neutral-900 px-3 text-sm text-white disabled:opacity-40">
-            {n}개로 만들기
-          </button>
-        </form>
+        />
       )}
-      {n > 0 && open === "old" && (
-        <ul aria-label="담을 프로젝트 고르기" className="max-h-[50vh] overflow-y-auto rounded-2xl bg-white p-1 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
-          {others.map((d) => (
-            <li key={d.id}>
-              <button type="button" disabled={busy} onClick={() => void putInto({ id: d.id })} className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left hover:bg-neutral-100">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
-                <span className="truncate">{d.name}</span>
-                {isDone(d) && <span className="ml-auto shrink-0 text-xs text-neutral-400">완료</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* 하나라도 고르면: 새 프로젝트로 만들지, 있는 프로젝트에 담을지 정해요 (D128) */}
-      {n > 0 && open !== "delete" && (
-        <div role="group" aria-label="어디에 담을까요?" className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["new", "＋ 새 프로젝트 만들기"],
-              ["old", "기존 프로젝트에 담기"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              aria-expanded={open === k}
-              disabled={k === "old" && !others.length}
-              onClick={() => setOpen(open === k ? "" : k)}
-              className={`h-11 whitespace-nowrap rounded-2xl text-sm font-medium shadow-lg ring-1 ring-neutral-200 disabled:text-neutral-300 ${open === k ? "bg-neutral-200 text-neutral-900" : "bg-white text-neutral-800 hover:bg-neutral-100"}`}
-            >
-              {label}
+      {/* 📂 이동 · 복사가 같이 쓰는 프로젝트 고르기 (D145) */}
+      {n > 0 && open && (
+        <div role="group" aria-label={open === "move" ? "이동할 프로젝트 고르기" : "복사할 프로젝트 고르기"} className="rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
+          <p className="px-2 pb-2 pt-1">
+            <b className="font-medium">{open === "move" ? "어디로 이동할까요?" : "어디에 복사할까요?"}</b>
+            <span className="ml-2 text-xs text-neutral-500">{open === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
+          </p>
+          <ul className="max-h-[40vh] overflow-y-auto">
+            {others.map((d) => (
+              <li key={d.id}>
+                <button type="button" disabled={busy} onClick={() => sendTo({ id: d.id })} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-neutral-100">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
+                  <span className="truncate">{d.name}</span>
+                  {isDone(d) && <span className="ml-auto shrink-0 text-xs text-neutral-400">완료</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form
+            aria-label="새 프로젝트 만들기"
+            className="mt-1 flex gap-1.5 border-t border-neutral-100 pt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim()) sendTo({ name });
+            }}
+          >
+            <input
+              aria-label="새 프로젝트 이름"
+              value={name}
+              maxLength={40}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="＋ 새 프로젝트 이름"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
+            />
+            <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-neutral-900 px-3 text-sm text-white disabled:opacity-40">
+              만들고 {open === "move" ? "이동" : "복사"}
             </button>
-          ))}
+          </form>
         </div>
       )}
+      {n > 0 && !open && tip && (
+        <p role="tooltip" className="pointer-events-none self-end rounded-xl bg-neutral-900 px-3 py-2 text-sm text-white shadow-lg">
+          {TIPS[tip]}
+        </p>
+      )}
       <div role="toolbar" aria-label="고른 자료 정리" className="flex items-center gap-0.5 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
-        {open === "delete" ? (
-          <>
-            <span className="min-w-0 flex-1 text-sm">{fail || `${n}개를 지울까요?`}</span>
-            <button type="button" onClick={() => setOpen("")} className={btn}>
-              취소
-            </button>
-            <button
-              type="button"
-              autoFocus
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const list = [...ids];
-                  await deletePicks(list);
-                  showUndo(`${n}개를 지웠어요`, () => restorePicks(list));
-                })
-              }
-              className="h-10 rounded-xl bg-red-600 px-4 text-sm font-medium hover:bg-red-500"
-            >
-              지우기
-            </button>
-          </>
-        ) : (
-          <>
-            <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
-              {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
-            </span>
-            {here && (
-              <button
-                type="button"
-                disabled={!n}
-                title="이 프로젝트에서만 빼요. 자료는 남아요"
-                onClick={() =>
-                  void run(async () => {
-                    const was = await movePicks([...ids], { drop: here });
-                    showUndo(`${n}개를 이 프로젝트에서 뺐어요`, () => putBackDrawers(was));
-                  })
-                }
-                className={btn}
-              >
-                빼기
-              </button>
-            )}
-            <button type="button" disabled={!n} aria-label="지우기" title="지우기" onClick={() => setOpen("delete")} className={btn}>
-              <Icon name="trash" />
-            </button>
-            <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>
-              ✕
-            </button>
-          </>
+        <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
+          {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
+        </span>
+        {(
+          [
+            ["move", "이동"],
+            ["copy", "복사"],
+          ] as const
+        ).map(([k, label]) => (
+          <button key={k} type="button" disabled={!n || busy} aria-expanded={open === k} {...hover(k)} onClick={() => setOpen(open === k ? "" : k)} className={`${btn} ${open === k ? "bg-white/20" : ""}`}>
+            <Icon name={k} /> {label}
+          </button>
+        ))}
+        {here && (
+          <button type="button" disabled={!n || busy} {...hover("out")} onClick={() => void exclude()} className={btn}>
+            <Icon name="out" /> 제외
+          </button>
         )}
+        <button type="button" disabled={!n || busy} {...hover("trash")} onClick={() => void remove()} className={btn}>
+          <Icon name="trash" /> 삭제
+        </button>
+        <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>
+          ✕
+        </button>
       </div>
     </div>
   );

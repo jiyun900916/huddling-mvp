@@ -13,12 +13,13 @@ import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
-import { SelectGroup } from "./Selecting";
+import { SelectGroup, josa } from "./Selecting";
+import { putAt, showUndo } from "./Undo";
 import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
-import { renameTopic, setApproved, updatePickChanges } from "@/lib/store";
+import { listPicks, renameTopic, setApproved, updatePickChanges } from "@/lib/store";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
@@ -167,7 +168,11 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
         className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim() !== topic) void renameTopic(drawerId, topic, text);
+          const to = text.trim();
+          if (to !== topic)
+            void renameTopic(drawerId, topic, to).then((ids) =>
+              showUndo(to ? `주제 이름을 ‘${to}’${josa(to)} 바꿨어요` : `‘${topic}’ 주제를 뺐어요`, () => renameTopic(drawerId, to, topic, ids)),
+            );
           setEditing(false);
         }}
       >
@@ -226,7 +231,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
         <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-          <Icon name="bulb" /> [⋮] → <b><Icon name="tag" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
+          <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="tag" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
@@ -318,6 +323,14 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
     setSeen(clean.join("\n"));
     void updatePickChanges(pick.id, clean);
   };
+  const drop = (i: number) => {
+    const gone = lines[i];
+    save(lines.filter((_, j) => j !== i));
+    showUndo("적어 둔 한 줄을 지웠어요", async () => {
+      const now = (await listPicks()).find((p) => p.id === pick.id)?.changes ?? []; // 그사이 더 적은 줄은 그대로
+      await updatePickChanges(pick.id, putAt(now, i, gone));
+    });
+  };
   const commit = () => {
     if (editing === null) return;
     save(lines.map((l, j) => (j === editing ? editText : l)));
@@ -365,7 +378,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
               <button
                 type="button"
                 aria-label={`${i + 1}번째 바뀐 점 지우기`}
-                onClick={() => save(lines.filter((_, j) => j !== i))}
+                onClick={() => drop(i)}
                 className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-red-500 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
               >
                 ✕
@@ -563,7 +576,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
             <li key={p.id} className="flex items-center gap-2">
               {i > 0 && (
                 <span className="text-neutral-300" aria-hidden>
-                  →
+                  <Icon name="next" />
                 </span>
               )}
               <VersionTab pick={p} label={hm(stampOf(p))} latest={false} selected={p.id === cur.id} onSelect={() => go(i)} />
@@ -683,7 +696,7 @@ export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: P
       <span className="text-sm text-neutral-400">{picks.length}</span>
       <SelectGroup list={picks} />
       <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-        {name}만 보기 →
+        {name}만 보기 <Icon name="next" />
       </button>
     </div>
   );
@@ -834,7 +847,7 @@ function FinalGroup({
           <li key={p.id} className="flex items-center gap-2">
             {i > 0 && (
               <span className="text-neutral-300" aria-hidden>
-                →
+                <Icon name="next" />
               </span>
             )}
             <VersionTab pick={p} label={`v${i + 1}`} latest={i === ps.length - 1} selected={p.id === cur.id} onSelect={() => go(i)} />

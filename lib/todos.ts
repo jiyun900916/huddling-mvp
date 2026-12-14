@@ -1,0 +1,188 @@
+// 📅 일정의 할 일 계산 (D155 · D156): 진행 상황, 자료에서 자동으로 채우기, 추천 문구, 기간
+// 화면 없이 계산만 해요. 그리는 곳은 components/Todos.tsx · Schedule.tsx
+
+import type { DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, TodoRank, TodoState } from "./types";
+
+// ---------- 날짜 ("YYYY-MM-DD", 내 시간대) ----------
+const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const addDays = (s: string, n: number) => {
+  const d = parse(s);
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
+const daysIn = (r: DateRange) => Math.round((parse(r.end).getTime() - parse(r.start).getTime()) / 864e5);
+
+// ---------- 진행 상황 ----------
+export const stateOf = (c: DayCheck): TodoState => (c.done ? "done" : c.state && c.state !== "done" ? c.state : "todo");
+/** 진행 상황을 바꿔요. ✓와 늘 같이 움직여요 */
+export const withState = (c: DayCheck, state: TodoState): DayCheck => ({ ...c, state, done: state === "done" });
+/** 끝난 할 일: 완료 또는 미완성 마무리 (날짜가 지나도 빨갛지 않고 아래로 가요) */
+export const isOver = (c: DayCheck) => c.done || c.state === "closed";
+export const RANK_ORDER: TodoRank[] = ["urgent", "high", "mid", "low"];
+export const rankOf = (c: DayCheck): TodoRank => c.rank ?? "mid";
+export const rankAt = (c: DayCheck) => RANK_ORDER.indexOf(rankOf(c));
+/** 우선순위가 높은 것부터 (같으면 적은 차례) */
+export const byRank = (list: DayCheck[]) => [...list].sort((a, b) => rankAt(a) - rankAt(b));
+
+// ---------- 자료에서 자동으로 (D156) ----------
+export type Row = { day: string; item: DayCheck; hint?: string }; // hint = 무엇을 보고 채웠는지
+type Step = "draft" | "check" | "final";
+const STEPS: [Step, string][] = [
+  ["draft", "시안 만들기"],
+  ["check", "컨펌 받기"],
+  ["final", "최종본 확정하기"],
+];
+
+/** 일마다 세 단계. 이미 담은 시안 · 최종본을 보고 진행 상황과 날짜를 정해요 */
+function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: string): Row[] {
+  return tasks.flatMap((t) => {
+    const mine = picks.filter((p) => p.taskId === t.id);
+    const dayOf = (p: Pick) => iso(new Date(p.stampAt ?? p.createdAt));
+    const drafts = mine.filter((p) => p.stage === "confirm").map(dayOf).sort();
+    const finals = mine.filter((p) => p.stage === "final");
+    const finalDays = finals.map(dayOf).sort();
+    const fixed = finals.find((p) => p.approved);
+    const from = t.plan ?? t.actual ?? (drawer.periodEnd ? { start: drawer.periodStart ?? drawer.periodEnd, end: drawer.periodEnd } : { start: today, end: today });
+    const mid = addDays(from.start, Math.floor(daysIn(from) / 2));
+    const made: Record<Step, [TodoState, string, string]> = {
+      draft: [drafts.length || finals.length ? "done" : "todo", drafts[0] ?? finalDays[0] ?? from.start, drafts.length ? `시안 ${drafts.length}개` : ""],
+      check: [finals.length ? "done" : drafts.length ? "reply" : "todo", finalDays[0] ?? mid, finals.length ? "최종본 있음" : ""],
+      final: [fixed ? "done" : finals.length ? "wrap" : "todo", fixed ? dayOf(fixed) : from.end, fixed ? "확정본 있음" : finals.length ? `최종본 ${finals.length}개` : ""],
+    };
+    return STEPS.map(([step, text]) => {
+      const [state, day, hint] = made[step];
+      const auto = `${t.id}:${step}`;
+      return { day, hint, item: { id: `auto:${auto}`, text, done: state === "done", state, taskId: t.id, auto } };
+    });
+  });
+}
+
+/** 내가 적은 할 일 + 자료에서 채운 할 일. 자동 것을 고치면 그때부터 저장돼요 */
+export function todoRows(s: Schedule, picks: Pick[], drawer: Drawer, today: string): Row[] {
+  const autos = new Map((s.noAuto ? [] : autoRows(s.tasks, picks, drawer, today)).map((r) => [r.item.auto!, r]));
+  const rows: Row[] = [];
+  for (const [day, list] of Object.entries(s.days))
+    for (const item of list) {
+      if (!item.auto) {
+        rows.push({ day, item });
+        continue;
+      }
+      const a = autos.get(item.auto);
+      if (!a) continue; // 자동을 껐거나 일을 지웠어요
+      autos.delete(item.auto);
+      // 진행 상황을 직접 고르지 않았으면 계속 자료를 따라가요
+      rows.push({ day, hint: a.hint, item: item.own ? item : withState(item, stateOf(a.item)) });
+    }
+  const skip = new Set(s.skip);
+  return [...rows, ...[...autos.values()].filter((r) => !skip.has(r.item.auto!))];
+}
+
+// ---------- 추천 문구 (D156) [가정: 디자인 일에서 흔한 할 일] ----------
+type Words = { name: RegExp; early: string[]; mid: string[]; late: string[] };
+const WORDS: Words[] = [
+  {
+    name: /로고|심볼|\bBI\b|\bCI\b/i,
+    early: ["비슷한 업종 로고 10개 모으기", "글자체 후보 3개로 줄이기", "심볼 스케치 5개 그리기"],
+    mid: ["흑백 한 가지 색으로 바꿔 보기", "1cm 크기로 줄여도 읽히는지 보기", "간판 · 컵 · 명함에 얹어 보기"],
+    late: ["PNG · SVG · AI 파일로 저장하기", "최소 크기와 여백 규칙 적기", "배경색별 로고 4종 만들기"],
+  },
+  {
+    name: /메뉴|차림표/,
+    early: ["메뉴 이름 · 가격 · 용량 표로 받기", "대표 메뉴 3개 사진 고르기", "A4인지 A3인지 크기 정하기"],
+    mid: ["가격표와 숫자 하나씩 맞춰 보기", "1m 떨어져서 가격이 읽히는지 보기", "알레르기 표시 빠진 곳 찾기"],
+    late: ["코팅지 · 일반지 견적 비교하기", "인쇄용 PDF에 여백 3mm 넣기", "가격만 바꿀 수 있는 파일 남기기"],
+  },
+  {
+    name: /카드뉴스|인스타|피드|SNS|썸네일|콘텐츠/i,
+    early: ["첫 장 제목 3개 적고 하나 고르기", "5장에 들어갈 내용 나누기", "정사각형인지 세로인지 비율 정하기"],
+    mid: ["폰 화면에서 작은 글씨 확인하기", "첫 장과 마지막 장 색 맞추기", "맞춤법 검사기에 글 넣어 보기"],
+    late: ["올릴 날짜와 시간 정하기", "본문 글 3줄과 해시태그 5개 적기", "1080px PNG로 5장 저장하기"],
+  },
+  {
+    name: /포스터|전단|배너|현수막|광고|리플렛|브로슈어/,
+    early: ["붙일 장소와 크기(A2 · A3) 물어보기", "날짜 · 장소 · 연락처 글 받기", "제목이 큰 포스터 5장 모으기"],
+    mid: ["날짜 · 요일 · 전화번호 맞는지 보기", "3m 떨어져서 제목이 읽히는지 보기", "QR 코드 폰으로 찍어 보기"],
+    late: ["인쇄용 색(CMYK)으로 바꾸기", "여백 3mm 넣은 PDF 만들기", "인쇄소에 수량 · 종이 · 날짜 보내기"],
+  },
+  {
+    name: /명함|봉투|스티커|굿즈|패키지|상자|라벨/,
+    early: ["크기와 종이 샘플 2가지 고르기", "넣을 이름 · 직함 · 전화번호 받기", "비슷한 제품 실물 3개 찍어 두기"],
+    mid: ["실제 크기로 뽑아서 잘라 보기", "전화번호 · 주소 한 글자씩 맞춰 보기", "접히는 곳에 글자가 걸리는지 보기"],
+    late: ["칼선과 글자 사이 3mm 띄우기", "100장 · 500장 값 비교하기", "샘플 1개 먼저 뽑아 보기"],
+  },
+  {
+    name: /앱|웹|화면|페이지|사이트|\bU[IX]\b/i,
+    early: ["꼭 필요한 화면 5개 적기", "들어와서 나갈 때까지 순서 그리기", "비슷한 앱 3개 캡처하기"],
+    mid: ["폰 너비 375px에서 깨지는 곳 보기", "버튼 이름을 하는 일로 바꾸기", "빈 화면 · 오류 화면 그리기"],
+    late: ["아이콘을 SVG로 내보내기", "색 · 글자 크기 표로 정리하기", "개발자에게 파일 링크 보내기"],
+  },
+  {
+    name: /영상|모션|편집/,
+    early: ["영상 길이(15초 · 30초) 정하기", "장면 6칸으로 순서 그리기", "배경 음악 후보 3개 고르기"],
+    mid: ["자막 오타와 나오는 시간 맞추기", "소리 끄고도 이해되는지 보기", "첫 3초만 따로 보고 고치기"],
+    late: ["가로 · 세로 두 비율로 저장하기", "첫 화면 이미지 1장 만들기", "올릴 제목과 설명 적기"],
+  },
+  {
+    name: /키비주얼|비주얼|그래픽|캠페인/,
+    early: ["분위기 사진 10장 모으기", "대표 색 3개 고르기", "한 줄 문구 후보 3개 적기"],
+    mid: ["가로 · 세로 두 비율에 넣어 보기", "문구를 빼고도 느낌이 나는지 보기", "흑백으로 바꿔 잘 보이는지 보기"],
+    late: ["원본 파일 · 글꼴 · 사진 한 폴더에 모으기", "쓸 곳별 크기 표 만들기", "색 번호와 글꼴 이름 적기"],
+  },
+];
+const ANY: Omit<Words, "name"> = {
+  early: ["마음에 드는 자료 5개 담기", "꼭 들어갈 내용 3줄로 적기", "보여 줄 날짜 정하기"],
+  mid: ["받은 의견을 고칠 것 · 물을 것으로 나누기", "이름 · 날짜 · 숫자 맞는지 보기", "다음 시안에서 바꿀 점 3개 적기"],
+  late: ["파일 이름에 날짜와 버전 붙이기", "최종 파일 보내고 받았는지 확인하기", "원본 파일 따로 보관하기"],
+};
+export type Idea = { text: string; task?: PlanTask };
+
+/** 그날(또는 고른 일)에 할 만한 일. 시안 · 최종본이 있는지에 따라 달라져요. 이미 적은 것은 빼요 */
+export function ideasFor({ tasks, picks, rows, day, taskId }: { tasks: PlanTask[]; picks: Pick[]; rows: Row[]; day: string; taskId?: string }): Idea[] {
+  const on = (t: PlanTask) => [t.actual, t.plan].some((r) => r && r.start <= day && r.end >= day);
+  const picked = tasks.filter((t) => t.id === taskId);
+  const thatDay = tasks.filter(on);
+  const from = picked.length ? picked : thatDay.length ? thatDay : tasks;
+  const used = new Set(rows.map((r) => `${r.item.taskId ?? ""}|${r.item.text}`));
+  const lists = from.map((task): Idea[] => {
+    const mine = picks.filter((p) => p.taskId === task.id);
+    const w = WORDS.find((x) => x.name.test(task.name));
+    const now = mine.some((p) => p.stage === "final") ? "late" : mine.some((p) => p.stage === "confirm") ? "mid" : "early";
+    return [...(w?.[now] ?? []), ...ANY[now]].filter((text) => !used.has(`${task.id}|${text}`)).map((text) => ({ text, task }));
+  });
+  if (!lists.length) return ["이번 주에 끝낼 일 3개 적기", "마감 날짜 물어보기", "마음에 드는 자료 5개 담기"].filter((text) => !used.has(`|${text}`)).map((text) => ({ text }));
+  // 일이 여럿이면 번갈아 한 개씩
+  return Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => (l[i] ? [l[i]] : []))).flat();
+}
+
+// ---------- 기간 (D156) ----------
+export type Span = "all" | "day" | "week" | "month" | "year";
+export function spanOf(span: Span, at: string): DateRange | null {
+  const d = parse(at);
+  const [y, m] = [d.getFullYear(), d.getMonth()];
+  if (span === "day") return { start: at, end: at };
+  if (span === "week") return { start: addDays(at, -d.getDay()), end: addDays(at, 6 - d.getDay()) }; // 달력처럼 일요일부터
+  if (span === "month") return { start: iso(new Date(y, m, 1)), end: iso(new Date(y, m + 1, 0)) };
+  if (span === "year") return { start: `${y}-01-01`, end: `${y}-12-31` };
+  return null;
+}
+export function stepSpan(span: Span, at: string, n: number): string {
+  const d = parse(at);
+  if (span === "day" || span === "week") return addDays(at, n * (span === "week" ? 7 : 1));
+  const to = new Date(d.getFullYear() + (span === "year" ? n : 0), d.getMonth() + (span === "month" ? n : 0), 1);
+  const last = new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate();
+  return iso(new Date(to.getFullYear(), to.getMonth(), Math.min(d.getDate(), last))); // 31일 → 30일
+}
+export function spanName(span: Span, at: string): string {
+  const r = spanOf(span, at);
+  const d = parse(at);
+  const md = (s: string) => `${Number(s.slice(5, 7))}월 ${Number(s.slice(8))}일`;
+  if (!r) return "전체";
+  if (span === "day") return `${md(at)} (${"일월화수목금토"[d.getDay()]})`;
+  if (span === "week") return `${md(r.start)} – ${r.start.slice(0, 7) === r.end.slice(0, 7) ? `${Number(r.end.slice(8))}일` : md(r.end)}`;
+  return span === "month" ? `${d.getFullYear()}년 ${d.getMonth() + 1}월` : `${d.getFullYear()}년`;
+}
