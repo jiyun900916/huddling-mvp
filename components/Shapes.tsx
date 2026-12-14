@@ -1,8 +1,9 @@
 // ◇ 도형 (slices S43 · decisions D74 · D160): 선 · 네모 · 동그라미 · 마름모 · 사다리꼴 · 평행사변형 · 다각형 · 별
 import { isLine } from "@/lib/boardGeo";
 import type { ShapeItem, ShapeKind, ShapeStyle } from "@/lib/types";
-import { splitAlpha, withAlpha } from "@/lib/color";
-import { sidesOf, shapePath } from "@/lib/shapePath";
+import { splitAlpha } from "@/lib/color";
+import { fillOf } from "@/lib/shapeFill";
+import { isOpen, sidesOf, shapePath } from "@/lib/shapePath";
 import { SHAPE_NAMES } from "@/lib/shapeNames";
 import Icon from "./Icon";
 import NoteColors from "./NoteColors";
@@ -35,13 +36,10 @@ export function ShapeIcon({ kind, className = "h-5 w-5" }: { kind: ShapeKind; cl
 }
 export const DEFAULT_SHAPE: ShapeStyle = { kind: "rect", color: INK_COLORS[1][0], size: 6 };
 
-/** 보이는 면 색 (없으면 null). 예전에 [채우기]한 도형은 선 색을 연하게 */
-const fillOf = (s: ShapeStyle) => (isLine(s.kind) ? null : (s.fillColor ?? (s.fill ? withAlpha(splitAlpha(s.color).hex, 18) : null)));
-
 /** 도형 그림. 칸 크기 그대로 그려서 늘려도 선 굵기가 안 변해요. hit = 눌리는 넓은 투명 테두리 */
-export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius, sides, ratio, lean, corners }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number }) {
+export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius, sides, ratio, lean, corners, loops }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number }) {
   const { hex: color, alpha } = splitAlpha(full); // 선의 불투명도 (화살촉과 겹친 자리가 진해지지 않게 묶어서, D82)
-  const area = fillOf({ kind, color: full, size, fill, fillColor });
+  const area = fillOf({ kind, color: full, size, fill, fillColor, loops });
   const line = { fill: "none", stroke: color, strokeWidth: size, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const tip = 12 + size * 2; // 화살촉 길이
   const inset = size / 2;
@@ -49,7 +47,7 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
     const a = p as Record<string, unknown>;
     if (kind === "rect" && !corners) return <rect x={inset} y={inset} width={Math.max(w - size, 1)} height={Math.max(h - size, 1)} rx={radius ?? 6} {...a} />;
     if (kind === "ellipse") return <ellipse cx={w / 2} cy={h / 2} rx={Math.max(w - size, 1) / 2} ry={Math.max(h - size, 1) / 2} {...a} />;
-    if (!isLine(kind)) return <path d={shapePath({ kind, radius, sides, ratio, lean, corners }, w, h, inset)} {...a} />;
+    if (!isLine(kind)) return <path d={shapePath({ kind, radius, sides, ratio, lean, corners, loops }, w, h, inset)} fillRule="evenodd" {...a} />;
     const y = h / 2;
     const end = w - inset;
     // 화살촉은 파선이어도 끊지 않아요
@@ -79,7 +77,7 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
 export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void }) {
   const line = isLine(value.kind);
   // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (면이 있는 도형끼리 · 선 ↔ 화살표). 그리기 전에는 도구 막대 목록에서 골라요 (D160)
-  const kinds = drawn ? SHAPE_GROUPS.flat().map(([k]) => k).filter((k) => isLine(k) === line) : [];
+  const kinds = drawn && value.kind !== "free" ? SHAPE_GROUPS.flat().map(([k]) => k).filter((k) => isLine(k) === line) : [];
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start" role="toolbar" aria-label="도형 막대">
       {kinds.length > 0 && <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="모양">
@@ -107,7 +105,7 @@ export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value
           <Icon name="trash" />
         </button>
       )}
-      {line ? (
+      {line || isOpen(value) ? (
         <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="도형 색">
           <NoteColors ink size="h-6 w-6" base={INK_COLORS} value={value.color} what={(n) => `도형 색 ${n}`} tabIndex={tabIndex} onPick={(color) => onChange({ color })} />
         </div>

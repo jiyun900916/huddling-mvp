@@ -11,4 +11,5 @@ export const SHAPE_NAMES: Record<ShapeKind, string> = {
   parallelogram: "평행사변형",
   polygon: "다각형",
   star: "별",
+  free: "자른",
 };

@@ -122,6 +122,36 @@ for (const n of names) {
     await (phone ? page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2) : page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)); await W(900); must(await page.getByRole("dialog", { name: "크게 보기" }).count(), "자료가 바로 닫혀요"); await page.keyboard.press("Escape"); await W();
     return "오각형 · 마스크 · × · 지우개 · 크게 보기";
   });
+  await step("면 나누기 · 한 변만 지우기 (D165 · D166)", async () => {
+    const must = (ok, why) => { if (!ok) throw new Error(why); };
+    const phone = !!page.viewportSize() && page.viewportSize().width < 640, hit = (l) => (phone ? l.tap() : l.click()), W = (t = 500) => page.waitForTimeout(t);
+    const S = page.locator('[data-board-type="shape"]'), end = page.getByRole("button", { name: "편집 끝내기" }), dock = () => page.locator("[role=toolbar] [data-cell] button");
+    const open = async () => { if (phone) { await page.locator('[role=toolbar] [data-cell] button[tabindex="0"]').first().tap(); await W(700); } else await page.getByRole("toolbar", { name: "편집 도구" }).hover(); };
+    const at = async (x, y) => { await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); await W(); };
+    await page.evaluate(() => scrollTo(0, 0)); await page.getByRole("button", { name: "편집하기" }).first().click(); await end.waitFor(); await W();
+    const n0 = await S.count(), v = await page.getByRole("region", { name: "보드" }).boundingBox(), [x, y] = [v.x + 20, v.y + 58];
+    for (const [name, dx, dy] of [["네모", 0, 0], ["동그라미", 35, 25]]) {
+      await open(); await hit(page.getByRole("button", { name: "도형 목록" })); await W(); await hit(page.getByRole("menuitemradio", { name })); await W();
+      await page.evaluate(() => getSelection().removeAllRanges());
+      await page.mouse.move(x + dx, y + dy); await page.mouse.down(); await page.mouse.move(x + dx + 70, y + dy + 60, { steps: 6 }); await page.mouse.up(); await W(700);
+    }
+    must((await S.count()) === n0 + 2, "도형 둘이 안 그려졌어요");
+    await page.keyboard.press("Escape"); await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+a"); await W();
+    await hit(page.getByRole("button", { name: "면 나누기" })); await W(700);
+    const faces = page.locator("[data-face]"), f0 = await faces.count(); must(f0 === n0 + 3, `면이 ${f0}개예요`);
+    const spot = await page.locator("[data-wall] path").first().evaluate((e) => { const p = e.getPointAtLength(e.getTotalLength() * 0.4), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; });
+    await at(...spot); must((await faces.count()) === f0 - 1, "선을 눌러도 안 합쳐져요");
+    await hit(page.getByRole("button", { name: /^적용/ })); await W(700); must((await S.count()) === f0 - 1, "적용이 안 돼요");
+    await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+z"); await W(); must((await S.count()) === n0 + 2, "되돌리기가 안 돼요");
+    await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await W(); await open(); await hit(dock().filter({ hasText: /^지우개/ }).first()); await W(700); if (phone) await open();
+    await hit(page.getByRole("button", { name: "한 변만" })); await W(); if (phone) await at(v.x + v.width / 2, v.y + 22);
+    const box = S.nth(n0), b = await box.boundingBox(); await at(b.x + 2, b.y + b.height / 2);
+    const d = await box.locator("path").first().getAttribute("d"); must(!/Z/.test(d) && (await S.count()) === n0 + 2, "한 변만 안 지워져요");
+    await open(); await hit(page.getByRole("button", { name: "통째로" })); await W(); if (phone) await at(v.x + v.width / 2, v.y + 22);
+    await page.keyboard.press("Escape"); for (let i = 0; i < 3; i++) { await page.keyboard.press("Control+z"); await W(300); } must((await S.count()) === n0, "모두 되돌리기가 안 돼요");
+    await end.click(); await W();
+    return `${f0}면 · 합치기 · 적용 · 되돌리기 · 한 변만`;
+  });
   await step("💧 스포이드", async () => ((await page.evaluate(() => "EyeDropper" in window)) ? "됨" : "브라우저에 없음 (버튼 숨김)"));
   const dump = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("repick"); q.onsuccess = async () => { const db = q.result; const all = (n) => new Promise((r) => { const a = db.transaction(n).objectStore(n).getAll(); a.onsuccess = () => r(a.result); }); const [d, p, b, s] = await Promise.all(["drawers", "picks", "boards", "settings"].map(all)); const pics = await Promise.all(p.filter((x) => !x.deletedAt).map(async (x) => ({ id: x.id, in: x.drawerIds, kind: x.kind, stage: x.stage, memo: x.memo, taskId: x.taskId ?? null, from: x.fromName ?? null, bytes: x.image ?? x.file ?? x.thumb ? await (x.image ?? x.file ?? x.thumb).arrayBuffer().then((z) => z.byteLength, () => -2) : -1 }))); db.close(); ok({ d: d.filter((x) => !x.deletedAt).map((x) => ({ id: x.id, name: x.name, status: x.status ?? null })), p: pics, b, s: s.filter((x) => x.key.startsWith("schedule:")) }); }; }));
   await step("담기: 통째로 · 여러 개를 하나로 · 진행 중에 더하기", async () => {

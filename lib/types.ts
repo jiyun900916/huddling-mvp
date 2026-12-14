@@ -377,7 +377,14 @@ export interface StampStyle {
 }
 
 /** ◇ 도형 (D74). 선 · 화살표는 "가로로 누운 칸 + rotate"로 담아요 */
-export type ShapeKind = "rect" | "ellipse" | "diamond" | "trapezoid" | "parallelogram" | "polygon" | "star" | "line" | "arrow";
+export type ShapeKind = "rect" | "ellipse" | "diamond" | "trapezoid" | "parallelogram" | "polygon" | "star" | "line" | "arrow" | "free";
+/** 자유 모양의 선 한 줄 (D165): 면 나누기 조각 · 한 변을 지운 도형 */
+export interface ShapeLoop {
+  p: number[]; // x, y, x, y … 칸의 너비 · 높이를 1로
+  r?: number[]; // 꼭짓점마다 둥글기 (보드 칸)
+  open?: boolean; // 끊긴 선 (면 색을 못 채워요)
+  ends?: number[]; // 변이 나뉘는 점의 번호 (곡선을 잘게 나눈 조각). 없으면 모든 점
+}
 export interface ShapeStyle {
   kind: ShapeKind;
   color: string;
@@ -390,6 +397,7 @@ export interface ShapeStyle {
   ratio?: number; // 별 안쪽 크기 %
   lean?: number; // 사다리꼴 윗변 길이 % · 평행사변형 기울기 %
   corners?: [number, number, number, number]; // 네모의 네 모서리 따로 (왼위 · 오위 · 오아래 · 왼아래)
+  loops?: ShapeLoop[]; // kind가 free일 때만
 }
 export interface ShapeItem extends BoardItemBase, ShapeStyle {
   type: "shape";

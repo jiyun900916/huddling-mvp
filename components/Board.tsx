@@ -27,13 +27,17 @@ import { createPortal } from "react-dom";
 import { downloadBackup } from "./backupFile";
 import { LIST_ACTS, LineBar, LinkBar, ListIcon, TextBar } from "./Decor";
 import CurveText from "./CurveText";
-import { EraserBar, type WipeWhat } from "./EraserBar";
+import { EraserBar, type EraseBy, type WipeWhat } from "./EraserBar";
 import { CurveLayer, EraserLayer, LaserLayer, LassoLayer, ShapeLayer } from "./DrawLayers";
 import Loading from "./Loading";
 import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, radiusOf, type PropField } from "./PropBar";
-import { LEAN_RANGE, SIDES, shapePath } from "@/lib/shapePath";
+import { LEAN_RANGE, SIDES, isOpen, shapePath } from "@/lib/shapePath";
+import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
+import { cutSide, type Side } from "@/lib/sides";
+import { FaceBar, FaceLayer, firstStep, joinFaces, type FaceStep } from "./FaceLayer";
+import { SideEraser } from "./SideEraser";
 import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, unMask } from "@/lib/mask";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import StickerWords from "./StickerWords";
@@ -54,7 +58,7 @@ import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
 import { LOOK_LEN, lookHashOf } from "@/lib/image";
 import { TILE_H, markOf, retidy, tidyBoard, tieOf, type TidyLook, type TidyStyle } from "@/lib/tidy";
-import { drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
+import { boxHit, drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/boardGeo";
 import { kitSize, layKit, packKit } from "@/lib/kits";
 import { loadMyThings, useMyThings } from "@/lib/myThings";
 import { KitSave } from "./Kits";
@@ -402,6 +406,9 @@ export default function Board({
   const [tool, setTool] = useState<Tool>("select"); // 🧰 쥐고 있는 도구 (D41)
   const [edit, setEdit] = useState(false); // ✏️ 편집하기 (D74). 꺼져 있으면 배치가 잠겨요
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
+  const [eraseBy, setEraseBy] = useState<EraseBy>("whole"); // 🧽 통째로 · 한 변만 (D166)
+  const [facing, setFacing] = useState<{ ids: string[]; plan: Plan; steps: FaceStep[]; brush: { color: string | null } | null; back?: [number, number, number] } | null>(null); // ◇ 면 나누기 (D165). back = 들어가기 전 화면
+  const twice = useRef<{ at: number; x: number; y: number; ids: string[]; on: boolean }>({ at: 0, x: 0, y: 0, ids: [], on: false }); // 고른 도형을 두 번 눌렀나요?
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
   const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
   const [kitting, setKitting] = useState<{ items: BoardItem[]; left: number } | null>(null); // ⭐ 묶음 저장 창 (D99)
@@ -704,7 +711,10 @@ export default function Board({
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, [contenteditable=true], [role=dialog]")) return;
       const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) {
+      if (facing && (k === "z" || k === "y")) {
+        e.preventDefault(); // 면 나누는 동안엔 그 안에서만 되돌려요 (D165)
+        if (k === "z" && !e.shiftKey) setFacing((f) => f && f.steps.length > 1 ? { ...f, steps: f.steps.slice(0, -1) } : f);
+      } else if (k === "z" && !e.shiftKey) {
         e.preventDefault();
         undo();
       } else if ((k === "z" && e.shiftKey) || k === "y") {
@@ -714,7 +724,7 @@ export default function Board({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
+  }, [undo, redo, facing]);
 
   useEffect(() => {
     latest.current = items;
@@ -1069,6 +1079,7 @@ export default function Board({
     setTidySet(null);
     if (editing) finishEdit();
     setHint("");
+    if (facing) endFaces(facing.steps.length > 1); // 고친 것이 있으면 적용하고 끝내요 (D165)
     setMenu(null);
     setActive(null);
     setMulti([]);
@@ -1226,7 +1237,7 @@ export default function Board({
       const p = it.type === "pick" && !it.mask && !it.hidden ? pickOf.get(it.pickId) : undefined;
       return !!p?.thumb && !isDoc(p);
     };
-    const shape = (selItems.length === 2 ? selItems : items.filter((it) => it.id === active)).find((it): it is ShapeItem => it.type === "shape" && !isLine(it.kind));
+    const shape = (selItems.length === 2 ? selItems : items.filter((it) => it.id === active)).find((it): it is ShapeItem => it.type === "shape" && !isLine(it.kind) && !isOpen(it));
     if (!shape) return null;
     // 도형만 골랐으면 도형 가운데 아래에 있는 맨 앞 사진
     const [cx, cy] = [shape.x + shape.w / 2, shape.y + shape.h / 2];
@@ -1264,6 +1275,68 @@ export default function Board({
   const setPhoto = (it: PickItem, mask: PickMask, done: boolean) => {
     setPhotoing({ id: it.id, live: done ? undefined : mask });
     if (done) commit(items.map((s) => (s.id === it.id ? { ...it, mask } : s)));
+  };
+
+  // ---------- ◇ 면 나누기 (D165) ----------
+  /** 고른 것 가운데 면이 있는 도형이 둘 이상이고, 어딘가 겹쳤나요? 같이 골라진 사진 · 글은 빼요 */
+  const faceIds = (() => {
+    const list = edit && !facing ? selItems.filter((it) => it.type === "shape" && !isLine(it.kind) && !isOpen(it)) : [];
+    if (list.length < 2 || list.length > MAX_FACED) return null;
+    const b = list.map(hullOf);
+    const meet = b.some((p, i) => b.some((q, j) => j > i && p.x <= q.x + q.w && q.x <= p.x + p.w && p.y <= q.y + q.h && q.y <= p.y + p.h));
+    return meet ? list.map((it) => it.id) : null;
+  })();
+  const startFaces = (ids: string[]) => {
+    const list = items.filter((it): it is ShapeItem => it.type === "shape" && ids.includes(it.id));
+    const plan = planFaces(list);
+    const step = firstStep(plan);
+    if (!wallsOf(plan, step.of).length) return showHint("겹친 곳이 없어요 · 도형을 겹쳐 놓고 다시 눌러 주세요");
+    setHint("");
+    setMenu(null);
+    setActive(null);
+    setMulti([]);
+    setTool("select");
+    const small = width < 700;
+    setFacing({ ids, plan, steps: [step], brush: null, back: small ? [zoom, ox, oy] : undefined });
+    if (small) fitBox(boundsOf(list.map(hullOf)), 24, 2); // 폰: 조각을 누르기 쉽게 크게
+  };
+  const faceNow = facing?.steps.at(-1);
+  const endFaces = (apply: boolean) => {
+    if (!facing || !faceNow) return;
+    const { ids, plan, back } = facing;
+    setFacing(null);
+    if (back) flyTo(...back);
+    if (!apply) return setMulti(ids);
+    const { of, fill } = faceNow;
+    const made = [...new Set(of)].map((g) => pieceOf(outlineOf(plan, of, g), plan.faces[g].owner, fill[g], crypto.randomUUID(), plan.faces[g].owner.z, plan.ends));
+    const teams = [...new Set(of)];
+    // 도형에 이어진 선 · 찍힌 도장은 그 도형이 들어간 가장 큰 조각으로
+    const heir = new Map(
+      ids.flatMap((id) => {
+        const f = plan.faces.map((face, i) => ({ face, i })).filter(({ face }) => face.srcs.includes(id)).sort((a, b) => Number(b.face.owner.id === id) - Number(a.face.owner.id === id) || b.face.area - a.face.area)[0];
+        return f ? [[id, made[teams.indexOf(of[f.i])].id] as const] : [];
+      }),
+    );
+    const now = (id: string) => heir.get(id) ?? id;
+    commit(
+      items.flatMap((it): BoardItem[] => {
+        if (it.id === ids[0]) return made;
+        if (ids.includes(it.id)) return [];
+        if (it.type === "link") return now(it.from) === now(it.to) ? [] : [{ ...it, from: now(it.from), to: now(it.to) }];
+        return [it.type === "sticker" && it.pin ? { ...it, pin: now(it.pin) } : it];
+      }),
+    );
+    if (made.length === 1) setActive(made[0].id);
+    showHint(made.length === 1 ? "하나로 합쳤어요 · Ctrl+Z로 되돌려요" : `${made.length}조각으로 나눴어요 · 하나씩 끌어서 옮겨요`);
+  };
+  const addStep = (step: FaceStep) => setFacing((f) => f && { ...f, steps: [...f.steps, step] });
+
+  /** 🧽 한 변만 지우기 (D166) */
+  const cutOne = (side: Side) => {
+    const { item } = side;
+    if (side.loop < 0 && item.kind === "ellipse") return showHint("동그라미는 변이 없어요 · [통째로]로 지워 주세요");
+    const left = cutSide(side);
+    commit(left ? items.map((s) => (s.id === item.id ? left : s)) : without(items, item.id));
   };
 
   // ---------- ⧉ 그룹 (D80) ----------
@@ -2207,6 +2280,13 @@ export default function Board({
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+      // ◇ 면 나누는 중엔 Esc 취소 · Enter 적용 · 스페이스 화면 옮기기만 (D165)
+      if (facing && e.key !== " ") {
+        const on = e.target instanceof Element && e.target.closest("button, [role=dialog], [data-color-maker]");
+        if (e.key === "Escape" && !document.querySelector("[data-color-maker]")) endFaces(false);
+        else if (e.key === "Enter" && !on) endFaces(true);
+        return;
+      }
       // Shift+H 좌우 · Shift+V 위아래 뒤집기 (D79)
       if (edit && e.shiftKey && propItems.length && (e.code === "KeyH" || e.code === "KeyV")) {
         e.preventDefault();
@@ -2794,6 +2874,17 @@ export default function Board({
         >
           {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
+        {facing && faceNow && (
+          <FaceBar
+            count={new Set(faceNow.of).size}
+            brush={facing.brush}
+            canBack={facing.steps.length > 1}
+            onBrush={(brush) => setFacing({ ...facing, brush })}
+            onBack={() => setFacing({ ...facing, steps: facing.steps.slice(0, -1) })}
+            onCancel={() => endFaces(false)}
+            onApply={() => endFaces(true)}
+          />
+        )}
         {edit && propItems.length > 0 && !inPhoto && (
           <div className="min-w-0 sm:ml-1 sm:basis-0 sm:flex-1">
             <PropBar
@@ -2814,6 +2905,11 @@ export default function Board({
                   {oneGroup ? "그룹 풀기" : "⧉ 그룹"}
                 </button>
               )}
+              {faceIds && (
+                <button type="button" onClick={() => startFaces(faceIds)} title="겹친 선을 따라 조각으로 나눠요. 합치거나 따로 칠할 수도 있어요 (두 번 누르기)" className="h-8 whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white hover:bg-neutral-700">
+                  <FacesIcon /> 면 나누기
+                </button>
+              )}
               {maskPair && (
                 <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요" className="h-8 whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white hover:bg-neutral-700">
                   <MaskIcon /> 마스크
@@ -2832,7 +2928,7 @@ export default function Board({
             </PropBar>
           </div>
         )}
-        {selItems.length > 1 ? (
+        {facing ? null : selItems.length > 1 ? (
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" onPointerDown={(e) => e.preventDefault()}>
             {selItems.filter((it) => it.type === "pick").length > 1 && tidyButton}
             <AlignBar count={selItems.length} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => setMulti([])} />
@@ -2951,7 +3047,7 @@ export default function Board({
         ) : edit && propItems.length ? null : (
           <>
           <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
-            <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : tool === "eraser" ? "누르거나 문질러 지워요" : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
+            <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : tool === "eraser" ? (eraseBy === "side" ? "지울 변을 눌러요" : "누르거나 문질러 지워요") : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
               title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
@@ -2960,6 +3056,8 @@ export default function Board({
                 ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
                 : handOn
                   ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
+                  : tool === "eraser" && eraseBy === "side"
+                    ? "도형에서 지울 변을 눌러요 · Esc로 끝내기"
                   : tool === "eraser"
                     ? "지울 것을 누르거나 문질러요 · 사진은 안 지워져요 · Esc로 끝내기"
                   : tool === "laser"
@@ -3008,6 +3106,12 @@ export default function Board({
         style={{ height: `calc(100dvh - ${Math.round(boxTop + barMore) + 16}px)`, minHeight: 420, backgroundColor: paper ?? PAPER, backgroundImage: dotted?.image, backgroundSize: dotted && `${dotted.gap}px ${dotted.gap}px`, backgroundPosition: `${ox}px ${oy - lift}px` }}
         onPointerDownCapture={(e) => {
           if (e.pointerType !== "mouse") setDockOpen(false); // 폰: 보드를 만지면 펼친 막대를 접어요
+          // ◇ 고른 도형들을 두 번 누르면 안으로 들어가요 (D165). 첫 누름에 고른 것이 풀려서 그때 것을 기억해요
+          const was = twice.current;
+          const [bx, by] = toBoard(e);
+          const again = was.ids.length > 1 && e.timeStamp - was.at < 450 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 24;
+          twice.current = { at: e.timeStamp, x: e.clientX, y: e.clientY, ids: again ? was.ids : faceIds && tool === "select" && e.button === 0 && !e.shiftKey && selItems.some((it) => faceIds.includes(it.id) && boxHit(it, bx, by)) ? faceIds : [], on: again };
+          if (again) return e.stopPropagation();
           if (talking && !(e.target instanceof Element && e.target.closest("[data-talk]"))) closeTalk(); // 💬 바깥을 누르면 닫아요 (D86)
           const on = document.activeElement;
           if (on instanceof HTMLElement && on.closest("[data-text-bar], [data-prop-bar]") && on.matches("input, select")) {
@@ -3016,6 +3120,14 @@ export default function Board({
           } else if (on instanceof HTMLElement && on.matches("[data-dock-options] input")) {
             on.blur(); // 펜 두께 숫자: 적용하고 바로 그려요 (D81)
           } else if (editing && on !== areaRef.current) areaRef.current?.focus(); // 쓰던 칸으로 돌아왔다가 그대로 끝나게
+        }}
+        onPointerUpCapture={(e) => {
+          const t = twice.current;
+          if (!t.on) return;
+          twice.current = { ...t, ids: [], on: false };
+          if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
+          eatAfterTouch();
+          startFaces(t.ids);
         }}
         onPointerDown={(e) => {
           // 고른 것 · 쓰는 글 · 열린 상자가 있었으면 첫 누름은 그걸 닫는 데만 써요 (D75)
@@ -3216,7 +3328,7 @@ export default function Board({
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
           items.map((it) => {
             const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
-            if ((it.type === "pick" && !p) || it.type === "link" || it.hidden) return null;
+            if ((it.type === "pick" && !p) || it.type === "link" || it.hidden || facing?.ids.includes(it.id)) return null;
             const isActive = active === it.id;
             return (
               <ItemFrame
@@ -3354,7 +3466,20 @@ export default function Board({
             )}
           </div>
         )}
-        {!handOn && scale > 0 && tool === "eraser" && (
+        {facing && faceNow && scale > 0 && (
+          <FaceLayer
+            plan={facing.plan}
+            step={faceNow}
+            brush={facing.brush}
+            scale={scale}
+            still={handOn}
+            toBoard={toBoard}
+            onJoin={(a, b) => addStep(joinFaces(facing.plan, faceNow, a, b))}
+            onPaint={(g) => facing.brush && facing.brush.color !== faceNow.fill[g] && addStep({ ...faceNow, fill: faceNow.fill.map((c, i) => (i === g ? facing.brush!.color : c)) })}
+          />
+        )}
+        {!handOn && scale > 0 && tool === "eraser" && eraseBy === "side" && <SideEraser items={items} scale={scale} toBoard={toBoard} onCut={cutOne} onMiss={() => showHint("도형의 변을 눌러 주세요 · 다른 것은 [통째로]로 지워요")} />}
+        {!handOn && scale > 0 && tool === "eraser" && eraseBy === "whole" && (
           <EraserLayer
             items={items}
             scale={scale}
@@ -3593,7 +3718,7 @@ export default function Board({
         )}
       </div>
 
-      {!(inPhoto && width < 700) && <ToolDock
+      {!(inPhoto && width < 700) && !facing && <ToolDock
         regions={regions}
         onRegion={goRegion}
         onOverview={showAll}
@@ -3623,7 +3748,7 @@ export default function Board({
         onImages={(f) => void addImages(f)}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
-        eraserBar={(tabIndex) => <EraserBar count={{ ink: wipeable("ink").length, all: wipeable("all").length }} tabIndex={tabIndex} onAsk={() => setHint("")} onWipe={wipeAll} />}
+        eraserBar={(tabIndex) => <EraserBar by={eraseBy} onBy={(by) => { setHint(""); setEraseBy(by); }} count={{ ink: wipeable("ink").length, all: wipeable("all").length }} tabIndex={tabIndex} onAsk={() => setHint("")} onWipe={wipeAll} />}
         stampBar={(tabIndex, fold) => <StampBar value={stamp} wipe={wipe} tabIndex={tabIndex} onChange={changeStamp} onWipe={setWipe} onFold={fold} />}
         talkBar={(tabIndex) => <TalkBar talks={talks} show={talkShow} tabIndex={tabIndex} onShow={setTalkShow} onGo={goTalk} />}
         talkCount={talks.filter((t) => !t.doneAt).length}
@@ -4440,6 +4565,12 @@ function ItemFrame({
   );
 }
 
+const FacesIcon = () => (
+  <svg viewBox="0 0 24 24" className="mr-0.5 inline h-4 w-4 align-[-3px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+    <path d="M10 10h5v5h-5z" fill="currentColor" stroke="none" />
+    <path d="M4 4h11v11H4zM10 10h10v10H10z" />
+  </svg>
+);
 const MaskIcon = () => (
   <svg viewBox="0 0 24 24" className="inline h-4 w-4 align-[-3px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <circle cx="14.5" cy="14.5" r="6" />
@@ -4503,7 +4634,7 @@ function MaskFace({ item, scale, mask, moving, onPhoto, children }: Masked & { c
       <span className="absolute inset-0" aria-hidden>
         <ShapeArt {...s} noLine w={w} h={h} />
       </span>
-      <span className="absolute inset-0" style={{ clipPath: `path("${clip}")` }}>
+      <span className="absolute inset-0" style={{ clipPath: `path(${s.kind === "free" ? "evenodd, " : ""}"${clip}")` }}>
         <span className="absolute" style={{ ...spot, opacity: mask.opacity === undefined ? undefined : mask.opacity / 100 }}>
           {children}
         </span>

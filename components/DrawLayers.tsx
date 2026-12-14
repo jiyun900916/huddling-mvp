@@ -10,12 +10,12 @@ import type { BoardItem, InkItem, ShapeStyle } from "@/lib/types";
 import { ShapeArt } from "./Shapes";
 import { smoothPath } from "./Stickers";
 
-type ToBoard = (e: React.PointerEvent) => readonly [number, number];
-const COVER = "board-cover absolute inset-0 touch-none";
-const Z = { zIndex: 100000 };
+export type ToBoard = (e: React.PointerEvent) => readonly [number, number];
+export const COVER = "board-cover absolute inset-0 touch-none";
+export const Z = { zIndex: 100000 };
 
 /** 끌기를 놓치지 않게 손가락(마우스)을 붙잡아요 */
-const grab = (e: React.PointerEvent) => {
+export const grabPointer = (e: React.PointerEvent) => {
   if (e.button !== 0) return false;
   e.stopPropagation();
   try {
@@ -28,7 +28,7 @@ const grab = (e: React.PointerEvent) => {
 
 const ring = (d: number, stroke: string, fill: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${d}' height='${d}'><circle cx='${d / 2}' cy='${d / 2}' r='${d / 2 - 1.5}' fill='${fill}' stroke='${stroke}' stroke-width='1.5'/></svg>`)}") ${d / 2} ${d / 2}, crosshair`;
-const ERASER_CURSOR = ring(22, "#525252", "rgba(255,255,255,0.6)");
+export const ERASER_CURSOR = ring(22, "#525252", "rgba(255,255,255,0.6)");
 const LASER_CURSOR = ring(14, "#ffffff", "#ef4444");
 const REACH = 10; // 지우개 반지름 (px)
 
@@ -94,7 +94,7 @@ export function EraserLayer({ items, scale, toBoard, onRub, onErase, onMiss }: {
     <div
       className={COVER}
       style={{ ...Z, cursor: ERASER_CURSOR }}
-      onPointerDown={(e) => grab(e) && rub(e)}
+      onPointerDown={(e) => grabPointer(e) && rub(e)}
       onPointerMove={(e) => last.current && rub(e)}
       onPointerUp={done}
       onPointerCancel={done}
@@ -134,7 +134,7 @@ export function LaserLayer({ scale, toBoard }: { scale: number; toBoard: ToBoard
       className={COVER}
       style={{ ...Z, cursor: LASER_CURSOR }}
       onPointerDown={(e) => {
-        if (!grab(e)) return;
+        if (!grabPointer(e)) return;
         const id = e.timeStamp;
         now.current = id;
         const [x, y] = toBoard(e);
@@ -174,7 +174,7 @@ export function CurveLayer({ scale, toBoard, onDraw }: { scale: number; toBoard:
     <div
       className={`${COVER} cursor-crosshair`}
       style={Z}
-      onPointerDown={(e) => grab(e) && setPts([...toBoard(e)])}
+      onPointerDown={(e) => grabPointer(e) && setPts([...toBoard(e)])}
       onPointerMove={(e) => pts && setPts([...pts, ...toBoard(e)])}
       onPointerUp={() => {
         if (pts) onDraw(pts);
@@ -198,7 +198,7 @@ export function LassoLayer({ scale, toBoard, onLasso }: { scale: number; toBoard
     <div
       className={`${COVER} cursor-crosshair`}
       style={Z}
-      onPointerDown={(e) => grab(e) && setPoly([...toBoard(e)])}
+      onPointerDown={(e) => grabPointer(e) && setPoly([...toBoard(e)])}
       onPointerMove={(e) => poly && setPoly([...poly, ...toBoard(e)])}
       onPointerUp={(e) => {
         if (poly) onLasso(poly, e.shiftKey);
@@ -225,7 +225,7 @@ export function ShapeLayer({ scale, style, toBoard, onDraw }: { scale: number; s
       className={`${COVER} cursor-crosshair`}
       style={Z}
       onPointerDown={(e) => {
-        if (!grab(e)) return;
+        if (!grabPointer(e)) return;
         const [x, y] = toBoard(e);
         setD([x, y, x, y, e.shiftKey]);
       }}
