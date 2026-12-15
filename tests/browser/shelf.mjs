@@ -52,7 +52,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     };
     // 예시 기간은 처음 들어온 날 기준: 14일 전 ~ 13일 뒤 (D169)
     const day = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-    const ym = new RegExp(day(-45).slice(0, 7).replace("-", "\\."));
+    const ym = new RegExp(day(-45).slice(5).replace("-", "\\.")); // 올해 날짜는 연도 없이 "11.01 – 12.01"
     ok("시작일이 마지막 날에 걸치면 보임", await span(day(-45), day(-14)));
     ok("끝나는 날이 첫날에 걸치면 보임", await span(day(13), day(30)));
     ok("안 걸치면 안 보임", !(await span(day(-45), day(-15))));
