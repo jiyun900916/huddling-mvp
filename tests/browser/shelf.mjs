@@ -166,7 +166,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(2500);
     const row = page.locator("section[id^=shelf-]", { hasText: "모루 커피 리뉴얼" }).last();
     // 홈에서도 네 종류 글 · 버튼이 똑같아요 (자료가 하나도 없는 프로젝트)
-    for (const [k, what, icon] of [["ref", "레퍼런스", "ref"], ["confirm", "시안", "confirm"], ["final", "최종본", "final"], ["doc", "문서", "doc"], ["all", "전체", "all"]]) {
+    for (const [k, what, icon] of [["ref", "레퍼런스", "ref"], ["confirm", "시안", "draft"], ["final", "최종본", "final"], ["doc", "문서", "doc"], ["all", "전체", "all"]]) {
       await row.getByLabel(/종류$/).selectOption(k);
       ok(`홈 안내 글 · ${what}`, (await row.getByText("아직 비어 있어요").isVisible()) && (await row.locator(`[data-none-icon] [data-icon=${icon}]`).count()) === 1 && (await more(row).isVisible()));
     }

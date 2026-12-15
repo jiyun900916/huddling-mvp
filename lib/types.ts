@@ -49,7 +49,7 @@ export interface Pick {
 /** 🏷️ 자료 종류 (D53): [값, 아이콘 이름(components/Icon.tsx), 이름] */
 export const PICK_STAGES = [
   ["ref", "ref", "레퍼런스"],
-  ["confirm", "confirm", "시안"],
+  ["confirm", "draft", "시안"],
   ["final", "final", "최종본"],
 ] as const;
 export type PickStage = (typeof PICK_STAGES)[number][0];

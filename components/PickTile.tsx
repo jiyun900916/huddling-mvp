@@ -131,7 +131,7 @@ export default function PickTile({
           className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
           aria-label={(label && plainText(label)) ?? (pick.stage === "final" ? "최종본" : "시안")}
         >
-          {label ? <IconText>{label}</IconText> : (pick.stage === "final" ? <><Icon name="final" />{" 최종"}</> : <><Icon name="confirm" />{" 시안"}</>)}
+          {label ? <IconText>{label}</IconText> : (pick.stage === "final" ? <><Icon name="final" />{" 최종"}</> : <><Icon name="draft" />{" 시안"}</>)}
         </span>
       )}
       <PickMenuButton
