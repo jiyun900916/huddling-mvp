@@ -5,17 +5,17 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
   const { ctx, page, errs } = await openKeep(n, site);
   const ok = (name, v, x = "") => console.log(v ? "OK  " : "FAIL", name, x);
   try {
-    await page.getByRole("button", { name: "카페 브랜딩" }).first().click();
+    await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click();
     await page.waitForURL(/drawer/, { timeout: 60000 });
     await page.waitForTimeout(3000);
     const project = page.url();
-    // 예시에 문서 일곱 가지 (D138) · 한셀 안의 표도 보여요
+    // 예시에 문서 다섯 가지 (D169) · 엑셀 안의 표도 보여요
     await page.getByRole("button", { name: /^문서/ }).first().click();
-    const docs = ["브랜드 제안서.hwp", "로고 사용 계약서.docx", "카페 예산표.xlsx", "재료 단가표.cell", "리브랜딩 발표.pptx", "메뉴판 인쇄 확인서.pdf", "Google 시트 (구글이 공개한 예시)"];
+    const docs = ["MORU_작업의뢰서.docx", "MORU_디자인제안.pptx", "MORU_시안회의록.hwpx", "MORU_일정과견적.xlsx", "MORU_수정본검수표.pdf"];
     let seen = 0;
     for (const d of docs) if (await page.getByText(d, { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false)) seen++;
-    ok("예시에 문서 일곱 가지", seen === docs.length, String(seen));
-    ok("한셀 안의 표", await page.getByText("에티오피아 원두").first().waitFor({ timeout: 8000 }).then(() => true, () => false));
+    ok("예시에 문서 다섯 가지", seen === docs.length, String(seen));
+    ok("엑셀 안의 표", await page.getByText("매장 조사").first().waitFor({ timeout: 8000 }).then(() => true, () => false));
     ok("예시만으로는 백업 권유 없음", (await page.getByText("백업해 둘까요?").count()) === 0);
     // 아래 검사는 문서가 없는 데서 시작해요
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => p.kind !== "image").forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
@@ -48,17 +48,20 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const span = async (a, b) => {
       await wd.getByRole("radio", { name: "직접" }).click();
       for (const _ of [1, 2]) { await wd.getByLabel("시작일").fill(a); await wd.getByLabel("마지막 날").fill(b); }
-      return (await wd.getByRole("list", { name: "이 기간의 프로젝트" }).innerText()).includes("카페 브랜딩");
+      return (await wd.getByRole("list", { name: "이 기간의 프로젝트" }).innerText()).includes("모루 커피 리뉴얼");
     };
-    ok("시작일이 마지막 날에 걸치면 보임", await span("2026-11-01", "2026-12-01"));
-    ok("끝나는 날이 첫날에 걸치면 보임", await span("2026-12-20", "2026-12-31"));
-    ok("안 걸치면 안 보임", !(await span("2026-11-01", "2026-11-30")));
+    // 예시 기간은 처음 들어온 날 기준: 14일 전 ~ 13일 뒤 (D169)
+    const day = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+    const ym = new RegExp(day(-45).slice(0, 7).replace("-", "\\."));
+    ok("시작일이 마지막 날에 걸치면 보임", await span(day(-45), day(-14)));
+    ok("끝나는 날이 첫날에 걸치면 보임", await span(day(13), day(30)));
+    ok("안 걸치면 안 보임", !(await span(day(-45), day(-15))));
     await wd.getByRole("button", { name: "저장" }).click();
     await page.waitForTimeout(600);
-    ok("기간 표시 · 없으면 안내", /2026\.11/.test(await wholeHead()) && (await allRow.getByText("이 기간에는 없어요").isVisible()));
+    ok("기간 표시 · 없으면 안내", ym.test(await wholeHead()) && (await allRow.getByText("이 기간에는 없어요").isVisible()));
     await page.getByRole("button", { name: "전체 기간 보기" }).first().click();
     await page.waitForTimeout(600);
-    ok("✕ → 전체 기간", !/2026\.11/.test(await wholeHead()));
+    ok("✕ → 전체 기간", !ym.test(await wholeHead()));
     const sec = page.locator("section[id^=shelf-]").nth(1);
     for (const s of await sec.locator("select").all()) if ((await s.innerHTML()).includes("문서")) await s.selectOption("doc");
     await page.waitForTimeout(800);
@@ -161,7 +164,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.screenshot({ path: `none-${n}.png` });
     await page.goto(site);
     await page.waitForTimeout(2500);
-    const row = page.locator("section[id^=shelf-]", { hasText: "카페 브랜딩" }).last();
+    const row = page.locator("section[id^=shelf-]", { hasText: "모루 커피 리뉴얼" }).last();
     // 홈에서도 네 종류 글 · 버튼이 똑같아요 (자료가 하나도 없는 프로젝트)
     for (const [k, what, icon] of [["ref", "레퍼런스", "ref"], ["confirm", "시안", "confirm"], ["final", "최종본", "final"], ["doc", "문서", "doc"], ["all", "전체", "all"]]) {
       await row.getByLabel(/종류$/).selectOption(k);
@@ -209,8 +212,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await calm();
     ok("전체 보기면 다시 깔때기", (await face.locator("[data-mark]").count()) === 0 && (await width(face)) < 40);
     // 줄 보기와 묶음 보기는 내용이 같아요 (D122)
-    const cafe = page.locator("section[id^=shelf-]", { hasText: "카페 브랜딩" }).last();
-    const bundle = page.locator("li[data-drawer-id]", { hasText: "카페 브랜딩" });
+    const cafe = page.locator("section[id^=shelf-]", { hasText: "모루 커피 리뉴얼" }).last();
+    const bundle = page.locator("li[data-drawer-id]", { hasText: "모루 커피 리뉴얼" });
     const count = (l) => l.evaluate((e) => e.innerText.match(/\d+ · 문서 \d+/)?.[0]);
     await cafe.getByLabel(/종류$/).selectOption("doc");
     const want = await count(cafe);

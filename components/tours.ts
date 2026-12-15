@@ -1,5 +1,5 @@
 // 🧭 따라 하기 연습 목록 (D168)
-// [사용 방법]에서 보고 싶은 연습만 골라 해요. 카페 예시 프로젝트에서 하니 내 자료는 그대로예요.
+// [사용 방법]에서 보고 싶은 연습만 골라 해요. 모루 커피 예시 프로젝트에서 하니 내 자료는 그대로예요.
 // t = 밝게 비출 버튼 (보이는 글자나 이름표에서 찾아요). type = 이 글자를 쓰면 다음으로 넘어가요.
 // 새 기능을 배포하면 여기에 한 줄 더해요.
 
@@ -28,10 +28,10 @@ export type Tour = {
   name: string;
   /** 처음부터 보이는 기본 연습 */
   basic?: boolean;
-  /** 어디서 시작하나요: 홈 · 카페 예시 모아 보기 · 카페 예시 보드 */
+  /** 어디서 시작하나요: 홈 · 모루 커피 예시 모아 보기 · 모루 커피 예시 보드 */
   start: "home" | "drawer" | "board";
-  /** 카페 말고 더 필요한 예시 */
-  needs?: "greenfit";
+  /** 모루 커피 말고 더 필요한 예시 */
+  needs?: "objet";
   steps: TourStep[];
   done: { title: string; sub: string };
 };
@@ -49,7 +49,7 @@ export const TOUR_CATS: { cat: TourCat; label: string }[] = [
 
 const EDIT = /^(편집하기|옮기기 · 꾸미기)$/;
 const ADD = /^＋ 추가하기$/;
-const GREENFIT = /^예시 · 그린핏 앱 런칭\d*$/;
+const OBJET = /^예시 · 오브제 리빙 스토어\d*$/;
 const BACKUP = /^백업\s*내려받기$/;
 const RADIO = "[role=menuitemradio]";
 const SAVE = /^(저장|그래도 새로 담기)$/;
@@ -101,11 +101,11 @@ export const TOURS: Tour[] = [
     cat: "add",
     name: "다른 프로젝트에서 가져오기",
     start: "drawer",
-    needs: "greenfit",
+    needs: "objet",
     steps: [
       { t: ADD, title: "＋ 추가하기를 눌러요" },
       { t: /^프로젝트에서 가져오기$/, title: "프로젝트에서 가져오기를 골라요", sub: "다른 프로젝트에 담아 둔 자료를 불러와요." },
-      { t: GREENFIT, title: "그린핏 예시를 펼쳐요" },
+      { t: OBJET, title: "오브제 예시를 펼쳐요" },
       { t: /^(?!.*모두).+ 고르기$/, title: "가져올 자료를 하나 골라요", sub: "여러 개를 한 번에 골라도 돼요." },
       { t: /^\d+개 담기$/, title: "담기를 눌러요" },
     ],
@@ -132,8 +132,8 @@ export const TOURS: Tour[] = [
     name: "홈 맨 위에 고정하기",
     start: "home",
     steps: [
-      { t: /^예시 · 카페 브랜딩 맨 위에 고정$/, title: "카페 예시를 맨 위에 고정해요", sub: "자주 보는 프로젝트를 위로 올려요." },
-      { t: /^예시 · 카페 브랜딩 고정 풀기$/, title: "한 번 더 누르면 풀려요", sub: "연습이니 다시 풀어 둘게요." },
+      { t: /^예시 · 모루 커피 리뉴얼 맨 위에 고정$/, title: "모루 커피 예시를 맨 위에 고정해요", sub: "자주 보는 프로젝트를 위로 올려요." },
+      { t: /^예시 · 모루 커피 리뉴얼 고정 풀기$/, title: "한 번 더 누르면 풀려요", sub: "연습이니 다시 풀어 둘게요." },
     ],
     done: { title: "고정하고 풀어 봤어요!", sub: "핀 모양을 누르면 언제든 바꿀 수 있어요." },
   },
@@ -142,12 +142,12 @@ export const TOURS: Tour[] = [
     cat: "sort",
     name: "여러 개 골라 다른 프로젝트에 복사하기",
     start: "drawer",
-    needs: "greenfit",
+    needs: "objet",
     steps: [
       { t: /^선택$/, title: "선택을 눌러요", sub: "여러 자료를 한 번에 정리할 수 있어요." },
       { t: /^(?!.*모두).+ 고르기$/, title: "자료를 하나 골라요" },
       { t: /^복사$/, title: "복사를 눌러요", sub: "이동은 옮기고, 제외는 이 프로젝트에서만 빼요." },
-      { t: GREENFIT, title: "그린핏 예시로 복사해요", sub: "원본은 그대로 남아요." },
+      { t: OBJET, title: "오브제 예시로 복사해요", sub: "원본은 그대로 남아요." },
     ],
     done: { title: "골라서 복사했어요!", sub: "실수했으면 바로 뜨는 되돌리기를 눌러요." },
   },
@@ -262,7 +262,7 @@ export const TOURS: Tour[] = [
     steps: [
       { t: BACKUP, title: "백업 내려받기를 눌러요" },
       { t: /^프로젝트 선택해서 내려받기$/, title: "프로젝트 선택해서 내려받기를 골라요" },
-      { t: /^예시 · 카페 브랜딩\d+$/, sel: "label", title: "카페 예시를 골라요" },
+      { t: /^예시 · 모루 커피 리뉴얼\d+$/, sel: "label", title: "모루 커피 예시를 골라요" },
       { t: /^\d+개 내려받기$/, title: "내려받기를 눌러요", sub: "남에게 줄 때는 담당자 연락처도 들어 있는지 확인해요." },
     ],
     done: { title: "프로젝트 파일을 받았어요!", sub: "받은 파일은 불러오기로 그대로 열 수 있어요." },

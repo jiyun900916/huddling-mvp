@@ -45,7 +45,7 @@ export async function openKeep(name, url = URL0) {
   return { ctx, page, errs };
 }
 export async function sampleBoard(page, edit = true) {
-  await page.getByRole("button", { name: "카페 브랜딩" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
+  await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
   await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1000);
   const b = page.getByRole("button", { name: "편집하기" }).first(); if (edit && (await b.isVisible())) await b.click();
 }

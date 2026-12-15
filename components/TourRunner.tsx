@@ -51,7 +51,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain }: { tour: Tou
   const lost = useRef(0);
   const fired = useRef(false); // 한 번 누르면 한 단계만 (글자 칸을 감싼 이름표는 두 번 눌려요)
 
-  // 1. 카페 예시를 열고 시작해요
+  // 1. 모루 커피 예시를 열고 시작해요
   useEffect(() => {
     let alive = true;
     // 열려 있던 창 · 메뉴는 닫고 시작해요
@@ -61,6 +61,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain }: { tour: Tou
       .then((id) => {
         if (!alive) return;
         router.push(tour.start === "home" ? "/" : `/drawer/${id}${tour.start === "board" ? "?view=board" : ""}`);
+        window.scrollTo(0, 0); // 같은 화면이면 아래로 내려가 있을 수 있어요 (D169)
         setReady(true);
       })
       .catch((e) => alive && setError(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 열지 못했어요. 브라우저 저장 공간을 확인해 주세요."));

@@ -101,6 +101,24 @@ async function xlsxTable(zip: import("jszip")): Promise<string[][] | undefined> 
   return rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ""));
 }
 
+/** 미리보기 그림이 한 가지 밝은 색뿐인지 (프로그램이 빈 그림을 넣어 두기도 해요) */
+async function isBlank(b: Blob): Promise<boolean> {
+  try {
+    const bmp = await createImageBitmap(b);
+    const c = document.createElement("canvas");
+    c.width = c.height = 24;
+    const x = c.getContext("2d");
+    if (!x) return false;
+    x.drawImage(bmp, 0, 0, 24, 24);
+    bmp.close();
+    const d = x.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 10 && (d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function zipLook(file: Blob, ext: string): Promise<OfficeLook | null> {
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(file);
@@ -109,7 +127,9 @@ async function zipLook(file: Blob, ext: string): Promise<OfficeLook | null> {
     if (!f) continue;
     const bytes = await f.async("uint8array");
     const type = imageType(bytes);
-    if (type && bytes.length > 200) return { image: new Blob([bytes as BlobPart], { type }) };
+    if (!type || bytes.length <= 200) continue;
+    const image = new Blob([bytes as BlobPart], { type });
+    if (!(await isBlank(image))) return { image }; // 하얗기만 한 미리보기 그림은 건너뛰어요 (D169)
   }
   const read = (n: string) => zip.file(n)?.async("string");
   if (ext === "xlsx" || ext === "cell") {
@@ -120,7 +140,7 @@ async function zipLook(file: Blob, ext: string): Promise<OfficeLook | null> {
   let text = "";
   if (ext === "docx") text = paragraphs((await read("word/document.xml")) ?? "", "w:p", "w:t");
   if (ext === "pptx") text = paragraphs((await read("ppt/slides/slide1.xml")) ?? "", "a:p", "a:t");
-  if (ext === "hwpx") text = ((await read("Preview/PrvText.txt")) ?? "") || paragraphs((await read("Contents/section0.xml")) ?? "", "hp:p", "hp:t");
+  if (ext === "hwpx") text = ((await read("Preview/PrvText.txt")) ?? "").trim() || paragraphs((await read("Contents/section0.xml")) ?? "", "hp:p", "hp:t");
   if (ext === "odt" || ext === "odp") text = paragraphs((await read("content.xml")) ?? "", "text:p", "text:span");
   text = text.trim();
   return text ? { text: text.slice(0, 1500) } : null;

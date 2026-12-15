@@ -1289,6 +1289,16 @@ export async function markTourDone(id: string): Promise<void> {
   if (!done.includes(id)) await setSetting("toursDone", [...done, id]);
 }
 
+/** 🎁 처음 들어온 날 (D169): 예시 일정의 기준이에요. 한 번 정하면 바뀌지 않아요 */
+export async function getFirstVisitDay(): Promise<string> {
+  const had = await getSetting<string>("firstVisitDay");
+  if (had) return had;
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  await setSetting("firstVisitDay", day);
+  return day;
+}
+
 // ---------- 🧹 자동 정리 설정 (D149) ----------
 
 /** 마지막에 고른 트리 방향과 기울기. 다음에 정리할 때 그대로 써요 */

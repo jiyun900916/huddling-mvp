@@ -25,7 +25,8 @@ import type { Drawer, Pick } from "@/lib/types";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
-import { SAMPLES, createSampleDrawer, type SampleKey } from "./sampleDrawer";
+import { createSampleDrawer, type SampleKey } from "./sampleDrawer";
+import SampleShelf from "./SampleShelf";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -158,7 +159,8 @@ export default function HomeScreen() {
       router.push(`/drawer/${id}`);
     } catch (e) {
       void tellUser(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
-      setMaking(null);
+    } finally {
+      setMaking(null); // 홈 화면이 그대로 남아 있어도 다시 누를 수 있게 (D169)
     }
   };
   const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
@@ -260,23 +262,8 @@ export default function HomeScreen() {
         <DrawerShelves picks={picks} drawers={drawers} add={<NewProject />} />
       )}
 
-      {/* 🎁 예시 드로어 만들기 (D55 · D57) — 이미 만든 예시는 안 보여요 */}
-      {picks !== null && !results && SAMPLES.some((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)) && (
-        <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-500">
-          <span><Icon name="gift" /> 예시 프로젝트 만들기</span>
-          {SAMPLES.filter((s) => !drawers.some((d) => d.sample && d.name === s.spec.name)).map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              disabled={making !== null}
-              onClick={() => void makeSample(s.key)}
-              className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-neutral-600 hover:border-neutral-600 hover:text-neutral-900 disabled:opacity-60"
-            >
-              {making === s.key ? "그리는 중… (몇 초)" : s.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* 🎁 예시 프로젝트 (D55 · D169) */}
+      {picks !== null && !results && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} />}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
       {notice && <SaveToast notice={notice} onGo={goToPick} onDone={() => setNotice(null)} />}

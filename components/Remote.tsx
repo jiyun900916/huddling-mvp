@@ -21,7 +21,7 @@ import HelpDialog, { type HelpTab } from "./HelpDialog";
 import TourRunner from "./TourRunner";
 import type { Tour } from "./tours";
 import { NewProjectDialog } from "./NewProject";
-import { fillOldSampleDocs } from "./sampleDrawer";
+import { removeOldSamples } from "./sampleDrawer";
 import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 
@@ -137,7 +137,7 @@ export default function Remote() {
 
   // 전에 만든 카페 예시에 문서 채우기 (D138) — 어느 화면을 열어도
   useEffect(() => {
-    fillOldSampleDocs().catch(() => {});
+    removeOldSamples().catch(() => {});
   }, []);
 
   // 드로어 불러오기 (바뀌면 다시)
