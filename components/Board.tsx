@@ -62,6 +62,8 @@ import { boxHit, drawnCurve, hullOf, inLasso, isLine, stretchLine } from "@/lib/
 import { kitSize, layKit, packKit } from "@/lib/kits";
 import { loadMyThings, useMyThings } from "@/lib/myThings";
 import { KitSave } from "./Kits";
+import StyleGuideFace, { type StylePhoto } from "./StyleGuideFace";
+import { fontsOf, looksLogo, ownColors, photoColors, pickPhotoColors, styleImageOf, styleName } from "@/lib/styleExtract";
 import { showUndo } from "./Undo";
 import { stretchInk, unpackSticker } from "@/lib/unpack";
 import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
@@ -128,7 +130,7 @@ const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "photo" | "unmask" | "bin" | "original" | "unpack" | "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
+type MenuAct = "style" | "photo" | "unmask" | "bin" | "original" | "unpack" | "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
@@ -138,7 +140,8 @@ const ORDER: [string, MenuAct][] = [
 const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
 const HIDE: [string, MenuAct] = ["[:eye:] 숨기기 (Ctrl+Shift+H)", "hide"];
 const MULTI: [string, MenuAct] = ["[:select:] 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
-const PICK_MENU: [string, MenuAct][] = [["열기", "open"], ...ORDER, ["크기·돌리기 처음대로", "reset"], ["직접 나누기", "bin"], COPY, MULTI, HIDE, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
+const STYLE: [string, MenuAct] = ["[:palette:] 스타일 추출", "style"];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], STYLE, ...ORDER, ["크기·돌리기 처음대로", "reset"], ["직접 나누기", "bin"], COPY, MULTI, HIDE, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
 /** 폰: 손을 떼면 바로 화면이 바뀌는데(크게 보기 · 위쪽 막대), 뒤따라 만들어지는 마우스 누름이
     새로 그 자리에 온 것을 눌렀어요. 크게 보기는 바로 닫히고, 도형 대신 옆의 글이 골라졌어요 (D162) */
 const eatAfterTouch = () => {
@@ -160,8 +163,10 @@ const spotIn = (t: EventTarget) => {
   const on = t instanceof Element ? t.closest<SVGElement>("[data-word], [data-check]") : null;
   return { word: num(on?.dataset.word), check: num(on?.dataset.check) };
 };
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+/** 🎨 스타일 가이드 (D170) */
+const STYLE_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["⧉ 복제하기", "copy"], ...ORDER, HIDE, ["[:trash:] 스타일 가이드 지우기 (자료는 남아요)", "delete"]];
 const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["[:trash:] 구역 지우기 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -314,13 +319,15 @@ function cloneItems(list: BoardItem[], ids: string[], by = 0): { list: BoardItem
 const kidsOf = (it: BoardItem | undefined, list: BoardItem[]) =>
   it?.type === "frame" ? list.filter((s) => s.type !== "frame" && s.type !== "link" && inside(s, it)) : [];
 
-const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : MIN_DECOR);
+const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : it.type === "style" ? STYLE_MIN_W : MIN_DECOR);
+const STYLE_MIN_W = 220; // 🎨 스타일 가이드 가장 좁은 폭 (HEX가 잘리지 않게) (D170)
+const STYLE_W = 300;
 
 /** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
 const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
 
 /** 크기 손잡이: 비율 안 지키고 늘리는 칸 (글 · 테이프 · 형광펜 밑줄) */
-const isFree = (it: BoardItem) => (it.type === "pick" && !!it.mask) || it.type === "text" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "ink" && !!it.free) || (it.type === "sticker" && !!stickerOf(it.name).free);
+const isFree = (it: BoardItem) => (it.type === "pick" && !!it.mask) || it.type === "text" || it.type === "style" || it.type === "tape" || it.type === "frame" || it.type === "shape" || (it.type === "ink" && !!it.free) || (it.type === "sticker" && !!stickerOf(it.name).free);
 /** 🧩 낱개로 풀 수 있는 스티커 (D102): 이모지 · 도장 · 내 그림 · 선 그림은 빼고 */
 const canUnpack = (it: BoardItem): it is StickerItem => it.type === "sticker" && !!stickerOf(it.name).slots && !isStamp(it.name);
 
@@ -1514,6 +1521,7 @@ export default function Board({
     }
     if (it.type === "text") return plainText(it.text).trim().split("\n")[0].slice(0, 24) || (it.bg ? "빈 포스트잇" : "빈 글상자");
     if (it.type === "frame") return it.name || "이름 없는 구역";
+    if (it.type === "style") return it.name;
     if (it.type === "link") {
       const a = items.find((s) => s.id === it.from);
       const b = items.find((s) => s.id === it.to);
@@ -1523,7 +1531,7 @@ export default function Board({
   };
 
   const iconOf = (it: BoardItem) =>
-    it.type === "pick" ? <Icon name="image" /> : it.type === "text" ? it.bg ? <Icon name="memo" /> : <Icon name="text" /> : it.type === "frame" ? <Icon name="focus" /> : it.type === "link" ? <Icon name="link" /> : it.type === "ink" ? <Icon name="confirm" /> : it.type === "shape" ? <Icon name="parts" /> : <Icon name="smile" />;
+    it.type === "pick" ? <Icon name="image" /> : it.type === "text" ? it.bg ? <Icon name="memo" /> : <Icon name="text" /> : it.type === "frame" ? <Icon name="focus" /> : it.type === "style" ? <Icon name="palette" /> : it.type === "link" ? <Icon name="link" /> : it.type === "ink" ? <Icon name="confirm" /> : it.type === "shape" ? <Icon name="parts" /> : <Icon name="smile" />;
 
   // 선에서 ⊖ 버튼으로 옮겨 가는 동안 사라지지 않게 잠깐 기다려요
   const linkHover = (id: string | null) => {
@@ -1587,6 +1595,67 @@ export default function Board({
     const it = items.find((s) => s.id === id);
     const next = name.trim();
     if (it?.type === "frame" && next && next !== it.name) commit(update(id, { name: next, tidy: undefined })); // 🧹 이름을 고치면 내 구역이 돼요 (D144)
+    if (it?.type === "style" && next && next !== it.name) commit(update(id, { name: next.slice(0, 40) }));
+  };
+
+  // ---------- 🎨 스타일 추출 (D170) ----------
+  /** 이 보드의 사진 (대표 이미지 고르기 · 교체) */
+  const stylePhotos = (): StylePhoto[] =>
+    items.flatMap((it) => {
+      const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
+      const blob = p && (p.thumb ?? p.image);
+      return p && blob ? [{ id: p.id, label: pickLabel(p), blob, logo: looksLogo(p, pickLabel(p)) }] : [];
+    });
+  /** 높이는 내용에 맞춰요 (실행 취소 기록 없이) */
+  const fitStyle = (id: string, h: number) =>
+    setSaved((prev) => prev && prev.map((s) => (s.id === id && s.type === "style" && Math.abs(s.h - h) > 1 ? { ...s, h } : s)));
+  /** 고른 자료 옆 빈 곳: 오른쪽 → 아래 → 맨 오른쪽 (다른 것을 가리지 않게. 구역은 바탕이라 괜찮아요) */
+  const spotFor = (sel: Box, w: number, h: number, list: BoardItem[]): { x: number; y: number } => {
+    const G = 24;
+    const others = list.filter((it) => it.type !== "link" && it.type !== "frame" && !it.hidden).map(hullOf);
+    const free = (x: number, y: number) => !others.some((o) => x < o.x + o.w + G && x + w + G > o.x && y < o.y + o.h + G && y + h + G > o.y);
+    for (let dx = 0; dx <= 1200; dx += 60) for (let dy = 0; dy <= 600; dy += 40) if (free(sel.x + sel.w + G + dx, sel.y + dy)) return { x: Math.round(sel.x + sel.w + G + dx), y: Math.round(sel.y + dy) };
+    for (let dy = 0; dy <= 1200; dy += 40) for (let dx = 0; dx <= 600; dx += 60) if (free(sel.x + dx, sel.y + sel.h + G + dy)) return { x: Math.round(sel.x + dx), y: Math.round(sel.y + sel.h + G + dy) };
+    const right = others.length ? Math.max(...others.map((o) => o.x + o.w)) : sel.x + sel.w;
+    return { x: Math.round(right + G * 2), y: Math.round(sel.y) };
+  };
+  const extracting = useRef(false);
+  const extractStyle = async (ids: string[]) => {
+    if (extracting.current) return;
+    const chosen = items
+      .filter((it) => ids.includes(it.id) && it.type !== "link" && it.type !== "style" && it.type !== "frame" && !it.hidden)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    if (!chosen.length) return showHint("스타일을 뽑을 자료를 골라 주세요");
+    extracting.current = true;
+    showHint("스타일을 뽑는 중…");
+    try {
+      const mine = ownColors(chosen, looked);
+      const shots = chosen.flatMap((it) => {
+        const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
+        const blob = p && (p.thumb ?? p.image);
+        return p && blob ? [{ p, blob, logo: looksLogo(p, pickLabel(p)) }] : [];
+      });
+      const cands = (await Promise.all(shots.map((s) => photoColors(s.blob).catch(() => [])))).flat();
+      const colors = [...mine, ...pickPhotoColors(cands, mine)];
+      const face = shots.find((s) => s.logo) ?? shots[0];
+      const image = face ? ((await styleImageOf(face.blob, face.p.id, face.logo)) ?? undefined) : undefined;
+      const fonts = fontsOf(chosen, looked, plainText);
+      const now = latest.current;
+      const taken = now.flatMap((it) => (it.type === "style" ? [it.name] : []));
+      const sel = boundsOf(chosen.map(hullOf));
+      const estH = 44 + (image ? 200 : 0) + (colors.length ? Math.ceil(Math.min(colors.length, 12) / 4) * 58 + 26 : 0) + (fonts.length ? fonts.length * 64 + 26 : 0) + 40;
+      const at = spotFor(sel, STYLE_W, estH, now);
+      const it: BoardItem = { id: crypto.randomUUID(), type: "style", name: styleName(name, taken), x: at.x, y: at.y, w: STYLE_W, h: estH, rotate: 0, z: Math.max(0, ...now.map((s) => s.z)) + 1, colors, fonts, image, tags: [], memo: "" };
+      commit([...now, it], now);
+      askBackupOnce();
+      setMulti([]);
+      setActive(it.id);
+      showHint(`스타일 가이드를 만들었어요 · ${it.name}`);
+    } catch {
+      showHint("스타일을 뽑지 못했어요");
+    } finally {
+      extracting.current = false;
+    }
   };
 
   // ---------- ✍️ 글 (S25b ①) ----------
@@ -2800,7 +2869,16 @@ export default function Board({
       // 폰에서도 복제: 조금 옆에 (D88). 여러 개 · 그룹을 골랐으면 모두
       const many = multi.includes(it.id) ? multi : [it.id];
       const c = cloneItems(items, [...many, ...kidsOf(it, items).map((s) => s.id)], 24);
-      commit(c.list);
+      const copies = new Set(many.flatMap((id) => c.idOf.get(id) ?? []));
+      const taken = c.list.flatMap((s) => (s.type === "style" && !copies.has(s.id) ? [s.name] : []));
+      // 🎨 복제한 스타일 가이드는 다음 번호로 (모루 스타일 03)
+      const named = c.list.map((s) => {
+        if (s.type !== "style" || !copies.has(s.id)) return s;
+        const n = styleName(name, taken);
+        taken.push(n);
+        return { ...s, name: n };
+      });
+      commit(named);
       const next = many.flatMap((id) => c.idOf.get(id) ?? []);
       setMulti(next.length > 1 ? next : []);
       setActive(next.length > 1 ? null : next[0]);
@@ -2810,6 +2888,7 @@ export default function Board({
     } else if (act === "hide") setHidden(it.id, true);
     else if (act === "multi") toggleMulti(it.id);
     else if (act === "rename") setRenaming(it.id);
+    else if (act === "style") void extractStyle(multi.includes(it.id) ? multi : [it.id]);
     else if (act === "zoomto") goRegion(it);
     else reorder(it.id, act);
   };
@@ -2936,7 +3015,7 @@ export default function Board({
         {facing ? null : selItems.length > 1 ? (
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" onPointerDown={(e) => e.preventDefault()}>
             {selItems.filter((it) => it.type === "pick").length > 1 && tidyButton}
-            <AlignBar count={selItems.length} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => setMulti([])} />
+            <AlignBar count={selItems.length} onStyle={() => void extractStyle(selItems.map((it) => it.id))} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => setMulti([])} />
           </div>
         ) : activeLink ? (
           <div data-prop-bar className="min-w-0 basis-full">
@@ -3346,7 +3425,7 @@ export default function Board({
                 bare={inPhoto?.id === it.id}
                 faded={rubbed.includes(it.id)}
                 upright={editing === it.id || wording?.id === it.id}
-                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : decorLabel(it)}
+                label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : it.type === "style" ? `스타일 가이드 ${it.name}` : decorLabel(it)}
                 onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false, ...spotIn(e.target) })}
                 onSizeDown={(e) =>
                   start(e, {
@@ -3439,6 +3518,18 @@ export default function Board({
                   >
                     <ShapeArt {...it} hit />
                   </div>
+                ) : it.type === "style" ? (
+                  <StyleGuideFace
+                    item={it}
+                    scale={scale}
+                    active={isActive}
+                    photos={stylePhotos}
+                    renaming={renaming === it.id}
+                    onChange={(patch) => commit(update(it.id, patch))}
+                    onFit={(h) => fitStyle(it.id, h)}
+                    onRename={(n) => rename(it.id, n)}
+                    onStartRename={() => setRenaming(it.id)}
+                  />
                 ) : it.type === "frame" ? (
                   <FrameFace
                     item={it}
@@ -3866,7 +3957,7 @@ export default function Board({
               </span>
             </div>
           )}
-          {(menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? MASK_MENU : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "style" ? STYLE_MENU : menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? MASK_MENU : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -3977,6 +4068,7 @@ function AlignButtons({ where, onAlign }: { where?: string; onAlign: (k: AlignKi
 
 function AlignBar({
   count,
+  onStyle,
   onAlign,
   onSpread,
   onTidy,
@@ -3984,6 +4076,7 @@ function AlignBar({
   onClear,
 }: {
   count: number;
+  onStyle: () => void;
   onAlign: (k: AlignKind) => void;
   onSpread: (axis: "x" | "y", gap?: number) => void;
   onTidy: (gap: number) => void;
@@ -4026,6 +4119,9 @@ function AlignBar({
           ▦ 균등
         </button>
       </div>
+      <button type="button" onClick={onStyle} title="고른 자료의 색 · 글꼴 · 대표 이미지를 스타일 가이드로" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100">
+        <Icon name="palette" /> 스타일 추출
+      </button>
       <button type="button" onClick={onErase} title="Delete" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50">
         지우기
       </button>

@@ -418,6 +418,34 @@ export interface FrameItem extends BoardItemBase {
   name: string;
 }
 
+/** 🎨 스타일 가이드 (D170): 고른 자료에서 뽑은 색 · 글꼴 · 대표 이미지 · 키워드 · 메모.
+ * 원본과 따로 저장해요 — 원본을 지워도 값과 작게 줄인 대표 이미지는 남아요. h는 내용에 맞춰 저절로 */
+export interface StyleFont {
+  font: FontId;
+  weight: number;
+  size: number;
+  color: string;
+  sample: string;
+}
+export interface StyleImage {
+  src: string; // 작게 줄인 그림 (data URL)
+  ratio: number; // 가로 ÷ 세로
+  fit: "contain" | "cover"; // 맞춤 · 채우기
+  logo?: boolean;
+  clear?: boolean; // 투명 PNG
+  pickId?: string; // 어디서 왔는지 (지워져도 괜찮아요)
+}
+export interface StyleItem extends BoardItemBase {
+  type: "style";
+  name: string;
+  folded?: boolean;
+  colors: string[]; // #RRGGBB
+  fonts: StyleFont[];
+  image?: StyleImage;
+  tags: string[];
+  memo: string;
+}
+
 /** 🔗 연결선: from 칸 → to 칸. 칸을 옮기면 따라와요. x·y·w·h는 안 써요(0) (D43) */
 export interface LinkItem extends BoardItemBase {
   type: "link";
@@ -431,7 +459,7 @@ export interface LinkItem extends BoardItemBase {
   label?: string;
 }
 
-export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | ShapeItem | FrameItem | LinkItem;
+export type BoardItem = PickItem | TextItem | StickerItem | TapeItem | InkItem | ShapeItem | FrameItem | LinkItem | StyleItem;
 
 /** [＋ 꾸미기]에서 고른 것 · [최근]에 남는 것 */
 export type DecorPreset =
