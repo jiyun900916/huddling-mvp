@@ -2,11 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { addFiles } from "./addFiles";
+import { showUndo } from "./Undo";
 import { usePickInfo } from "./PickMenu";
 import type { PickStage } from "@/lib/types";
 
 /** ＋ 문서 추가: 바로 파일 고르기 (D114). 모양은 AddMenu에서 정해요 */
-export default function AddHere({ drawerId, stage, what, className, onAdded, children = `＋ ${what} 추가` }: { drawerId: string; stage: PickStage | "doc"; what: string; className: string; onAdded?: () => void; children?: ReactNode }) {
+export default function AddHere({ drawerId, stage, what, className, onAdded, tellDoc, children = `＋ ${what} 추가` }: { drawerId: string; stage: PickStage | "doc"; what: string; className: string; onAdded?: () => void; /** 다른 종류를 보는 중이라 담은 문서가 안 보일 때 알려 줘요 */ tellDoc?: boolean; children?: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   const openInfo = usePickInfo();
@@ -33,9 +34,11 @@ export default function AddHere({ drawerId, stage, what, className, onAdded, chi
           e.target.value = "";
           if (!files.length) return;
           setBusy(true);
-          const first = await addFiles(files, { drawerId, stage });
+          let docs = 0;
+          const first = await addFiles(files, { drawerId, stage, onPick: () => docs++ });
           setBusy(false);
           onAdded?.();
+          if (docs && tellDoc) showUndo("[문서]에 담았어요", () => {}, "");
           if (first && stage !== "ref") openInfo(first); // 시안 · 최종본은 어떤 작업인지 골라요
         }}
       />

@@ -12,6 +12,7 @@ import type { DecorPreset, Kit, PenStyle, ShapeStyle } from "@/lib/types";
 import LineIcon from "./Icon";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
+import { MOUSE_ONLY, TOUCH_ONLY, shootInto } from "./camera";
 import { SHAPE_GROUPS, ShapeBar, ShapeIcon } from "./Shapes";
 import { SHAPE_NAMES } from "@/lib/shapeNames";
 import { BRUSHES, colorsOf } from "./Stickers";
@@ -22,14 +23,14 @@ export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "n
 /** 편집하기를 눌러야 쓰는 도구 (D74) */
 export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "path", "shape", "frame", "link"]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 [넣기] 목록에서 열어요 */
-type Slot = Tool | "marker" | "insert" | "sticker" | "image" | "hide" | "|";
+type Slot = Tool | "marker" | "insert" | "sticker" | "camera" | "image" | "hide" | "|";
 const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "eraser", "laser", "|", "stamp", "comment", "|"];
 const EDIT_SLOTS: Slot[] = ["select", "|", "pen", "eraser", "|", "note", "text", "shape", "insert", "|", "frame", "link", "comment", "|"];
 /** 묶음 (D159): 옆의 ▴를 누르면 위로 열려요. [도구, 단축키] */
 type Group = "select" | "insert" | "shape";
 const GROUPS: Record<"select" | "insert", [Exclude<Slot, "|">, string][]> = {
   select: [["select", "V"], ["lasso", "Q"]],
-  insert: [["image", ""], ["sticker", ""], ["stamp", "D"]],
+  insert: [["camera", ""], ["image", ""], ["sticker", ""], ["stamp", "D"]],
 };
 const MENU_W = 168;
 export type NoteChoice = { bg: string; lined?: boolean };
@@ -56,6 +57,7 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
       {name === "laser" && <path d="M4.5 19.5l9-9M16.5 3.5v3M20.5 7.5h-3M19.8 4.2l-2 2M13.5 5l1 1M19 10.5l-1-1" {...p} />}
       {name === "lasso" && <path d="M8 16.5C5 15.7 3.5 13.5 3.5 11 3.5 7 7.3 4.5 12 4.5s8.5 2.5 8.5 6.2-3.8 6.3-8.5 6.3c-1 0-2-.1-2.8-.3M8 16.5a1.8 1.8 0 1 0-.8 2.6c1 .7.6 1.8-.7 2.4" {...p} />}
       {name === "sticker" && <path d="M20 12.5A8 8 0 1 0 12.5 20M20 12.5L12.5 20M20 12.5c-4.5-.5-8 3-7.5 7.5M9 9.5v.5M14.5 9.5v.5M8.8 13.5c.7.9 1.5 1.3 2.5 1.4" {...p} />}
+      {name === "camera" && <path d="M3.5 7.5h4L9.5 5h5l2 2.5h4v12h-17zM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z" {...p} />}
       {name === "image" && <path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5zM4.5 16l4.5-4.5 7.5 8M14 14l2-2 3.5 3.5M14.5 8.5h.01" {...p} />}
       {name === "shape" && (
         <>
@@ -98,6 +100,7 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
   path: ["경로 글자", "경로 글자 · 선을 그으면 글이 따라가요"],
   sticker: ["스티커", "스티커 · 내 것 · 묶음 · 테이프"],
+  camera: ["카메라", "카메라 · 찍어서 보드에 넣기"],
   image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
   shape: ["도형", "도형 (S) · 옆의 화살표에서 모양을 골라요"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
@@ -155,7 +158,7 @@ export default function ToolDock({
   recent: DecorPreset[];
   onKit: (k: Kit) => void; // ⭐ 묶음 꺼내기 (D99)
   onMyFont: (id: MyId) => void; // ＋ 내 글꼴로 글 쓰기 (D100)
-  onImages: (files: File[]) => void;
+  onImages: (files: File[]) => Promise<unknown>;
   onUndo: (() => void) | null; // null = 되돌릴 게 없어요
   onRedo: (() => void) | null;
   regions: RegionLink[];
@@ -246,7 +249,7 @@ export default function ToolDock({
     if (bar) setMenuAt(Math.max(0, Math.min(cell.left - bar.left, bar.width - MENU_W)));
     menuFrom.current = el;
     setPanel(panel === g ? "" : g);
-    if (byKey) requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>('[data-group-menu] [aria-checked="true"], [data-group-menu] button')?.focus());
+    if (byKey) requestAnimationFrame(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-group-menu] [aria-checked="true"], [data-group-menu] button') ?? [])].find((b) => b.offsetParent)?.focus());
   };
   const closeGroup = () => {
     setPanel("");
@@ -270,6 +273,11 @@ export default function ToolDock({
       return;
     }
     setPanel("");
+    if (t === "camera") {
+      setOpen(false);
+      shootInto((photo) => onImages([photo]));
+      return;
+    }
     if (t === "image") {
       fileRef.current?.click();
       return;
@@ -364,7 +372,7 @@ export default function ToolDock({
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
           setOpen(false);
-          if (files.length) onImages(files);
+          if (files.length) void onImages(files);
         }}
       />
 
@@ -452,7 +460,7 @@ export default function ToolDock({
             data-group-menu
             role="menu"
             aria-label={panel === "select" ? "선택 도구" : panel === "shape" ? "도형 고르기" : "넣기"}
-            className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
+            className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-neutral-200"
             style={{ left: menuAt, width: MENU_W }}
             onKeyDown={(e) => {
               if (e.key === "Tab") return setPanel("");
@@ -460,7 +468,7 @@ export default function ToolDock({
               e.preventDefault();
               e.stopPropagation(); // 보드가 움직이지 않게
               if (e.key === "Escape") return closeGroup();
-              const all = [...e.currentTarget.querySelectorAll("button")];
+              const all = [...e.currentTarget.querySelectorAll("button")].filter((b) => b.offsetParent); // 안 보이는 [카메라]는 빼요
               const at = all.indexOf(document.activeElement as HTMLButtonElement);
               all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
             }}
@@ -495,10 +503,17 @@ export default function ToolDock({
                 aria-checked={tool === t}
                 title={LABEL[t][1]}
                 onClick={() => pick(t)}
-                className={`flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-left ${tool === t ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${tool === t ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
               >
                 <Icon name={t} />
-                {LABEL[t][0]}
+                {t === "image" ? (
+                  <>
+                    <span className={MOUSE_ONLY}>{LABEL.image[0]}</span>
+                    <span className={TOUCH_ONLY}>사진</span>
+                  </>
+                ) : (
+                  LABEL[t][0]
+                )}
                 {key && <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">{key}</span>}
               </button>
             ))}

@@ -36,7 +36,7 @@ import PropBar, { hasRadius, radiusOf, type PropField } from "./PropBar";
 import { LEAN_RANGE, SIDES, isOpen, shapePath } from "@/lib/shapePath";
 import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
 import { cutSide, type Side } from "@/lib/sides";
-import { FaceBar, FaceLayer, firstStep, joinFaces, type FaceStep } from "./FaceLayer";
+import { FaceBar, FaceLayer, firstStep, joinFaces, paintFace, stackOf, type Brush, type FaceStep } from "./FaceLayer";
 import { SideEraser } from "./SideEraser";
 import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, unMask } from "@/lib/mask";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
@@ -407,7 +407,7 @@ export default function Board({
   const [edit, setEdit] = useState(false); // ✏️ 편집하기 (D74). 꺼져 있으면 배치가 잠겨요
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [eraseBy, setEraseBy] = useState<EraseBy>("whole"); // 🧽 통째로 · 한 변만 (D166)
-  const [facing, setFacing] = useState<{ ids: string[]; plan: Plan; steps: FaceStep[]; brush: { color: string | null } | null; back?: [number, number, number] } | null>(null); // ◇ 면 나누기 (D165). back = 들어가기 전 화면
+  const [facing, setFacing] = useState<{ ids: string[]; plan: Plan; steps: FaceStep[]; brush: Brush; back?: [number, number, number] } | null>(null); // ◇ 면 나누기 (D165). back = 들어가기 전 화면
   const twice = useRef<{ at: number; x: number; y: number; ids: string[]; on: boolean }>({ at: 0, x: 0, y: 0, ids: [], on: false }); // 고른 도형을 두 번 눌렀나요?
   const [rubbed, setRubbed] = useState<string[]>([]); // 🧽 문지르는 중인 선 (떼면 지워요)
   const [stamp, setStamp] = useState<StampStyle>(DEFAULT_STAMP); // 🔖 (D90)
@@ -1200,7 +1200,7 @@ export default function Board({
   const addImages = async (files: File[]) => {
     const made: { id: string; w: number; h: number }[] = [];
     let fail = "";
-    if (files.some(isImageFile) && (await askIfDone(drawerId)) === "no") return; // 🔒 완료한 프로젝트 (D132)
+    if (files.some(isImageFile) && (await askIfDone(drawerId)) === "no") return false; // 🔒 완료한 프로젝트 (D132)
     for (const f of files) {
       if (!isImageFile(f)) {
         fail = "사진 파일만 넣을 수 있어요";
@@ -1216,7 +1216,7 @@ export default function Board({
       }
     }
     if (fail) showHint(fail);
-    if (!made.length) return;
+    if (!made.length) return false;
     const ids = new Set(made.map((m) => m.id));
     const base = latest.current.filter((s) => !ids.has(s.id));
     const z = Math.max(0, ...base.map((s) => s.z)) + 1;
@@ -1226,6 +1226,7 @@ export default function Board({
     });
     commit([...base, ...added], latest.current);
     askBackupOnce();
+    return true;
   };
 
   const selItems = items.filter((it) => multi.includes(it.id) && it.type !== "link" && !it.hidden);
@@ -1307,9 +1308,13 @@ export default function Board({
     setFacing(null);
     if (back) flyTo(...back);
     if (!apply) return setMulti(ids);
-    const { of, fill } = faceNow;
-    const made = [...new Set(of)].map((g) => pieceOf(outlineOf(plan, of, g), plan.faces[g].owner, fill[g], crypto.randomUUID(), plan.faces[g].owner.z, plan.ends));
-    const teams = [...new Set(of)];
+    const { of, fill, line } = faceNow;
+    const stack = stackOf(plan, faceNow);
+    const teams = stack.map(({ g }) => g);
+    const made = stack.map(({ g, z }) => {
+      const { owner } = plan.faces[g];
+      return pieceOf(outlineOf(plan, of, g), { ...owner, color: line[g] ?? owner.color, noLine: line[g] === null || undefined }, fill[g], crypto.randomUUID(), z, plan.ends);
+    });
     // 도형에 이어진 선 · 찍힌 도장은 그 도형이 들어간 가장 큰 조각으로
     const heir = new Map(
       ids.flatMap((id) => {
@@ -3475,7 +3480,10 @@ export default function Board({
             still={handOn}
             toBoard={toBoard}
             onJoin={(a, b) => addStep(joinFaces(facing.plan, faceNow, a, b))}
-            onPaint={(g) => facing.brush && facing.brush.color !== faceNow.fill[g] && addStep({ ...faceNow, fill: faceNow.fill.map((c, i) => (i === g ? facing.brush!.color : c)) })}
+            onPaint={(g) => {
+              const next = facing.brush && paintFace(faceNow, g, facing.brush);
+              if (next) addStep(next);
+            }}
           />
         )}
         {!handOn && scale > 0 && tool === "eraser" && eraseBy === "side" && <SideEraser items={items} scale={scale} toBoard={toBoard} onCut={cutOne} onMiss={() => showHint("도형의 변을 눌러 주세요 · 다른 것은 [통째로]로 지워요")} />}
@@ -3745,7 +3753,7 @@ export default function Board({
           addText(null, false, undefined, next);
         }}
         recent={recent}
-        onImages={(f) => void addImages(f)}
+        onImages={addImages}
         onUndo={past.length ? undo : null}
         onRedo={future.length ? redo : null}
         eraserBar={(tabIndex) => <EraserBar by={eraseBy} onBy={(by) => { setHint(""); setEraseBy(by); }} count={{ ink: wipeable("ink").length, all: wipeable("all").length }} tabIndex={tabIndex} onAsk={() => setHint("")} onWipe={wipeAll} />}

@@ -6,11 +6,12 @@
 import { useEffect, useState } from "react";
 
 const UNDO_MS = 5000; // D30
-type Note = { text: string; undo: () => unknown; key: number };
+type Note = { text: string; undo: () => unknown; label: string; key: number };
 let tell: (n: Note) => void = () => {};
 
-export function showUndo(text: string, undo: () => unknown) {
-  tell({ text, undo, key: Date.now() });
+/** label: 버튼 이름. [한 장 더 찍기]처럼 되돌리기가 아닌 것도 있어요. 비우면 알리기만 해요 */
+export function showUndo(text: string, undo: () => unknown, label = "되돌리기") {
+  tell({ text, undo, label, key: Date.now() });
 }
 
 /** 뺀 것을 원래 자리에 다시 끼워요 (D148) */
@@ -38,7 +39,7 @@ export default function UndoHost() {
       className="fixed inset-x-0 bottom-5 z-[95] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
     >
       <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{note.text}</span>
-      <button
+      {note.label && <button
         type="button"
         onClick={() => {
           setNote(null);
@@ -46,8 +47,8 @@ export default function UndoHost() {
         }}
         className="shrink-0 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25"
       >
-        되돌리기
-      </button>
+        {note.label}
+      </button>}
     </div>
   );
 }

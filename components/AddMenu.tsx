@@ -9,11 +9,15 @@ import AddHere from "./AddHere";
 import BringDialog from "./BringDialog";
 import PasteItem from "./PasteItem";
 import PickDialog, { type Incoming } from "./PickDialog";
+import { usePickInfo } from "./PickMenu";
+import { addFiles } from "./addFiles";
+import { shootInto, useTouch } from "./camera";
 import { kindName } from "./PickChoices";
 import { ToolArrow } from "./ToolSelect";
 import { PICK_STAGES, isDone, type Drawer, type PickStage } from "@/lib/types";
 
 type Stage = PickStage | "doc" | "all";
+const TALL = 290; // 폰에서 목록이 가장 길 때의 높이
 /** "전체"를 보는 중에 추가하면 레퍼런스로 담아요 */
 const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
 const iconOf = (stage: Stage) => PICK_STAGES.find(([k]) => k === toOf(stage))?.[1] ?? "doc";
@@ -25,7 +29,7 @@ const iconOf = (stage: Stage) => PICK_STAGES.find(([k]) => k === toOf(stage))?.[
  */
 export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean }) {
   // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
-  const [step, setStep] = useState<"closed" | "menu" | "addTo" | "takeTo" | "take">("closed");
+  const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take">("closed");
   const [target, setTarget] = useState(drawerId);
   const [pasted, setPasted] = useState<Incoming | null>(null); // 붙여 넣은 링크 · 캡처
   const onPasted = (one: Incoming) => {
@@ -34,12 +38,30 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
   };
   const to = toOf(stage);
   const what = kindName(to);
-  const item = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-neutral-800 hover:bg-neutral-100";
+  const touch = useTouch(); // 폰 · 태블릿은 카메라 · 사진 · 파일을 크게, 나머지는 줄 아래에
+  const item = touch
+    ? "flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-left text-base text-neutral-900 active:bg-neutral-100 [&_svg]:text-xl"
+    : "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-neutral-800 hover:bg-neutral-100";
   const open = step !== "closed";
+  const [up, setUp] = useState(false); // 아래 자리가 모자라면 버튼 위로 떠요
   const addLabel = (
     <>
-      <Icon name={iconOf(stage)} /> {what} 추가
+      <Icon name={touch && to !== "doc" ? "image" : iconOf(stage)} /> {!touch ? `${what} 추가` : to === "doc" ? "파일" : "사진"}
     </>
+  );
+  const openInfo = usePickInfo();
+  const shoot = (id: string) => {
+    setStep("closed");
+    shootInto(async (photo) => {
+      const first = await addFiles([photo], { drawerId: id, stage: to });
+      if (!first || to === "ref") return first;
+      openInfo(first); // 시안 · 최종본은 어떤 작업인지 골라요
+    });
+  };
+  const paste = to === "ref" && (
+    <PasteItem className={item} helpClass="px-3 py-1.5" onUrl={(url) => onPasted({ kind: "link", url })} onImage={(file) => onPasted({ kind: "image", file })}>
+      <Icon name="clip" /> 링크 · 캡처 붙여 넣기
+    </PasteItem>
   );
   const take = (id: string) => {
     setTarget(id);
@@ -62,7 +84,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
     };
   }, [inMenu]);
   // 메뉴는 화면을 밀지 않고 위에 떠요
-  const box = `absolute top-full z-30 mt-1.5 w-max max-w-64 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg max-sm:max-w-48 ${bar ? "right-0" : "left-1/2 -translate-x-1/2"}`;
+  const box = `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-64 border border-neutral-200 bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? "right-0" : "left-1/2 -translate-x-1/2"}`;
 
   return (
     <div ref={boxRef} className={bar ? "contents" : "flex w-full flex-col items-center gap-2"}>
@@ -70,7 +92,11 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
         <button
           type="button"
           aria-expanded={open}
-          onClick={() => setStep(open ? "closed" : "menu")}
+          onClick={(e) => {
+            const at = e.currentTarget.getBoundingClientRect();
+            setUp(touch && innerHeight - at.bottom < TALL && at.top > TALL);
+            setStep(open ? "closed" : "menu");
+          }}
           className={`flex items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-500 text-sm font-medium text-white hover:bg-neutral-600 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
         >
           ＋ 추가하기
@@ -78,10 +104,11 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
         </button>
         {step === "menu" && (
           <div role="group" aria-label="추가하기" className={box}>
-            {to === "ref" && (
-              <PasteItem className={item} helpClass="px-3 py-1.5" onUrl={(url) => onPasted({ kind: "link", url })} onImage={(file) => onPasted({ kind: "image", file })}>
-                <Icon name="clip" /> 링크 · 캡처 붙여 넣기
-              </PasteItem>
+            {!touch && paste}
+            {touch && to !== "doc" && (
+              <button type="button" onClick={() => (drawerId ? shoot(drawerId) : setStep("shootTo"))} className={item}>
+                <Icon name="camera" /> 카메라
+              </button>
             )}
             {drawerId ? (
               <AddHere drawerId={drawerId} stage={to} what={what} onAdded={() => setStep("closed")} className={item}>
@@ -92,12 +119,19 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
                 {addLabel}
               </button>
             )}
+            {touch && drawerId && to !== "doc" && (
+              <AddHere drawerId={drawerId} stage="doc" what="문서" tellDoc={stage !== "all"} onAdded={() => setStep("closed")} className={item}>
+                <Icon name="doc" /> 파일
+              </AddHere>
+            )}
+            {touch && <div className="mx-4 my-1 h-px bg-neutral-200" />}
+            {touch && paste}
             <button type="button" onClick={() => (drawerId ? take(drawerId) : setStep("takeTo"))} className={item}>
               <span aria-hidden><Icon name="folder" /></span> 프로젝트에서 가져오기
             </button>
           </div>
         )}
-        {(step === "addTo" || step === "takeTo") && (
+        {(step === "addTo" || step === "shootTo" || step === "takeTo") && (
           <div role="group" aria-label="넣을 프로젝트" className={`max-h-56 overflow-y-auto ${box}`}>
             <button type="button" onClick={() => setStep("menu")} className={`${item} text-xs text-neutral-500`}>
               ‹ 어느 프로젝트에 넣을까요?
@@ -115,7 +149,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
                   {name}
                 </AddHere>
               ) : (
-                <button key={d.id} type="button" onClick={() => take(d.id)} className={item}>
+                <button key={d.id} type="button" onClick={() => (step === "shootTo" ? shoot(d.id) : take(d.id))} className={item}>
                   {name}
                 </button>
               );
