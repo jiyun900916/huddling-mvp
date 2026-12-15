@@ -58,8 +58,22 @@ export async function photoColors(blob: Blob, max = 8): Promise<{ hex: string; n
   x.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   const d = x.getImageData(0, 0, w, h).data;
+  // 저장할 때 투명 PNG는 흰 바탕이 돼요. 테두리가 거의 다 흰색이면 그 흰 바탕은 색으로 치지 않아요 (D170)
+  // 흰색: 저장할 때 압축되며 살짝 틀어진 흰색(#FDFDF4 같은)까지
+  const white = (i: number) => Math.min(d[i], d[i + 1], d[i + 2]) >= 238 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) <= 14;
+  let edge = 0;
+  let edgeWhite = 0;
+  for (let yy = 0; yy < h; yy++)
+    for (let xx = 0; xx < w; xx++) {
+      if (yy > 0 && yy < h - 1 && xx > 0 && xx < w - 1) continue;
+      const i = (yy * w + xx) * 4;
+      if (d[i + 3] < 128) continue;
+      edge++;
+      if (white(i)) edgeWhite++;
+    }
+  const onWhite = edge > 0 && edgeWhite / edge >= 0.9;
   const px: { rgb: [number, number, number]; lab: [number, number, number] }[] = [];
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 128) px.push({ rgb: [d[i], d[i + 1], d[i + 2]], lab: lab(d[i], d[i + 1], d[i + 2]) });
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 128 && !(onWhite && white(i))) px.push({ rgb: [d[i], d[i + 1], d[i + 2]], lab: lab(d[i], d[i + 1], d[i + 2]) });
   if (!px.length) return [];
   // k-평균: 시작점은 서로 먼 점부터 (늘 같은 결과)
   const K = Math.min(8, px.length);
@@ -103,6 +117,8 @@ export async function photoColors(blob: Blob, max = 8): Promise<{ hex: string; n
       return { hex: toHex(avg[0], avg[1], avg[2]), n: mine.length };
     })
     .filter((v): v is { hex: string; n: number } => !!v)
+    // 아주 적은 색(5% 미만)은 빼요: 로고 테두리가 바탕과 섞인 중간색 같은 것
+    .filter((v, _, all) => all.length === 1 || v.n >= px.length * 0.05)
     .sort((a, b) => b.n - a.n);
   const kept: { hex: string; n: number }[] = [];
   for (const o of out) {
@@ -185,9 +201,28 @@ export async function styleImageOf(blob: Blob, pickId: string, logo: boolean): P
         clear = true;
         break;
       }
+    // 테두리가 거의 흰색(투명 PNG가 흰 바탕이 된 로고 · 흰 바탕 사진)이거나 아주 길쭉하면 통째로 보여요
+    let edge = 0;
+    let edgeWhite = 0;
+    const step = Math.max(1, Math.round((w + h) / 120));
+    const at = (xx: number, yy: number) => {
+      const i = (yy * w + xx) * 4;
+      edge++;
+      if (Math.min(d[i], d[i + 1], d[i + 2]) >= 238 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) <= 14) edgeWhite++;
+    };
+    for (let xx = 0; xx < w; xx += step) {
+      at(xx, 0);
+      at(xx, h - 1);
+    }
+    for (let yy = 0; yy < h; yy += step) {
+      at(0, yy);
+      at(w - 1, yy);
+    }
+    const onWhite = edgeWhite / Math.max(1, edge) >= 0.9;
+    const ratio = w / h;
     let src = c.toDataURL("image/webp", 0.85);
     if (!src.startsWith("data:image/webp")) src = c.toDataURL("image/png"); // 사파리 옛 버전
-    return { src, ratio: w / h, fit: logo || clear ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, pickId };
+    return { src, ratio, fit: logo || clear || onWhite || ratio < 0.6 || ratio > 2.2 ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, pickId };
   } catch {
     return null;
   }

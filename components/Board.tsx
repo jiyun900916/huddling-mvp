@@ -322,6 +322,8 @@ const kidsOf = (it: BoardItem | undefined, list: BoardItem[]) =>
 const minOf = (it: BoardItem) => (it.type === "pick" ? MIN_W : it.type === "text" ? MIN_TEXT : it.type === "frame" ? MIN_FRAME : it.type === "style" ? STYLE_MIN_W : MIN_DECOR);
 const STYLE_MIN_W = 220; // 🎨 스타일 가이드 가장 좁은 폭 (HEX가 잘리지 않게) (D170)
 const STYLE_W = 300;
+/** 색 수에 맞춘 첫 폭: 5개는 한 줄, 6개 이상은 6열까지 (컬러칩 58 + 간격 8) */
+const styleW = (n: number) => (n === 5 ? 350 : n >= 6 ? 420 : STYLE_W);
 
 /** 칸을 지우면 그 칸에 이어진 🔗 선도 같이 지워요 (D43) */
 const without = (list: BoardItem[], id: string) => list.filter((s) => s.id !== id && !(s.type === "link" && (s.from === id || s.to === id)));
@@ -465,6 +467,8 @@ export default function Board({
   const [roles, setRoles] = useState<RoleStyles>(() => fillRoles()); // 🅰️ 공통 역할 스타일 (D48)
   const [drawerRoles, setDrawerRolesState] = useState<RoleStyles | null>(null); // 이 드로어만 따로 (없으면 공통)
   const [multi, setMulti] = useState<string[]>([]); // ☑ 여러 개 고른 칸들 (D45)
+  // 📱 Shift가 없는 폰 · 태블릿: 메뉴의 [여러 개 고르기에 넣기]를 한 번 쓰면, 그다음은 누르는 것마다 넣고 빼요 (D170)
+  const [adding, setAdding] = useState(false);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number; add: boolean } | null>(null);
   const [layersOpen, setLayersOpen] = useState(false); // ▤ 레이어 목록 (D44)
   const [hoverLink, setHoverLink] = useState<string | null>(null); // 🔗 마우스가 올라간 선 (⊖ · Delete)
@@ -1603,7 +1607,7 @@ export default function Board({
   const stylePhotos = (): StylePhoto[] =>
     items.flatMap((it) => {
       const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
-      const blob = p && (p.thumb ?? p.image);
+      const blob = p && (p.image ?? p.thumb); // 썸네일은 세로로 긴 그림의 위쪽만 담아서 원본 크기로 (D170)
       return p && blob ? [{ id: p.id, label: pickLabel(p), blob, logo: looksLogo(p, pickLabel(p)) }] : [];
     });
   /** 높이는 내용에 맞춰요 (실행 취소 기록 없이) */
@@ -1632,7 +1636,7 @@ export default function Board({
       const mine = ownColors(chosen, looked);
       const shots = chosen.flatMap((it) => {
         const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
-        const blob = p && (p.thumb ?? p.image);
+        const blob = p && (p.image ?? p.thumb); // 썸네일은 세로로 긴 그림의 위쪽만 담아서 원본 크기로 (D170)
         return p && blob ? [{ p, blob, logo: looksLogo(p, pickLabel(p)) }] : [];
       });
       const cands = (await Promise.all(shots.map((s) => photoColors(s.blob).catch(() => [])))).flat();
@@ -1644,8 +1648,9 @@ export default function Board({
       const taken = now.flatMap((it) => (it.type === "style" ? [it.name] : []));
       const sel = boundsOf(chosen.map(hullOf));
       const estH = 44 + (image ? 200 : 0) + (colors.length ? Math.ceil(Math.min(colors.length, 12) / 4) * 58 + 26 : 0) + (fonts.length ? fonts.length * 64 + 26 : 0) + 40;
-      const at = spotFor(sel, STYLE_W, estH, now);
-      const it: BoardItem = { id: crypto.randomUUID(), type: "style", name: styleName(name, taken), x: at.x, y: at.y, w: STYLE_W, h: estH, rotate: 0, z: Math.max(0, ...now.map((s) => s.z)) + 1, colors, fonts, image, tags: [], memo: "" };
+      const sw = styleW(colors.length);
+      const at = spotFor(sel, sw, estH, now);
+      const it: BoardItem = { id: crypto.randomUUID(), type: "style", name: styleName(name, taken), x: at.x, y: at.y, w: sw, h: estH, rotate: 0, z: Math.max(0, ...now.map((s) => s.z)) + 1, colors, fonts, image, tags: [], memo: "" };
       commit([...now, it], now);
       askBackupOnce();
       setMulti([]);
@@ -2597,7 +2602,7 @@ export default function Board({
     if (e.button !== 0) return;
     e.stopPropagation();
     // Shift+클릭 = 여러 개 고르기에 넣기·빼기 (D45) · Shift+끌기 = 반듯하게 옮기기 (D88). 뗄 때 · 끌 때 정해요
-    if (e.shiftKey && d.kind === "move") {
+    if ((e.shiftKey || (adding && (multi.length > 0 || !!active))) && d.kind === "move") {
       const base = chosenBut(d.id);
       const all = base.includes(d.id) ? base : [...new Set([...base, ...withMates([d.id])])];
       d.base = base;
@@ -2886,7 +2891,11 @@ export default function Board({
     else if (act === "unpack") {
       if (canUnpack(it)) unpack(it);
     } else if (act === "hide") setHidden(it.id, true);
-    else if (act === "multi") toggleMulti(it.id);
+    else if (act === "multi") {
+      toggleMulti(it.id);
+      if (!adding) showHint("이제 누르는 것마다 여러 개 고르기에 넣고 빼요 · 빈 곳을 누르면 끝나요");
+      setAdding(true);
+    }
     else if (act === "rename") setRenaming(it.id);
     else if (act === "style") void extractStyle(multi.includes(it.id) ? multi : [it.id]);
     else if (act === "zoomto") goRegion(it);
@@ -3015,7 +3024,10 @@ export default function Board({
         {facing ? null : selItems.length > 1 ? (
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" onPointerDown={(e) => e.preventDefault()}>
             {selItems.filter((it) => it.type === "pick").length > 1 && tidyButton}
-            <AlignBar count={selItems.length} onStyle={() => void extractStyle(selItems.map((it) => it.id))} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => setMulti([])} />
+            <AlignBar count={selItems.length} onStyle={() => void extractStyle(selItems.map((it) => it.id))} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => {
+                setMulti([]);
+                setAdding(false);
+              }} />
           </div>
         ) : activeLink ? (
           <div data-prop-bar className="min-w-0 basis-full">
@@ -3218,7 +3230,10 @@ export default function Board({
           blankTap.current =
             edit && e.button === 0 && !active && !multi.length && !editing && !talking && !menu && !renaming && !labeling && !overview && !document.querySelector("[data-dock-panel], [data-color-maker]");
           setActive(null);
-          if (!e.shiftKey) setMulti([]);
+          if (!e.shiftKey) {
+            setMulti([]);
+            setAdding(false);
+          }
           if (renaming) setRenaming(null);
           // 평소에도 마우스로 빈 곳을 끌면 여러 개 고르기 (D162). 화면 이동 = 휠 · 스페이스+끌기 · 손바닥
           if (!edit && tool === "select" && e.pointerType === "mouse" && e.button === 0 && !talking && (e.target === boxRef.current || e.target === canvasRef.current)) return marqueeDown(e);

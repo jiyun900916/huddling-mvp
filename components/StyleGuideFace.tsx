@@ -21,12 +21,14 @@ const PART_NAMES: [Part, string][] = [
   ["tags", "키워드"],
   ["memo", "메모"],
 ];
-const SHOW_MAX = 12; // 색이 13개를 넘으면 일부만 보이고 [더 보기]
+const SHOW_MAX = 12;
+const CHIP = 58; // 컬러칩 폭 (넓히면 한 줄에 5~6개, HEX가 잘리기 전에 다음 줄로)
+const SAMPLE_MAX = 26; // 글꼴 견본은 이 크기까지만 (실제 크기는 속성에 적어요) // 색이 13개를 넘으면 일부만 보이고 [더 보기]
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 const small = "flex h-5 w-5 items-center justify-center rounded text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900";
 
 export default function StyleGuideFace({
-  item,
+  item: raw,
   scale,
   active,
   photos,
@@ -46,6 +48,8 @@ export default function StyleGuideFace({
   onRename: (name: string) => void;
   onStartRename: () => void;
 }) {
+  // 예전 기록 · 다른 기기 백업에 빈 칸이 있어도 그려요
+  const item: StyleItem = { ...raw, name: raw.name || "스타일 가이드", colors: raw.colors ?? [], fonts: raw.fonts ?? [], tags: raw.tags ?? [], memo: raw.memo ?? "" };
   const box = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState<Part | null>(null); // 지금 막 추가하려는 항목 (비어 있어도 보여요)
   const [menu, setMenu] = useState(false);
@@ -147,8 +151,7 @@ export default function StyleGuideFace({
   };
   const showX = active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100";
   const colors = allColors ? item.colors : item.colors.slice(0, SHOW_MAX);
-  const cols = Math.min(4, Math.max(1, item.colors.length));
-  const imgH = (w: number) => (item.image ? Math.round(Math.min(item.image.fit === "contain" ? 200 : 170, w / item.image.ratio)) : 0);
+  const imgH = (w: number) => (item.image ? Math.round(Math.min(200, w / item.image.ratio)) : 0);
   const inner = item.w - 24;
 
   return (
@@ -173,10 +176,10 @@ export default function StyleGuideFace({
                 if (e.key === "Escape") onRename(item.name);
               }}
               onBlur={(e) => onRename(e.currentTarget.value.trim() || item.name)}
-              className="min-w-0 flex-1 rounded border border-sky-400 px-1 text-[13px] font-semibold outline-none"
+              className="min-w-0 flex-1 rounded border border-sky-400 px-1 text-[16px] font-semibold outline-none"
             />
           ) : (
-            <span className="min-w-0 flex-1 truncate font-semibold" title={item.name} onDoubleClick={onStartRename}>
+            <span className="min-w-0 flex-1 truncate text-[16px] font-semibold" title={item.name} onDoubleClick={onStartRename}>
               {item.name}
             </span>
           )}
@@ -190,7 +193,7 @@ export default function StyleGuideFace({
               <div className="flex items-center gap-2">
                 {item.image && (
                   // eslint-disable-next-line @next/next/no-img-element -- 가이드 안에 담아 둔 작은 그림
-                  <img src={item.image.src} alt="" className={`h-11 w-11 shrink-0 rounded-md border border-neutral-100 bg-neutral-50 ${item.image.fit === "cover" && !item.image.logo ? "object-cover" : "object-contain p-0.5"}`} />
+                  <img src={item.image.src} alt="" className={`h-11 w-11 shrink-0 rounded-md border border-neutral-100 bg-neutral-50 object-contain p-0.5`} />
                 )}
                 {item.colors.length > 0 && (
                   <div className="flex h-5 min-w-0 flex-1 overflow-hidden rounded border border-neutral-200">
@@ -208,10 +211,10 @@ export default function StyleGuideFace({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3 px-3 pb-3">
+          <div className="flex flex-col px-3 pb-3 [&>section]:border-t [&>section]:border-neutral-100 [&>section]:py-3 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
             {/* 대표 이미지 */}
             {item.image && (
-              <div className="group/img relative overflow-hidden rounded-lg border border-neutral-100" style={{ height: imgH(inner), background: item.image.clear ? "repeating-conic-gradient(#f5f5f5 0 25%, #fff 0 50%) 0 0 / 16px 16px" : "#fafafa" }}>
+              <div className="group/img relative mb-3 overflow-hidden rounded-lg border border-neutral-100" style={{ height: imgH(inner), background: item.image.clear ? "repeating-conic-gradient(#f5f5f5 0 25%, #fff 0 50%) 0 0 / 16px 16px" : "#fafafa" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 가이드 안에 담아 둔 작은 그림 */}
                 <img src={item.image.src} alt="대표 이미지" className={`h-full w-full ${item.image.fit === "cover" ? "object-cover" : "object-contain p-2"}`} />
                 <div className={`absolute right-1.5 top-1.5 flex gap-1 ${active ? "opacity-100" : "opacity-0 group-hover/img:opacity-100"}`} onPointerDown={stop}>
@@ -232,7 +235,7 @@ export default function StyleGuideFace({
             {has.colors && (
               <section aria-label="컬러">
                 <Head title={`컬러 ${item.colors.length || ""}`} onAdd={() => pickColor(-1)} addLabel="색 추가" />
-                <div className="grid gap-x-2 gap-y-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+                <div className="grid gap-x-2 gap-y-2.5" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${CHIP}px, 1fr))` }}>
                   {colors.map((c, i) => (
                     <div key={`${c}-${i}`} className="group/sw relative min-w-0">
                       <button type="button" onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block h-9 w-full rounded-md border border-neutral-200" style={{ background: c }} />
@@ -241,16 +244,13 @@ export default function StyleGuideFace({
                         onPointerDown={stop}
                         onClick={() => copy(c)}
                         title="눌러서 복사"
-                        className="group/hx mt-1 flex w-full items-center gap-0.5 font-mono text-[11px] leading-4 text-neutral-700 hover:text-neutral-950"
+                        className="group/hx relative mt-1 block w-full whitespace-nowrap text-left font-mono text-[12px] leading-4 text-neutral-700 hover:text-neutral-950"
                       >
-                        {copied === c ? (
-                          <span className="text-emerald-600">복사됨</span>
-                        ) : (
-                          <>
-                            <span className="truncate">{c}</span>
-                            <Icon name="copy" className="shrink-0 opacity-0 group-hover/hx:opacity-100" />
-                          </>
-                        )}
+                        {copied === c ? <span className="font-sans text-emerald-600">복사됨</span> : c}
+                        {/* 복사 표시는 컬러칩 안 모서리에 (HEX 자리를 줄이지 않게) */}
+                        <span aria-hidden className="pointer-events-none absolute -top-6 right-1 flex h-4 w-4 items-center justify-center rounded bg-white/90 text-neutral-700 opacity-0 shadow-sm group-hover/hx:opacity-100">
+                          <Icon name="copy" className="h-3 w-3" />
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -276,19 +276,19 @@ export default function StyleGuideFace({
             {has.fonts && (
               <section aria-label="글꼴">
                 <Head title="글꼴" onAdd={() => add("fonts")} addLabel="글꼴 추가" />
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3.5">
                   {item.fonts.map((f, i) => {
                     const def = fontOf(f.font);
                     return (
                       <div key={i} className="group/sw relative min-w-0">
-                        <div className="truncate leading-tight text-neutral-900" style={{ fontFamily: def.family, fontWeight: nearestWeight(f.font, f.weight), fontSize: Math.max(14, Math.min(f.size, 30)) }}>
+                        <div className="truncate leading-tight text-neutral-900" style={{ fontFamily: def.family, fontWeight: nearestWeight(f.font, f.weight), fontSize: Math.max(14, Math.min(f.size, SAMPLE_MAX)) }}>
                           {f.sample}
                         </div>
-                        <button type="button" onPointerDown={stop} onClick={() => setFontAt(fontAt === i ? null : i)} className="mt-0.5 block max-w-full truncate text-left text-[12px] font-medium text-neutral-800 hover:underline" title="글꼴 바꾸기">
+                        <button type="button" onPointerDown={stop} onClick={() => setFontAt(fontAt === i ? null : i)} className="mt-1.5 block max-w-full truncate text-left text-[13px] font-medium text-neutral-800 hover:underline" title="글꼴 바꾸기">
                           {def.label}
                         </button>
-                        <div className="flex items-center gap-1 text-[11px] text-neutral-500">
-                          {weightName(f.weight)} · {f.size}px · <span className="inline-block h-2.5 w-2.5 rounded-sm border border-neutral-300" style={{ background: f.color }} /> <span className="font-mono">{f.color}</span>
+                        <div className="mt-0.5 flex items-center gap-1 text-[12px] text-neutral-500">
+                          {weightName(f.weight)} · {f.size}px · <span className="inline-block h-3 w-3 rounded-sm border border-neutral-300" style={{ background: f.color }} /> <span className="font-mono">{f.color}</span>
                         </div>
                         {fontAt === i && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1" onPointerDown={stop} onKeyDown={stop}>
@@ -394,14 +394,14 @@ export default function StyleGuideFace({
 
             {/* + 항목 추가 */}
             {missing.length > 0 && (
-              <div className="relative">
-                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex items-center gap-1 text-[12px] text-neutral-500 hover:text-neutral-900">
+              <div className="relative mt-1">
+                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-300 text-[13px] text-neutral-600 hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900">
                   <span aria-hidden>＋</span> 항목 추가
                 </button>
                 {menu && (
-                  <div role="menu" className="absolute left-0 top-6 z-10 flex min-w-28 flex-col rounded-lg bg-white py-1 shadow-lg ring-1 ring-neutral-200" onPointerDown={stop}>
+                  <div role="menu" className="absolute left-0 top-9 z-10 flex min-w-28 flex-col rounded-lg bg-white py-1 shadow-lg ring-1 ring-neutral-200" onPointerDown={stop}>
                     {missing.map(([k, label]) => (
-                      <button key={k} type="button" role="menuitem" onClick={() => add(k)} className="px-3 py-1.5 text-left text-[12px] hover:bg-neutral-100">
+                      <button key={k} type="button" role="menuitem" onClick={() => add(k)} className="px-3 py-1.5 text-left text-[13px] hover:bg-neutral-100">
                         {label}
                       </button>
                     ))}
@@ -418,7 +418,7 @@ export default function StyleGuideFace({
 
 function Head({ title, onAdd, addLabel }: { title: string; onAdd?: () => void; addLabel?: string }) {
   return (
-    <div className="mb-1.5 flex h-5 items-center text-[11px] font-medium text-neutral-500">
+    <div className="mb-2 flex h-5 items-center text-[13px] font-medium text-neutral-600">
       <span className="flex-1">{title}</span>
       {onAdd && (
         <button type="button" onPointerDown={stop} onClick={onAdd} aria-label={addLabel} title={addLabel} className={small}>
