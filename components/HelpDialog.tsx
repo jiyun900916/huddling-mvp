@@ -5,6 +5,8 @@
 
 import Icon, { IconText, type IconName } from "./Icon";
 import { useEffect, useState } from "react";
+import { TOURS, TOUR_CATS, type Tour } from "./tours";
+import { getDoneTours } from "@/lib/store";
 
 export type HelpTab = "guide" | "faq" | "contact";
 
@@ -182,6 +184,10 @@ const FAQ: { group: string; list: { q: string; a: string }[] }[] = [
     group: "문제가 생겼을 때",
     list: [
       {
+        q: "쓰는 방법을 직접 따라 해 볼 수 있어요?",
+        a: "네. [[:read:] 사용 방법] 아래 ‘따라 해 보기’에서 해 보고 싶은 것만 골라요. 화면이 어두워지고 누를 곳만 밝게 보여요. 예시 프로젝트에서 하니 내 자료는 그대로예요. 그만하려면 [건너뛰기]를 누르세요.",
+      },
+      {
         q: "실수로 지웠어요",
         a: "지운 바로 뒤 아래에 뜨는 [되돌리기]를 5초 안에 누르면 돌아와요. 자료 · 프로젝트 · 일정 · 의견 · 색 팔레트 · 적어 둔 바뀐 점 모두 같아요. 시간이 지났으면 받아 둔 백업 파일을 [[:inbox:] 불러오기]로 되살려요.",
       },
@@ -207,12 +213,20 @@ export default function HelpDialog({
   tab,
   onTab,
   onClose,
+  onTour,
 }: {
   tab: HelpTab;
   onTab: (t: HelpTab) => void;
   onClose: () => void;
+  /** 🧭 따라 하기 연습 시작 (D168) */
+  onTour: (t: Tour) => void;
 }) {
   const [step, setStep] = useState(0);
+  const [done, setDone] = useState<string[]>([]);
+  const [more, setMore] = useState<string[]>([]);
+  useEffect(() => {
+    getDoneTours().then(setDone, () => {});
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -292,6 +306,59 @@ export default function HelpDialog({
                   {last ? "시작하기" : "다음"}
                 </button>
               </div>
+
+              <section aria-label="따라 해 보기" className="mt-4 w-full border-t border-neutral-100 pt-4 text-left">
+                <h2 className="text-sm font-semibold">따라 해 보기</h2>
+                <p className="mt-0.5 text-xs text-neutral-500">해 보고 싶은 것만 골라요. 예시 프로젝트에서 하니 내 자료는 그대로예요.</p>
+                {TOUR_CATS.map(({ cat, label }) => {
+                  const all = TOURS.filter((t) => t.cat === cat);
+                  const open = more.includes(cat);
+                  const list = open ? all : all.filter((t) => t.basic);
+                  const hidden = all.length - all.filter((t) => t.basic).length;
+                  return (
+                    <div key={cat} className="mt-3">
+                      <h3 className="text-xs font-medium text-neutral-500">{label}</h3>
+                      <ul className="mt-1 flex flex-col">
+                        {list.map((t) => {
+                          const ok = done.includes(t.id);
+                          return (
+                            <li key={t.id}>
+                              <button
+                                type="button"
+                                onClick={() => onTour(t)}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm hover:bg-neutral-50"
+                              >
+                                <span
+                                  aria-hidden
+                                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${ok ? "bg-neutral-900 text-white" : "ring-1 ring-neutral-300"}`}
+                                >
+                                  {ok ? "✓" : ""}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  {t.name}
+                                  {ok && <span className="sr-only"> (해 봤어요)</span>}
+                                </span>
+                                {t.basic && <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">기본</span>}
+                                <span className="shrink-0 text-xs text-neutral-400">{t.steps.length}단계</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {hidden > 0 && (
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => setMore((m) => (open ? m.filter((c) => c !== cat) : [...m, cat]))}
+                          className="mt-0.5 rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-50"
+                        >
+                          {open ? "접기 ▴" : `더 보기 ${hidden}개 ▾`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
             </div>
           )}
 

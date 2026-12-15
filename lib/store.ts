@@ -1280,6 +1280,15 @@ export async function markTutorialShown(): Promise<void> {
   await setSetting("tutorialShown", true);
 }
 
+/** 따라 하기 연습 (D168): 끝낸 연습 이름들 */
+export async function getDoneTours(): Promise<string[]> {
+  return (await getSetting<string[]>("toursDone")) ?? [];
+}
+export async function markTourDone(id: string): Promise<void> {
+  const done = await getDoneTours();
+  if (!done.includes(id)) await setSetting("toursDone", [...done, id]);
+}
+
 // ---------- 🧹 자동 정리 설정 (D149) ----------
 
 /** 마지막에 고른 트리 방향과 기울기. 다음에 정리할 때 그대로 써요 */

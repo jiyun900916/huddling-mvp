@@ -18,6 +18,8 @@ import BringDialog from "./BringDialog";
 import Icon from "./Icon";
 import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
+import TourRunner from "./TourRunner";
+import type { Tour } from "./tours";
 import { NewProjectDialog } from "./NewProject";
 import { fillOldSampleDocs } from "./sampleDrawer";
 import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
@@ -114,6 +116,7 @@ export default function Remote() {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState<string | null>(null);
   const [help, setHelp] = useState<HelpTab | null>(null);
+  const [tour, setTour] = useState<{ t: Tour; n: number } | null>(null); // 🧭 따라 하기 (D168)
   const [ask, setAsk] = useState<"new" | "bring" | null>(null); // 새 프로젝트 · 담기 창 (D139)
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -325,7 +328,30 @@ export default function Remote() {
 
       {ask === "new" && <NewProjectDialog onClose={() => setAsk(null)} />}
       {ask === "bring" && <BringDialog onClose={() => setAsk(null)} />}
-      {help && <HelpDialog tab={help} onTab={setHelp} onClose={() => setHelp(null)} />}
+      {help && (
+        <HelpDialog
+          tab={help}
+          onTab={setHelp}
+          onClose={() => setHelp(null)}
+          onTour={(t) => {
+            setHelp(null);
+            setOpen(false);
+            setTour({ t, n: 0 });
+          }}
+        />
+      )}
+      {tour && (
+        <TourRunner
+          key={tour.n}
+          tour={tour.t}
+          onEnd={() => setTour(null)}
+          onAgain={() => setTour({ t: tour.t, n: tour.n + 1 })}
+          onList={() => {
+            setTour(null);
+            setHelp("guide");
+          }}
+        />
+      )}
     </>
   );
 }

@@ -18,6 +18,8 @@ import {
   updatePickChanges,
   updatePickInfo,
   wereSampleDocsAdded,
+  canKeepFiles,
+  FilesBlockedError,
 } from "@/lib/store";
 import { isDone, type DayCheck, type PickStage, type PlanTask } from "@/lib/types";
 import type { DrawerInfo } from "@/lib/store";
@@ -491,6 +493,15 @@ export async function createSampleDrawer(key: SampleKey = "cafe"): Promise<strin
   }
   for (const g of approve.values()) if (g.on) await setApproved(g.ids, g.on);
   return d.id;
+}
+
+/** 따라 하기 연습용 예시 (D168): 있으면 그것, 없으면 새로 만들어요. 내 프로젝트는 건드리지 않아요 */
+export async function sampleForTour(key: SampleKey = "cafe"): Promise<string> {
+  const name = SAMPLES.find((s) => s.key === key)!.spec.name;
+  const d = (await listDrawers()).find((x) => x.sample && x.name === name);
+  if (d) return d.id;
+  if (!(await canKeepFiles())) throw new FilesBlockedError();
+  return createSampleDrawer(key);
 }
 
 /** 이미 만든 예시인지 (이름으로) */
