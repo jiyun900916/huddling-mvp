@@ -9,6 +9,9 @@ import type { Drawer } from "@/lib/types";
 import Icon from "./Icon";
 import { ToolArrow } from "./ToolSelect";
 
+/** 맨 위 [백업 내려받기] · [불러오기] 동그란 버튼 모양. 사용 방법 카드도 같은 모양을 써요 */
+export const TOP_PILL = "rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700";
+
 type Row = { drawer: Drawer; count: number };
 
 export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDownload: (ids?: string[]) => void }) {

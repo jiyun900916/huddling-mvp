@@ -4,7 +4,9 @@
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
 import Icon, { IconText, type IconName } from "./Icon";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { TOP_PILL } from "./BackupMenu";
+import { ToolArrow } from "./ToolSelect";
 import { TOURS, TOUR_CATS, type Tour } from "./tours";
 import { getDoneTours } from "@/lib/store";
 
@@ -13,36 +15,58 @@ export type HelpTab = "guide" | "faq" | "contact";
 /** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
 export const CONTACT_FORM_URL = "";
 
-const STEPS: { icon: IconName; title: string; body: string }[] = [
+// 맨 위 버튼을 그림이 아닌 같은 모양으로 그려요 (눌리지는 않아요)
+const Pill = ({ children }: { children: ReactNode }) => (
+  <span className={`mx-0.5 inline-flex items-center gap-1 whitespace-nowrap bg-white align-middle text-xs ${TOP_PILL}`}>{children}</span>
+);
+
+const STEPS: { icon: IconName; title: string; body: ReactNode }[] = [
   {
     icon: "clip",
-    title: "붙여 넣어서 모아요",
-    body: "마음에 든 링크나 캡처를 복사한 뒤 화면 아무 데서나 붙여 넣으면(Ctrl+V) 담겨요. 사진과 문서 파일은 프로젝트 안의 [＋ 추가하기]에서 올려요.",
+    title: "복사하고 붙여넣으세요",
+    body: "링크와 캡처 이미지는 Ctrl+V로,\n사진과 문서는 + 추가하기로 모아보세요.",
   },
   {
     icon: "film",
-    title: "프로젝트",
-    body: "프로젝트를 만들어 담아요. 줄 보기 왼쪽 이름표에 마우스를 올려 [:edit:] 를 누르면 기간 · 주체 · 설명 · 대표 사진을 적을 수 있어요.",
+    title: "프로젝트별로 정리하세요",
+    body: "프로젝트를 만들어 자료를 모아보세요.\n편집 아이콘을 눌러 상세 정보를 설정할 수 있어요.",
   },
   {
     icon: "rows",
-    title: "줄 보기 · 묶음 보기",
-    body: "줄 보기는 프로젝트마다 두 줄 필름으로, 묶음 보기는 표지만 모아서 봐요. 메모 보기 · 필터 · 펼치기는 프로젝트마다 따로 기억해요.",
+    title: "원하는 방식으로 보세요",
+    body: "자료를 한눈에 살펴볼 땐 줄 보기,\n프로젝트 표지만 모아볼 땐 묶음 보기.",
   },
   {
     icon: "search",
-    title: "기억나는 말로 찾아요",
-    body: "검색창에 ‘보라’, ‘공모전’처럼 기억나는 말을 쳐 보세요. 왼쪽 [전체]를 누르면 프로젝트 하나에서만 찾을 수 있어요. [:memo:] 메모 · 프로젝트 이름 · 초성(ㄱㅁㅈ)으로도 찾아져요.",
+    title: "키워드로 빠르게 찾으세요",
+    body: "프로젝트 이름, 메모, 초성으로 검색하고\n전체를 눌러 검색할 프로젝트를 선택하세요.",
   },
   {
     icon: "select",
-    title: "골라서 정리해요",
-    body: "[[:select:] 프로젝트에 담기]에서 프로젝트를 3개까지 펼쳐 필요한 자료만 새 프로젝트나 진행 중인 프로젝트에 담아요. 원본은 그대로예요. 프로젝트 이름은 [[:info:] 정보]에서 바꿔요. 진행 상태는 이름 옆에서 바로 바꿔요. 보드에서 자주 쓰는 조합은 [[:starOn:] 내 묶음으로] 저장해 두세요.",
+    title: "필요한 자료만 모아보세요",
+    body: "최대 3개의 프로젝트에서 자료를 골라\n원본은 그대로 두고 원하는 프로젝트에 담아보세요.",
   },
   {
     icon: "box",
-    title: "가끔 백업해요",
-    body: "자료는 이 브라우저 안에만 저장돼요. 가끔 맨 위 [[:box:] 백업 내려받기]로 파일을 받아 두면, 나중에 [[:inbox:] 불러오기]로 이어서 쓸 수 있어요. 프로젝트 하나만 골라 받을 수도 있어요.",
+    title: "소중한 자료를 백업하세요",
+    body: (
+      <>
+        자료는 이 브라우저에만 저장돼요.
+        <span className="mt-2 block">
+          <Pill>
+            <Icon name="box" /> 백업 내려받기
+            <ToolArrow />
+          </Pill>
+          로 백업 파일을 저장하고
+        </span>
+        <span className="mt-1.5 block">
+          <Pill>
+            <Icon name="inbox" /> 불러오기
+          </Pill>
+          로 자료를 복원하세요.
+        </span>
+      </>
+    ),
   },
 ];
 
@@ -283,7 +307,9 @@ export default function HelpDialog({
                 <Icon name={s.icon} />
               </div>
               <h2 className="text-lg font-semibold">{s.title}</h2>
-              <p className="min-h-[4.5rem] text-sm leading-relaxed text-neutral-600"><IconText>{s.body}</IconText></p>
+              <p className="min-h-[4.5rem] whitespace-pre-line text-sm leading-relaxed text-neutral-600">
+                {typeof s.body === "string" ? <IconText>{s.body}</IconText> : s.body}
+              </p>
               <div className="flex gap-1.5" aria-hidden>
                 {STEPS.map((_, i) => (
                   <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`} />

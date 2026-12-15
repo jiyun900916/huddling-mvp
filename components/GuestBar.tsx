@@ -10,7 +10,7 @@ import { canKeepFiles, countOwnPicks, markBackupPromptShown, onStoreChange, wasB
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { downloadBackup, onRepickFile } from "./backupFile";
-import BackupMenu from "./BackupMenu";
+import BackupMenu, { TOP_PILL } from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
 
 const PROMPT_AT = 20; // D31-5
@@ -71,7 +71,7 @@ export default function GuestBar() {
           <span className="sm:hidden"> · 이 브라우저에만</span>
         </span>
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} />
-        <button type="button" onClick={() => fileRef.current?.click()} className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700 hover:border-neutral-600">
+        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-600 ${TOP_PILL}`}>
           <Icon name="inbox" /> 불러오기
         </button>
         <input
