@@ -5,6 +5,8 @@
 // - 종류 필터 · 장수 · 고정 · 상태 · 기간은 줄 보기와 같은 값, 같은 버튼이에요 (D122, ShelfParts)
 // - 표지: 직접 고른 픽(coverPickId) → 없거나 지운 픽이면 자동 표지
 //   자동 표지는 드로어마다 [▢ 최근 1장](기본) / [▦ 최근 4장 모음] 중 골라요 (묶음 [⋮])
+//   사진 한 장 표지는 보이는 위치를 [위 · 가운데 · 아래] 또는 끌어서 맞춰요 (D172)
+//   🖼 홈 카드에만 보이는 썸네일을 따로 올릴 수 있어요 (D173). 프로젝트 자료에는 안 들어가요
 // - 누르면 드로어 화면(S6)
 // - 마우스 올리면 미리보기 카드 (D33): 드로어마다 [📝 사진 메모](기본) / [📄 내 설명] 중 골라요.
 //   폰은 마우스가 없어서 이름 아래 "N장 · ○일 전" + 꾹 눌러 여는 메뉴 맨 위에 같은 내용
@@ -19,8 +21,10 @@ import NoneYet from "./NoneYet";
 import { PeriodTool } from "./WholeDialog";
 import { PinButton, ShelfCount, StageFilter, keepStage, type ShelfData } from "./ShelfParts";
 import { useObjectUrl } from "./useObjectUrl";
-import { setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
-import { ProjectInfoEditor, ProjectInfoLines, canInfoOf, ownerLabel, periodLabel } from "./ProjectInfo";
+import { setDrawerCardPhoto, setDrawerCover, setDrawerCoverPos, setDrawerCoverStyle, setDrawerHoverShows } from "@/lib/store";
+import { isImageFile, prepareImage } from "@/lib/image";
+import { PickThumb, ProjectInfoEditor, ProjectInfoLines, canInfoOf, ownerLabel, periodLabel } from "./ProjectInfo";
+import CloseX from "./CloseX";
 import type { Drawer, Pick } from "@/lib/types";
 
 /** "방금" · "5분 전" · "3시간 전" · "3일 전" · "2달 전" */
@@ -67,6 +71,14 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
   );
 }
 
+type CoverPos = { x: number; y: number };
+/** 위 · 가운데 · 아래 (D172) */
+const POS_PRESETS = [
+  ["위", { x: 50, y: 0 }],
+  ["가운데", { x: 50, y: 50 }],
+  ["아래", { x: 50, y: 100 }],
+] as const;
+
 /** 표지로 보여 줄 픽들 (picks는 최근 것부터). 4장 모음은 픽이 2개 이상일 때만 */
 function coverOf(drawer: Drawer | undefined, picks: Pick[]): { picks: Pick[]; chosen: boolean } {
   const chosen = drawer?.coverPickId ? picks.find((p) => p.id === drawer.coverPickId) : undefined;
@@ -76,11 +88,11 @@ function coverOf(drawer: Drawer | undefined, picks: Pick[]): { picks: Pick[]; ch
 }
 
 /** 표지 한 칸 */
-function CoverCell({ pick, color, big, className = "" }: { pick: Pick; color: string; big: boolean; className?: string }) {
+function CoverCell({ pick, color, big, className = "", pos }: { pick: Pick; color: string; big: boolean; className?: string; pos?: CoverPos | null }) {
   const src = useObjectUrl(pick.thumb);
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-    <img src={src} alt="" className={`h-full w-full min-h-0 object-cover ${className}`} />
+    <img src={src} alt="" draggable={false} data-cover-img style={pos ? { objectPosition: `${pos.x}% ${pos.y}%` } : undefined} className={`h-full w-full min-h-0 object-cover ${className}`} />
   ) : (
     <span className={`flex h-full min-h-0 flex-col items-center justify-center gap-1 bg-neutral-100 p-2 text-center ${className}`}>
       <span className={`${big ? "text-3xl" : "text-lg"} font-semibold`} style={{ color }}>
@@ -92,9 +104,11 @@ function CoverCell({ pick, color, big, className = "" }: { pick: Pick; color: st
 }
 
 /** 표지 모양: 뒤에 쌓인 종이 두 장 + 사진 + 책등 색 띠 */
-function Cover({ drawer, picks, color, own }: { drawer?: Drawer; picks: Pick[]; color: string; own?: boolean }) {
+function Cover({ drawer, picks, color, own, pos }: { drawer?: Drawer; picks: Pick[]; color: string; own?: boolean; pos?: CoverPos }) {
   const cover = coverOf(drawer, picks).picks;
+  const card = useObjectUrl(drawer?.cardPhoto ?? null);
   const n = cover.length;
+  const at = pos ?? drawer?.coverPos;
   return (
     <span className="relative block aspect-[4/3]">
       {picks.length > 1 && (
@@ -104,8 +118,11 @@ function Cover({ drawer, picks, color, own }: { drawer?: Drawer; picks: Pick[]; 
         <span aria-hidden className="absolute inset-0 -translate-x-1.5 translate-y-1 -rotate-[3deg] rounded-xl border border-neutral-300 bg-white shadow-sm" />
       )}
       <span className="absolute inset-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm transition group-hover/bundle:-translate-y-0.5 group-hover/bundle:shadow-md">
-        {n === 1 ? (
-          <CoverCell pick={cover[0]} color={color} big />
+        {card ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+          <img src={card} alt="" draggable={false} data-cover-img data-card-photo style={at ? { objectPosition: `${at.x}% ${at.y}%` } : undefined} className="h-full w-full min-h-0 object-cover" />
+        ) : n === 1 ? (
+          <CoverCell pick={cover[0]} color={color} big pos={at} />
         ) : (
           // ▦ 4장 모음: 2장은 반반, 3장은 왼쪽 큰 칸 + 오른쪽 두 칸, 4장은 2×2
           <span className="grid h-full grid-cols-2 grid-rows-2 gap-0.5 bg-white" data-cover="grid">
@@ -115,7 +132,7 @@ function Cover({ drawer, picks, color, own }: { drawer?: Drawer; picks: Pick[]; 
           </span>
         )}
         {/* 마우스 올리면 미리보기 (D33) — 폰(마우스 없음)에서는 안 나와요 */}
-        {drawer && (
+        {drawer && !pos && (
           <span
             data-preview
             aria-hidden
@@ -137,8 +154,11 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
   const color = !kept.length ? CAN_NONE : (drawer?.color ?? whole?.color ?? CAN_GRAY); // 볼 자료가 없으면 무채색 (D113)
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [adjust, setAdjust] = useState<CoverPos | null>(null); // ✋ 끌어서 맞추는 중 (D172)
+  const cardInput = useRef<HTMLInputElement>(null); // 🖼 메뉴가 닫혀도 남아 있게 여기 둬요 (D173)
+  const [choosingCard, setChoosingCard] = useState(false);
   const linkCls = "block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
-  const cover = <Cover drawer={drawer} picks={kept} color={color} own={!!whole?.color} />;
+  const cover = <Cover drawer={drawer} picks={kept} color={color} own={!!whole?.color} pos={adjust ?? undefined} />;
   const filter = (
     <span className="-mr-1 ml-auto">
       <StageFilter {...data} />
@@ -153,6 +173,19 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
           <div data-no-hold className="flex aspect-[4/3] min-h-fit flex-col items-center justify-center gap-3 rounded-xl border border-neutral-200 bg-neutral-100 p-3 text-center text-sm text-neutral-500 has-[section]:aspect-auto">
             <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} onAllTime={data.whole?.period ? data.whole.onClear : undefined} />
           </div>
+        ) : drawer && adjust ? (
+          <div data-no-hold className="relative">
+            {cover}
+            <CoverAdjust
+              pos={adjust}
+              onMove={setAdjust}
+              onCancel={() => setAdjust(null)}
+              onDone={() => {
+                void setDrawerCoverPos(drawer.id, adjust.x === 50 && adjust.y === 50 ? null : adjust);
+                setAdjust(null);
+              }}
+            />
+          </div>
         ) : drawer ? (
           <Link href={`/drawer/${id}`} aria-label={`${name} 프로젝트 열기`} className={linkCls}>
             {cover}
@@ -162,10 +195,10 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
             {cover}
           </button>
         )}
-        {drawer && (
+        {drawer && !adjust && (
           <button
             type="button"
-            aria-label="묶음 메뉴"
+            aria-label={`${name} 묶음 메뉴`}
             aria-haspopup="menu"
             onClick={() => setMenu((v) => !v)}
             className="hover-dots absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white"
@@ -173,7 +206,24 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
             ⋮
           </button>
         )}
-        {drawer && menu && <BundleMenu drawer={drawer} picks={picks} onClose={() => setMenu(false)} onEdit={() => setEditing(true)} />}
+        {drawer && menu && <BundleMenu drawer={drawer} picks={picks} onClose={() => setMenu(false)} onEdit={() => setEditing(true)} onAdjust={setAdjust} onCard={() => setChoosingCard(true)} />}
+        {drawer && choosingCard && <CardChooser drawer={drawer} picks={picks} onUpload={() => cardInput.current?.click()} onClose={() => setChoosingCard(false)} />}
+        {drawer && (
+          <input
+            ref={cardInput}
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label="홈 카드 썸네일 고르기"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!isImageFile(f)) return;
+              const { thumb } = await prepareImage(f);
+              await setDrawerCardPhoto(drawer.id, thumb);
+            }}
+          />
+        )}
       </div>
 
       <div className="mt-2.5 flex min-w-0 items-center gap-x-1.5 px-0.5 max-sm:flex-wrap">
@@ -205,8 +255,13 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
 }
 
 /** 묶음 [⋮]: 미리보기에 보일 것 · 프로젝트 정보 · 표지 */
-function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks: Pick[]; onClose: () => void; onEdit: () => void }) {
-  const { chosen } = coverOf(drawer, picks);
+function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { drawer: Drawer; picks: Pick[]; onClose: () => void; onEdit: () => void; onAdjust: (at: CoverPos) => void; onCard: () => void }) {
+  const { chosen: picked, picks: one } = coverOf(drawer, picks);
+  const card = !!drawer.cardPhoto;
+  const chosen = picked || card;
+  const single = card || (one.length === 1 && !!one[0].thumb); // 사진 한 장 표지일 때만 위치를 맞춰요
+  const at = drawer.coverPos ?? null;
+  const preset = POS_PRESETS.find(([, p]) => (at ? at.x === p.x && at.y === p.y : p.y === 50));
   const style = drawer.coverStyle === "grid" ? "grid" : "single";
   const shows = drawer.hoverShows === "note" ? "note" : "memos";
   const itemCls = "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-neutral-100 focus:bg-neutral-100";
@@ -298,10 +353,204 @@ function BundleMenu({ drawer, picks, onClose, onEdit }: { drawer: Drawer; picks:
             );
           })}
           {chosen && (
-            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-400"><Icon name="pin" /> 지금은 직접 고른 표지예요. 위를 고르면 풀려요.</p>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-400"><Icon name="pin" /> 지금은 {card ? "올린 썸네일" : "직접 고른 표지"}예요. 위를 고르면 풀려요.</p>
           )}
         </>
       )}
+      {/* 🖼 홈 카드 썸네일 (D173): 프로젝트 자료에는 안 들어가요 */}
+      <div className={picks.length >= 2 || chosen ? "" : "mt-1 border-t border-neutral-100 pt-1"}>
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onCard();
+            onClose();
+          }}
+          className={itemCls}
+        >
+          <span>🖼 썸네일 바꾸기</span>
+        </button>
+      </div>
+      {/* ↕ 보이는 위치 (D172): 사진 한 장 표지일 때 */}
+      {single && (
+        <>
+          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-400">보이는 위치</p>
+          <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
+            {POS_PRESETS.map(([label, p]) => {
+              const on = preset?.[0] === label;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={on}
+                  onClick={() => {
+                    onClose();
+                    void setDrawerCoverPos(drawer.id, p.y === 50 ? null : p);
+                  }}
+                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-800 hover:bg-neutral-100"}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              onAdjust(at ?? { x: 50, y: 50 });
+            }}
+            className={itemCls}
+          >
+            <span>✋ 직접 끌어서 맞추기</span>
+            {!preset && <span aria-hidden>✓</span>}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** 🖼 홈 카드 썸네일 고르기 (D173): 이 프로젝트 사진에서 고르거나, 새 이미지를 올려요 (새 이미지는 프로젝트 자료에 안 들어가요) */
+function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; picks: Pick[]; onUpload: () => void; onClose: () => void }) {
+  const photos = picks.filter((p) => p.thumb);
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const btn = "rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100";
+  return (
+    <div data-no-hold className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 text-left sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="홈 카드 썸네일" className="relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white text-sm text-neutral-900 shadow-xl sm:rounded-2xl">
+        <div className="border-b border-neutral-100 px-4 pb-3 pt-4">
+          <CloseX onClose={onClose} className="absolute right-3 top-3" />
+          <h2 className="pr-10 text-base font-semibold">홈 카드 썸네일</h2>
+          <p className="mt-1 text-neutral-500">홈 카드에 보일 그림을 골라요. 새로 올린 이미지는 홈 카드에만 보이고, 프로젝트 자료에는 안 들어가요.</p>
+        </div>
+        {/* section은 안 써요: 카드 칸(li)이 section을 보면 한 줄을 다 써요 */}
+        <div className="flex flex-col gap-4 overflow-y-auto px-4 py-4">
+          <div>
+            <p className="mb-2 text-xs font-medium text-neutral-500">🆕 새로 만든 이미지</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpload();
+                  onClose();
+                }}
+                className={btn}
+              >
+                <Icon name="folder" /> {drawer.cardPhoto ? "다른 이미지 올리기" : "이미지 올리기"}
+              </button>
+              {drawer.cardPhoto && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void setDrawerCardPhoto(drawer.id, null);
+                    onClose();
+                  }}
+                  className={btn}
+                >
+                  ↺ 올린 이미지 지우기
+                </button>
+              )}
+            </div>
+          </div>
+          {photos.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-medium text-neutral-500">
+                <Icon name="image" /> 이 프로젝트 사진에서 고르기
+              </p>
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="group" aria-label="프로젝트 사진">
+                {photos.map((p) => (
+                  <PickThumb
+                    key={p.id}
+                    pick={p}
+                    on={!drawer.cardPhoto && drawer.coverPickId === p.id}
+                    onClick={() => {
+                      void setDrawerCover(drawer.id, p.id);
+                      onClose();
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** ✋ 표지 위에서 사진을 끌어 보이는 곳을 맞춰요 (D172). 완료하면 저장, 취소 · Esc는 그대로 */
+function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove: (p: CoverPos) => void; onDone: () => void; onCancel: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ px: number; py: number; x: number; y: number; ox: number; oy: number } | null>(null);
+  const cancel = useEffectEvent(onCancel);
+  const clamp = (v: number) => Math.min(100, Math.max(0, v));
+
+  useEffect(() => {
+    box.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  /** 사진이 칸보다 얼마나 넘치는지 (px): 넘치는 만큼만 움직일 수 있어요 */
+  const room = () => {
+    const img = box.current?.parentElement?.querySelector<HTMLImageElement>("[data-cover-img]");
+    if (!img?.naturalWidth) return { ox: 0, oy: 0 };
+    const W = img.clientWidth, H = img.clientHeight;
+    const k = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    return { ox: img.naturalWidth * k - W, oy: img.naturalHeight * k - H };
+  };
+
+  return (
+    <div
+      ref={box}
+      tabIndex={0}
+      role="application"
+      aria-label="표지 위치 맞추기 — 끌거나 화살표 키로 움직여요"
+      className="absolute inset-0 z-20 cursor-grab touch-none select-none rounded-xl outline-none ring-2 ring-neutral-900 active:cursor-grabbing"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, ...room() };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        // 사진을 아래로 끌면 위쪽이 보여요 → 위치 숫자는 작아져요
+        onMove({
+          x: d.ox > 0 ? clamp(d.x - ((e.clientX - d.px) / d.ox) * 100) : d.x,
+          y: d.oy > 0 ? clamp(d.y - ((e.clientY - d.py) / d.oy) * 100) : d.y,
+        });
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return; // 취소 · 완료 단추의 Enter는 단추가 받아요
+        const step = { ArrowUp: [0, 5], ArrowDown: [0, -5], ArrowLeft: [5, 0], ArrowRight: [-5, 0] }[e.key];
+        if (step) {
+          e.preventDefault();
+          onMove({ x: clamp(pos.x + step[0]), y: clamp(pos.y + step[1]) });
+        } else if (e.key === "Enter") onDone();
+      }}
+    >
+      <span className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs text-white">
+        ✋ 사진을 끌어서 맞춰요
+      </span>
+      <div className="absolute inset-x-2 bottom-2 flex justify-end gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onCancel} className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-medium text-neutral-800 shadow-sm hover:bg-white">
+          취소
+        </button>
+        <button type="button" onClick={onDone} className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-neutral-700">
+          완료
+        </button>
+      </div>
     </div>
   );
 }

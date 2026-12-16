@@ -140,6 +140,8 @@ export interface Drawer {
   lastUsedAt?: string | null; // 마지막으로 픽을 넣은 때 (S1b 칩 순서, D31-2)
   coverPickId?: string | null; // 📔 직접 고른 표지 (S34). 없으면 아래 자동 표지
   coverStyle?: "single" | "grid"; // 자동 표지 모양: 최근 1장(기본) · 최근 4장 모음
+  cardPhoto?: Blob | null; // 🖼 홈 카드에만 보이는 썸네일 (D173). 프로젝트 자료에는 안 들어가요 · 다른 표지를 고르면 풀려요
+  coverPos?: { x: number; y: number } | null; // 📔 표지 사진이 보이는 위치 (0~100%). 없으면 가운데 (D172) · 표지가 바뀌면 풀려요
   pinnedAt?: string | null; // 📌 홈 맨 위에 고정한 때 (S5 · D32). 없으면 고정 안 함
   note?: string; // 📄 내가 적은 프로젝트 설명 (S34 · D33). 없으면 빈 값
   hoverShows?: "memos" | "note"; // 📔 묶음에 마우스 올리면: 사진 메모(기본) · 내 설명

@@ -10,7 +10,7 @@ import { sampleForTour } from "./sampleDrawer";
 import { FilesBlockedError, markTourDone } from "@/lib/store";
 import type { Tour, TourStep } from "./tours";
 
-const PICK = "button,[role=tab],[role=menuitem],[role=menuitemradio],a,input,textarea,label";
+const PICK = "button,[role=tab],[role=menuitem],[role=menuitemradio],[role=application],a,input,textarea,label";
 const PAD = 6;
 
 /** 화면에 보이는 것 중에서 이름표나 글자가 맞는 것 */

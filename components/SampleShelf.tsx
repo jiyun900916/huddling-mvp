@@ -62,7 +62,7 @@ export default function SampleShelf({ drawers, making, onMake }: { drawers: Draw
                   className="group flex w-full flex-col overflow-hidden rounded-xl border border-dashed border-neutral-300 bg-white text-left hover:border-neutral-600 disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/samples/${key}/${cover.f}`} alt="" loading="lazy" decoding="async" style={cover.pos ? { objectPosition: cover.pos } : undefined} className="aspect-[4/3] w-full bg-neutral-100 object-cover object-top" />
+                  <img src={`/samples/${key}/${spec.card ?? cover.f}`} alt="" loading="lazy" decoding="async" style={spec.card ? { objectPosition: "50% 50%" } : cover.pos ? { objectPosition: cover.pos } : undefined} className="aspect-[4/3] w-full bg-neutral-100 object-cover object-top" />
                   <span className="flex flex-col gap-1 px-3 py-2">
                     <span className="truncate text-sm font-semibold text-neutral-900">{making === key ? "만드는 중… (몇 초)" : spec.label}</span>
                     <span className="flex items-center gap-1 text-xs text-neutral-500">

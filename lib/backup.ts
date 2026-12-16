@@ -65,6 +65,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
       updatedAt: str(d.updatedAt) || at,
       deletedAt: null,
       labelPhoto: await toBlob(d.labelPhoto),
+      cardPhoto: await toBlob(d.cardPhoto),
     });
   }
   const picks: Pick[] = [];

@@ -287,7 +287,7 @@ export function ProjectInfoSheet({
   );
 }
 
-function PickThumb({ pick, on, onClick }: { pick: Pick; on: boolean; onClick: () => void }) {
+export function PickThumb({ pick, on, onClick }: { pick: Pick; on: boolean; onClick: () => void }) {
   const src = useObjectUrl(pick.thumb);
   return (
     <button

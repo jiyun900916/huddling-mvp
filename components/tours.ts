@@ -52,6 +52,8 @@ const ADD = /^＋ 추가하기$/;
 const OBJET = /^예시 · 오브제 리빙 스토어\d*$/;
 const BACKUP = /^백업\s*내려받기$/;
 const RADIO = "[role=menuitemradio]";
+const MORU_MENU = /^예시 · 모루 커피 리뉴얼 묶음 메뉴$/;
+const MORU_CARD = /^예시 · 모루 커피 리뉴얼 프로젝트 열기$/;
 const SAVE = /^(저장|그래도 새로 담기)$/;
 
 export const TOURS: Tour[] = [
@@ -150,6 +152,50 @@ export const TOURS: Tour[] = [
       { t: OBJET, title: "오브제 예시로 복사해요", sub: "원본은 그대로 남아요." },
     ],
     done: { title: "골라서 복사했어요!", sub: "실수했으면 바로 뜨는 되돌리기를 눌러요." },
+  },
+  {
+    id: "sort-card",
+    cat: "sort",
+    name: "홈 카드 썸네일 바꾸기",
+    start: "home",
+    steps: [
+      { t: /^묶음 보기$/, title: "묶음 보기를 눌러요", sub: "프로젝트를 카드로 모아 봐요." },
+      {
+        t: MORU_MENU,
+        grow: /썸네일 바꾸기$/,
+        title: "모루 커피 카드 오른쪽 위 ⋮을 눌러요",
+        touch: { t: MORU_CARD, hold: true, title: "모루 커피 카드를 꾹 눌러요", sub: "손을 떼지 말고 잠깐 기다려요." },
+      },
+      { t: /썸네일 바꾸기$/, title: "썸네일 바꾸기를 눌러요", sub: "홈 카드에 보일 그림을 골라요." },
+      { t: /\S/, sel: '[aria-label="프로젝트 사진"] button', all: true, title: "프로젝트 사진 하나를 골라요", sub: "따로 만든 이미지는 [이미지 올리기]로 넣어요. 홈 카드에만 보여요." },
+    ],
+    done: { title: "썸네일을 바꿨어요!", sub: "다른 이미지를 올리면 홈 카드에만 보이고 프로젝트 자료에는 안 들어가요." },
+  },
+  {
+    id: "sort-cover-pos",
+    cat: "sort",
+    name: "표지 보이는 위치 맞추기",
+    start: "home",
+    steps: [
+      { t: /^묶음 보기$/, title: "묶음 보기를 눌러요", sub: "프로젝트를 카드로 모아 봐요." },
+      {
+        t: MORU_MENU,
+        grow: /^위$/,
+        title: "모루 커피 카드 오른쪽 위 ⋮을 눌러요",
+        touch: { t: MORU_CARD, hold: true, title: "모루 커피 카드를 꾹 눌러요", sub: "손을 떼지 말고 잠깐 기다려요." },
+      },
+      { t: /^(위|가운데|아래)$/, sel: RADIO, all: true, title: "보이는 위치를 골라요", sub: "위 · 가운데 · 아래 중 하나를 눌러요." },
+      {
+        t: MORU_MENU,
+        grow: /직접 끌어서 맞추기$/,
+        title: "⋮을 한 번 더 눌러요",
+        touch: { t: MORU_CARD, hold: true, title: "카드를 한 번 더 꾹 눌러요", sub: "손을 떼지 말고 잠깐 기다려요." },
+      },
+      { t: /직접 끌어서 맞추기$/, title: "직접 끌어서 맞추기를 눌러요" },
+      { t: /^표지 위치 맞추기/, title: "사진을 위아래로 끌어 봐요", sub: "끄는 대로 보이는 곳이 바뀌어요." },
+      { t: /^완료$/, title: "완료를 눌러 저장해요", sub: "취소를 누르면 원래대로 돌아가요." },
+    ],
+    done: { title: "보이는 위치를 맞췄어요!", sub: "표지 사진을 바꾸면 위치는 가운데로 돌아가요." },
   },
   {
     id: "stage-kind",

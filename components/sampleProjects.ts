@@ -39,6 +39,8 @@ export type SampleSpec = {
   field: string;
   /** 기본 3개는 처음부터 보여요. 나머지는 [예시 더 보기] */
   basic: boolean;
+  /** 홈 예시 카드에만 쓰는 썸네일 (4:3). 없으면 cover 자료. 만든 예시에는 들어가지 않아요 */
+  card?: string;
   status: WorkState;
   period: [number, number];
   info: Omit<DrawerInfo, "periodStart" | "periodEnd" | "status">;
@@ -201,6 +203,7 @@ const TIDE: SampleSpec = {
   label: "바닷빛 문화축제",
   field: "홍보물",
   basic: true,
+  card: "card.webp",
   status: "wrap",
   period: [-20, 2],
   info: {
@@ -250,7 +253,7 @@ const TIDE: SampleSpec = {
     { f: "12.webp", stage: "confirm", task: "media", d: -5, t: "13:00:00", memo: "병풍접지 → 양문접지로 바꾸기 전", changes: ["표지를 열면 준비물 · 공연 전 안내", "다 펼치면 전체 일정 · 일별 공연"] },
     { f: "13.webp", stage: "confirm", task: "media", d: -5, t: "13:20:00", memo: "하단 풍경 — 오선 · 음표 빼고 세 풍경 잇기", changes: ["오선 · 음표 삭제", "등대 · 돛배 · 윤슬 · 먼 산을 한 장 수채화로"] },
     { f: "05.webp", stage: "ref", task: "media", d: -5, t: "13:30:00", memo: "리플렛 하단 수채화 풍경 원본" },
-    { f: "14.webp", stage: "final", task: "fix", d: -4, t: "10:00:00", memo: "메인 포스터 최종 1024×1536", approve: true, cover: true, pos: "50% 28%", changes: ["03안 붓글씨 + 잔잔한 해변", "제목 뒤 청록 붓터치", "사방에 여백"] },
+    { f: "14.webp", stage: "final", task: "fix", d: -4, t: "10:00:00", memo: "메인 포스터 최종 1024×1536", approve: true, cover: true, changes: ["03안 붓글씨 + 잔잔한 해변", "제목 뒤 청록 붓터치", "사방에 여백"] },
     { f: "15.webp", stage: "final", task: "media", d: -4, t: "10:10:00", memo: "피드 1080×1080 — 위에 제목 · 안내, 아래 해변", approve: true },
     { f: "16.webp", stage: "final", task: "media", d: -4, t: "10:20:00", memo: "가로 배너 1920×640 — 제목 아래 장소 · 시간", approve: true },
     { f: "17.webp", stage: "final", task: "media", d: -3, t: "11:00:00", memo: "기념 티켓 1500×580 — 무료 입장 표시", approve: true },
@@ -278,6 +281,7 @@ const ONGYEOL: SampleSpec = {
   label: "온결 스킨케어",
   field: "콘텐츠",
   basic: false,
+  card: "card.webp",
   status: "todo",
   period: [5, 12],
   info: {

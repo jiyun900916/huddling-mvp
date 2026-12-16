@@ -201,7 +201,7 @@ async function holdFiles(store: Home["store"], ids?: string[]): Promise<<T exten
   const rows = ids ? ((await Promise.all(ids.map((id) => done(from.get(id))))) as (Row | undefined)[]) : ((await done(from.getAll())) as Row[]);
   const held = new Map<string, Blob>();
   for (const row of rows)
-    for (const field of ["thumb", "image", "file", "labelPhoto", "blob"]) {
+    for (const field of ["thumb", "image", "file", "labelPhoto", "cardPhoto", "blob"]) {
       const b = row?.[field];
       if (!row || !(b instanceof Blob)) continue;
       homes.set(b, { store, id: row.id, field });
@@ -223,7 +223,7 @@ async function holdFiles(store: Home["store"], ids?: string[]): Promise<<T exten
 export async function listDrawers(): Promise<Drawer[]> {
   const db = await openDb();
   const all = await done(db.transaction("drawers").objectStore("drawers").getAll() as IDBRequest<Drawer[]>);
-  return noteHomes("drawers", all.filter((d) => !d.deletedAt), ["labelPhoto"]).sort((a, b) => a.order - b.order);
+  return noteHomes("drawers", all.filter((d) => !d.deletedAt), ["labelPhoto", "cardPhoto"]).sort((a, b) => a.order - b.order);
 }
 
 /** 새 드로어를 만들어요. 같은 이름이 이미 있으면 그걸 돌려줘요. */
@@ -959,7 +959,7 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
     drawers
       .filter((d) => !d.deletedAt && mine(d.id))
       .sort((a, b) => a.order - b.order)
-      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null })),
+      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null, cardPhoto: d.cardPhoto ? await blobToDataUrl(d.cardPhoto) : null })),
   );
   const outPicks = await Promise.all(
     livePicks.map(async (p) => ({
@@ -1331,7 +1331,7 @@ export async function setDrawerCover(drawerId: string, pickId: string | null): P
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put(safe({ ...drawer, coverPickId: pickId, updatedAt: now() } satisfies Drawer));
+  store.put(safe({ ...drawer, coverPickId: pickId, cardPhoto: null, coverPos: null, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
@@ -1344,7 +1344,35 @@ export async function setDrawerCoverStyle(drawerId: string, style: "single" | "g
   const store = tx.objectStore("drawers");
   const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
   if (!drawer) return;
-  store.put(safe({ ...drawer, coverStyle: style, coverPickId: null, updatedAt: now() } satisfies Drawer));
+  store.put(safe({ ...drawer, coverStyle: style, coverPickId: null, cardPhoto: null, coverPos: null, updatedAt: now() } satisfies Drawer));
+  await finished(tx);
+  emitChange();
+}
+
+/** 🖼 홈 카드에만 보이는 썸네일 (D173). null = 지우고 자동 표지로. 위치는 가운데부터 */
+export async function setDrawerCardPhoto(drawerId: string, photo: Blob | null): Promise<void> {
+  const live = photo && (await liveBlob(photo));
+  const safe = await holdFiles("drawers", [drawerId]);
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  store.put(safe({ ...drawer, cardPhoto: live, coverPos: null, updatedAt: now() } satisfies Drawer));
+  await finished(tx);
+  emitChange();
+}
+
+/** 📔 표지 사진이 보이는 위치 (D172): 위 · 가운데 · 아래 또는 끌어서 맞춘 곳 (0~100%). null = 가운데 */
+export async function setDrawerCoverPos(drawerId: string, pos: { x: number; y: number } | null): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer) return;
+  const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)));
+  store.put(safe({ ...drawer, coverPos: pos && { x: clamp(pos.x), y: clamp(pos.y) }, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
