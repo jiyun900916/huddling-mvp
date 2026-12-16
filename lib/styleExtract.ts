@@ -5,6 +5,7 @@
 // 사진의 뜻은 몰라요. 색과 이름만 봐요.
 
 import type { BoardItem, Pick, StyleFont, StyleImage, TextItem } from "./types";
+import { toneOf } from "./image";
 
 export const PHOTO_COLORS = 4;
 const MERGE = 14; // 사진 색끼리 이만큼 가까우면 한 색으로 (Lab 거리) [가정 — 만들며 조정]
@@ -195,12 +196,8 @@ export async function styleImageOf(blob: Blob, pickId: string, logo: boolean): P
     x.drawImage(bmp, 0, 0, w, h);
     bmp.close();
     const d = x.getImageData(0, 0, w, h).data;
-    let clear = false;
-    for (let i = 3; i < d.length; i += 4 * 7)
-      if (d[i] < 250) {
-        clear = true;
-        break;
-      }
+    const tone = toneOf(d);
+    const clear = !!tone;
     // 테두리가 거의 흰색(투명 PNG가 흰 바탕이 된 로고 · 흰 바탕 사진)이거나 아주 길쭉하면 통째로 보여요
     let edge = 0;
     let edgeWhite = 0;
@@ -222,7 +219,7 @@ export async function styleImageOf(blob: Blob, pickId: string, logo: boolean): P
     const ratio = w / h;
     let src = c.toDataURL("image/webp", 0.85);
     if (!src.startsWith("data:image/webp")) src = c.toDataURL("image/png"); // 사파리 옛 버전
-    return { src, ratio, fit: logo || clear || onWhite || ratio < 0.6 || ratio > 2.2 ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, pickId };
+    return { src, ratio, fit: logo || clear || onWhite || ratio < 0.6 || ratio > 2.2 ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, light: tone === "light" || undefined, pickId };
   } catch {
     return null;
   }

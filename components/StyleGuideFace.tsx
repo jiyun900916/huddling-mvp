@@ -9,6 +9,7 @@ import Icon from "./Icon";
 import { useObjectUrl } from "./useObjectUrl";
 import { FONTS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import { normHex, styleImageOf, weightName } from "@/lib/styleExtract";
+import { DARK_BACK } from "@/lib/image";
 import type { FontId, StyleFont, StyleItem } from "@/lib/types";
 
 export type StylePhoto = { id: string; label: string; blob: Blob; logo: boolean };
@@ -193,7 +194,7 @@ export default function StyleGuideFace({
               <div className="flex items-center gap-2">
                 {item.image && (
                   // eslint-disable-next-line @next/next/no-img-element -- 가이드 안에 담아 둔 작은 그림
-                  <img src={item.image.src} alt="" className={`h-11 w-11 shrink-0 rounded-md border border-neutral-100 bg-neutral-50 object-contain p-0.5`} />
+                  <img src={item.image.src} alt="" style={{ background: item.image.light ? DARK_BACK : undefined }} className={`h-11 w-11 shrink-0 rounded-md border border-neutral-100 bg-neutral-50 object-contain p-0.5`} />
                 )}
                 {item.colors.length > 0 && (
                   <div className="flex h-5 min-w-0 flex-1 overflow-hidden rounded border border-neutral-200">
@@ -214,7 +215,7 @@ export default function StyleGuideFace({
           <div className="flex flex-col px-3 pb-3 [&>section]:border-t [&>section]:border-neutral-100 [&>section]:py-3 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
             {/* 대표 이미지 */}
             {item.image && (
-              <div className="group/img relative mb-3 overflow-hidden rounded-lg border border-neutral-100" style={{ height: imgH(inner), background: item.image.clear ? "repeating-conic-gradient(#f5f5f5 0 25%, #fff 0 50%) 0 0 / 16px 16px" : "#fafafa" }}>
+              <div className="group/img relative mb-3 overflow-hidden rounded-lg border border-neutral-100" style={{ height: imgH(inner), background: item.image.light ? DARK_BACK : item.image.clear ? "repeating-conic-gradient(#f5f5f5 0 25%, #fff 0 50%) 0 0 / 16px 16px" : "#fafafa" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 가이드 안에 담아 둔 작은 그림 */}
                 <img src={item.image.src} alt="대표 이미지" className={`h-full w-full ${item.image.fit === "cover" ? "object-cover" : "object-contain p-2"}`} />
                 <div className={`absolute right-1.5 top-1.5 flex gap-1 ${active ? "opacity-100" : "opacity-0 group-hover/img:opacity-100"}`} onPointerDown={stop}>

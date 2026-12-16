@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
+import { backFor, useClearTone } from "./useClearTone";
 import { getViewerMemoSide, setViewerMemoSide, type MemoSide } from "@/lib/store";
 import type { Pick } from "@/lib/types";
 
@@ -36,6 +37,7 @@ export default function ImageViewer({
   pick?: Pick; // 있으면 메모 칸을 보여 줘요 (픽하기 창 미리보기에는 없음)
 }) {
   const src = useObjectUrl(blob);
+  const back = backFor(useClearTone(blob)); // 투명한 검은 로고도 까만 화면에서 보이게
   const [more, setMore] = useState(false);
   const [side, setSide] = useState<MemoSide>("bottom");
   const [expanded, setExpanded] = useState(false);
@@ -145,6 +147,7 @@ export default function ImageViewer({
               src={src}
               alt={alt}
               onLoad={checkMore}
+              style={{ background: back }}
               className={`h-auto w-auto rounded-md ${atSide ? "max-w-[calc(100vw-26rem)]" : "max-w-full"}`}
             />
           )}

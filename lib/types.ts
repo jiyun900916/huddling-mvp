@@ -433,6 +433,7 @@ export interface StyleImage {
   fit: "contain" | "cover"; // 맞춤 · 채우기
   logo?: boolean;
   clear?: boolean; // 투명 PNG
+  light?: boolean; // 투명한데 보이는 부분이 밝아요 (흰 로고) → 어두운 바탕에 보여요
   pickId?: string; // 어디서 왔는지 (지워져도 괜찮아요)
 }
 export interface StyleItem extends BoardItemBase {

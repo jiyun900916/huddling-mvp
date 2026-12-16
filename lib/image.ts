@@ -1,6 +1,7 @@
 // 캡처 이미지 다듬기 (slices S7 · decisions D4 · D11) — 브라우저 안에서만 해요. 이미지는 밖으로 안 나가요.
 // - 원본: 긴 쪽 2000px까지 줄여요. 아주 긴 세로 캡처는 가로 폭 기준(2000px)으로 줄여요.
 // - 썸네일: 가로 400px (세로가 아주 길면 위쪽만 잘라서)
+// - 투명 PNG: 원본은 투명한 채로. 썸네일은 보이는 부분이 밝으면 어두운 바탕, 아니면 흰 바탕에 깔아요 (흰 로고도 보이게)
 // - 지문: 원래 파일 내용의 SHA-256 (같은 이미지 알아보기, S8에서 써요)
 
 const ORIGINAL_MAX = 2000; // D11
@@ -21,23 +22,78 @@ export function isImageFile(f: Blob | null | undefined): f is Blob {
   return !!f && f.type.startsWith("image/") && !f.type.includes("svg");
 }
 
-async function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  // 웹피가 되면 웹피(가벼움), 안 되면(사파리 등) JPEG
+/** 밝은 투명 그림을 깔 어두운 바탕 */
+export const DARK_BACK = "#262626";
+export type ClearTone = "light" | "dark";
+
+/** 투명한 데가 있으면 보이는 부분이 밝은지 어두운지, 다 불투명하면 null */
+export function toneOf(d: Uint8ClampedArray): ClearTone | null {
+  let clear = 0;
+  let n = 0;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 250) clear++;
+    if (d[i + 3] < 128) continue;
+    n++;
+    sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  }
+  if (clear < d.length / 4 / 100) return null; // 1%도 안 되면 불투명으로 봐요 [가정]
+  return n && sum / n >= 200 ? "light" : "dark"; // 밝기 200/255 넘으면 밝은 그림 [가정]
+}
+
+function sampleTone(src: CanvasImageSource, W: number, H: number): ClearTone | null {
+  const k = Math.min(1, 96 / Math.max(W, H));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(W * k));
+  c.height = Math.max(1, Math.round(H * k));
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return toneOf(ctx.getImageData(0, 0, c.width, c.height).data);
+}
+
+const tones = new WeakMap<Blob, Promise<ClearTone | null>>();
+/** 저장된 그림이 투명한지 (한 번 재면 기억해요) */
+export function clearTone(blob: Blob): Promise<ClearTone | null> {
+  let t = tones.get(blob);
+  if (!t) {
+    t = createImageBitmap(blob)
+      .then((b) => {
+        try {
+          return sampleTone(b, b.width, b.height);
+        } finally {
+          b.close();
+        }
+      })
+      .catch(() => null);
+    tones.set(blob, t);
+  }
+  return t;
+}
+
+async function toBlob(canvas: HTMLCanvasElement, alpha = false): Promise<Blob> {
+  // 웹피가 되면 웹피(가벼움 · 투명도 돼요), 안 되면(사파리 등) 투명한 건 PNG, 나머지는 JPEG
   const webp = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.88));
   if (webp && webp.type === "image/webp") return webp;
+  if (alpha) {
+    const png = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+    if (png) return png;
+  }
   const jpeg = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
   if (!jpeg) throw new Error("이미지를 만들지 못했어요.");
   return jpeg;
 }
 
-function draw(bitmap: ImageBitmap, w: number, h: number, cropH = h): HTMLCanvasElement {
+function draw(bitmap: ImageBitmap, w: number, h: number, cropH = h, back: string | null = "#fff"): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = Math.min(h, cropH);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("이미지를 그리지 못했어요.");
-  ctx.fillStyle = "#fff"; // 투명 PNG는 흰 바탕으로
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (back) {
+    ctx.fillStyle = back; // 바탕을 깔아요 (null이면 투명한 채로)
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, w, h); // 캔버스 밖(아래쪽)은 잘려요
   return canvas;
@@ -101,18 +157,19 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
   try {
     const { width: W, height: H } = bitmap;
     const tall = H > W * TALL_RATIO;
+    const tone = sampleTone(bitmap, W, H);
 
     // 원본
     const s = tall ? Math.min(1, ORIGINAL_MAX / W) : Math.min(1, ORIGINAL_MAX / Math.max(W, H));
     const w = Math.max(1, Math.round(W * s));
     const h = Math.max(1, Math.round(H * s));
-    const image = await toBlob(draw(bitmap, w, h, CANVAS_MAX_H));
+    const image = await toBlob(draw(bitmap, w, h, CANVAS_MAX_H, tone ? null : "#fff"), !!tone);
 
     // 썸네일: 가로 400px 기준, 세로는 가로의 1.5배까지만 (카드에 위쪽이 보이게)
     const ts = Math.min(1, THUMB_MAX / Math.max(W, tall ? W : H));
     const tw = Math.max(1, Math.round(W * ts));
     const th = Math.max(1, Math.round(H * ts));
-    const thumb = await toBlob(draw(bitmap, tw, th, Math.round(tw * 1.5)));
+    const thumb = await toBlob(draw(bitmap, tw, th, Math.round(tw * 1.5), tone === "light" ? DARK_BACK : "#fff"));
 
     return { image, thumb, imageHash: await sha256(file), lookHash: await lookHashOf(thumb), width: w, height: Math.min(h, CANVAS_MAX_H) };
   } finally {

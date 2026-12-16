@@ -13,6 +13,7 @@ import { askIfDone } from "./DoneAsk";
 import { addFiles } from "./addFiles";
 import { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
+import { backFor, useClearTone } from "./useClearTone";
 import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } from "@/lib/image";
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, liveBlob, savePick, setPickLookHash, FilesBlockedError, StorageFullError } from "@/lib/store";
 import { isChosungOnly, toChosung } from "@/lib/search";
@@ -53,6 +54,7 @@ export default function PickDialog({
   const [saving, setSaving] = useState(false);
   const saveRef = useRef<HTMLButtonElement>(null);
   const [prepared, setPrepared] = useState<PreparedImage | null>(null);
+  const previewBack = backFor(useClearTone(prepared?.image));
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [viewing, setViewing] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -298,7 +300,7 @@ export default function PickDialog({
             className="group relative mt-3 block max-h-56 w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 Blob 미리보기 */}
-            <img src={previewSrc} alt="붙여 넣은 캡처" className="mx-auto block w-full object-contain object-top" />
+            <img src={previewSrc} alt="붙여 넣은 캡처" style={{ background: previewBack }} className="mx-auto block w-full object-contain object-top" />
             <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
               <Icon name="search" /> 크게 보기
             </span>

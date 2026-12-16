@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Icon, { IconText } from "./Icon";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
+import { backFor, useClearTone } from "./useClearTone";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
@@ -427,6 +428,7 @@ function NoteSpread({
   onView: (p: Pick) => void;
 }) {
   const src = useObjectUrl(pick.image ?? pick.thumb);
+  const back = backFor(useClearTone(pick.image));
   const openMenu = usePickMenu();
   const open = () => {
     openPick(pick, onView);
@@ -443,7 +445,7 @@ function NoteSpread({
         <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
-            <img src={src} alt="" className="max-h-full max-w-full bg-white object-contain shadow-md ring-1 ring-black/5" />
+            <img src={src} alt="" style={{ background: back }} className="max-h-full max-w-full bg-white object-contain shadow-md ring-1 ring-black/5" />
           ) : (
             <span className="text-sm text-neutral-400">{pickLabel(pick)}</span>
           )}

@@ -69,7 +69,7 @@ import { stretchInk, unpackSticker } from "@/lib/unpack";
 import { closeUp, neaten, straight, type Neat } from "@/lib/neat";
 import { follow } from "@/lib/follow";
 import { readableOn, splitAlpha } from "@/lib/color";
-import { isImageFile, prepareImage } from "@/lib/image";
+import { clearTone, isImageFile, prepareImage } from "@/lib/image";
 import { afterTyping, applyList, boxAt, checkLine, lineOf, noWords, plainText, upgradeNotes, type ListAct } from "@/lib/noteText";
 import {
   addRecentDecor,
@@ -1129,9 +1129,10 @@ export default function Board({
       await Promise.all(
         shown.flatMap((it) => {
           const image = it.type === "pick" ? pickOf.get(it.pickId)?.image : null;
-          return image ? [liveBlob(image).then((b) => [it.id, b] as const)] : [];
+          // 투명한 원본은 바탕을 깐 썸네일 그대로 (흰 로고가 사라지지 않게)
+          return image ? [liveBlob(image).then(async (b) => ((await clearTone(b)) ? null : ([it.id, b] as const)))] : [];
         }),
-      ),
+      ).then((all) => all.filter((v) => v !== null)),
     );
     // 보드 칸의 2배. 확대해서 좁게 찍을 땐 가로 1600은 되게 [가정]
     return shootBoard(board, a, { dense: Math.max(2 / scale, 1600 / a.w), paper: paper ?? PAPER, mark, sharp, back: dotted });
