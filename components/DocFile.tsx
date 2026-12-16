@@ -183,10 +183,10 @@ export function openDocs(picks: Pick[]) {
   window.dispatchEvent(new CustomEvent<Pick[]>("repick:docs", { detail: picks }));
 }
 
-/** 누르면: PDF는 리픽 보기 창(쪽 넘기기 · 미리보기 장 고르기), 그 밖은 새 탭 또는 내려받기 */
+/** 누르면: PDF와 브라우저가 못 여는 문서(한글 · 워드 · 엑셀 · PPT)는 리픽 보기 창에서 크게, 그 밖은 새 탭 */
 export function openFile(p: Pick) {
   if (!p.file) return;
-  if (isPdf(p)) return openDocs([p]);
+  if (isPdf(p) || kindOfFile(p) === "other") return openDocs([p]); // 못 여는 형식도 바로 내려받지 않고 미리보기를 크게 보여 줘요
   openFileTab(p);
 }
 
@@ -654,6 +654,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
   const isLink = cur.kind === "link";
   const k = isLink ? "other" : kindOfFile(cur);
   const url = useObjectUrl(!isLink && cur.file && k !== "other" && k !== "pdf" ? typed(cur) : null);
+  const pic = useObjectUrl(!isLink && k === "other" ? cur.thumb : null); // 한글 · 워드 · 엑셀 · PPT는 미리보기를 크게 (그림이 없으면 문서 안 글을 그려요)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -697,7 +698,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
             <button type="button" onClick={() => openDocTab(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
               ↗ 새 탭
             </button>
-            {!isLink && (
+            {!isLink && k !== "other" && ( // 못 여는 형식은 아래 [원본 열기] 하나만
               <button type="button" onClick={() => downloadFile(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
                 <Icon name="down" /> 내려받기
               </button>
@@ -719,14 +720,31 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
               <PdfPages key={cur.id} pick={cur} />
             ) : (k === "text" || k === "media") && url ? (
               <iframe key={cur.id} src={url} title={cur.fileName} style={{ colorScheme: "light" }} className="absolute inset-0 h-full w-full border-0 bg-white" />
+            ) : k === "other" && (pic || canLookInside(extOf(cur))) ? (
+              <>
+                {pic ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 미리보기 Blob
+                  <img src={pic} alt={`${docName(cur)} 미리보기`} className="absolute inset-0 h-full w-full object-contain p-3 pb-16" />
+                ) : (
+                  <div role="img" aria-label={`${docName(cur)} 미리보기`} className="absolute inset-3 bottom-16 overflow-hidden rounded-lg bg-white shadow-sm">
+                    <DocPreview key={cur.id} pick={cur} fit="contain" open="all" />
+                  </div>
+                )}
+                <div className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3 text-center">
+                  <p className="rounded-full bg-white/90 px-3 py-1.5 text-xs text-neutral-600 shadow">미리보기예요 · 원본은 내 컴퓨터 프로그램(한글 · PPT 등)으로 열려요</p>
+                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white shadow">
+                    원본 열기
+                  </button>
+                </div>
+              </>
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                 <div className="h-48 w-40">
                   <DocBadgeCard pick={cur} />
                 </div>
-                <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 내려받아 열어요</p>
+                <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 원본은 내 컴퓨터 프로그램으로 열려요</p>
                 <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">
-                  <Icon name="down" /> {cur.fileName} 내려받기
+                  원본 열기 · {cur.fileName}
                 </button>
               </div>
             )}
