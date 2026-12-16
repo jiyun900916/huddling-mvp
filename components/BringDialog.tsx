@@ -16,6 +16,7 @@ import { sortPicks } from "./pickSort";
 import { buildDigIndex } from "@/lib/search";
 import { bringPicks, listDrawers, listPicks, setDrawerStatus, undoBring } from "@/lib/store";
 import { PICK_STAGES, type Drawer, type Pick } from "@/lib/types";
+import { sampleTail } from "./UsageGuide";
 
 const MAX = 3; // 한 번에 펼칠 수 있는 프로젝트 (사용자)
 const SHOWN = 24; // 종류마다 처음에 보이는 수 [가정]
@@ -139,7 +140,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
       onClose();
       const here = window.location.pathname === `/drawer/${done.drawer.id}`;
       if (!here) router.push(`/drawer/${done.drawer.id}`);
-      showUndo(`${n}개를 ‘${done.drawer.name}’에 담았어요`, async () => {
+      showUndo(`${n}개를 ‘${done.drawer.name}’에 담았어요${sampleTail(sources.flatMap((s) => s.picks), ready.map(([id]) => id))}`, async () => {
         await undoBring(done);
         if (asked === "reopened") await setDrawerStatus(toId, "done");
         if (done.isNew) router.push("/");

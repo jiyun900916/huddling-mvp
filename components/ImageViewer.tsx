@@ -13,6 +13,7 @@ import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
 import { getViewerMemoSide, setViewerMemoSide, type MemoSide } from "@/lib/store";
 import type { Pick } from "@/lib/types";
+import { OriginLine } from "./UsageGuide";
 
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 768px)").matches);
@@ -104,6 +105,11 @@ export default function ImageViewer({
         </button>
       ) : (
         <p className="min-w-[10rem] flex-1 py-1 text-sm text-white/60">아직 메모가 없어요</p>
+      )}
+      {pick.origin && (
+        <div className={atSide ? "" : "order-last w-full"}>
+          <OriginLine origin={pick.origin} dark />
+        </div>
       )}
       <div className="flex shrink-0 flex-wrap items-center gap-1">
         <button type="button" onClick={() => editMemo(pick)} className={`${btn} bg-white/10`}>

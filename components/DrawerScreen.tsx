@@ -35,6 +35,7 @@ import { toPickableUrl } from "@/lib/url";
 /** 📄 서류는 따로 (D60) */
 const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
 import { ConfirmNotes, FinalVersions, JustifiedGroup, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
+import { UsageLink } from "./UsageGuide";
 
 /** ⧉ 다른 프로젝트에서 담아 온 자료는 원래 프로젝트마다 제목을 달아 나눠요 (D129 · D131). 나눌 게 없으면 null */
 function byOrigin(picks: Pick[]): [string, Pick[]][] | null {
@@ -277,7 +278,12 @@ export default function DrawerScreen({ id }: { id: string }) {
       {/* 🎁 예시 드로어 (D55) */}
       {drawer.sample && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <span><Icon name="gift" /> 예시 프로젝트 · 마음껏 만져 보세요</span>
+          <span className="flex flex-col">
+            <span><Icon name="gift" /> 예시 프로젝트 · 마음껏 만져 보세요</span>
+            <span className="text-xs text-amber-800">
+              일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-amber-950" />
+            </span>
+          </span>
           <button
             type="button"
             onClick={async () => {

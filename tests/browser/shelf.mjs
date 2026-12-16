@@ -50,12 +50,12 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
       for (const _ of [1, 2]) { await wd.getByLabel("시작일").fill(a); await wd.getByLabel("마지막 날").fill(b); }
       return (await wd.getByRole("list", { name: "이 기간의 프로젝트" }).innerText()).includes("모루 커피 리뉴얼");
     };
-    // 예시 기간은 처음 들어온 날 기준: 14일 전 ~ 13일 뒤 (D169)
+    // 예시 기간은 처음 들어온 날 기준: 15일 전 ~ 12일 뒤 (D169 · 모루 새 자료)
     const day = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-    const ym = new RegExp(day(-45).slice(5).replace("-", "\\.")); // 올해 날짜는 연도 없이 "11.01 – 12.01"
-    ok("시작일이 마지막 날에 걸치면 보임", await span(day(-45), day(-14)));
-    ok("끝나는 날이 첫날에 걸치면 보임", await span(day(13), day(30)));
-    ok("안 걸치면 안 보임", !(await span(day(-45), day(-15))));
+    const ym = new RegExp(day(-46).slice(5).replace("-", "\\.")); // 올해 날짜는 연도 없이 "11.01 – 12.01"
+    ok("시작일이 마지막 날에 걸치면 보임", await span(day(-46), day(-15)));
+    ok("끝나는 날이 첫날에 걸치면 보임", await span(day(12), day(30)));
+    ok("안 걸치면 안 보임", !(await span(day(-46), day(-16))));
     await wd.getByRole("button", { name: "저장" }).click();
     await page.waitForTimeout(600);
     ok("기간 표시 · 없으면 안내", ym.test(await wholeHead()) && (await allRow.getByText("이 기간에는 없어요").isVisible()));

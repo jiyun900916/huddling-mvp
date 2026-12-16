@@ -5,11 +5,12 @@
 
 import Icon from "./Icon";
 import { useEffect, useState } from "react";
+import { askSampleOnce } from "./UsageGuide";
 
 export type ShotPart = "all" | "view";
 type Shot = { url: string; blob: Blob; w: number; h: number };
 
-export default function ShotDialog({ name, shoot, onClose }: { name: string; shoot: (part: ShotPart, mark: boolean) => Promise<Blob>; onClose: () => void }) {
+export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name: string; shoot: (part: ShotPart, mark: boolean) => Promise<Blob>; onClose: () => void; samples?: number /* 🎁 보드의 예시 자료 수 (D174) */ }) {
   const [part, setPart] = useState<ShotPart>("all");
   const [mark, setMark] = useState(true);
   const [shot, setShot] = useState<Shot | null>(null);
@@ -67,8 +68,8 @@ export default function ShotDialog({ name, shoot, onClose }: { name: string; sho
   const fileOf = (s: Shot) => new File([s.blob], fileName, { type: "image/png" });
   const canShare = !!shot && typeof navigator.canShare === "function" && navigator.maxTouchPoints > 0 && navigator.canShare({ files: [fileOf(shot)] });
 
-  const download = () => {
-    if (!shot) return;
+  const download = async () => {
+    if (!shot || !(await askSampleOnce(samples))) return;
     const a = document.createElement("a");
     a.href = shot.url;
     a.download = fileName;
@@ -87,6 +88,7 @@ export default function ShotDialog({ name, shoot, onClose }: { name: string; sho
     }
   };
   const share = async () => {
+    if (!(await askSampleOnce(samples))) return;
     if (!shot) return;
     try {
       await navigator.share({ files: [fileOf(shot)] });

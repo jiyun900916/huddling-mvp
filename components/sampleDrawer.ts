@@ -9,6 +9,8 @@ import {
   createDrawer,
   getFirstVisitDay,
   listDrawers,
+  listPicks,
+  setPickOrigins,
   markSampleDocsAdded,
   markSampleDrawer,
   removeSampleDrawer,
@@ -24,7 +26,7 @@ import {
   canKeepFiles,
   FilesBlockedError,
 } from "@/lib/store";
-import type { BoardItem, FontId, PlanTask } from "@/lib/types";
+import { MEMO_MAX, SAMPLE_POLICY_V, type BoardItem, type FontId, type PlanTask, type SampleOrigin } from "@/lib/types";
 import { SAMPLE_SPECS, type SampleSpec, type SampleSystem } from "./sampleProjects";
 
 export type SampleKey = keyof typeof SAMPLE_SPECS;
@@ -91,12 +93,15 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
   const approve = new Map<string, { ids: string[]; on: string | null }>();
   let docsIn = false;
   let cover: { id: string; ratio: number } | null = null;
+  const made: { id: string; origin: SampleOrigin }[] = []; // 🎁 출처 (D174)
+  const from = (file: string): SampleOrigin => ({ sample: key, name: spec.label, file, v: SAMPLE_POLICY_V });
   const putDocs = async () => {
     docsIn = true;
     for (let i = 0; i < spec.docs.length; i++) {
       const f = docs[i];
       const when = at(spec.docs[i].d, "09:30:00");
-      if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, onPick: (p) => void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }) });
+      const file = spec.docs[i].f;
+      if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
     }
     if (docs.some(Boolean)) await markSampleDocsAdded(d.id);
   };
@@ -108,6 +113,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     const topic = spec.tasks.find((t) => t.key === it.task)?.name ?? "";
     const prepared = await prepareImage(f);
     const p = await savePick({ kind: "image", ...prepared, memo: it.memo, drawerId: d.id, stage: it.stage, topic, taskId });
+    made.push({ id: p.id, origin: from(it.f) });
     await updatePickInfo(p.id, { stage: it.stage, topic, taskId: taskId ?? null, stampAt: at(it.d, it.t) });
     if (it.changes) await updatePickChanges(p.id, it.changes);
     if (it.cover) cover = { id: p.id, ratio: prepared.width / prepared.height };
@@ -120,6 +126,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
   }
   if (!docsIn) await putDocs();
   for (const g of approve.values()) if (g.on) await setApproved(g.ids, g.on);
+  await setPickOrigins(made);
   if (cover) await setDrawerCover(d.id, cover.id);
   await saveBoard(d.id, systemBoard(spec.label, spec.system, cover)); // 보드 맨 위에 디자인 시스템 (D169)
   await setDrawerStatus(d.id, spec.status);
@@ -157,7 +164,16 @@ function systemBoard(label: string, s: SampleSystem, cover: { id: string; ratio:
 }
 
 /** 따라 하기 연습용 예시 (D168): 있으면 그것, 없으면 새로 만들어요. 내 프로젝트는 건드리지 않아요 */
-export async function sampleForTour(key: SampleKey = "moru"): Promise<string> {
+const making = new Map<SampleKey, Promise<string>>();
+export function sampleForTour(key: SampleKey = "moru"): Promise<string> {
+  // 동시에 두 번 불려도 (따라 하기 + 소개 링크, 개발 모드의 두 번 실행) 예시는 하나만 만들어요
+  const busy = making.get(key);
+  if (busy) return busy;
+  const job = findOrMakeSample(key).finally(() => making.delete(key));
+  making.set(key, job);
+  return job;
+}
+async function findOrMakeSample(key: SampleKey): Promise<string> {
   const name = SAMPLE_SPECS[key].name;
   const d = (await listDrawers()).find((x) => x.sample && x.name === name);
   if (d) return d.id;
@@ -179,6 +195,35 @@ export async function removeOldSamples(): Promise<void> {
     for (const d of await listDrawers()) if (d.sample && /^예시 · (카페 브랜딩|그린핏 앱 런칭)/.test(d.name)) await removeSampleDrawer(d.id);
   } finally {
     cleaning = false;
+  }
+}
+
+let filling = false;
+/** 🎁 전에 만든 예시 자료에 출처 채우기 (D174). 예시 프로젝트 안에서 메모 · 파일 이름이 예시 목록과 똑같은 것만 —
+ * 사용자가 예시에 넣은 자료나 출처를 모르는 자료는 그대로 내 자료예요. 지우거나 바꾸는 건 없어요 */
+export async function fillSampleOrigins(): Promise<number> {
+  if (filling) return 0;
+  filling = true;
+  try {
+    const drawers = (await listDrawers()).filter((d) => d.sample);
+    if (!drawers.length) return 0;
+    const picks = await listPicks();
+    const list: { id: string; origin: SampleOrigin }[] = [];
+    for (const d of drawers) {
+      const found = SAMPLES.find((s) => s.spec.name === d.name);
+      if (!found) continue;
+      const { key, spec } = found;
+      const memo = new Map(spec.items.map((it) => [(it.memo ?? "").trim().slice(0, MEMO_MAX), it.f]));
+      const docs = new Map(spec.docs.map((x) => [x.name, x.f]));
+      for (const p of picks) {
+        if (p.origin || p.deletedAt || !p.drawerIds.includes(d.id)) continue;
+        const file = p.kind === "image" ? memo.get(p.memo) : p.kind === "file" ? docs.get(p.fileName ?? "") : undefined;
+        if (file) list.push({ id: p.id, origin: { sample: key, name: spec.label, file, v: SAMPLE_POLICY_V } });
+      }
+    }
+    return await setPickOrigins(list);
+  } finally {
+    filling = false;
   }
 }
 

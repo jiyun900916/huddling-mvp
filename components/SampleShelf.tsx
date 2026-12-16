@@ -11,6 +11,7 @@ import { askUser } from "./DoneAsk";
 import { StateIcon, stateName } from "./WorkState";
 import { SAMPLES, removeAllSamples, type SampleKey } from "./sampleDrawer";
 import type { Drawer } from "@/lib/types";
+import { UsageLink } from "./UsageGuide";
 
 export default function SampleShelf({ drawers, making, onMake }: { drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void }) {
   const [more, setMore] = useState(false);
@@ -79,6 +80,11 @@ export default function SampleShelf({ drawers, making, onMake }: { drawers: Draw
           })}
         </ul>
       )}
+      {/* 🎁 이용 안내 (D174): 팝업 없이 화면 안에서만 */}
+      <p className="px-0.5 text-xs leading-relaxed text-neutral-600">
+        예시는 리픽을 체험하도록 만든 가상 프로젝트예요. 마음껏 고치고 연습해 보세요. 예시 자료를 밖으로 퍼뜨리거나 상업적으로 쓰는 건 안 돼요.{" "}
+        <UsageLink />
+      </p>
     </section>
   );
 }

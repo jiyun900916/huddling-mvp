@@ -10,9 +10,9 @@ import { useObjectUrl } from "./useObjectUrl";
 import { FONTS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import { normHex, styleImageOf, weightName } from "@/lib/styleExtract";
 import { DARK_BACK } from "@/lib/image";
-import type { FontId, StyleFont, StyleItem } from "@/lib/types";
+import type { FontId, SampleOrigin, StyleFont, StyleItem } from "@/lib/types";
 
-export type StylePhoto = { id: string; label: string; blob: Blob; logo: boolean };
+export type StylePhoto = { id: string; label: string; blob: Blob; logo: boolean; origin?: SampleOrigin };
 type Patch = Partial<Omit<StyleItem, "type" | "id">>;
 type Part = "image" | "colors" | "fonts" | "tags" | "memo";
 const PART_NAMES: [Part, string][] = [
@@ -124,7 +124,7 @@ export default function StyleGuideFace({
   };
   const usePhoto = async (p: StylePhoto) => {
     setChoosing(false);
-    const image = await styleImageOf(p.blob, p.id, p.logo);
+    const image = await styleImageOf(p.blob, p.id, p.logo, p.origin);
     if (image) onChange({ image });
   };
 

@@ -9,6 +9,7 @@ import Icon from "./Icon";
 import { TASK_COLORS } from "./Schedule";
 import { getSchedule, listPicks, saveSchedule, updatePickInfo } from "@/lib/store";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
+import { OriginLine } from "./UsageGuide";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const stageOf = (p: Pick): PickStage => p.stage ?? "ref";
@@ -154,6 +155,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
           <input type="datetime-local" step={1} aria-label="날짜 시간" value={stamp} onChange={(e) => setStamp(e.target.value)} className={field} />
           <p className="mt-1 text-xs text-neutral-400">올린 시간: {stampText(pick.createdAt)}</p>
         </section>
+        <OriginLine origin={pick.origin} />
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">

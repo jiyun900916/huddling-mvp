@@ -38,7 +38,7 @@ export default function UndoHost() {
       data-toast
       className="fixed inset-x-0 bottom-5 z-[95] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
     >
-      <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{note.text}</span>
+      <span className="min-w-0 whitespace-pre-line break-keep [overflow-wrap:anywhere]">{note.text}</span>
       {note.label && <button
         type="button"
         onClick={() => {

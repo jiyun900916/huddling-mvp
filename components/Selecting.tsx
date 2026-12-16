@@ -14,6 +14,7 @@ import { askIfDone, askUser } from "./DoneAsk";
 import Icon from "./Icon";
 import { pickLabel } from "./PickTile";
 import { showUndo } from "./Undo";
+import { sampleTail } from "./UsageGuide";
 
 interface Sel {
   on: boolean;
@@ -197,7 +198,7 @@ function SelectBar() {
       if (asked === "no") return false;
       const done = await bringPicks(items, to);
       if (done.isNew) router.push(`/drawer/${done.drawer.id}`);
-      showUndo(`${n}개를 ‘${done.drawer.name}’에 복사했어요`, async () => {
+      showUndo(`${n}개를 ‘${done.drawer.name}’에 복사했어요${sampleTail(picks, ids)}`, async () => {
         await undoBring(done);
         if (asked === "reopened") await setDrawerStatus(done.drawer.id, "done");
         if (done.isNew) router.push("/");
@@ -218,7 +219,7 @@ function SelectBar() {
       }
       const was = await movePicks(list, here ? { add: dest.id, drop: here } : { add: dest.id, only: true });
       if (isNew) router.push(`/drawer/${dest.id}`);
-      showUndo(`${n}개를 ‘${dest.name}’${josa(dest.name)} 이동했어요`, async () => {
+      showUndo(`${n}개를 ‘${dest.name}’${josa(dest.name)} 이동했어요${sampleTail(picks, list)}`, async () => {
         await putBackDrawers(was);
         if (isNew) await deleteDrawer(dest.id);
         if (asked === "reopened") await setDrawerStatus(dest.id, "done");

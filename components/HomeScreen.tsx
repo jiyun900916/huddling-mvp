@@ -206,7 +206,11 @@ export default function HomeScreen() {
           여기에 놓으면 담겨요
         </p>
       )}
-      <h1 className="text-2xl font-semibold tracking-tight">리픽</h1>
+      <h1 className="flex justify-center">
+        {/* 브랜드 가이드 v8 가로형 로고: 가로 112px 이상 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/repick-horizontal.svg" alt="리픽" width={120} height={32} className="h-8 w-auto" />
+      </h1>
 
       {picks?.length !== 0 && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
 

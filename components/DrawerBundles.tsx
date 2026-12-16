@@ -26,6 +26,7 @@ import { isImageFile, prepareImage } from "@/lib/image";
 import { PickThumb, ProjectInfoEditor, ProjectInfoLines, canInfoOf, ownerLabel, periodLabel } from "./ProjectInfo";
 import CloseX from "./CloseX";
 import type { Drawer, Pick } from "@/lib/types";
+import { SampleBadge, shownName } from "./UsageGuide";
 
 /** "방금" · "5분 전" · "3시간 전" · "3일 전" · "2달 전" */
 function ago(iso?: string | null): string {
@@ -230,9 +231,10 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
         {drawer ? (
           <>
             <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color }} aria-hidden />
-            <Link href={`/drawer/${id}`} className="min-w-0 truncate rounded text-sm font-semibold hover:underline focus-visible:outline-2">
-              {name}
+            <Link href={`/drawer/${id}`} aria-label={name} className="min-w-0 truncate rounded text-sm font-semibold hover:underline focus-visible:outline-2">
+              {shownName(drawer)}
             </Link>
+            {drawer.sample && <SampleBadge />}
           </>
         ) : (
           <span className="shrink-0 text-sm font-semibold">

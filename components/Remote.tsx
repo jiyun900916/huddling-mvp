@@ -19,9 +19,12 @@ import Icon from "./Icon";
 import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
 import TourRunner from "./TourRunner";
-import type { Tour } from "./tours";
+import { TOURS, type Tour } from "./tours";
 import { NewProjectDialog } from "./NewProject";
-import { removeOldSamples } from "./sampleDrawer";
+import { fillSampleOrigins, removeOldSamples, sampleForTour, type SampleKey } from "./sampleDrawer";
+import { SAMPLE_SPECS } from "./sampleProjects";
+import { onUsageGuide } from "./UsageGuide";
+import RepickMark from "./RepickMark";
 import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 
@@ -97,6 +100,13 @@ const ICON = {
     </>,
   ),
   contact: svg(<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3A2.5 2.5 0 0 1 3 11.5z" />),
+  usage: svg(
+    <>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 9v4.5" />
+      <circle cx="10" cy="6.4" r=".6" fill="currentColor" stroke="none" />
+    </>,
+  ),
   close: svg(<path d="M5 5l10 10M15 5L5 15" />, 1.8),
 };
 
@@ -105,6 +115,36 @@ const HELP: { tab: HelpTab; label: string; short: string }[] = [
   { tab: "faq", label: "자주 묻는 질문", short: "질문" },
   { tab: "guide", label: "사용 방법", short: "사용법" },
 ];
+
+let linkTaken = false; // 🔗 소개 페이지 링크는 페이지를 열 때 한 번만
+
+// ↩ 소개 페이지에서 왔으면 돌아갈 자리(#s3 사용 방법 · #s4 활용 예시 · #slide-backup 첫 화면 백업 슬라이드)를 이 탭에만 기억해요
+const BACK_KEY = "repick-from-about";
+const BACK_EVENT = "repick-from-about";
+const readBack = () => {
+  try {
+    return sessionStorage.getItem(BACK_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeBack = (v: string | null) => {
+  try {
+    if (v) sessionStorage.setItem(BACK_KEY, v);
+    else sessionStorage.removeItem(BACK_KEY);
+  } catch {}
+  window.dispatchEvent(new Event(BACK_EVENT));
+};
+const onBack = (fn: () => void) => {
+  window.addEventListener(BACK_EVENT, fn);
+  return () => window.removeEventListener(BACK_EVENT, fn);
+};
+const goAbout = (sec: string) => {
+  writeBack(null);
+  // /about은 Next 화면이 아니라 public/about/index.html이라 페이지를 새로 열어요
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign(`/about#${sec}`);
+};
 
 export default function Remote() {
   const r = useSyncExternalStore(subscribe, () => reg, () => null);
@@ -117,15 +157,40 @@ export default function Remote() {
   const [cur, setCur] = useState<string | null>(null);
   const [help, setHelp] = useState<HelpTab | null>(null);
   const [tour, setTour] = useState<{ t: Tour; n: number } | null>(null); // 🧭 따라 하기 (D168)
+  const back = useSyncExternalStore(onBack, readBack, () => null); // ↩ 소개 페이지로 돌아갈 자리
   const [ask, setAsk] = useState<"new" | "bring" | null>(null); // 새 프로젝트 · 담기 창 (D139)
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // 처음 온 사람에게 📖 사용 방법 한 번
+  // 🔗 소개 페이지(/about)에서 왔어요: /?sample=moru → 그 예시 열기, /?tour=add-link → 그 따라 하기 시작
+  // 예시는 있으면 그것을, 없으면 새로 만들어요 (내 프로젝트는 그대로)
+  const linked = useRef(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const t = TOURS.find((x) => x.id === q.get("tour"));
+    const sample = q.get("sample");
+    const key = sample && sample in SAMPLE_SPECS ? (sample as SampleKey) : null;
+    if (!t && !key) return;
+    linked.current = true;
+    const from = q.get("from");
+    if (from && /^(s\d{1,2}|slide-[a-z]+)$/.test(from)) writeBack(from);
+    if (linkTaken) return; // 한 번만 (개발 모드에선 이 일이 두 번 불려요 — 예시가 두 개 생기지 않게)
+    linkTaken = true;
+    (t ? Promise.resolve("") : sampleForTour(key!))
+      .then((id) => {
+        window.history.replaceState(null, "", window.location.pathname); // 새로고침해도 다시 열리지 않게
+        if (t) setTour({ t, n: 0 });
+        else router.replace(`/drawer/${id}`); // 뒤로 가기를 누르면 소개 페이지로
+      })
+      .catch(() => window.history.replaceState(null, "", window.location.pathname));
+  }, [router]);
+
+  // 처음 온 사람에게 📖 사용 방법 한 번 (소개 페이지 링크로 왔으면 그건 건너뛰어요)
   useEffect(() => {
     let alive = true;
     wasTutorialShown()
       .then((shown) => {
         if (!alive || shown) return;
+        if (linked.current) return markTutorialShown();
         setHelp("guide");
         return markTutorialShown();
       })
@@ -137,8 +202,10 @@ export default function Remote() {
 
   // 전에 만든 카페 예시에 문서 채우기 (D138) — 어느 화면을 열어도
   useEffect(() => {
-    removeOldSamples().catch(() => {});
+    removeOldSamples().then(fillSampleOrigins).catch(() => {});
   }, []);
+  // 🎁 어디서든 [저작권 및 이용 안내]를 누르면 (D174)
+  useEffect(() => onUsageGuide(() => setHelp("usage")), []);
 
   // 드로어 불러오기 (바뀌면 다시)
   useEffect(() => {
@@ -282,6 +349,24 @@ export default function Remote() {
               open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
             }`}
           >
+            {/* 리픽 소개 페이지(/about) */}
+            <div className="relative h-11 w-13">
+              <a
+                href="/about"
+                aria-label="리픽 소개"
+                onClick={() => setOpen(false)}
+                className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+              >
+                <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
+                  리픽 소개
+                </span>
+                <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">소개</span>
+              </a>
+              {/* 다른 아이콘(선 그림)과 보이는 크기가 같게: 심벌은 칸을 꽉 채워서 한 단계 작게 */}
+              <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 grid h-5 w-5 place-items-center">
+                <RepickMark className="h-4 w-4" />
+              </span>
+            </div>
             {HELP.map((h) => (
               <div key={h.tab} className="relative h-11 w-13">
                 <button
@@ -313,14 +398,17 @@ export default function Remote() {
               if (!open) setCur(currentId(drawers));
               setOpen((v) => !v);
             }}
-            className={`pointer-events-auto relative h-13 w-13 rounded-full shadow-lg ring-1 transition-colors ${
-              open ? "bg-neutral-900 text-white ring-neutral-900" : "bg-white ring-neutral-200 hover:bg-neutral-50"
+            /* 브랜드 가이드: 지름 48px, 심벌 24px. 기본 #EDF1F6 · 마우스 오버 #DCE8F8 · 누름 #C9DAF2 (가이드 값보다 한 단계 진하게) · 열림 #19212D */
+            className={`pointer-events-auto relative h-12 w-12 self-center rounded-full shadow-lg ring-1 transition-colors ${
+              open
+                ? "bg-[#19212D] text-white ring-[#19212D]"
+                : "bg-[#EDF1F6] ring-[#DCE3EC] hover:bg-[#DCE8F8] active:bg-[#C9DAF2]"
             }`}
           >
             {open ? (
               <span className="absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5">{ICON.close}</span>
             ) : (
-              <span className="absolute inset-0 grid place-items-center text-xl leading-none"><Icon name="film" /></span>
+              <span className="absolute inset-0 grid place-items-center"><RepickMark className="h-6 w-6" /></span>
             )}
           </button>
         </div>
@@ -340,11 +428,27 @@ export default function Remote() {
           }}
         />
       )}
+      {back && !tour && (
+        <div className="fixed bottom-6 left-3 z-40 flex items-center rounded-full bg-[#19212D] sm:bottom-auto sm:top-3 text-sm text-white shadow-lg">
+          <a href={`/about#${back}`} aria-label="리픽 소개로 돌아가기" onClick={() => writeBack(null)} className="flex items-center gap-1.5 rounded-l-full py-2 pl-3.5 pr-2 hover:bg-white/10">
+            <span aria-hidden>←</span>
+            <span className="max-sm:hidden">리픽 소개로 돌아가기</span>
+            <span className="sm:hidden">소개로</span>
+          </a>
+          <button type="button" aria-label="돌아가기 버튼 닫기" onClick={() => writeBack(null)} className="rounded-r-full py-2 pl-1.5 pr-3 text-white/60 hover:bg-white/10 hover:text-white">
+            ✕
+          </button>
+        </div>
+      )}
       {tour && (
         <TourRunner
           key={tour.n}
           tour={tour.t}
-          onEnd={() => setTour(null)}
+          onEnd={() => {
+            setTour(null);
+            if (back) goAbout(back); // 소개 페이지에서 시작한 연습이면 끝나면 소개로
+          }}
+          endLabel={back ? "소개로 돌아가기" : undefined}
           onAgain={() => setTour({ t: tour.t, n: tour.n + 1 })}
           onList={() => {
             setTour(null);

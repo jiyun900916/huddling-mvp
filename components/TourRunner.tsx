@@ -40,7 +40,7 @@ const boxOf = (els: HTMLElement[]): Box | null => {
   return { x, y, w: Math.max(...rs.map((r) => r.right)) + PAD - x, h: Math.max(...rs.map((r) => r.bottom)) + PAD - y };
 };
 
-export default function TourRunner({ tour, onEnd, onList, onAgain }: { tour: Tour; onEnd: () => void; onList: () => void; onAgain: () => void }) {
+export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: { tour: Tour; onEnd: () => void; onList: () => void; onAgain: () => void; endLabel?: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
@@ -220,7 +220,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain }: { tour: Tou
                 다른 연습 보기
               </button>
               <button type="button" onClick={onEnd} className="flex-1 rounded-xl bg-neutral-900 py-2.5 text-sm text-white hover:bg-neutral-700">
-                닫기
+                {endLabel ?? "닫기"}
               </button>
             </div>
           </>

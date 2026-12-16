@@ -44,6 +44,7 @@ import {
   type HomeView,
 } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
+import { SampleBadge, shownName } from "./UsageGuide";
 
 const GAP = 8; // D8
 const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
@@ -206,9 +207,10 @@ function Shelf({
           {drawer ? (
             <>
               <Link href={`/drawer/${id}`} className="flex min-w-0 items-center gap-1 rounded hover:underline focus-visible:outline-2">
-                <h2 className="min-w-0 truncate font-semibold">{name}</h2>
+                <h2 aria-label={name} className="min-w-0 truncate font-semibold">{shownName(drawer)}</h2>
                 <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
               </Link>
+              {drawer.sample && <SampleBadge />}
               <PinButton drawer={drawer} />
               {/* ✏️ 펼치면 필름통이 숨으니 연필을 이름 옆에 (D137) */}
               {open && !none && (

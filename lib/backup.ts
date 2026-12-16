@@ -2,6 +2,7 @@
 // 여기는 셈만 해요. 저장은 lib/store.ts의 restoreBackup이 한 번에 해요 (D21).
 
 import type { Asset, Board, BoardItem, Drawer, Kit, MyStamp, Pick, Schedule, StampStyle } from "./types";
+import { isSampleOrigin } from "./types";
 
 export interface Kept {
   picks: Pick[];
@@ -87,6 +88,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
       thumb: await toBlob(p.thumb),
       image: await toBlob(p.image),
       file: await toBlob(p.file),
+      origin: isSampleOrigin(p.origin) ? { sample: p.origin.sample, name: p.origin.name, ...(typeof p.origin.file === "string" ? { file: p.origin.file } : {}), v: Number(p.origin.v) || 1 } : undefined, // 🎁 D174 · 옛 백업엔 없어요
     });
   }
   const boards = (Array.isArray(data.boards) ? data.boards : []).filter((b): b is Board => isObj(b) && !!str(b.drawerId) && Array.isArray(b.items)) as Board[];

@@ -2,7 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
+import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
@@ -778,6 +778,25 @@ export async function markSampleDrawer(drawerId: string): Promise<void> {
   emitChange();
 }
 
+/** 🎁 예시 자료 출처 적기 (D174). 이미 출처가 있는 자료는 건드리지 않아요 */
+export async function setPickOrigins(list: { id: string; origin: SampleOrigin }[]): Promise<number> {
+  if (!list.length) return 0;
+  const safe = await holdFiles("picks", list.map((x) => x.id));
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  let n = 0;
+  for (const { id, origin } of list) {
+    const p = (await done(store.get(id))) as Pick | undefined;
+    if (!p || p.origin) continue;
+    store.put(safe({ ...p, origin } satisfies Pick)); // 내가 고친 때(updatedAt)는 그대로
+    n++;
+  }
+  await finished(tx);
+  if (n) emitChange();
+  return n;
+}
+
 /** 🎁 예시 드로어 지우기: 드로어 + 그 드로어에만 있는 사진 + 일정 (D55) */
 export async function removeSampleDrawer(drawerId: string): Promise<void> {
   const safeDrawer = await holdFiles("drawers", [drawerId]);
@@ -922,6 +941,12 @@ const blobToDataUrl = (b: Blob) =>
   });
 
 /** 내가 담은 자료 수 (예시 프로젝트에만 든 것은 빼요) — 백업 권유에 써요 (D138) */
+/** 🎁 내려받을 자료 중 예시 자료 수 (D174). ids를 주면 그 프로젝트만 — exportBackup과 같은 기준 */
+export async function countSamplePicks(only?: string[]): Promise<number> {
+  const picks = await listPicks();
+  return picks.filter((p) => p.origin && (!only || p.drawerIds.some((d) => only.includes(d)))).length;
+}
+
 export async function countOwnPicks(): Promise<number> {
   const [picks, drawers] = await Promise.all([listPicks(), listDrawers()]);
   const samples = new Set(drawers.filter((d) => d.sample).map((d) => d.id));

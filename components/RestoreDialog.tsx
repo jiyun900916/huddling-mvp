@@ -10,6 +10,7 @@ import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
 import { FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, restoreBackup } from "@/lib/store";
 import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
+import { fillSampleOrigins } from "./sampleDrawer";
 
 type How = "merge" | "replace" | "aside" | "copy";
 
@@ -74,10 +75,11 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
     try {
       if (how === "replace") {
         setBusy("지금 자료를 먼저 내려받는 중…");
-        await downloadBackup();
+        await downloadBackup(undefined, false); // 지금 자료를 지키는 백업이라 묻지 않아요 (D174)
       }
       setBusy(backup.partial ? "여는 중…" : "되살리는 중…");
       const count = await restoreBackup(backup, how);
+      await fillSampleOrigins().catch(() => 0); // 🎁 옛 백업의 예시 자료에도 출처 (D174)
       const ids = count.opened ?? [];
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 위와 같은 까닭으로 통째로 새로 열어요
       if (backup.partial && ids.length === 1) return window.location.assign(`/drawer/${ids[0]}`); // 하나면 바로 그 화면으로

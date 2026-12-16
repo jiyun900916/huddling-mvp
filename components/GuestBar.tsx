@@ -52,7 +52,9 @@ export default function GuestBar() {
     setBusy(true);
     setNote("");
     try {
-      const { picks, drawers, fileName } = await downloadBackup(ids);
+      const got = await downloadBackup(ids);
+      if (!got) return; // 🎁 예시 안내에서 취소 (D174)
+      const { picks, drawers, fileName } = got;
       setNote(ids ? `${fileName} 파일로 내려받았어요` : `자료 ${picks}개 · 프로젝트 ${drawers}개를 담았어요`);
       if (!ids) setPrompt(false);
       setTimeout(() => setNote(""), 4000);

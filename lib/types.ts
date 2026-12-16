@@ -41,12 +41,24 @@ export interface Pick {
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
   changes?: string[]; // ✍️ 바뀐 점 목록 (D55, 컨펌 자료 · 최종본)
+  origin?: SampleOrigin; // 🎁 예시 자료 출처 (D174). 없으면 내가 넣은 자료 · 복사 · 이동 · 백업해도 따라가요
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 }
 
 /** 🏷️ 자료 종류 (D53): [값, 아이콘 이름(components/Icon.tsx), 이름] */
+/** 🎁 예시 자료 출처 (D174): 리픽이 체험용으로 넣은 자료에만 붙어요 */
+export interface SampleOrigin {
+  sample: string; // 예시 키 (moru · tide …)
+  name: string; // 예시 이름 (모루 커피 리뉴얼) — 예시를 지워도 남아요
+  file?: string; // 원래 파일 (10.webp · d1.pdf)
+  v: number; // 이용 안내 버전
+}
+export const SAMPLE_POLICY_V = 1;
+export const isSampleOrigin = (v: unknown): v is SampleOrigin =>
+  typeof v === "object" && v !== null && typeof (v as SampleOrigin).sample === "string" && typeof (v as SampleOrigin).name === "string";
+
 export const PICK_STAGES = [
   ["ref", "ref", "레퍼런스"],
   ["confirm", "draft", "시안"],
@@ -437,6 +449,7 @@ export interface StyleImage {
   clear?: boolean; // 투명 PNG
   light?: boolean; // 투명한데 보이는 부분이 밝아요 (흰 로고) → 어두운 바탕에 보여요
   pickId?: string; // 어디서 왔는지 (지워져도 괜찮아요)
+  origin?: SampleOrigin; // 🎁 예시 자료에서 뽑은 대표 이미지 (D174). 색 · 글꼴 값에는 안 붙여요
 }
 export interface StyleItem extends BoardItemBase {
   type: "style";

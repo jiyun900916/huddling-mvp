@@ -15,6 +15,7 @@ import { ChangeList } from "./StageViews";
 import { canLookInside, officeLook, type OfficeLook } from "@/lib/office";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
 import type { Pick } from "@/lib/types";
+import { askSampleOnce } from "./UsageGuide";
 
 export const extOf = (p: Pick) => {
   const n = p.fileName ?? "";
@@ -160,7 +161,7 @@ const typed = (p: Pick) => {
 
 /** 원래 파일 이름으로 내려받기 */
 export function downloadFile(p: Pick) {
-  if (p.file) void liveBlob(typed(p)).then((b) => saveAs(b, p.fileName || "file"));
+  if (p.file) void askSampleOnce(p.origin ? 1 : 0).then(async (ok) => { if (ok) saveAs(await liveBlob(typed(p)), p.fileName || "file"); }); // 🎁 예시 문서는 한 번 알려요 (D174)
 }
 function saveAs(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);

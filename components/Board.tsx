@@ -1609,7 +1609,7 @@ export default function Board({
     items.flatMap((it) => {
       const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
       const blob = p && (p.image ?? p.thumb); // 썸네일은 세로로 긴 그림의 위쪽만 담아서 원본 크기로 (D170)
-      return p && blob ? [{ id: p.id, label: pickLabel(p), blob, logo: looksLogo(p, pickLabel(p)) }] : [];
+      return p && blob ? [{ id: p.id, label: pickLabel(p), blob, logo: looksLogo(p, pickLabel(p)), origin: p.origin }] : [];
     });
   /** 높이는 내용에 맞춰요 (실행 취소 기록 없이) */
   const fitStyle = (id: string, h: number) =>
@@ -1643,7 +1643,7 @@ export default function Board({
       const cands = (await Promise.all(shots.map((s) => photoColors(s.blob).catch(() => [])))).flat();
       const colors = [...mine, ...pickPhotoColors(cands, mine)];
       const face = shots.find((s) => s.logo) ?? shots[0];
-      const image = face ? ((await styleImageOf(face.blob, face.p.id, face.logo)) ?? undefined) : undefined;
+      const image = face ? ((await styleImageOf(face.blob, face.p.id, face.logo, face.p.origin)) ?? undefined) : undefined;
       const fonts = fontsOf(chosen, looked, plainText);
       const now = latest.current;
       const taken = now.flatMap((it) => (it.type === "style" ? [it.name] : []));
@@ -1902,7 +1902,7 @@ export default function Board({
   const saveBackup = async () => {
     setBackupAsk("busy");
     try {
-      await downloadBackup();
+      if (!(await downloadBackup())) return setBackupAsk("ask"); // 🎁 예시 안내에서 취소 (D174)
       setBackupAsk("done");
       setTimeout(() => setBackupAsk(""), 3000);
     } catch {
@@ -3879,7 +3879,7 @@ export default function Board({
           }}
         />
       )}
-      {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} />}
+      {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} samples={items.filter((it) => (it.type === "pick" && pickOf.get(it.pickId)?.origin) || (it.type === "style" && it.image?.origin)).length} />}
 
       {/* 저장하지 못했을 때: 저장될 때까지 떠 있어요 (D158) */}
       {unsaved && (

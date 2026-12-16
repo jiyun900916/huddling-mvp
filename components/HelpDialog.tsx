@@ -9,8 +9,9 @@ import { TOP_PILL } from "./BackupMenu";
 import { ToolArrow } from "./ToolSelect";
 import { TOURS, TOUR_CATS, type Tour } from "./tours";
 import { getDoneTours } from "@/lib/store";
+import UsageGuide from "./UsageGuide";
 
-export type HelpTab = "guide" | "faq" | "contact";
+export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저작권 및 이용 안내 (D174)
 
 /** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
 export const CONTACT_FORM_URL = "";
@@ -216,6 +217,10 @@ const FAQ: { group: string; list: { q: string; a: string }[] }[] = [
     group: "문제가 생겼을 때",
     list: [
       {
+        q: "리픽 소개 페이지는 어디서 봐요?",
+        a: "오른쪽 아래 둥근 R 버튼을 누르고 맨 위 [리픽 소개]를 누르세요. 소개 페이지에서 사용 방법이나 활용 예시를 누르면 리픽에서 바로 따라 해 보고, 왼쪽 아래 [리픽 소개로 돌아가기]로 누르던 자리로 돌아와요.",
+      },
+      {
         q: "쓰는 방법을 직접 따라 해 볼 수 있어요?",
         a: "네. [[:read:] 사용 방법] 아래 ‘따라 해 보기’에서 해 보고 싶은 것만 골라요. 화면이 어두워지고 누를 곳만 밝게 보여요. 예시 프로젝트에서 하니 내 자료는 그대로예요. 그만하려면 [건너뛰기]를 누르세요.",
       },
@@ -239,6 +244,7 @@ const TABS: { tab: HelpTab; label: string }[] = [
   { tab: "guide", label: "[:read:] 사용 방법" },
   { tab: "faq", label: "[:help:] 자주 묻는 질문" },
   { tab: "contact", label: "[:chat:] 1:1 문의" },
+  { tab: "usage", label: "[:info:] 이용 안내" },
 ];
 
 export default function HelpDialog({
@@ -270,7 +276,7 @@ export default function HelpDialog({
   const last = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -287,7 +293,7 @@ export default function HelpDialog({
                 role="tab"
                 aria-selected={tab === t.tab}
                 onClick={() => onTab(t.tab)}
-                className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm ${
+                className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
                   tab === t.tab ? "border-neutral-900 font-medium text-neutral-900" : "border-transparent text-neutral-400 hover:text-neutral-700"
                 }`}
               >
@@ -418,6 +424,8 @@ export default function HelpDialog({
               ))}
             </div>
           )}
+
+          {tab === "usage" && <UsageGuide onContact={() => onTab("contact")} />}
 
           {tab === "contact" && (
             <div className="flex flex-col gap-3 text-sm leading-relaxed text-neutral-600">

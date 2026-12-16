@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="240"
+   height="240"
+   viewBox="0 0 240 240"
+   font-family="Noto Sans CJK KR, sans-serif"
+   version="1.1"
+   id="svg2"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <g
+     transform="translate(120.0 120.0) scale(10.0)"
+     id="g2">
+    <path
+       d="M-9.9 10.3V-9.6Q-9.9-11-8.5-11H1.45C11.4-11 12.3-1.3 6.35 1.4L1.65-.45C6.8-1.34 6.1-6.52 1.36-6.52H-4.97V10.3Q-4.97 11-5.67 11H-9.2Q-9.9 11-9.9 10.3Z"
+       fill="#19212D"
+       id="path1" />
+    <path
+       d="M-2.85 .05Q-3.16-.72-2.39-.41L8.58 3.93Q9.16 4.18 8.58 4.41L5.25 5.65L9.54 9.94Q9.86 10.26 9.54 10.58L8.13 11.99L3.38 7.24L2.03 10.62Q1.8 11.19 1.56 10.62Z"
+       fill="#19212D"
+       id="path2" />
+  </g>
+</svg>

@@ -49,3 +49,9 @@ export async function sampleBoard(page, edit = true) {
   await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1000);
   const b = page.getByRole("button", { name: "편집하기" }).first(); if (edit && (await b.isVisible())) await b.click();
 }
+
+/** 🎁 예시 자료가 든 파일을 내려받을 때 뜨는 안내에서 [확인 후 내려받기] (D174). 안 뜨면 그냥 지나가요 */
+export async function okSample(page) {
+  const a = page.getByRole("alertdialog", { name: "예시 자료가 들어 있어요" });
+  if (await a.waitFor({ timeout: 4000 }).then(() => true, () => false)) await a.getByRole("button", { name: "확인 후 내려받기" }).click();
+}

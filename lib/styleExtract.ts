@@ -4,7 +4,7 @@
 // - 대표 이미지: 로고(이름 · 메모 · 작업물에 "로고 · logo · 심볼")가 먼저, 없으면 고른 사진 중 첫 번째
 // 사진의 뜻은 몰라요. 색과 이름만 봐요.
 
-import type { BoardItem, Pick, StyleFont, StyleImage, TextItem } from "./types";
+import type { BoardItem, Pick, StyleFont, SampleOrigin, StyleImage, TextItem } from "./types";
 import { toneOf } from "./image";
 
 export const PHOTO_COLORS = 4;
@@ -181,7 +181,7 @@ const LOGO = /로고|logo|심볼|symbol|\bBI\b|\bCI\b|엠블럼|emblem/i;
 export const looksLogo = (p: Pick, label: string) => LOGO.test([label, p.memo, p.topic, p.fileName, p.title].filter(Boolean).join(" "));
 
 /** 대표 이미지: 작게 줄여서 따로 담아 둬요 (원본을 지워도 남게) */
-export async function styleImageOf(blob: Blob, pickId: string, logo: boolean): Promise<StyleImage | null> {
+export async function styleImageOf(blob: Blob, pickId: string, logo: boolean, origin?: SampleOrigin): Promise<StyleImage | null> {
   try {
     const bmp = await createImageBitmap(blob);
     const S = 640;
@@ -219,7 +219,7 @@ export async function styleImageOf(blob: Blob, pickId: string, logo: boolean): P
     const ratio = w / h;
     let src = c.toDataURL("image/webp", 0.85);
     if (!src.startsWith("data:image/webp")) src = c.toDataURL("image/png"); // 사파리 옛 버전
-    return { src, ratio, fit: logo || clear || onWhite || ratio < 0.6 || ratio > 2.2 ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, light: tone === "light" || undefined, pickId };
+    return { src, ratio, fit: logo || clear || onWhite || ratio < 0.6 || ratio > 2.2 ? "contain" : "cover", logo: logo || undefined, clear: clear || undefined, light: tone === "light" || undefined, pickId, ...(origin ? { origin } : {}) }; // 🎁 예시 이미지면 출처도 (D174)
   } catch {
     return null;
   }
