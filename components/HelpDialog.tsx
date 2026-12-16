@@ -241,10 +241,10 @@ const FAQ: { group: string; list: { q: string; a: string }[] }[] = [
 ];
 
 const TABS: { tab: HelpTab; label: string }[] = [
+  { tab: "usage", label: "[:info:] 이용 안내" }, // 이용 안내를 맨 앞에 (사용자 요청)
   { tab: "guide", label: "[:read:] 사용 방법" },
   { tab: "faq", label: "[:help:] 자주 묻는 질문" },
   { tab: "contact", label: "[:chat:] 1:1 문의" },
-  { tab: "usage", label: "[:info:] 이용 안내" },
 ];
 
 export default function HelpDialog({
@@ -285,7 +285,7 @@ export default function HelpDialog({
         className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-1 border-b border-neutral-100 px-3 pt-3">
-          <div role="tablist" aria-label="도움말 종류" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+          <div role="tablist" aria-label="도움말 종류" className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((t) => (
               <button
                 key={t.tab}
