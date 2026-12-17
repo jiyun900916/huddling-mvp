@@ -294,6 +294,26 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         },
       },
       {
+        q: "브라우저 기록을 지우면 어떻게 돼요?",
+        a: {
+          type: "caution",
+          alert: "‘방문 기록’만 지우면 괜찮아요. ‘쿠키 및 사이트 데이터’까지 지우면 리픽 자료도 같이 지워져요.",
+          paras: ["지우기 전에 [프로젝트 백업]으로 파일을 받아 두면, 나중에 [백업 불러오기]로 되살릴 수 있어요."],
+          path: ["화면 맨 위", "프로젝트 백업", "전체 프로젝트 백업"],
+        },
+      },
+      {
+        q: "프로젝트를 지우면 안의 자료도 지워져요?",
+        a: {
+          type: "text",
+          paras: [
+            "프로젝트를 지우면 그 프로젝트의 보드와 일정이 사라져요. 자료는 지워지지 않아요.",
+            "다른 프로젝트에도 담긴 자료는 거기 그대로 있고, 어디에도 없는 자료는 홈의 [미지정]에 남아요.",
+            "예시 프로젝트는 예시 사진까지 같이 지워져요.",
+          ],
+        },
+      },
+      {
         q: "자료가 사라질 수도 있어요?",
         a: {
           type: "caution",
@@ -1711,8 +1731,9 @@ function FaqView({
   const hits = term
     ? all.filter((f) => {
         const t = `${f.q} ${faqText(f.a)}`.toLowerCase();
+        const flat = (x: string) => x.replace(/\s+/g, ""); // "저장공간" · "저장 공간" 둘 다 (D216)
         return (
-          t.includes(term) || (cho === term && toChosung(f.q).includes(cho))
+          t.includes(term) || flat(t).includes(flat(term)) || (cho === term && toChosung(f.q).includes(cho))
         );
       })
     : [];

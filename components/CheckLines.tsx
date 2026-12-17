@@ -123,6 +123,11 @@ export function Tag({
   );
 }
 
+/** 💊 추가 줄의 알약 버튼 (D217): 둥근 짙은 칩 · ＋ 글자 · 펼치면 표준 화살표(ToolArrow). 아이콘 · 글자 세로 가운데 */
+const PILL = "relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-[#F2F5F9] px-2.5 text-[11px] font-medium leading-none text-ink hover:bg-[#E8EDF4]";
+/** 비어 있으면 마우스를 올렸을 때만 (폰은 늘) — 값이 있으면 늘 보여요 */
+const PEEK = "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/add:opacity-100 [@media(hover:hover)]:group-focus-within/add:opacity-100";
+
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -133,14 +138,33 @@ export function Due({
   done,
   onDue,
   quiet,
+  pill,
 }: {
   due?: string;
   done: boolean;
   onDue: (d: string) => void;
   quiet?: boolean;
+  pill?: boolean; // 추가 줄: 알약 버튼 (D217)
 }) {
   const late = !done && !!due && due < today();
   const [, m, d] = (due ?? "").split("-");
+  const picker = (
+    <input
+      type="date"
+      aria-label="기한 설정"
+      value={due ?? ""}
+      onChange={(e) => onDue(e.target.value)}
+      onClick={(e) => e.currentTarget.showPicker?.()}
+      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+    />
+  );
+  if (pill)
+    return (
+      <label className={`${PILL} tabular-nums ${due ? "" : PEEK}`}>
+        {due ? `${Number(m)}.${Number(d)}까지` : <><span aria-hidden className="text-xs leading-none">＋</span>기한 설정</>}
+        {picker}
+      </label>
+    );
   return (
     <label
       className={`relative shrink-0 cursor-pointer rounded px-1 text-[11px] leading-6 whitespace-nowrap tabular-nums hover:bg-black/5 ${
@@ -178,7 +202,9 @@ export function WhoPick({
   onPick,
   className = "",
   done = false,
+  pill,
 }: {
+  pill?: boolean; // 추가 줄: 알약 버튼 (D217)
   done?: boolean; // 처리한 사람 고르기면 짧은 이름으로
   value: string;
   names: string[];
@@ -219,6 +245,32 @@ export function WhoPick({
         }}
         className="h-6 w-20 shrink-0 rounded bg-neutral-100 px-1.5 text-xs outline-none focus:ring-1 focus:ring-sky-500"
       />
+    );
+  const choose = (v: string) => {
+    if (v === OTHER) {
+      setText("");
+      setTyping(true);
+    } else onPick(v);
+  };
+  const opts = (
+    <>
+      {[...new Set([...names, value])].map((n) => (
+        <option key={n} value={n}>
+          {done ? n : whoOption(n)}
+        </option>
+      ))}
+      <option value={OTHER}>직접 쓰기…</option>
+    </>
+  );
+  if (pill)
+    return (
+      <label className={`${PILL} ${value ? "" : PEEK}`}>
+        {value ? whoOption(value).replace(/ \(.*\)$/, "") : <><span aria-hidden className="text-xs leading-none">＋</span>{label} 선택</>}
+        <ToolArrow />
+        <select aria-label={label} title={label} value={value} onChange={(e) => choose(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          {opts}
+        </select>
+      </label>
     );
   return (
     <select
@@ -479,7 +531,7 @@ export default function CheckLines({
       </ul>
       {(adding || !lines.length) && lines.length < CHANGES_MAX && (
         <form
-          className="flex min-h-8 items-center gap-2.5"
+          className="group/add flex min-h-8 items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!draft.trim()) return;
@@ -512,8 +564,9 @@ export default function CheckLines({
             placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : hint}
             className="h-7 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:text-sm"
           />
-          <Due due={due || undefined} done={false} onDue={setDue} />
+          <Due due={due || undefined} done={false} onDue={setDue} pill />
           <WhoPick
+            pill
             label="요청자"
             value={who}
             names={names}
@@ -583,7 +636,7 @@ export default function CheckLines({
                       <input
                         autoFocus
                         aria-label={`${l.text} 처리 내용`}
-                        placeholder="처리 내용 (비워도 돼요 · Enter)"
+                        placeholder="요청을 어떻게 반영했는지 (비워도 돼요 · Enter)"
                         value={editText}
                         maxLength={CHANGE_LEN}
                         onChange={(e) => setEditText(e.target.value)}

@@ -1137,7 +1137,7 @@ export async function countPicks(): Promise<number> {
  * only = 고른 프로젝트만 (D142). 그때는 내 팔레트 · 도장 같은 전체 설정은 빼고 그 프로젝트 것만 담아요.
  * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 아래 restoreBackup (D94).
  */
-export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number }> {
+export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number; failed: { name: string; why: string }[] }> {
   const db = await openDb();
   const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets"]);
   const [picks, drawers, settings, boards, assets] = await Promise.all([
@@ -1158,12 +1158,23 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
       .sort((a, b) => a.order - b.order)
       .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null, cardPhoto: d.cardPhoto ? await blobToDataUrl(d.cardPhoto) : null })),
   );
+  // ⚠️ 못 읽은 파일 (D215): 하나 때문에 백업 전체가 멈추지 않게, 그 파일만 빼고 이름을 모아 알려요
+  const failed: { name: string; why: string }[] = [];
+  const read = async (b: Blob | null | undefined, p: Pick, what: string) => {
+    if (!b) return null;
+    try {
+      return await blobToDataUrl(b);
+    } catch {
+      failed.push({ name: p.fileName || p.title || p.memo || (p.kind === "image" ? "사진" : "파일"), why: `${what}을 읽지 못함` });
+      return null;
+    }
+  };
   const outPicks = await Promise.all(
     livePicks.map(async (p) => ({
       ...p,
-      thumb: p.thumb ? await blobToDataUrl(p.thumb) : null,
-      image: p.image ? await blobToDataUrl(p.image) : null,
-      file: p.file ? await blobToDataUrl(p.file) : null, // 📄 서류 (D60)
+      thumb: await read(p.thumb, p, "미리보기"),
+      image: await read(p.image, p, "원본 사진"),
+      file: await read(p.file, p, "파일"), // 📄 서류 (D60)
     })),
   );
   const d = new Date();
@@ -1197,7 +1208,26 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
     fileName: `${name}${only && liveDrawers.length > 1 ? ` 외 ${liveDrawers.length - 1}개` : ""}.repick`,
     picks: outPicks.length,
     drawers: liveDrawers.length,
+    failed: [...new Map(failed.map((f) => [f.name, f])).values()],
   };
+}
+
+/** 📥 불러오기 미리보기 (D215): 아무것도 안 바꾸고, 합치면 몇 개가 새로 들어오고 몇 개가 겹치는지 셈만 해요 */
+export async function previewRestore(b: BackupFile): Promise<RestoreCount & { sameDrawers: string[] }> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets"]);
+  const [picks, drawers, rows, boards, assets] = await Promise.all([
+    done(tx.objectStore("picks").getAll() as IDBRequest<Pick[]>),
+    done(tx.objectStore("drawers").getAll() as IDBRequest<Drawer[]>),
+    done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
+    done(tx.objectStore("boards").getAll() as IDBRequest<Board[]>),
+    done(tx.objectStore("assets").getAll() as IDBRequest<Asset[]>),
+  ]);
+  const mine: Kept = { picks, drawers, boards, assets, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])) };
+  const { count } = mergeBackup(mine, b);
+  const live = drawers.filter((d) => !d.deletedAt);
+  const same = b.drawers.filter((d) => live.some((x) => x.id === d.id || x.name.trim().toLowerCase() === d.name.trim().toLowerCase())).map((d) => d.name);
+  return { ...count, sameDrawers: same };
 }
 
 /** 📥 백업 파일 열어 보기 (D94). 아직 아무것도 안 바꿔요. 틀린 파일이면 BackupError */

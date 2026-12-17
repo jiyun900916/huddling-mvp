@@ -3,6 +3,7 @@
 
 import { backupSummary, exportBackup, markBackedUp } from "@/lib/store";
 import { askBackup } from "./UsageGuide";
+import { tellUser } from "./DoneAsk";
 
 /** ids를 주면 그 프로젝트만, 안 주면 전체. 예시 자료가 들어 있으면 먼저 한 번 알려요 (D174) — 취소하면 null.
  * check: false = 불러오기 직전 안전 백업처럼 사용자를 지키는 내려받기 (묻지 않아요) */
@@ -12,7 +13,7 @@ export async function downloadBackup(ids?: string[], check = true): Promise<{ pi
     const b = await backupSummary(ids).catch(() => null);
     if (b && !(await askBackup(b, !!ids))) return null;
   }
-  const { blob, fileName, picks, drawers } = await exportBackup(ids);
+  const { blob, fileName, picks, drawers, failed } = await exportBackup(ids);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -22,6 +23,11 @@ export async function downloadBackup(ids?: string[], check = true): Promise<{ pi
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   if (!ids) void markBackedUp(); // 전체 백업만 '마지막 백업'으로
+  // ⚠️ 못 넣은 파일 목록 (D215): 백업은 만들고, 빠진 것만 이름으로 알려요
+  if (failed.length && check)
+    void tellUser(
+      `백업은 만들었지만 파일 ${failed.length}개는 넣지 못했어요: ${failed.slice(0, 6).map((f) => `${f.name} (${f.why})`).join(", ")}${failed.length > 6 ? ` 외 ${failed.length - 6}개` : ""}. 이 자료는 이름 · 메모만 들어 있어요. 새로고침한 뒤 다시 백업해 보세요.`,
+    );
   return { picks, drawers, fileName };
 }
 

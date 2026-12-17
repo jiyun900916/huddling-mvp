@@ -46,6 +46,7 @@
 - 검색 결과 3칸(D203): lib/search.ts searchParts → { all: 정확히, wide: 넓혀서, some: 하나만 }. 여러 개 담기 실패 안내는 components/addFiles.ts report().
 - 일정 할 일 ↔ 수정 요청(D204): lib/todos.ts askRows → DayCheck.ask, Schedule.tsx changeAsk가 자료의 asks에 저장.
 - 예시 만들기(D205): components/sampleDrawer.ts createSampleDrawer는 실패하면 purgeBuildingSample로 되돌려요. Drawer.building = 만드는 중. 저장 공간은 lib/store.ts storageUse → BackupMenu.
+- 백업 미리보기(D215): lib/store.ts previewRestore · exportBackup failed 목록 → backupFile.ts 안내. 검색 확장자(D216): lib/search.ts ext 칸 · chosungQ.
 - 보드 잠금(D214): BoardItemBase.locked · Board.tsx commit이 잠긴 칸을 되돌려요 · 레이어 목록 LockIcon/EyeIcon. 자동 정리 미리보기(D213): TidyPeek. 쓰다 만 메모: PickMenu.tsx keepDraft(sessionStorage).
 - 담기 진행 막대(D212): components/UploadProgress.tsx startUpload · withTimeout(90초) · lib/image.ts ImageTooBigError(6천만 화소). 공간 확인 addFiles.ts roomFor.
 - 검색 결과 나누기(D211): lib/search.ts searchParts → named(파일 이름 · 제목) · memoed(메모 · 문서 속). 내 사전(D210): lib/similar.ts setMyWords + components/MyWords.tsx. 할 일 기한 · 출처: lib/todos.ts dueLabel · RowSource.

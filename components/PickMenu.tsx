@@ -440,7 +440,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                     }
                   }}
                   aria-label="한 줄 메모"
-                  placeholder="왜 좋았는지 한 줄 (비우면 메모 없음)"
+                  placeholder={editing.stage === "ref" ? "왜 좋았는지 한 줄 (비우면 메모 없음)" : "작업 중 기억할 내용을 자유롭게 (비우면 메모 없음)"}
                   className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
                 />
                 {fromDraft && (

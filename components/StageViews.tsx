@@ -477,23 +477,20 @@ function NoteSpread({
             <span className="text-sm text-neutral-400">{pickLabel(pick)}</span>
           )}
         </button>
-        {pick.width && pick.height && (
-          <span className="absolute bottom-2 left-3 font-mono text-[10px] text-neutral-400">
-            {pick.width} × {pick.height}
-          </span>
-        )}
       </div>
       {/* 오른쪽 쪽: 목록 */}
       <div className="flex min-w-0 flex-col gap-1 px-4 pt-4 pb-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center gap-1.5 pr-8">{heading}</div>
-        <InfoButton pick={pick} label={`시간 고치기: ${stampText(stampOf(pick))}`} className="-ml-1 w-fit px-1 py-0.5 text-left">
+        {/* 순서 (D216): 작업명 · 버전 → 수정 요청(남은 수) → 바뀐 점 → 메모 → 등록일 · 파일 정보. 수정 요청이 가장 먼저 */}
+        <CheckLines kind="note" title="수정 요청" hint="앞으로 수정할 내용 (Enter)" lines={pick.asks ?? []} onSave={(next) => updatePickAsks(pick.id, next)} />
+        <ChangeList pick={pick} title={changesTitle} hint="이전 시안과 달라진 점 (Enter)" />
+        <MemoLine pick={pick} />
+        <InfoButton pick={pick} label={`시간 고치기: ${stampText(stampOf(pick))}`} className="-ml-1 mt-1 w-fit px-1 py-0.5 text-left">
           <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
             <Icon name="clock" /> {stampText(stampOf(pick))}
+            {pick.width && pick.height ? ` · ${pick.width} × ${pick.height}` : pick.fileName ? ` · ${pick.fileName}` : ""}
           </time>
         </InfoButton>
-        <CheckLines kind="note" title="수정 요청" lines={pick.asks ?? []} onSave={(next) => updatePickAsks(pick.id, next)} />
-        <ChangeList pick={pick} title={changesTitle} />
-        <MemoLine pick={pick} />
         {foot}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-2 right-2 h-7 w-7 text-sm" />
@@ -512,7 +509,7 @@ function MemoLine({ pick }: { pick: Pick }) {
       aria-label={pick.memo ? `메모 고치기: ${pick.memo}` : "메모 쓰기"}
       className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-400"}`}
     >
-      {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기"}
+      {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기 · 작업 중 기억할 내용"}
     </button>
   );
 }

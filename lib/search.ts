@@ -18,6 +18,7 @@ type Doc = {
   drawers: string;
   topic: string; // 📌 주제 (홍보물 · 리플렛)
   fileName: string;
+  ext: string; // 📎 확장자 pdf · docx (D216)
   docText: string; // 🔎 문서 속 글자 (D70)
   colors: string; // 🎨 사진에 넓게 쓰인 색 이름 (파랑 · 흰색 …)
   seen: string; // 👁 사진 속에서 AI가 찾은 낱말 (파라솔 · 등대 …, D202)
@@ -71,6 +72,12 @@ export function toChosung(text: string): string {
 const HAS_SYLLABLE = /[가-힣]/;
 /** 초성만 친 말인지 (ㄱ~ㅎ만으로 이루어짐) */
 export const isChosungOnly = (term: string) => /^[ㄱ-ㅎ]+$/.test(term);
+/** 🔤 짧은 초성 (D216): ㅇㅂ처럼 두 글자 이하면 너무 많이 걸려요 → 낱말 초성이 꼭 같은 것만, 이름 · 메모에서만 */
+const chosungQ = (t: string, wide: boolean): Query =>
+  [...t].length <= 2 ? { queries: [t], fields: ["chosung"], prefix: false, fuzzy: false } : { queries: [t], fields: wide ? ["chosung", "chosungDoc", "chosungWide"] : ["chosung", "chosungDoc"], prefix: true, fuzzy: false };
+/** 📎 확장자로 찾기 (D216): ".pdf" · ".docx"는 파일 이름 끝(확장자)만 봐요 */
+const extOf = (t: string) => (/^\.[a-z0-9]{2,5}$/i.test(t) ? t.slice(1).toLowerCase() : null);
+const extQ = (x: string): Query => ({ queries: [x], fields: ["ext"], prefix: false, fuzzy: false });
 
 function chosungWords(...texts: string[]): string {
   const seen = new Set<string>();
@@ -130,11 +137,11 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 // ---------- 🔎 왜 걸렸는지 (D206) ----------
 
 const FIELD_NAME: Record<string, string> = {
-  title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", docText: "문서 속",
+  title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
   topic: "작업 이름", colors: "색", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
 };
 /** 이름 칸 (D211): 여기서 맞으면 '정확히 일치하는 자료' */
-const NAME_FIELDS = ["fileName", "title"];
+const NAME_FIELDS = ["fileName", "title", "ext"];
 const MEMO_FIELDS = ["memo", "description", "docText", "siteName"];
 const ORDER = ["fileName", "title", "memo", "description", "docText", "siteName", "drawers"];
 const fieldRank = (f: string) => (ORDER.includes(f) ? ORDER.indexOf(f) : ORDER.length);
@@ -170,7 +177,7 @@ const CORE_FIELDS = ["title", "description", "siteName", "memo", "drawers", "fil
 export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
   const mini = new MiniSearch<Doc>({
-    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide"],
+    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "ext"],
     searchOptions: {
       boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
@@ -189,6 +196,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         drawers: p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" "),
         topic: p.topic ?? "",
         fileName: (p.fileName ?? "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "),
+        ext: (p.fileName ?? "").match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? "",
       };
       return {
         ...doc,
@@ -214,8 +222,10 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     };
     // ① 정확히: 쓴 말 그대로 · 이름 · 메모 · 파일 이름 · 문서 속 글자 · 프로젝트 이름에서만 (오타 · 비슷한 말 · 사진 속 · 색 · 일 이름 빼고) (D203)
     const strictQs = terms.map((t): Query =>
-      isChosungOnly(t)
-        ? { queries: [t], fields: ["chosung", "chosungDoc"], prefix: true, fuzzy: false }
+      extOf(t)
+        ? extQ(extOf(t)!)
+        : isChosungOnly(t)
+        ? chosungQ(t, false)
         : { queries: ownOf(t).map((q): Query => ({ queries: [q], combineWith: "AND" })), combineWith: "OR", fields: CORE_FIELDS, fuzzy: false },
     );
     // 🔎 왜 걸렸는지 (D206): 자료마다 "사진 속 ‘파라솔’ · 메모" 한 줄
@@ -238,7 +248,8 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     // ② 넓혀서: 비슷한 말 · 사진 속 낱말 · 색 · 일 이름 · (정확히 맞는 게 하나도 없을 때만) 한 글자 오타
     const typo = exact.length === 0;
     const wideQs = terms.map((t): Query => {
-      if (isChosungOnly(t)) return { queries: [t], fields: ["chosung", "chosungDoc", "chosungWide"], prefix: true, fuzzy: false };
+      if (extOf(t)) return extQ(extOf(t)!);
+      if (isChosungOnly(t)) return chosungQ(t, true);
       const own = ownOf(t);
       const like = [...new Set(own.flatMap(similarWords))].filter((w) => !own.includes(w));
       for (const w of like) weak.set(w.toLowerCase(), 0.5);

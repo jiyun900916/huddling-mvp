@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
-import { FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, restoreBackup } from "@/lib/store";
+import { FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, previewRestore, restoreBackup } from "@/lib/store";
 import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
 import { fillSampleOrigins } from "./sampleDrawer";
@@ -30,6 +30,47 @@ function doneText(how: How, c: RestoreCount): string {
   return `자료 ${came}개를 되살렸어요. ${total}개 중 ${c.known}개는 이미 있어서 최신으로 맞췄어요.`;
 }
 
+/** 👀 불러오기 전 미리보기 (D215): 프로젝트마다 사진 몇 장 · 자료 수 */
+function Peek({ backup }: { backup: BackupFile }) {
+  const [urls, setUrls] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    const made = new Map<string, string>();
+    for (const d of backup.drawers)
+      for (const p of backup.picks.filter((x) => x.drawerIds.includes(d.id) && x.thumb instanceof Blob).slice(0, 4)) made.set(p.id, URL.createObjectURL(p.thumb as Blob));
+    const t = setTimeout(() => setUrls(made), 0);
+    return () => {
+      clearTimeout(t);
+      made.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [backup]);
+  return (
+    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl bg-neutral-50 px-3 py-3">
+      {backup.drawers.map((d) => {
+        const ps = backup.picks.filter((p) => p.drawerIds.includes(d.id));
+        const shots = ps.filter((p) => urls.has(p.id)).slice(0, 4);
+        return (
+          <li key={d.id} className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
+              <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+              <span className="shrink-0 text-xs text-neutral-500">자료 {ps.length}개</span>
+            </span>
+            {shots.length > 0 && (
+              <span className="flex gap-1.5 pl-4.5">
+                {shots.map((p) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- 파일 속 미리보기 (blob)
+                  <img key={p.id} src={urls.get(p.id)} alt="" className="h-11 w-11 rounded-md object-cover ring-1 ring-black/5" />
+                ))}
+                {ps.length > shots.length && <span className="grid h-11 w-11 place-items-center rounded-md bg-white text-xs text-neutral-500 ring-1 ring-black/5">+{ps.length - shots.length}</span>}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function RestoreDialog({ file, onClose }: { file: File; onClose: () => void }) {
   const [backup, setBackup] = useState<BackupFile | null>(null);
   const [twins, setTwins] = useState<string[]>([]); // 이미 있는 프로젝트 이름 (D142)
@@ -39,6 +80,8 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
   const [busy, setBusy] = useState("");
   const [result, setResult] = useState("");
   const main = useRef<HTMLButtonElement>(null);
+  const [plan, setPlan] = useState<(RestoreCount & { sameDrawers: string[] }) | null>(null); // 합치면 어떻게 되는지 (D215)
+  const [dup, setDup] = useState<"merge" | "copy">("merge"); // 겹치는 자료: 최근 것만 · 둘 다
 
   useEffect(() => {
     let alive = true;
@@ -49,6 +92,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         if (!alive) return;
         setTwins(same.map((d) => d.name));
         setBackup(b);
+        if (!b.partial) setPlan(await previewRestore(b).catch(() => null));
       })
       .catch((e) => alive && setError(e instanceof BackupError ? e.message : "파일을 읽지 못했어요. 다시 골라 주세요."));
     return () => {
@@ -138,16 +182,8 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
           </>
         ) : backup?.partial ? (
           <>
-            <ul aria-label="파일에 든 프로젝트" className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-xl bg-neutral-50 px-4 py-3">
-              {backup.drawers.map((d) => (
-                <li key={d.id} className="flex items-center gap-2.5">
-                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-                  <span className="shrink-0 text-xs text-neutral-500">자료 {backup.picks.filter((p) => p.drawerIds.includes(d.id)).length}개</span>
-                </li>
-              ))}
-              <li className="text-xs text-neutral-500">{whenText(backup.at)}에 내려받음</li>
-            </ul>
+            <Peek backup={backup} />
+            <p className="-mt-2 text-xs text-neutral-500">{whenText(backup.at)}에 내려받음</p>
             {twins.length ? (
               <>
                 <p className="leading-relaxed">
@@ -155,12 +191,13 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
                   {twins.length > 1 && ` 외 ${twins.length - 1}개`} 프로젝트가 이미 있어요. 어떻게 열까요?
                 </p>
                 <div className="flex flex-col gap-2">
-                  <button ref={main} type="button" disabled={!!busy} onClick={() => void run("copy")} className={strong}>
-                    {busy || "복사본으로 열기"}
+                  <button ref={main} type="button" disabled={!!busy} onClick={() => void run("copy")} className={way}>
+                    <span className="font-medium">{busy || "복사본 만들기"}</span>
+                    <span className="text-xs text-neutral-500">기존 프로젝트를 유지하고 별도로 추가해요</span>
                   </button>
                   <button type="button" disabled={!!busy} onClick={() => void run("merge")} className={way}>
-                    <span className="font-medium">지금 프로젝트와 합치기</span>
-                    <span className="text-xs text-neutral-500">빠진 자료를 채워요 · 겹치는 건 최근 것만 남아요</span>
+                    <span className="font-medium">기존 프로젝트와 합치기</span>
+                    <span className="text-xs text-neutral-500">기존 프로젝트에 백업 자료를 함께 정리해요 · 겹치는 건 최근 것만</span>
                   </button>
                 </div>
               </>
@@ -172,17 +209,50 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
           </>
         ) : backup ? (
           <>
-            <div className="rounded-xl bg-neutral-50 px-4 py-3">
+            <div>
               <p className="font-medium">
                 자료 {backup.picks.length}개 · 프로젝트 {backup.drawers.length}개 · 보드 {backup.boards.length}개
               </p>
               <p className="mt-0.5 text-xs text-neutral-500">{whenText(backup.at)}에 만든 백업</p>
             </div>
+            <Peek backup={backup} />
+            {plan && (
+              <p className="text-xs leading-relaxed text-neutral-600">
+                {plan.added + plan.revived ? (
+                  <>
+                    불러오면 <b className="font-medium text-neutral-900">새 자료 {plan.added + plan.revived}개</b>가 들어와요
+                  </>
+                ) : (
+                  "새로 들어오는 자료는 없어요"
+                )}
+                {plan.known > 0 && <> · <b className="font-medium text-neutral-900">{plan.known}개</b>는 지금도 있는 자료예요</>}
+                {plan.sameDrawers.length > 0 && <> · 같은 이름 프로젝트 {plan.sameDrawers.length}개</>}
+              </p>
+            )}
+            {plan && (plan.known > 0 || plan.sameDrawers.length > 0) && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1 text-xs font-medium text-neutral-700">겹치는 자료는 어떻게 할까요?</legend>
+                {(
+                  [
+                    ["merge", "기존 프로젝트와 합치기", "기존 프로젝트에 백업 자료를 함께 정리해요 · 겹치는 건 최근 것만"],
+                    ["copy", "복사본 만들기", "기존 프로젝트를 유지하고 별도로 추가해요"],
+                  ] as const
+                ).map(([k, t, sub]) => (
+                  <label key={k} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${dup === k ? "border-neutral-900" : "border-neutral-200 hover:border-neutral-400"}`}>
+                    <input type="radio" name="dup" checked={dup === k} onChange={() => setDup(k)} className="mt-1 accent-neutral-900" />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-medium">{t}</span>
+                      <span className="text-xs text-neutral-500">{sub}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="flex flex-col gap-1.5">
-              <button ref={main} type="button" disabled={!!busy} onClick={() => void run("merge")} className={strong}>
-                {busy || "합치기"}
+              <button ref={main} type="button" disabled={!!busy} onClick={() => void run(dup)} className={strong}>
+                {busy || (dup === "copy" ? "복사본 만들기" : "불러오기")}
               </button>
-              <p className="text-center text-xs text-neutral-500">지금 자료는 그대로 · 겹치는 건 최근 것만 남아요</p>
+              {!(plan && (plan.known > 0 || plan.sameDrawers.length > 0)) && <p className="text-center text-xs text-neutral-500">지금 자료는 그대로 · 백업에만 있는 것을 더해요</p>}
             </div>
             <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="self-center rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100">
               다른 방법 {more ? "▴" : "▾"}
