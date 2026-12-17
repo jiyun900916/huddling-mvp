@@ -242,3 +242,7 @@ html{scroll-padding-top:84px}
 @media(max-width:640px){.rr{right:16px;flex-direction:column;align-items:flex-end}.rr-panel{position:static}}
 .rr a.rr-pill,.rr a.rr-row{text-decoration:none!important;color:#171717}.rr a.rr-go{color:#1E2B45}.rr-panel{width:248px}
 .rr .rr-panel a.rr-row{display:flex!important}
+.rr-btn{padding:0}.rr-btn>span{position:absolute;inset:0;display:grid;place-items:center}
+#theme svg.half{display:block;width:18px;height:18px;flex:none}
+#bar .icon{border:none;background:transparent;border-radius:999px;transition:background-color .15s}#bar .icon:hover{background:var(--soft)}#bar .icon:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* 맨 위로(↑)는 R 버튼 바로 위, 같은 세로줄에. 리모컨을 열면 숨어요 (D192) */#totop{right:28px;bottom:80px}body:has(.rr.open) #totop{opacity:0;visibility:hidden}@media(max-width:640px){#totop{right:20px}}
