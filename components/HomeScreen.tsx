@@ -227,7 +227,7 @@ export default function HomeScreen() {
             이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">
-            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-neutral-900 px-5 text-sm font-semibold text-white shadow-sm hover:bg-neutral-700">
+            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white shadow-sm hover:bg-ink-soft">
               ＋ 새 프로젝트 만들기
             </button>
             <button
@@ -262,7 +262,7 @@ export default function HomeScreen() {
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
             <p className="font-medium">{where ? `‘${where}’에는 없어요` : "찾는 게 없어요"}</p>
             {where && !!allResults?.length && (
-              <button type="button" onClick={() => setScope("all")} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white hover:bg-neutral-700">
+              <button type="button" onClick={() => setScope("all")} className="rounded-full bg-ink px-4 py-2 text-sm text-white hover:bg-ink-soft">
                 전체에서 찾은 {allResults.length}개 보기
               </button>
             )}

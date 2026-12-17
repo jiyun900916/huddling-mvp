@@ -5,7 +5,7 @@
 
 import Icon, { IconText } from "./Icon";
 import RepickIcon, { type RepickIconName } from "./RepickIcon";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TOURS, TOUR_CATS, type Tour } from "./tours";
 import { getDoneTours } from "@/lib/store";
 import UsageGuide from "./UsageGuide";
@@ -14,6 +14,39 @@ export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저
 
 /** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
 export const CONTACT_FORM_URL = "";
+/** 💬 1:1 문의를 리픽 안에서 바로 보내는 곳 (D189). 받는 곳(로그인 · 서버)이 생기면 여기만 채워요. 비어 있으면 J1 '준비하고 있어요' */
+const CONTACT_SEND_URL = "";
+const ASK_KINDS = [
+  "사용 방법",
+  "오류 · 불편",
+  "바라는 기능",
+  "백업 · 자료",
+  "그 밖의 문의",
+];
+const ASK_MAX = 1000;
+/** 문의 이미지 첨부 (D189): 선택 · 최대 3장 · 장당 5MB · JPG/PNG/WEBP. 보내기 전에 위치 정보 같은 메타데이터를 지워요 */
+const SHOT_MAX = 3;
+const SHOT_MB = 5;
+const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
+type Shot = { id: string; file: Blob; url: string };
+
+/** 사진을 한 번 다시 그려서 위치 정보 · 카메라 정보 같은 메타데이터를 떼요 */
+async function cleanShot(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement("canvas");
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext("2d")?.drawImage(bmp, 0, 0);
+    bmp.close();
+    const out = await new Promise<Blob | null>((ok) =>
+      c.toBlob(ok, file.type, 0.92),
+    );
+    return out ?? file;
+  } catch {
+    return file;
+  }
+}
 
 const STEPS: { icon: RepickIconName; title: string; body: ReactNode }[] = [
   {
@@ -58,7 +91,7 @@ const STEPS: { icon: RepickIconName; title: string; body: ReactNode }[] = [
               .querySelector('[aria-label="자료는 이 브라우저에만 저장돼요"]')
               ?.scrollIntoView({ behavior: "smooth", block: "center" })
           }
-          className="mx-auto mt-4 flex items-center gap-1.5 rounded-lg bg-[#EEF2F7] px-4 py-2 text-sm font-semibold text-[#1F3A5F] hover:bg-[#E3E9F1]"
+          className="mx-auto mt-4 flex items-center gap-1.5 rounded-lg bg-[#EEF2F7] px-4 py-2 text-sm font-semibold text-[#1E2B45] hover:bg-[#E3E9F1]"
         >
           자료 백업 및 복원 따라 하기 <Icon name="next" />
         </button>
@@ -302,7 +335,7 @@ function BackupCard({
           <button
             type="button"
             onClick={() => onTour(first)}
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A5F] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1E2B45] hover:underline"
           >
             백업 방법 따라 하기 <Icon name="next" />
           </button>
@@ -330,9 +363,9 @@ function BackupCard({
                     {name}
                     {ok && <span className="sr-only"> (해 봤어요)</span>}
                   </span>
-                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#1F3A5F]">
+                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#1E2B45]">
                     {ok ? (
-                      <span className="text-neutral-400 group-hover/tour:text-[#1F3A5F]">
+                      <span className="text-neutral-400 group-hover/tour:text-[#1E2B45]">
                         다시 하기
                       </span>
                     ) : (
@@ -347,6 +380,442 @@ function BackupCard({
         </ol>
       )}
     </section>
+  );
+}
+
+/** 💬 1:1 문의 (D189): J1 준비 중 → J2 문의 남기기 → J3 접수 완료 */
+/** 칸 아래 오류 문구 (D189): 13px · #C93636 · 칸과 6px · 14px 동그라미 느낌표 · 4px */
+function FieldError({ id, text }: { id: string; text: string }) {
+  if (!text) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1.5 flex items-start gap-1 text-[13px] leading-snug text-[#C93636]"
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 14 14"
+        className="mt-[2px] h-3.5 w-3.5 shrink-0"
+      >
+        <circle cx="7" cy="7" r="7" fill="currentColor" />
+        <path
+          d="M7 3.6v4.2"
+          stroke="#fff"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="7" cy="10.2" r="0.85" fill="#fff" />
+      </svg>
+      {text}
+    </p>
+  );
+}
+
+function Contact({
+  onFaq,
+  onClose,
+}: {
+  onFaq: () => void;
+  onClose: () => void;
+}) {
+  const [kind, setKind] = useState("");
+  const [mail, setMail] = useState("");
+  const [body, setBody] = useState("");
+  const [state, setState] = useState<"write" | "busy" | "sent" | "fail">(
+    "write",
+  );
+  // 미리보기 주소: ?ask=form → J2 문의 남기기, ?ask=sent → J3 접수 완료 (받는 곳이 없으면 보내기는 실패로 끝나요)
+  const ask =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("ask")
+      : null;
+  const preview = ask === "form" || ask === "sent";
+  // 검사 시점 (D189): 쓰는 중엔 말하지 않고, 칸을 벗어날 때 · [문의 보내기] 때 검사. 한 번 틀린 뒤엔 고치는 대로 다시 보고 맞으면 바로 지워요
+  const [seen, setSeen] = useState<Record<"kind" | "mail" | "body", boolean>>({
+    kind: false,
+    mail: false,
+    body: false,
+  });
+  const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.trim());
+  const errs = {
+    kind: kind ? "" : "문의 유형을 선택해 주세요.",
+    mail: !mail.trim()
+      ? "답변받을 이메일을 입력해 주세요."
+      : mailOk
+        ? ""
+        : "올바른 이메일 주소를 입력해 주세요. 예) name@example.com",
+    body: body.trim() ? "" : "문의 내용을 입력해 주세요.",
+  };
+  const show = (k: keyof typeof errs) => (seen[k] ? errs[k] : "");
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [shotErr, setShotErr] = useState("");
+  const [over, setOver] = useState(false);
+  const addShots = async (list: File[]) => {
+    if (!list.length) return;
+    const room = SHOT_MAX - shots.length;
+    let err = "";
+    const okFiles = list.filter((f) => {
+      if (!SHOT_TYPES.includes(f.type))
+        return ((err = "JPG, PNG, WEBP 이미지만 첨부할 수 있어요."), false);
+      if (f.size > SHOT_MB * 1024 * 1024)
+        return (
+          (err = `장당 ${SHOT_MB}MB 이하 이미지만 첨부할 수 있어요.`),
+          false
+        );
+      return true;
+    });
+    if (okFiles.length > room)
+      err = `이미지는 최대 ${SHOT_MAX}장까지 첨부할 수 있어요.`;
+    setShotErr(err);
+    const take = okFiles.slice(0, Math.max(0, room));
+    const made = await Promise.all(
+      take.map(async (f) => {
+        const file = await cleanShot(f);
+        return {
+          id: Math.random().toString(36).slice(2),
+          file,
+          url: URL.createObjectURL(file),
+        };
+      }),
+    );
+    if (made.length) setShots((v) => [...v, ...made].slice(0, SHOT_MAX));
+  };
+  const dropShot = (id: string) => {
+    setShots((v) => {
+      const gone = v.find((x) => x.id === id);
+      if (gone) URL.revokeObjectURL(gone.url);
+      return v.filter((x) => x.id !== id);
+    });
+    setShotErr("");
+  };
+  // Ctrl+V 로 캡처한 화면을 바로 붙여요 (문의 쓰는 화면이 열려 있을 때만)
+  const addRef = useRef(addShots);
+  useEffect(() => {
+    addRef.current = addShots;
+  });
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (!files.length) return;
+      e.preventDefault();
+      void addRef.current(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+  const urls = useRef<string[]>([]);
+  useEffect(() => {
+    urls.current = shots.map((x) => x.url);
+  }, [shots]);
+  useEffect(
+    () => () => urls.current.forEach((u) => URL.revokeObjectURL(u)),
+    [],
+  );
+  const ready = !errs.kind && !errs.mail && !errs.body && state !== "busy";
+  // 입력 칸 (D189): 높이 44 · 모서리 10 · 테두리 기본 #D9DEE5 → 쓰는 중 #294F85 → 오류 #DC4646
+  const field = (bad: boolean) =>
+    `w-full rounded-[10px] border bg-white px-3.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 ${bad ? "border-[#DC4646]" : "border-[#D9DEE5] focus:border-[#294F85]"}`;
+
+  if (state === "sent" || ask === "sent") {
+    return (
+      <div className="flex flex-col items-center px-2 pt-6 text-center">
+        <RepickIcon name="complete" tile size={56} />
+        <h3 className="mt-5 text-lg font-bold text-neutral-900">
+          문의를 접수했어요
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+          남겨 주신 내용을 순서대로 확인할게요.
+          <br />
+          답변은 입력하신 이메일로 보내드려요.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-6 h-11 w-full rounded-[10px] bg-ink text-sm font-medium text-white hover:bg-ink-soft"
+        >
+          닫기
+        </button>
+      </div>
+    );
+  }
+  if (!CONTACT_SEND_URL && !CONTACT_FORM_URL && !preview) {
+    return (
+      <div className="flex flex-col items-center px-2 pt-6 text-center">
+        <RepickIcon name="contact" tile size={56} />
+        <h3 className="mt-5 text-lg font-bold text-neutral-900">
+          1:1 문의를 준비하고 있어요
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+          지금은 문의를 보낼 수 없어요.
+          <br />
+          궁금한 점은 자주 묻는 질문에서 먼저 확인해 보세요.
+        </p>
+        <button
+          type="button"
+          onClick={onFaq}
+          className="mt-6 flex h-11 w-full items-center justify-center gap-1 rounded-[10px] bg-[#F2F5F9] text-sm font-semibold text-ink hover:bg-[#E8EDF4]"
+        >
+          자주 묻는 질문 보기 <Icon name="next" />
+        </button>
+      </div>
+    );
+  }
+  if (!CONTACT_SEND_URL && CONTACT_FORM_URL && !preview) {
+    return (
+      <div className="flex flex-col items-center px-2 pt-6 text-center">
+        <RepickIcon name="contact" tile size={56} />
+        <h3 className="mt-5 text-lg font-bold text-neutral-900">문의 남기기</h3>
+        <p className="mt-2 text-sm text-neutral-500">
+          접수 순서대로 확인한 뒤 이메일로 답변드려요.
+        </p>
+        <a
+          href={CONTACT_FORM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-medium text-white hover:bg-ink-soft"
+        >
+          문의 폼 열기 ↗
+        </a>
+      </div>
+    );
+  }
+  const send = async () => {
+    if (state === "busy") return;
+    if (!ready) {
+      setSeen({ kind: true, mail: true, body: true });
+      const first = (["kind", "mail", "body"] as const).find((k) => errs[k]);
+      if (first) document.getElementById(`ask-${first}`)?.focus();
+      return;
+    }
+    if (!CONTACT_SEND_URL) return setState("fail");
+    setState("busy");
+    try {
+      const res = await fetch(CONTACT_SEND_URL, {
+        method: "POST",
+        body: (() => {
+          const f = new FormData();
+          f.append("kind", kind);
+          f.append("email", mail.trim());
+          f.append("body", body.trim());
+          shots.forEach((x, i) =>
+            f.append(
+              "images",
+              x.file,
+              `image-${i + 1}.${x.file.type.split("/")[1] ?? "png"}`,
+            ),
+          );
+          return f;
+        })(),
+      });
+      setState(res.ok ? "sent" : "fail");
+    } catch {
+      setState("fail");
+    }
+  };
+  return (
+    <form
+      className="flex flex-col"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      <h3 className="text-xl font-bold text-neutral-900">문의 남기기</h3>
+      <p className="mt-1.5 text-sm text-neutral-500">
+        접수 순서대로 확인한 뒤 이메일로 답변드려요.
+      </p>
+      <label
+        className="mt-6 text-sm font-semibold text-neutral-900"
+        htmlFor="ask-kind"
+      >
+        문의 유형
+      </label>
+      <div className="relative mt-2">
+        <select
+          id="ask-kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+          onBlur={() => setSeen((v) => ({ ...v, kind: true }))}
+          aria-invalid={!!show("kind")}
+          aria-describedby="ask-kind-err"
+          className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-neutral-400"}`}
+        >
+          <option value="" disabled>
+            문의 유형을 선택해 주세요
+          </option>
+          {ASK_KINDS.map((k) => (
+            <option key={k} value={k} className="text-neutral-900">
+              {k}
+            </option>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500">
+          <Icon name="down" />
+        </span>
+      </div>
+      <FieldError id="ask-kind-err" text={show("kind")} />
+      <label
+        className="mt-5 text-sm font-semibold text-neutral-900"
+        htmlFor="ask-mail"
+      >
+        답변받을 이메일
+      </label>
+      <input
+        id="ask-mail"
+        type="email"
+        value={mail}
+        onChange={(e) => setMail(e.target.value)}
+        onBlur={() => setSeen((v) => ({ ...v, mail: !!mail.trim() || v.mail }))}
+        placeholder="name@example.com"
+        aria-invalid={!!show("mail")}
+        aria-describedby="ask-mail-err"
+        className={`${field(!!show("mail"))} mt-2 h-11`}
+      />
+      <FieldError id="ask-mail-err" text={show("mail")} />
+      <label
+        className="mt-5 text-sm font-semibold text-neutral-900"
+        htmlFor="ask-body"
+      >
+        문의 내용
+      </label>
+      <div className="relative mt-2">
+        <textarea
+          id="ask-body"
+          value={body}
+          maxLength={ASK_MAX}
+          onChange={(e) => setBody(e.target.value)}
+          onBlur={() =>
+            setSeen((v) => ({ ...v, body: !!body.trim() || v.body }))
+          }
+          placeholder="궁금한 점이나 불편했던 상황을 적어 주세요."
+          aria-invalid={!!show("body")}
+          aria-describedby="ask-body-err"
+          className={`${field(!!show("body"))} h-28 resize-none py-3 pb-7`}
+        />
+        <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-neutral-400">
+          {body.length.toLocaleString()} / {ASK_MAX.toLocaleString()}
+        </span>
+      </div>
+      <FieldError id="ask-body-err" text={show("body")} />
+      <div className="mt-5 flex items-baseline justify-between">
+        <p className="text-sm font-semibold text-neutral-900">
+          이미지 첨부{" "}
+          <span className="ml-1 text-xs font-normal text-neutral-400">
+            선택
+          </span>
+        </p>
+        <span className="text-xs font-semibold text-ink">
+          {shots.length} / {SHOT_MAX}
+        </span>
+      </div>
+      <input
+        id="ask-shot"
+        type="file"
+        accept={SHOT_TYPES.join(",")}
+        multiple
+        className="sr-only"
+        onChange={(e) => {
+          void addShots([...(e.target.files ?? [])]);
+          e.target.value = "";
+        }}
+      />
+      <div
+        className="mt-2"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          void addShots([...e.dataTransfer.files]);
+        }}
+      >
+        {shots.length === 0 ? (
+          <label
+            htmlFor="ask-shot"
+            className={`flex h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed text-center ${over ? "border-[#294F85] bg-[#E8EDF4]" : "border-[#B9C3D3] bg-[#F2F5F9] hover:bg-[#E8EDF4]"}`}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <Icon name="image" /> 이미지 선택
+            </span>
+            <span className="text-xs text-neutral-500">
+              여기로 끌어오거나 Ctrl+V로 붙여넣으세요.
+            </span>
+          </label>
+        ) : (
+          <ul className="grid grid-cols-3 gap-2">
+            {shots.map((x, i) => (
+              <li
+                key={x.id}
+                className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-[#D9DEE5] bg-neutral-50"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={x.url}
+                  alt={`첨부 이미지 ${i + 1}`}
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => dropShot(x.id)}
+                  aria-label={`첨부 이미지 ${i + 1} 빼기`}
+                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-neutral-900/75 text-white hover:bg-neutral-900"
+                >
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 12 12"
+                    className="h-2.5 w-2.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  >
+                    <path d="M2 2l8 8M10 2l-8 8" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+            {shots.length < SHOT_MAX && (
+              <li>
+                <label
+                  htmlFor="ask-shot"
+                  className={`flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border border-dashed text-xs font-medium text-ink ${over ? "border-[#294F85] bg-[#E8EDF4]" : "border-[#B9C3D3] bg-[#F2F5F9] hover:bg-[#E8EDF4]"}`}
+                >
+                  <span className="text-xl leading-none">+</span>
+                  이미지 추가
+                </label>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      <FieldError id="ask-shot-err" text={shotErr} />
+      <p className="mt-2 text-xs text-neutral-500">
+        JPG, PNG, WEBP · 최대 {SHOT_MAX}장 · 장당 {SHOT_MB}MB 이하
+      </p>
+      <p className="mt-1 text-xs text-neutral-500">
+        개인정보가 보이는 부분은 가린 뒤 첨부해 주세요.
+      </p>
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
+        <Icon name="lock" /> 입력한 내용과 첨부한 이미지만 전송돼요.
+      </p>
+      {state === "fail" && (
+        <p role="alert" className="mt-2 text-xs text-red-600">
+          보내지 못했어요. 잠시 뒤 다시 보내 주세요.
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={state === "busy"}
+        className={`mt-4 h-11 rounded-[10px] text-sm font-medium ${ready ? "bg-ink text-white hover:bg-ink-soft" : "bg-neutral-100 text-neutral-400 hover:bg-neutral-200"} disabled:opacity-60`}
+      >
+        {state === "busy" ? "보내는 중…" : "문의 보내기"}
+      </button>
+    </form>
   );
 }
 
@@ -388,7 +857,7 @@ export default function HelpDialog({
         aria-modal="true"
         aria-label="리픽 도움말"
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="flex h-[85vh] max-h-[48rem] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-1 border-b border-neutral-100 px-3 pt-3">
           <div
@@ -442,7 +911,7 @@ export default function HelpDialog({
                 {STEPS.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`}
+                    className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-ink" : "w-1.5 bg-neutral-300"}`}
                   />
                 ))}
               </div>
@@ -458,7 +927,7 @@ export default function HelpDialog({
                 <button
                   type="button"
                   onClick={() => (last ? onClose() : setStep((v) => v + 1))}
-                  className="flex-1 rounded-xl bg-neutral-900 py-2.5 text-sm text-white hover:bg-neutral-700"
+                  className="flex-1 rounded-xl bg-ink py-2.5 text-sm text-white hover:bg-ink-soft"
                 >
                   {last ? "시작하기" : "다음"}
                 </button>
@@ -507,7 +976,7 @@ export default function HelpDialog({
                               >
                                 <span
                                   aria-hidden
-                                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${ok ? "bg-neutral-900 text-white" : "ring-1 ring-neutral-300"}`}
+                                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${ok ? "bg-ink text-white" : "ring-1 ring-neutral-300"}`}
                                 >
                                   {ok ? "✓" : ""}
                                 </span>
@@ -595,30 +1064,7 @@ export default function HelpDialog({
           {tab === "usage" && <UsageGuide onContact={() => onTab("contact")} />}
 
           {tab === "contact" && (
-            <div className="flex flex-col gap-3 text-sm leading-relaxed text-neutral-600">
-              <p>
-                불편한 점, 바랐던 기능, 궁금한 걸 편하게 남겨 주세요. 읽고 답이
-                필요하면 적어 주신 연락처로 답해 드려요.
-              </p>
-              <p className="rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
-                <Icon name="lock" /> 리픽에 모은 자료는 같이 보내지 않아요. 폼에
-                직접 쓴 글만 전해져요.
-              </p>
-              {CONTACT_FORM_URL ? (
-                <a
-                  href={CONTACT_FORM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 rounded-xl bg-neutral-900 py-2.5 text-center text-white hover:bg-neutral-700"
-                >
-                  문의 폼 열기 ↗
-                </a>
-              ) : (
-                <p className="mt-1 rounded-xl bg-neutral-100 py-2.5 text-center text-neutral-500">
-                  문의 창구를 준비하고 있어요
-                </p>
-              )}
-            </div>
+            <Contact onFaq={() => onTab("faq")} onClose={onClose} />
           )}
         </div>
       </div>

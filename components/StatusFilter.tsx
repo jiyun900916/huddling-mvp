@@ -41,7 +41,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           type="checkbox"
           checked={on.includes(k)}
           onChange={(e) => onChange(e.target.checked ? [...on, k] : on.filter((x) => x !== k))}
-          className="h-4 w-4 shrink-0 accent-neutral-900"
+          className="h-4 w-4 shrink-0 accent-ink"
         />
         <StateIcon state={k} size={16} />
         <span className="flex-1" style={{ color: stateTextColor(k) }}>{k === "none" ? "상태 없음" : stateName(k)}</span>

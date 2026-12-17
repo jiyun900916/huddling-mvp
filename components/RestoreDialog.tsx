@@ -92,7 +92,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
     }
   };
 
-  const strong = "w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50";
+  const strong = "w-full rounded-xl bg-ink py-2.5 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50";
   const way = "flex w-full flex-col gap-0.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-left hover:border-neutral-500 disabled:opacity-50";
 
   return (

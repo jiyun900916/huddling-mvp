@@ -422,7 +422,7 @@ export default function ToolDock({
                 onTool(t);
                 if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그을 수 있게 접어요
               }}
-              className={`h-8 whitespace-nowrap rounded-lg px-3 text-sm ${tool === t ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+              className={`h-8 whitespace-nowrap rounded-lg px-3 text-sm ${tool === t ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
             >
               {label}
             </button>
@@ -580,7 +580,7 @@ export default function ToolDock({
                   else pick(group === "select" ? lastSel : t);
                 }}
                 className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
-                  on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
+                  on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 {t === "shape" && tool === "shape" ? <ShapeIcon kind={shape.kind} /> : <Icon name={t === "insert" && face === "insert" ? "image" : face} />}
@@ -654,7 +654,7 @@ export default function ToolDock({
         title="구역 목록 · 전체 보기 (Shift+1)"
         aria-expanded={listOpen}
         onClick={() => setListOpen(!listOpen)}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
       >
         <Icon name="regions" />
       </button>

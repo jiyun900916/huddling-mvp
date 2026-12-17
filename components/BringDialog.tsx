@@ -309,7 +309,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
             <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="h-11 shrink-0 rounded-xl px-3 text-neutral-600 enabled:hover:bg-neutral-100 disabled:opacity-40">
               선택 해제
             </button>
-            <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-xl bg-neutral-900 font-medium text-white enabled:hover:bg-neutral-700 disabled:opacity-40">
+            <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-xl bg-ink font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40">
               {busy ? "담는 중…" : n ? `${n}개 담기` : "자료를 선택하세요"}
             </button>
           </div>

@@ -300,7 +300,7 @@ function SelectBar() {
               placeholder="＋ 새 프로젝트 이름"
               className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
             />
-            <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-neutral-900 px-3 text-sm text-white disabled:opacity-40">
+            <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-ink px-3 text-sm text-white disabled:opacity-40">
               만들고 {open === "move" ? "이동" : "복사"}
             </button>
           </form>

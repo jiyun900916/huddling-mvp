@@ -2969,7 +2969,7 @@ export default function Board({
           onClick={() => toggleEdit(!edit)}
           aria-pressed={edit}
           title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
-          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
+          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-ink text-white hover:bg-ink-soft"}`}
         >
           {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
@@ -2999,18 +2999,18 @@ export default function Board({
                   type="button"
                   onClick={oneGroup ? ungroupSel : groupSel}
                   title={oneGroup ? "그룹 풀기 (Ctrl+Shift+G)" : "하나로 묶기 (Ctrl+G) · 누르면 같이 골라지고 같이 움직여요"}
-                  className={`h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium ${oneGroup ? "border border-neutral-200 text-neutral-700 hover:bg-neutral-100" : "bg-neutral-900 text-white hover:bg-neutral-700"}`}
+                  className={`h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium ${oneGroup ? "border border-neutral-200 text-neutral-700 hover:bg-neutral-100" : "bg-ink text-white hover:bg-ink-soft"}`}
                 >
                   {oneGroup ? "그룹 풀기" : "⧉ 그룹"}
                 </button>
               )}
               {faceIds && (
-                <button type="button" onClick={() => startFaces(faceIds)} title="겹친 선을 따라 조각으로 나눠요. 합치거나 따로 칠할 수도 있어요 (두 번 누르기)" className="h-8 whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white hover:bg-neutral-700">
+                <button type="button" onClick={() => startFaces(faceIds)} title="겹친 선을 따라 조각으로 나눠요. 합치거나 따로 칠할 수도 있어요 (두 번 누르기)" className="h-8 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-medium text-white hover:bg-ink-soft">
                   <FacesIcon /> 면 나누기
                 </button>
               )}
               {maskPair && (
-                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요" className="h-8 whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white hover:bg-neutral-700">
+                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요" className="h-8 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-medium text-white hover:bg-ink-soft">
                   <MaskIcon /> 마스크
                 </button>
               )}
@@ -3747,7 +3747,7 @@ export default function Board({
               type="button"
               aria-expanded={layersOpen}
               onClick={() => setLayersOpen((o) => !o)}
-              className={`flex h-7 items-center gap-1 rounded-full px-3 text-xs shadow ring-1 ring-neutral-200 ${layersOpen ? "bg-neutral-900 text-white" : "bg-white/95 text-neutral-700 hover:bg-neutral-100"}`}
+              className={`flex h-7 items-center gap-1 rounded-full px-3 text-xs shadow ring-1 ring-neutral-200 ${layersOpen ? "bg-ink text-white" : "bg-white/95 text-neutral-700 hover:bg-neutral-100"}`}
             >
               ▤ 레이어
               {items.some((s) => s.hidden) && <span className={layersOpen ? "text-neutral-300" : "text-neutral-400"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
@@ -3893,7 +3893,7 @@ export default function Board({
           <p className="min-w-0 flex-1">
             <b className="font-medium text-red-700">보드를 저장하지 못했어요.</b> 이 창을 닫으면 방금 바꾼 것이 사라져요.
           </p>
-          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-full bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-700">
+          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-white hover:bg-ink-soft">
             다시 시도
           </button>
         </div>
@@ -4036,7 +4036,7 @@ export default function Board({
                   type="button"
                   onClick={() => void saveBackup()}
                   disabled={backupAsk === "busy"}
-                  className="rounded-lg bg-neutral-900 px-4 py-1.5 font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                  className="rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft disabled:opacity-50"
                 >
                   {backupAsk === "busy" ? "만드는 중…" : "내려받기"}
                 </button>
@@ -4381,7 +4381,7 @@ function TiltBar({ mark, slim, trial, onCancel, one, onTilt, onGap, onWay, onOpe
   const slide = (label: string, max: number, step: number, value: number, unit: string, on: (n: number, stamp: number) => void) => (
     <label className={`flex items-center ${slim ? "min-w-0 flex-1 gap-1.5 whitespace-nowrap" : "gap-2"}`}>
       {!(slim && tilts) && label}
-      <input type="range" aria-label={label} min={0} max={max} step={step} value={value} onChange={(e) => on(Number(e.target.value), e.timeStamp)} className={`accent-neutral-900 ${slim ? "w-0 min-w-0 flex-1" : "w-28"}`} />
+      <input type="range" aria-label={label} min={0} max={max} step={step} value={value} onChange={(e) => on(Number(e.target.value), e.timeStamp)} className={`accent-ink ${slim ? "w-0 min-w-0 flex-1" : "w-28"}`} />
       <span className={`tabular-nums ${unit === "%" ? "w-9" : "w-7"}`}>{value}{unit}</span>
     </label>
   );
@@ -4404,7 +4404,7 @@ function TiltBar({ mark, slim, trial, onCancel, one, onTilt, onGap, onWay, onOpe
       {!slim && tilts && <span className="h-4 w-px bg-neutral-200" aria-hidden />}
       {(!slim || now === "gap") && slide("간격", 400, 10, mark.gap ?? 100, "%", onGap)}
       {herring && !slim && (
-        <button type="button" disabled={!one} onClick={() => one && onOpen(!one.open)} title={one ? undefined : "사진을 한 장 고르면 펼칠 수 있어요"} className="h-7 whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 font-medium text-white disabled:bg-neutral-100 disabled:font-normal disabled:text-neutral-400">
+        <button type="button" disabled={!one} onClick={() => one && onOpen(!one.open)} title={one ? undefined : "사진을 한 장 고르면 펼칠 수 있어요"} className="h-7 whitespace-nowrap rounded-lg bg-ink px-2.5 font-medium text-white disabled:bg-neutral-100 disabled:font-normal disabled:text-neutral-400">
           {one?.open ? "타일로 보기" : "원본으로 보기"}
         </button>
       )}
@@ -4644,7 +4644,7 @@ function ItemFrame({
           title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 모아 보기에 남아요" : "지우기 (Delete)"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onRemove}
-          className={`absolute -right-3.5 -top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 text-white shadow ring-2 ring-white hover:bg-red-600 focus-visible:opacity-100 ${show} ${hit}`}
+          className={`absolute -right-3.5 -top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white shadow ring-2 ring-white hover:bg-red-600 focus-visible:opacity-100 ${show} ${hit}`}
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
@@ -4728,7 +4728,7 @@ function PhotoBar({ mask, onChange, onEnd }: { mask: PickMask; onChange: (m: Pic
       <button type="button" onClick={() => onChange({ ...mask, dx: 0, dy: 0, k: 1 }, true)} title="사진을 도형 가운데에 꽉 차게" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
         가운데에 꽉 차게
       </button>
-      <button type="button" onClick={onEnd} title="Esc" className={`${btn} bg-neutral-900 text-white hover:bg-neutral-700`}>
+      <button type="button" onClick={onEnd} title="Esc" className={`${btn} bg-ink text-white hover:bg-ink-soft`}>
         다 옮겼어요
       </button>
     </>
@@ -5000,7 +5000,7 @@ function TextFace({
                   </button>
                 ))}
               </div>
-              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white">
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-ink px-4 py-1.5 text-sm text-white">
                 완료
               </button>
             </div>

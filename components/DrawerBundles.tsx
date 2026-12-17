@@ -399,7 +399,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
                     onClose();
                     void setDrawerCoverPos(drawer.id, p.y === 50 ? null : p);
                   }}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-800 hover:bg-neutral-100"}`}
+                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "border-ink bg-ink text-white" : "border-neutral-200 text-neutral-800 hover:bg-neutral-100"}`}
                 >
                   {label}
                 </button>
@@ -491,7 +491,7 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
           )}
         </div>
         <div className="flex justify-end border-t border-neutral-100 px-4 py-3">
-          <button type="button" onClick={onClose} className="h-9 rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white hover:bg-neutral-700">
+          <button type="button" onClick={onClose} className="h-9 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft">
             완료
           </button>
         </div>
@@ -657,7 +657,7 @@ function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove:
         <button type="button" onClick={onCancel} className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-medium text-neutral-800 shadow-sm hover:bg-white">
           취소
         </button>
-        <button type="button" onClick={onDone} className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-neutral-700">
+        <button type="button" onClick={onDone} className="rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-ink-soft">
           완료
         </button>
       </div>

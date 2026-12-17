@@ -96,7 +96,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tab === t ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tab === t ? "bg-ink text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
               >
                 {label}
               </button>
@@ -158,7 +158,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
 const sel =
   "h-8 rounded-lg border border-neutral-200 bg-white px-2 text-sm text-neutral-800 focus-visible:outline-2 focus-visible:outline-neutral-900";
 const iconBtn = (on: boolean) =>
-  `flex h-8 w-8 items-center justify-center rounded-lg text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
+  `flex h-8 w-8 items-center justify-center rounded-lg text-sm ${on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
 
 function AlignIcon({ align }: { align: TextStyle["align"] }) {
   const x = (w: number) => (align === "left" ? 2 : align === "right" ? 18 - w : 10 - w / 2);
@@ -284,7 +284,7 @@ export function TextBar({
     setPop(pop?.id === id ? null : { id, left, up: r.top > 290 });
   };
   const btn = (on: boolean) =>
-    `flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-800 hover:bg-neutral-100"}`;
+    `flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm ${on ? "bg-ink text-white" : "text-neutral-800 hover:bg-neutral-100"}`;
   const opener = (id: Pop, label: string, face: React.ReactNode, cls = "") => (
     <button type="button" aria-label={label} title={label} aria-haspopup="true" aria-expanded={pop?.id === id} onClick={toggle(id)} className={`${btn(false)} ${pop?.id === id ? "bg-neutral-100" : ""} ${cls}`}>
       {face}
@@ -599,7 +599,7 @@ function LineColors({ colors, value, onPick }: { colors: [string, string][]; val
 }
 
 const seg = (on: boolean) =>
-  `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
+  `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
 
 /** 화살표 · 🐷 · 밑줄을 고르면 뜨는 선 막대 (D40): 선 모양 · 색 */
 export type LinkPatch = { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; color?: string };

@@ -173,7 +173,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <p className="font-medium">이 브라우저엔 없는 프로젝트예요</p>
         <p className="text-sm text-neutral-500">다른 기기에서 만든 건 여기서 안 보여요</p>
-        <Link href="/" className="mt-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">
+        <Link href="/" className="mt-2 rounded-lg bg-ink px-4 py-2 text-sm text-white">
           홈으로
         </Link>
       </div>
@@ -429,7 +429,7 @@ export default function DrawerScreen({ id }: { id: string }) {
               onClick={() => goPage(n)}
               aria-current={n === page ? "page" : undefined}
               className={`h-9 min-w-9 rounded-lg px-3 text-sm ${
-                n === page ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
+                n === page ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"
               }`}
             >
               {n}

@@ -100,7 +100,7 @@ export default function DoneAskHost() {
               {ask.no}
             </button>
           )}
-          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className={`h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-medium text-white ${ask.danger ? "bg-red-600 hover:bg-red-700" : "bg-neutral-900 hover:bg-neutral-700"}`}>
+          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className={`h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-medium text-white ${ask.danger ? "bg-red-600 hover:bg-red-700" : "bg-ink hover:bg-ink-soft"}`}>
             {ask.yes}
           </button>
         </div>

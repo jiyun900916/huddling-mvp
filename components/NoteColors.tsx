@@ -729,7 +729,7 @@ export function ColorMaker({
             <Icon name="drop" /> 스포이드
           </button>
         )}
-        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-full bg-neutral-900 text-sm font-medium text-white hover:bg-neutral-700">
+        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-full bg-ink text-sm font-medium text-white hover:bg-ink-soft">
           이 색 쓰기
         </button>
       </div>

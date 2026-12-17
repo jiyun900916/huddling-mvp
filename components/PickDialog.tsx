@@ -344,7 +344,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700"
+                      className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-soft"
                     >
                       바로 가기 <Icon name="next" />
                     </button>
@@ -418,7 +418,7 @@ export default function PickDialog({
                   aria-pressed={on}
                   onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
                   className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                    on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"
+                    on ? "border-ink bg-ink text-white" : "border-neutral-300 hover:border-neutral-500"
                   }`}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
@@ -529,7 +529,7 @@ export default function PickDialog({
             type="button"
             onClick={() => void save()}
             disabled={saving}
-            className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50"
           >
             {saving ? "담는 중…" : "저장"}
           </button>

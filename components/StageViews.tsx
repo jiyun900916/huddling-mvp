@@ -59,7 +59,7 @@ export function StageBar({
             type="button"
             aria-pressed={stage === k}
             onClick={() => onStage(k)}
-            className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-neutral-900 font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
+            className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-ink font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
           >
             <IconText>{label}</IconText>
             <span className={`ml-1 text-xs ${stage === k ? "text-white/70" : "text-neutral-400"}`}>{counts[k]}</span>
@@ -97,7 +97,7 @@ export function StageBar({
             placeholder="이름 (예: 견적서 v2)"
             className="min-w-0 flex-[1_1_8rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
           />
-          <button type="submit" disabled={!link.trim()} className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-40">
+          <button type="submit" disabled={!link.trim()} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white disabled:opacity-40">
             링크 넣기
           </button>
         </form>
@@ -195,7 +195,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
           placeholder="주제 제목 (비우면 주제 없음)"
           className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-2 py-1 text-base font-semibold outline-none focus:border-neutral-900 sm:text-sm"
         />
-        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="rounded-lg bg-neutral-900 px-3 py-1 text-sm text-white">
+        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="rounded-lg bg-ink px-3 py-1 text-sm text-white">
           저장
         </button>
       </form>
@@ -837,7 +837,7 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
         type="button"
         disabled={busy}
         onClick={() => ref.current?.click()}
-        className="ml-auto shrink-0 rounded-full bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+        className="ml-auto shrink-0 rounded-full bg-ink px-3 py-1 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-50"
       >
         {busy ? "담는 중…" : "＋ 새 버전 추가"}
       </button>

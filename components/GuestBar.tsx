@@ -129,7 +129,7 @@ export default function GuestBar() {
             <button
               type="button"
               onClick={() => void download()}
-              className="rounded-lg bg-neutral-900 px-4 py-1.5 font-medium text-white hover:bg-neutral-700"
+              className="rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft"
             >
               내려받기
             </button>

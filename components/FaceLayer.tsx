@@ -170,7 +170,7 @@ export function FaceBar({ count, brush, canBack, onBrush, onBack, onCancel, onAp
         <button type="button" onClick={onCancel} title="Esc" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
           취소
         </button>
-        <button type="button" onClick={onApply} title="Enter" className={`${btn} bg-neutral-900 text-white hover:bg-neutral-700`}>
+        <button type="button" onClick={onApply} title="Enter" className={`${btn} bg-ink text-white hover:bg-ink-soft`}>
           적용 · {count}조각
         </button>
       </div>

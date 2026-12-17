@@ -195,7 +195,7 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
           </button>
         </>
       )}
-      <button type="button" onClick={() => onPick(null)} className="h-8 rounded-lg bg-neutral-900 px-3 text-xs font-medium text-white hover:bg-neutral-700">
+      <button type="button" onClick={() => onPick(null)} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft">
         끝
       </button>
     </div>

@@ -100,7 +100,7 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
                         type="checkbox"
                         checked={on.includes(drawer.id)}
                         onChange={(e) => setOn(e.target.checked ? [...on, drawer.id] : on.filter((x) => x !== drawer.id))}
-                        className="h-4 w-4 shrink-0 accent-neutral-900"
+                        className="h-4 w-4 shrink-0 accent-ink"
                       />
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} />
                       <span className="min-w-0 flex-1 truncate">{drawer.name}</span>
@@ -109,7 +109,7 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-xl bg-neutral-900 py-2.5 font-medium text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-500">
+              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-xl bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500">
                 {on.length ? `${on.length}개 내려받기` : "프로젝트를 골라 주세요"}
               </button>
             </div>

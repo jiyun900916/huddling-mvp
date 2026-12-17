@@ -213,7 +213,7 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
     <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" role="toolbar" aria-label="조각마다 색">
       <div className="flex rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="고르는 방법">
         {([[false, "하나씩", "누른 것 하나만 골라요"], [true, "여러 개", "누르는 대로 더해져요. 또 누르면 빠져요"]] as const).map(([on, name, tip]) => (
-          <button key={name} type="button" aria-pressed={many === on} title={`${tip} · 끌면 네모 안의 것을 모두 골라요`} onClick={() => onMany(on)} className={`h-7 whitespace-nowrap rounded-md px-2 text-xs font-medium ${many === on ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}>
+          <button key={name} type="button" aria-pressed={many === on} title={`${tip} · 끌면 네모 안의 것을 모두 골라요`} onClick={() => onMany(on)} className={`h-7 whitespace-nowrap rounded-md px-2 text-xs font-medium ${many === on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`}>
             {name}
           </button>
         ))}
@@ -232,7 +232,7 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
       <button type="button" disabled={!item.tints || (picked.length > 0 && !picked.some((k) => item.tints?.[k]))} onClick={rest} className={btn}>
         {picked.length ? "고른 것 처음 색" : "모두 처음 색"}
       </button>
-      <button type="button" onClick={onEnd} className="h-8 rounded-lg bg-neutral-900 px-3 text-xs font-medium text-white hover:bg-neutral-700">
+      <button type="button" onClick={onEnd} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft">
         끝
       </button>
     </div>

@@ -241,7 +241,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                     aria-label={`${c} 빼기`}
                     title="이 색 빼기"
                     onClick={() => takeOut({ r, i })}
-                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-neutral-900 text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-red-600"
+                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-red-600"
                   >
                     －
                   </button>

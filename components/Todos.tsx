@@ -194,7 +194,7 @@ export function QuickAdd({ ideas, tasks, taskId, onAdd }: { ideas: Idea[]; tasks
         className="w-full rounded-lg border border-neutral-300 px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
       />
       {text.trim() ? (
-        <button type="submit" className="h-8 w-fit rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">추가</button>
+        <button type="submit" className="h-8 w-fit rounded-lg bg-ink px-4 text-sm font-medium text-white hover:bg-ink-soft">추가</button>
       ) : (
         <Ideas
           ideas={ideas}
@@ -281,7 +281,7 @@ export function TodoBoard({
     .filter((g) => g.rows.length || (by === "task" && g.key !== "none" && !only && span === "all")); // 카테고리는 비어 있어도 보여요
 
   const chip = (on: boolean) =>
-    `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-neutral-900 font-medium text-white ring-neutral-900" : "text-neutral-600 ring-neutral-300 hover:ring-neutral-700"}`;
+    `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-ink font-medium text-white ring-neutral-900" : "text-neutral-600 ring-neutral-300 hover:ring-neutral-700"}`;
   const tab = (on: boolean) => `h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm ${on ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`;
   const field = "h-9 rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-neutral-900";
   const go = (to: string) => {
@@ -403,7 +403,7 @@ export function TodoBoard({
               }}
             />
           </span>
-          <button type="submit" disabled={!text.trim()} className="h-9 shrink-0 rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-40">추가</button>
+          <button type="submit" disabled={!text.trim()} className="h-9 shrink-0 rounded-lg bg-ink px-4 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">추가</button>
         </form>
         {newTask !== null && (
           <form
@@ -424,7 +424,7 @@ export function TodoBoard({
               placeholder="새 카테고리 (예: 명함)"
               className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:max-w-64 sm:text-sm"
             />
-            <button type="submit" disabled={!newTask.trim()} className="h-9 rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-40">만들기</button>
+            <button type="submit" disabled={!newTask.trim()} className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-white disabled:opacity-40">만들기</button>
             <button type="button" onClick={() => setNewTask(null)} className="h-9 rounded-lg px-3 text-sm text-neutral-600 hover:bg-neutral-100">취소</button>
           </form>
         )}
@@ -445,7 +445,7 @@ export function TodoBoard({
           ))}
         </div>
         <label title="담아 둔 시안 · 최종본을 보고 할 일과 진행 상황을 채워요" className="flex cursor-pointer items-center gap-1.5 text-xs text-neutral-600">
-          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-neutral-900" /> 프로젝트 자료에서 자동으로 채우기
+          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-ink" /> 프로젝트 자료에서 자동으로 채우기
         </label>
         <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">
           {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}

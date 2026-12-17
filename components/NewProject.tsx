@@ -16,7 +16,7 @@ export default function NewProject() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="h-9 whitespace-nowrap rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white shadow-sm hover:bg-neutral-700">
+      <button type="button" onClick={() => setOpen(true)} className="h-9 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-white shadow-sm hover:bg-ink-soft">
         ＋ 새 프로젝트<span className="max-sm:sr-only"> 추가하기</span>
       </button>
       {open && <NewProjectDialog onClose={() => setOpen(false)} />}
@@ -127,7 +127,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
             닫기
           </button>
-          <button type="submit" disabled={!name.trim() || busy} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-40">
+          <button type="submit" disabled={!name.trim() || busy} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>

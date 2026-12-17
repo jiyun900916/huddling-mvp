@@ -457,7 +457,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         {picking && (
           <span
             aria-hidden
-            className={`absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-bold shadow ${picked ? "border-neutral-900 bg-neutral-900 text-white" : "border-white bg-white/80 text-transparent"}`}
+            className={`absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-bold shadow ${picked ? "border-ink bg-ink text-white" : "border-white bg-white/80 text-transparent"}`}
           >
             ✓
           </span>
@@ -583,7 +583,7 @@ function PdfPages({ pick }: { pick: Pick }) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-600">
         이 PDF는 리픽 안에서 못 그렸어요 (암호가 걸렸거나 손상된 파일일 수 있어요).
-        <button type="button" onClick={() => openFileTab(pick)} className="rounded-full bg-neutral-900 px-4 py-2 text-white">
+        <button type="button" onClick={() => openFileTab(pick)} className="rounded-full bg-ink px-4 py-2 text-white">
           ↗ 새 탭에서 열기
         </button>
       </div>
@@ -603,7 +603,7 @@ function PdfPages({ pick }: { pick: Pick }) {
             {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
           </button>
           {page !== 1 && (
-            <button type="button" disabled={saving} onClick={() => void choose(page)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-50">
+            <button type="button" disabled={saving} onClick={() => void choose(page)} className="rounded-full bg-ink px-3 py-1 font-medium text-white disabled:opacity-50">
               보던 장 ({page}쪽)으로
             </button>
           )}
@@ -675,7 +675,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 type="button"
                 aria-current={n === i ? "true" : undefined}
                 onClick={() => setI(n)}
-                className={`flex w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs sm:w-full ${n === i ? "bg-neutral-900 text-white" : "hover:bg-neutral-100"}`}
+                className={`flex w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs sm:w-full ${n === i ? "bg-ink text-white" : "hover:bg-neutral-100"}`}
               >
                 <span className="shrink-0 rounded px-1 text-[9px] font-bold text-white" style={{ background: p.kind === "link" ? (docLinkKind(p.url)?.[1] ?? "#737373") : look(extOf(p))[0] }}>
                   {p.kind === "link" ? (docLinkKind(p.url)?.[2] ?? "LINK") : (extOf(p) || "file").toUpperCase()}
@@ -732,7 +732,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 )}
                 <div className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3 text-center">
                   <p className="rounded-full bg-white/90 px-3 py-1.5 text-xs text-neutral-600 shadow">미리보기예요 · 원본은 내 컴퓨터 프로그램(한글 · PPT 등)으로 열려요</p>
-                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white shadow">
+                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-ink px-4 py-1.5 text-sm text-white shadow">
                     원본 열기
                   </button>
                 </div>
@@ -743,7 +743,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                   <DocBadgeCard pick={cur} />
                 </div>
                 <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 원본은 내 컴퓨터 프로그램으로 열려요</p>
-                <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">
+                <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-ink px-4 py-2 text-sm text-white">
                   원본 열기 · {cur.fileName}
                 </button>
               </div>
@@ -859,7 +859,7 @@ function DocStage({ pick }: { pick: Pick }) {
         )}
         <QuietNote pick={pick} />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-          <button type="button" onClick={open} className="rounded-full bg-neutral-900 px-3 py-1 text-sm text-white">
+          <button type="button" onClick={open} className="rounded-full bg-ink px-3 py-1 text-sm text-white">
             {openLabel}
           </button>
           {veil && (
@@ -918,7 +918,7 @@ const VIEWS: [DocView, IconName, string][] = [
 ];
 
 const checkBox = (picked: boolean) =>
-  `flex h-5 w-5 items-center justify-center rounded border-2 text-xs ${picked ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-transparent"}`;
+  `flex h-5 w-5 items-center justify-center rounded border-2 text-xs ${picked ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-transparent"}`;
 
 /** 📄 서류 모아 보기 (최근 것부터) · ▦ 전체 미리보기 / 📖 아이콘 / ☰ 목록 (D65) · ☑ 여러 개 골라 함께 열기 · 모두 내려받기 */
 export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; highlight?: string | null; max?: number; drawerId?: string }) {
@@ -1002,7 +1002,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
               aria-pressed={veiled}
               onClick={() => toggleDocVeil(drawerId, !veiled)}
               title={veiled ? "미리보기를 다시 보여요" : "이 프로젝트 문서 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
-              className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-neutral-900 text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
+              className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-ink text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
             >
               <Icon name="eyeOff" /> {veiled ? "가리는 중" : "가리기"}
             </button>
@@ -1023,7 +1023,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
             >
               <Icon name="down" /> 내려받기
             </button>
-            <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-full bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-40">
+            <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-full bg-ink px-3 py-1 font-medium text-white disabled:opacity-40">
               <Icon name="copy" /> 함께 열기
             </button>
             <button type="button" onClick={stop} className="rounded-full px-3 py-1 text-neutral-500 hover:bg-neutral-100">
@@ -1104,7 +1104,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                       tabIndex={on ? 0 : -1}
                       onClick={() => press(p)}
                       className={`grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-neutral-100 px-3 py-2 text-left text-sm last:border-b-0 sm:grid-cols-[2rem_minmax(0,1fr)_6rem_5rem_6.5rem] ${
-                        on && !picking ? "bg-neutral-900 text-white" : picked ? "bg-neutral-100" : "hover:bg-neutral-50"
+                        on && !picking ? "bg-ink text-white" : picked ? "bg-neutral-100" : "hover:bg-neutral-50"
                       }`}
                     >
                       <span className="flex justify-center">

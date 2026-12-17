@@ -2,6 +2,7 @@
 // 색은 옆 글자 색을, 크기는 옆 글자 크기를 그대로 따라가요. 보드에 붙이는 스티커 · 도장은 꾸미는 재료라서 이모지 그대로예요.
 
 import { Fragment, type ReactNode } from "react";
+import { REPICK_PATHS, type RepickIconName } from "./RepickIcon";
 
 const ROUND = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z";
 const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z";
@@ -87,6 +88,53 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** 선 아이콘 하나. 크게 쓰려면 className에 글자 크기(text-4xl)를 줘요 */
+/** 🎨 리픽 아이콘 묶음으로 그림만 바꿔요 (D188) — 이름은 그대로, 모든 화면이 같은 선으로. 짝이 없거나 사용자가 고른 것(★ · 가리기 · 필기체 i · 책갈피)은 예전 그림 */
+const SWAP: Partial<Record<string, RepickIconName>> = {
+  all: "all",
+  draft: "draft",
+  final: "final",
+  doc: "document",
+  grid: "grid",
+  tidy: "auto-layout",
+  rows: "rows",
+  board: "board",
+  cal: "calendar",
+  list: "list",
+  select: "select",
+  edit: "edit",
+  write: "edit",
+  memo: "memo",
+  trash: "delete",
+  eye: "preview",
+  tag: "tag",
+  pin: "pin",
+  star: "favorite",
+  search: "search",
+  next: "chevron-right",
+  prev: "chevron-left",
+  down: "chevron-down",
+  folder: "folder",
+  link: "link",
+  box: "archive",
+  inbox: "upload",
+  clip: "attachment",
+  move: "move",
+  copy: "copy",
+  palette: "palette",
+  text: "text",
+  image: "image",
+  clock: "clock",
+  ok: "check",
+  help: "help",
+  info: "info",
+  chat: "comment",
+  lock: "lock",
+  person: "user",
+  people: "team",
+  read: "guide",
+  camera: "capture",
+};
+
 export default function Icon({ name, className = "" }: { name: IconName; className?: string }) {
   return (
     <svg
@@ -100,7 +148,7 @@ export default function Icon({ name, className = "" }: { name: IconName; classNa
       strokeLinejoin="round"
       className={`inline-block h-[1.15em] w-[1.15em] shrink-0 align-[-0.2em] ${className}`}
     >
-      <path d={PATHS[name]} />
+      <path d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
     </svg>
   );
 }

@@ -299,7 +299,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
 
   const sel = tasks.find((t) => t.id === selTask) ?? null;
   const seg = (on: boolean) =>
-    `rounded-full px-3 py-1 text-sm ${on ? "bg-neutral-900 font-medium text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`;
+    `rounded-full px-3 py-1 text-sm ${on ? "bg-ink font-medium text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -448,7 +448,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
               placeholder="무엇을 하나요? (예: 시안 작업)"
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
             />
-            <button type="submit" className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <button type="submit" className="shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink-soft">
               ＋ 새 일
             </button>
           </form>
@@ -986,7 +986,7 @@ function DayPanel({
           {byRank(checks).map((c) => (
             <li key={c.id} className="border-b border-neutral-100 pb-2 last:border-b-0">
               <div className="flex items-center gap-2">
-                <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-neutral-900" />
+                <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-ink" />
                 <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} onPatch={onPatch} onRemove={() => onRemove(c)} />
                 <button type="button" aria-label={`${c.text} 지우기`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-red-600">
                   ✕

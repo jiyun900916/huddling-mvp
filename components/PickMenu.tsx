@@ -434,7 +434,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 <button
                   type="button"
                   onClick={() => void saveMemo()}
-                  className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+                  className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft"
                 >
                   저장
                 </button>

@@ -196,7 +196,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           <>
             <p className="text-sm text-neutral-700">{error}</p>
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onEnd} className="rounded-xl bg-neutral-900 px-4 py-2 text-sm text-white">
+              <button type="button" onClick={onEnd} className="rounded-xl bg-ink px-4 py-2 text-sm text-white">
                 닫기
               </button>
             </div>
@@ -219,7 +219,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
               <button type="button" onClick={onList} className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200">
                 다른 연습 보기
               </button>
-              <button type="button" onClick={onEnd} className="flex-1 rounded-xl bg-neutral-900 py-2.5 text-sm text-white hover:bg-neutral-700">
+              <button type="button" onClick={onEnd} className="flex-1 rounded-xl bg-ink py-2.5 text-sm text-white hover:bg-ink-soft">
                 {endLabel ?? "닫기"}
               </button>
             </div>
@@ -236,7 +236,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             </div>
             <div className="mt-1.5 flex gap-1" aria-hidden>
               {tour.steps.map((_, i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-neutral-900" : "bg-neutral-200"}`} />
+                <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-ink" : "bg-neutral-200"}`} />
               ))}
             </div>
             <h2 className="mt-2.5 text-base font-semibold">{s.title}</h2>

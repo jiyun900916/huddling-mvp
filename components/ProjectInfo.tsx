@@ -308,7 +308,7 @@ export function ProjectInfoSheet({
             <button type="button" onClick={onEdit} className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium hover:bg-neutral-200">
               <Icon name="edit" /> {hasInfo(drawer) ? "고치기" : "정보 적기"}
             </button>
-            <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+            <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft">
               프로젝트 열기 <Icon name="next" />
             </Link>
           </div>
@@ -491,7 +491,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={status === k}
                   onClick={() => setStatus(status === k ? null : k)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-                    status === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
+                    status === k ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
                   }`}
                 >
                   <StateIcon state={k} dark={status === k} />
@@ -517,7 +517,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => flip(k)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
                   >
                     {on && <span aria-hidden>✓</span>}
                     {name}
@@ -621,7 +621,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={kind === k}
                   onClick={() => setKind(kind === k ? null : k)}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    kind === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
+                    kind === k ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
                   }`}
                 >
                   {k}
@@ -671,7 +671,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     title="최종 컨펌하는 사람"
                     onClick={() => setPerson(i, { confirm: !p.confirm })}
                     className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-1.5 text-xs ${
-                      p.confirm ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-500 hover:border-neutral-500"
+                      p.confirm ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-500 hover:border-neutral-500"
                     }`}
                   >
                     <Icon name="ok" /> 컨펌
@@ -776,7 +776,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
             취소
           </button>
-          <button type="button" onClick={() => void save()} disabled={busy} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={busy} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50">
             저장
           </button>
         </div>

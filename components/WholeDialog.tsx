@@ -150,7 +150,7 @@ export default function WholeDialog({
               onSave(range, color);
               onClose();
             }}
-            className="h-11 rounded-xl bg-neutral-900 px-6 font-medium text-white hover:bg-neutral-700"
+            className="h-11 rounded-xl bg-ink px-6 font-medium text-white hover:bg-ink-soft"
           >
             저장
           </button>
@@ -169,7 +169,7 @@ export function PeriodTool({ period, onEdit, onClear, pencil = "" }: { period: P
       </button>
     );
   return (
-    <span className="flex h-8 shrink-0 items-center rounded-full bg-neutral-900 text-xs text-white">
+    <span className="flex h-8 shrink-0 items-center rounded-full bg-ink text-xs text-white">
       <button type="button" onClick={onEdit} aria-label={`${periodName(period)}만 보는 중 · 기간 바꾸기`} className="h-full rounded-l-full pl-3 pr-1 hover:underline">
         <Icon name="cal" /> {periodName(period, true)}
       </button>

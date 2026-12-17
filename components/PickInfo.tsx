@@ -91,7 +91,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 type="button"
                 aria-pressed={stage === k}
                 onClick={() => setStage(k)}
-                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
               >
                 <Icon name={icon} /> {name}
               </button>
@@ -161,7 +161,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
             취소
           </button>
-          <button type="button" onClick={() => void save()} className="rounded-lg bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-700">
+          <button type="button" onClick={() => void save()} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft">
             저장
           </button>
         </div>

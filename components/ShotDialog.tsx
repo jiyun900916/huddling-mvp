@@ -133,7 +133,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
             ))}
           </div>
           <label className="flex cursor-pointer items-center gap-1.5 text-neutral-600">
-            <input type="checkbox" checked={mark} onChange={(e) => again(() => setMark(e.target.checked))} className="h-4 w-4 accent-neutral-900" />
+            <input type="checkbox" checked={mark} onChange={(e) => again(() => setMark(e.target.checked))} className="h-4 w-4 accent-ink" />
             repick 표시
           </label>
         </div>
@@ -159,7 +159,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
           <button type="button" disabled={busy || !shot} onClick={() => void copy()} className={side}>
             복사
           </button>
-          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-xl bg-neutral-900 py-2.5 font-medium text-white hover:bg-neutral-700 disabled:opacity-40">
+          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-xl bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-40">
             내려받기
           </button>
         </div>

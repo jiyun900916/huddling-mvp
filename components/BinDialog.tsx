@@ -96,7 +96,7 @@ export default function BinDialog({
                       }}
                     >
                       <input autoFocus aria-label="이름 고치기" value={renaming.to} maxLength={TOPIC_MAX} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:max-w-60 sm:text-sm" />
-                      <button type="submit" className={`${SMALL} bg-neutral-900 text-white ring-neutral-900`}>저장</button>
+                      <button type="submit" className={`${SMALL} bg-ink text-white ring-neutral-900`}>저장</button>
                     </form>
                   ) : (
                     <>
@@ -145,7 +145,7 @@ export default function BinDialog({
           </div>
           <div className="flex gap-2">
             <input aria-label="새 이름" value={text} maxLength={TOPIC_MAX} onChange={(e) => setText(e.target.value)} placeholder="새 이름 (예: 후보 A)" className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm" />
-            <button type="submit" disabled={!n || !text.trim()} className="h-10 shrink-0 rounded-lg bg-neutral-900 px-4 font-medium text-white hover:bg-neutral-700 disabled:opacity-40">
+            <button type="submit" disabled={!n || !text.trim()} className="h-10 shrink-0 rounded-lg bg-ink px-4 font-medium text-white hover:bg-ink-soft disabled:opacity-40">
               {n ? `${n}개에 붙이기` : "붙이기"}
             </button>
           </div>
