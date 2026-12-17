@@ -11,7 +11,7 @@
 // 🏷️ 꾸미기 ② (D39): 스티커 · 테이프 · 최근. ☐ 체크칸은 그냥 누르면 ☑ · 처음 꾸미면 📦 백업 권유 한 번
 // ✏️ 색연필 · 보드마카 (D40): 손그림 한 획 = 한 칸 · 화살표·🐷·밑줄은 선 막대로 선 모양·색
 // ☑ 여러 개 고르기 · 정렬·간격 (D45): 빈 곳 끌기 네모 · Shift+클릭 · Ctrl+A · 메뉴 → 위 막대가 정렬 막대
-// 👁 숨기기 · ▤ 레이어 (D44): 레이어 목록 눈 · 칸 메뉴 · Ctrl+Shift+H. 숨긴 것은 안 보이고 안 눌려요
+// 👁 숨기기 · ▤ 레이어 (D44 · D214): 레이어 목록 눈 · Ctrl+Shift+H. 🔒 잠금도 레이어 목록 자물쇠에서. 숨긴 것은 안 보이고 안 눌려요
 // 🔗 연결선 (D43): 도구 막대 L 또는 고른 칸 옆 ● 점을 끌어 다른 칸에 놓기 · 칸을 옮기면 따라와요
 // 🔭 전체 보기 · 구역 (D42): 보드 = 화면 높이 창 · Shift+1 전체 · 구역 누르면 확대 · ⌗ 이름 구역 (F)
 // 🔖 도장 (D90): D를 누르고 콕콕 · 찍힌 칸을 따라다녀요 (lib/follow.ts)
@@ -139,10 +139,10 @@ const ORDER: [string, MenuAct][] = [
   ["맨 뒤로", "back"],
 ];
 const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
-const HIDE: [string, MenuAct] = ["[:eye:] 숨기기 (Ctrl+Shift+H)", "hide"];
+// 👁 숨기기 · 🔒 잠금은 레이어에서만 해요 (D214 · 피그마 · 포토샵처럼). Ctrl+Shift+H 단축키는 그대로
 const MULTI: [string, MenuAct] = ["[:select:] 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
 const STYLE: [string, MenuAct] = ["[:palette:] 스타일 추출", "style"];
-const PICK_MENU: [string, MenuAct][] = [["열기", "open"], STYLE, ...ORDER, ["크기·돌리기 처음대로", "reset"], ["직접 나누기", "bin"], COPY, MULTI, HIDE, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
+const PICK_MENU: [string, MenuAct][] = [["열기", "open"], STYLE, ...ORDER, ["크기·돌리기 처음대로", "reset"], ["직접 나누기", "bin"], COPY, MULTI, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
 /** 폰: 손을 떼면 바로 화면이 바뀌는데(크게 보기 · 위쪽 막대), 뒤따라 만들어지는 마우스 누름이
     새로 그 자리에 온 것을 눌렀어요. 크게 보기는 바로 닫히고, 도형 대신 옆의 글이 골라졌어요 (D162) */
 const eatAfterTouch = () => {
@@ -164,11 +164,11 @@ const spotIn = (t: EventTarget) => {
   const on = t instanceof Element ? t.closest<SVGElement>("[data-word], [data-check]") : null;
   return { word: num(on?.dataset.word), check: num(on?.dataset.check) };
 };
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, HIDE, ["[:trash:] 지우기 (Delete)", "delete"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 지우기 (Delete)", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 지우기 (Delete)", "delete"]];
 /** 🎨 스타일 가이드 (D170) */
-const STYLE_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["⧉ 복제하기", "copy"], ...ORDER, HIDE, ["[:trash:] 스타일 가이드 지우기 (자료는 남아요)", "delete"]];
-const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, HIDE, ["[:trash:] 구역 지우기 (안의 것은 남아요)", "delete"]];
+const STYLE_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["⧉ 복제하기", "copy"], ...ORDER, ["[:trash:] 스타일 가이드 지우기 (자료는 남아요)", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, ["[:trash:] 구역 지우기 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Region = Box & { id: string; name: string; frame: boolean };
@@ -270,16 +270,53 @@ function regionsOf(items: BoardItem[], labelOf: (it: BoardItem) => string | null
   return [...named, ...auto];
 }
 
-/** 🧹 자동 정리 모양 (D149). 이름과 설명은 사용자가 정한 문구예요 */
+/** 🧹 자동 정리 모양 (D149 · D213): [모양, 모양 이름, 목적(크게), 작은 미리보기]. 목적을 먼저 보고 고르게 */
 const TIDY = [
-  ["grid", "그리드", "디자인 시안 비교", "grid2"],
-  ["tree", "트리", "프로젝트 구조 파악", "treeV"],
-  ["time", "타임라인", "디자인 작업 과정 확인", "time"],
+  ["grid", "그리드", "시안 비교", "grid"],
+  ["tree", "트리", "프로젝트 구조 파악", "tree"],
+  ["time", "타임라인", "작업 과정 보기", "time"],
   ["mind", "마인드맵", "아이디어 연결", "mind"],
-  ["gallery", "갤러리", "전체 작업물 탐색", "gallery"],
-  ["collage", "콜라주", "감성적인 무드보드 제작", "collage"],
-  ["herring", "헤링본", "색감·패턴·분위기 탐색", "herring"],
+  ["gallery", "갤러리", "전체 작업물 살펴보기", "gallery"],
+  ["collage", "콜라주", "무드보드 만들기", "collage"],
+  ["herring", "헤링본", "색감 · 패턴 · 분위기 탐색", "herring"],
 ] as const;
+
+/** 🧹 정리 모양 작은 미리보기 (D213): 칸이 어떻게 놓이는지 그림으로 */
+function TidyPeek({ how }: { how: (typeof TIDY)[number][3] }) {
+  const box = (x: number, y: number, w: number, h: number, r = 0, k = 0) => <rect key={k} x={x} y={y} width={w} height={h} rx={1.5} transform={r ? `rotate(${r} ${x + w / 2} ${y + h / 2})` : undefined} />;
+  const line = "stroke-neutral-400";
+  const parts: Record<typeof how, React.ReactNode> = {
+    grid: [0, 1, 2].flatMap((c) => [0, 1].map((rw) => box(4 + c * 14, 4 + rw * 12, 11, 9, 0, c * 2 + rw))),
+    tree: (
+      <>
+        <path d="M24 12v4M10 16h28M10 16v3M24 16v3M38 16v3" className={line} fill="none" strokeWidth={1.2} />
+        {box(18, 3, 12, 8, 0, 1)}
+        {[4, 18, 32].map((x, i) => box(x, 19, 12, 8, 0, i + 2))}
+      </>
+    ),
+    time: (
+      <>
+        <path d="M3 22h42" className={line} fill="none" strokeWidth={1.2} />
+        {[4, 15, 26, 37].map((x, i) => box(x, 9 + (i % 2) * 2, 8, 9, 0, i))}
+      </>
+    ),
+    mind: (
+      <>
+        <path d="M24 15L9 7M24 15L39 7M24 15L9 24M24 15L39 24" className={line} fill="none" strokeWidth={1.2} />
+        {box(18, 11, 12, 8, 0, 1)}
+        {[[3, 3], [35, 3], [3, 20], [35, 20]].map(([x, y], i) => box(x, y, 10, 7, 0, i + 2))}
+      </>
+    ),
+    gallery: [box(3, 8, 13, 14, 0, 1), box(18, 5, 12, 20, 0, 2), box(32, 8, 13, 14, 0, 3)],
+    collage: [box(4, 4, 16, 12, -8, 1), box(20, 6, 14, 18, 6, 2), box(31, 3, 13, 10, -4, 3), box(8, 17, 13, 9, 5, 4)],
+    herring: [0, 1, 2, 3].map((i) => box(4 + i * 10, 6 + (i % 2) * 4, 9, 14, i % 2 ? 15 : -15, i)),
+  };
+  return (
+    <svg viewBox="0 0 48 30" aria-hidden className="h-[30px] w-12 shrink-0 rounded-md bg-neutral-100 fill-neutral-400">
+      {parts[how]}
+    </svg>
+  );
+}
 const TILT_FIRST: Record<"gallery" | "herring", TidyLook> = { gallery: { tilt: 0, way: "sym" }, herring: { tilt: 15, way: "left" } };
 const canTilt = (how?: TidyStyle): how is "gallery" | "herring" => how === "gallery" || how === "herring";
 
@@ -686,8 +723,32 @@ export default function Board({
   );
 
   /** 바뀐 모습을 확정: 실행 취소 기록에 이전 모습을 넣고 저장해요 */
+  const lockTold = useRef(0);
   const commit = useCallback(
-    (to: BoardItem[], prev: BoardItem[] = items) => {
+    (raw: BoardItem[], prev: BoardItem[] = items) => {
+      // 🔒 잠근 칸 (D214): 어떤 길로 바뀌어도 그대로 두고, 지워도 다시 둬요. 잠금 풀기만 받아요
+      let to = raw;
+      const shut = prev.filter((it) => it.locked);
+      if (shut.length) {
+        let blocked = false;
+        const byId = new Map(raw.map((it) => [it.id, it]));
+        to = raw.map((it) => {
+          const was = shut.find((s) => s.id === it.id);
+          if (!was || !it.locked || it === was) return it;
+          if (JSON.stringify(it) !== JSON.stringify(was)) blocked = true;
+          return was;
+        });
+        for (const was of shut) {
+          if (byId.has(was.id)) continue;
+          blocked = true;
+          const at = prev.indexOf(was);
+          to.splice(Math.min(at, to.length), 0, was);
+        }
+        if (blocked && Date.now() - lockTold.current > 4000) {
+          lockTold.current = Date.now();
+          window.dispatchEvent(new CustomEvent("repick:lockHint"));
+        }
+      }
       const next = follow(prev, to); // 🔖 도장은 찍힌 칸을 따라가요 (D90)
       setPast((p) => [...p, prev].slice(-HISTORY_MAX));
       setFuture([]);
@@ -903,7 +964,7 @@ export default function Board({
       .map(({ id }) => id);
 
   /** 고를 수 있는 칸 (선 · 안 보이는 것 빼고) */
-  const pickable = shown.filter((it) => it.type !== "link" && (it.type !== "pick" || pickOf.has(it.pickId)));
+  const pickable = shown.filter((it) => it.type !== "link" && !it.locked && (it.type !== "pick" || pickOf.has(it.pickId))); // 🔒 잠근 칸은 보드에서 안 골라져요 (D214)
   const chooseMany = (hits: string[], add: boolean) => {
     const ids = withMates(add ? [...new Set([...multi, ...hits])] : hits);
     setMulti(ids.length > 1 ? ids : []);
@@ -941,7 +1002,16 @@ export default function Board({
     setHint(t);
     setHintDo(act ?? null);
     hintTimer.current = setTimeout(() => setHint(""), act ? 6000 : 3500);
-  };
+  };  const hintRef = useRef(showHint);
+  useEffect(() => {
+    hintRef.current = showHint;
+  });
+  useEffect(() => {
+    const tell = () => hintRef.current("잠긴 칸은 그대로 뒀어요 · [레이어]에서 잠금을 풀 수 있어요");
+    window.addEventListener("repick:lockHint", tell);
+    return () => window.removeEventListener("repick:lockHint", tell);
+  }, []);
+
 
   // ---------- 💬 말풍선 (D86) ----------
   /** 쓴 말을 남겨요. 빈 칸이면 아무것도 안 해요 → 남긴 말풍선 id */
@@ -1671,6 +1741,7 @@ export default function Board({
 
   // ---------- ✍️ 글 (S25b ①) ----------
   const startEdit = (it: TextItem) => {
+    if (it.locked) return showHint("잠긴 글이에요 · [레이어]에서 잠금을 풀 수 있어요"); // 🔒 D214
     setActive(it.id);
     setEditing(it.id);
     setDraft(it.text);
@@ -2607,6 +2678,12 @@ export default function Board({
   const start = (e: React.PointerEvent, d: Drag) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    // 🔒 잠근 칸 (D214): 고르기만 하고 옮기지 · 늘리지 · 돌리지 않아요
+    if ("id" in d && items.find((s) => s.id === d.id)?.locked) {
+      setMenu(null);
+      showHint("잠긴 칸이에요 · [레이어]에서 자물쇠를 누르면 풀려요", { label: "레이어 열기", run: () => { setHint(""); setLayersOpen(true); } });
+      return;
+    }
     // Shift+클릭 = 여러 개 고르기에 넣기·빼기 (D45) · Shift+끌기 = 반듯하게 옮기기 (D88). 뗄 때 · 끌 때 정해요
     if ((e.shiftKey || (adding && (multi.length > 0 || !!active))) && d.kind === "move") {
       const base = chosenBut(d.id);
@@ -2646,6 +2723,7 @@ export default function Board({
       d.kids = items.filter((s) => chosen.includes(s.id) && s.id !== d.id).map((s) => ({ id: s.id, x: s.x, y: s.y }));
     else if (d.kind === "move" && it?.type === "frame")
       d.kids = kidsOf(it, items).map((s) => ({ id: s.id, x: s.x, y: s.y }));
+    if (d.kind === "move" && d.kids) d.kids = d.kids.filter((k) => !items.find((s) => s.id === k.id)?.locked); // 🔒 같이 고른 잠긴 칸은 제자리
     drag.current = d;
     before.current = items;
     if (editing && editing !== d.id) finishEdit();
@@ -3792,12 +3870,16 @@ export default function Board({
                     <div
                       key={it.id}
                       role="listitem"
-                      className={`group/ly flex items-center gap-1 rounded-lg pr-1 ${active === it.id ? "bg-sky-50" : "hover:bg-neutral-100"}`}
+                      className={`group/ly flex items-center gap-1 rounded-lg pr-1 ${active === it.id || multi.includes(it.id) ? "bg-sky-50" : "hover:bg-neutral-100"}`}
                     >
                       <button
                         type="button"
                         disabled={it.hidden}
-                        onClick={() => {
+                        title="누르면 골라요 · Shift · Ctrl을 누른 채 누르면 여러 개"
+                        onClick={(e) => {
+                          // ☑ 레이어에서 여러 개 고르기 (D214): 고른 뒤 자물쇠로 한꺼번에 잠가요
+                          if (e.shiftKey || e.ctrlKey || e.metaKey) return toggleMulti(it.id);
+                          setMulti([]);
                           setActive(it.id);
                           if (it.type === "link") {
                             const a = items.find((s) => s.id === it.from);
@@ -3811,6 +3893,27 @@ export default function Board({
                           {iconOf(it)}
                         </span>
                         <span className={`min-w-0 truncate ${it.hidden ? "line-through decoration-neutral-300" : ""}`}>{nameOf(it)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${nameOf(it)} ${it.locked ? "잠금 풀기" : "잠그기"}`}
+                        aria-pressed={!!it.locked}
+                        title={it.locked ? "잠금 풀기" : "잠그기"}
+                        onClick={() => {
+                          // 🔒 고른 레이어 중 하나면 고른 것 모두 같이 (D214)
+                          const chosen = multi.length ? multi : active ? [active] : [];
+                          const ids = chosen.includes(it.id) ? chosen : [it.id];
+                          const shut = !it.locked;
+                          commit(items.map((s) => (ids.includes(s.id) ? { ...s, locked: shut || undefined } : s)));
+                          if (shut) {
+                            setMulti([]);
+                            setActive(null);
+                          }
+                          showHint(shut ? `${ids.length > 1 ? `${ids.length}개를 ` : ""}잠갔어요 · 보드에서 옮기거나 지울 수 없어요` : `${ids.length > 1 ? `${ids.length}개 ` : ""}잠금을 풀었어요`);
+                        }}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.locked ? "text-neutral-900" : "text-neutral-500 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
+                      >
+                        <LockIcon open={!it.locked} />
                       </button>
                       <button
                         type="button"
@@ -4172,6 +4275,16 @@ function AlignBar({
   );
 }
 
+/** 🔒 레이어 자물쇠 (D214): 잠김 = 닫힌 자물쇠, 열림 = 고리가 열린 자물쇠 */
+function LockIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" />
+      <path d={open ? "M8.5 10.5V7.5a3.5 3.5 0 0 1 6.8-1.2" : "M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"} />
+    </svg>
+  );
+}
+
 function EyeIcon({ off }: { off: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -4358,11 +4471,11 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
             <div key={how}>
               {(how === "grid" || how === "gallery") && <p className="border-t border-neutral-100 px-2.5 pb-0.5 pt-2 text-[11px] text-neutral-400">{how === "grid" ? "정리하기" : "보여 주기"}</p>}
               <div className="flex items-center rounded-lg hover:bg-neutral-100">
-                <button type="button" role="menuitem" onClick={() => go(how === "tree" ? tree : how)} className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-1.5 text-left">
-                  <span className="text-xl text-neutral-600"><Icon name={icon} /></span>
+                <button type="button" role="menuitem" aria-label={`${label} · ${hint}`} onClick={() => go(how === "tree" ? tree : how)} className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-1.5 text-left">
+                  <TidyPeek how={icon} />
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-neutral-900">{label}</span>
-                    <span className="block text-xs text-neutral-500 max-sm:hidden">{hint}</span>
+                    <span className="block text-sm font-medium text-neutral-900">{hint}</span>
+                    <span className="block text-xs text-neutral-500">{label}</span>
                   </span>
                 </button>
                 {how === "tree" &&
@@ -4624,7 +4737,13 @@ function ItemFrame({
       </div>
       {(active || picked) && <span className="pointer-events-none absolute -inset-1 rounded-lg ring-2 ring-sky-500" aria-hidden />}
 
-      {!locked && !bare && (
+      {/* 🔒 잠근 칸 (D214): 손잡이 대신 자물쇠 표시 (편집 중에만) */}
+      {!locked && item.locked && (
+        <span title="잠긴 칸" className="pointer-events-none absolute -right-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 text-xs text-white shadow ring-2 ring-white">
+          <Icon name="lock" />
+        </span>
+      )}
+      {!locked && !bare && !item.locked && (
         <>
       {/* ↻ 네 귀퉁이 바깥을 끌어도 돌아요 (D88). 고른 것만 · 안 보이고 마우스 모양만 바뀌어요 */}
       {active &&

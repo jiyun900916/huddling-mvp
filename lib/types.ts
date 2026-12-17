@@ -260,6 +260,7 @@ interface BoardItemBase {
   h: number;
   rotate: number; // 도 (deg)
   z: number; // 클수록 앞
+  locked?: boolean; // 🔒 잠금 (D214): 옮기기 · 크기 · 돌리기 · 고치기 · 지우기를 막아요. 잠금 풀기만 돼요
   hidden?: boolean; // 👁 눈 끄기 — 보드에서 안 보여요, 레이어 목록에서 다시 켜요 (D44)
   opacity?: number; // 투명도 0~100 (D79). 없으면 100
   flipX?: boolean; // 좌우 뒤집기 (D79)

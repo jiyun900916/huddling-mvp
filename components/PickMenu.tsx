@@ -31,6 +31,29 @@ const EditCtx = createContext<(pick: Pick) => void>(() => {});
 const InfoCtx = createContext<(pick: Pick) => void>(() => {});
 
 /** 🏷️ 자료 정보 창 열기 (D53) — 올린 뒤 바로 작업 고르기 */
+/** ✏️ 쓰다 만 메모 (D213): 저장하지 않고 창을 닫아도 이 탭에서는 남아요 */
+const DRAFT_KEY = "repick:memoDrafts";
+function drafts(): Record<string, string> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function draftOf(id: string): string | null {
+  return drafts()[id] ?? null;
+}
+function keepDraft(id: string, text: string | null) {
+  try {
+    const all = drafts();
+    if (text === null) delete all[id];
+    else all[id] = text;
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+  } catch {
+    // 저장 못 해도 메모 쓰기는 돼요
+  }
+}
+
 export function usePickInfo() {
   return useContext(InfoCtx);
 }
@@ -110,12 +133,19 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
       .catch(() => setDrawers([]));
   }, []);
 
+  const [fromDraft, setFromDraft] = useState(false); // 쓰다 만 메모를 불러왔어요 (D213)
+  const startMemo = useCallback((pick: Pick) => {
+    const draft = draftOf(pick.id);
+    setFromDraft(draft !== null && draft !== (pick.memo ?? ""));
+    setMemo(draft ?? pick.memo ?? "");
+  }, []);
+
   const editMemo = useCallback((pick: Pick) => {
     backTo.current = document.activeElement as HTMLElement | null;
     setMenu(null);
     setEditing(pick);
-    setMemo(pick.memo ?? "");
-  }, []);
+    startMemo(pick);
+  }, [startMemo]);
 
   const closeAll = useCallback(() => {
     setMenu(null);
@@ -169,6 +199,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     if (!editing) return;
     try {
       await updatePickMemo(editing.id, memo);
+      keepDraft(editing.id, null);
       closeAll();
     } catch {
       setError("저장하지 못했어요. 다시 눌러 주세요.");
@@ -270,7 +301,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             className={itemCls}
             onClick={() => {
               setEditing(menu.pick);
-              setMemo(menu.pick.memo ?? "");
+              startMemo(menu.pick);
               setMenu(null);
             }}
           >
@@ -397,7 +428,11 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   autoFocus
                   value={memo}
                   maxLength={MEMO_MAX}
-                  onChange={(e) => setMemo(e.target.value)}
+                  onChange={(e) => {
+                    setMemo(e.target.value);
+                    // 저장 전에 창이 닫혀도 쓰던 글은 남겨요 (D213)
+                    keepDraft(editing.id, e.target.value === (editing.memo ?? "") ? null : e.target.value);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                       e.preventDefault();
@@ -408,6 +443,22 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   placeholder="왜 좋았는지 한 줄 (비우면 메모 없음)"
                   className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
                 />
+                {fromDraft && (
+                  <p className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
+                    저장하지 않은 메모를 불러왔어요
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMemo(editing.memo ?? "");
+                        keepDraft(editing.id, null);
+                        setFromDraft(false);
+                      }}
+                      className="rounded px-1.5 py-0.5 font-medium text-neutral-700 underline-offset-2 hover:underline"
+                    >
+                      원래대로
+                    </button>
+                  </p>
+                )}
               </>
             ) : (
               <>
