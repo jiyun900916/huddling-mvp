@@ -46,6 +46,7 @@
 - 검색 결과 3칸(D203): lib/search.ts searchParts → { all: 정확히, wide: 넓혀서, some: 하나만 }. 여러 개 담기 실패 안내는 components/addFiles.ts report().
 - 일정 할 일 ↔ 수정 요청(D204): lib/todos.ts askRows → DayCheck.ask, Schedule.tsx changeAsk가 자료의 asks에 저장.
 - 예시 만들기(D205): components/sampleDrawer.ts createSampleDrawer는 실패하면 purgeBuildingSample로 되돌려요. Drawer.building = 만드는 중. 저장 공간은 lib/store.ts storageUse → BackupMenu.
+- 백업 확인 창(D206): lib/store.ts backupSummary · markBackedUp(설정 lastBackupAt) → components/UsageGuide.tsx askBackup.
 - 최종본 버전(D201): 같은 일 + 같은 결과물(lib/product.ts)끼리만 v1 · v2.
 - 찾기(lib/search.ts): 모두 맞음(AND) → 하나만 맞음(OR) · 붙여 쓴 말 나누기 · 초성 · 조사 떼기 · 비슷한 말(lib/similar.ts) · 한 글자 오타 · 사진 색 이름 (D200).
 - 배포 진행 화면: tests/browser/stage.mjs · vercel-wait.mjs 로 커밋 → 크롬 → 푸시 → Vercel → 실제 사이트 → 사파리 · 아이폰 6단계를 127.0.0.1:3199 에 보여 줘요.

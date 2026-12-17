@@ -90,8 +90,10 @@ export default function PickList({
   onOpen,
   highlightId,
   found,
+  why,
 }: {
   found?: Map<string, FoundLine>; // 🔎 문서 속 글자에서 찾은 곳 (D70)
+  why?: Map<string, string>; // 🔎 왜 걸렸는지 (D206): 사진 속 ‘파라솔’ · 메모 ‘리플렛’
   picks: Pick[];
   drawers: Drawer[];
   onOpen?: (pick: Pick) => void; // 디그 결과에서 열면 최근 디그에 남겨요 (S4)
@@ -160,6 +162,12 @@ export default function PickList({
                     {found.get(p.id)!.post}
                   </>
                 )}
+              </p>
+            )}
+            {!found?.get(p.id) && why?.get(p.id) && (
+              <p className="flex items-center gap-1 border-t border-neutral-100 px-2.5 py-1.5 text-xs leading-snug text-neutral-500">
+                <Icon name="search" />
+                <span className="truncate">{why.get(p.id)}</span>
               </p>
             )}
             {/* [⋮] 메뉴 (S31): 메모 고치기 · 지우기. 눌러도 카드가 열리지 않아요. 우클릭도 같은 메뉴 */}

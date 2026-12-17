@@ -1084,6 +1084,33 @@ export async function countSamplePicks(only?: string[]): Promise<number> {
   return picks.filter((p) => p.origin && (!only || p.drawerIds.some((d) => only.includes(d)))).length;
 }
 
+/** 💾 백업 전에 보여 줄 것 (D206): 무엇이 몇 개 들어가는지 · 대략 크기 · 마지막 백업 */
+export type BackupSummary = { drawers: number; images: number; docs: number; links: number; boards: number; schedules: number; samples: number; bytes: number; lastAt: string | null; changed: number };
+export async function backupSummary(only?: string[]): Promise<BackupSummary> {
+  const [picks, drawers, boards, lastAt] = await Promise.all([listPicks(), listDrawers(), openDb().then((db) => done(db.transaction("boards").objectStore("boards").getAll() as IDBRequest<Board[]>)), getSetting<string>("lastBackupAt").catch(() => undefined)]);
+  const mine = (id: string) => !only || only.includes(id);
+  const ds = drawers.filter((d) => mine(d.id));
+  const ps = picks.filter((p) => !only || p.drawerIds.some(mine));
+  const scheds = await Promise.all(ds.map((d) => getSetting<{ tasks?: unknown[]; days?: Record<string, unknown[]> }>(`schedule:${d.id}`).catch(() => null)));
+  const size = (b?: Blob | null) => b?.size ?? 0;
+  const bytes = ps.reduce((n, p) => n + size(p.image) + size(p.thumb) + size(p.file) + (p.docText?.length ?? 0) + 600, 0) + ds.reduce((n, d) => n + size(d.labelPhoto) + size(d.cardPhoto), 0);
+  return {
+    drawers: ds.length,
+    images: ps.filter((p) => p.kind === "image").length,
+    docs: ps.filter((p) => p.kind === "file").length,
+    links: ps.filter((p) => p.kind === "link").length,
+    boards: boards.filter((b) => ds.some((d) => d.id === b.drawerId) && (b.items?.length ?? 0) > 0).length,
+    schedules: scheds.filter((x) => x && ((x.tasks?.length ?? 0) > 0 || Object.keys(x.days ?? {}).length > 0)).length,
+    samples: ps.filter((p) => p.origin).length,
+    bytes: Math.round(bytes * 1.37), // 파일 안에서는 글자로 바꿔 담아서 조금 커져요
+    lastAt: lastAt ?? null,
+    changed: lastAt ? ps.filter((p) => (p.updatedAt ?? p.createdAt) > lastAt).length : ps.length,
+  };
+}
+export async function markBackedUp(): Promise<void> {
+  await setSetting("lastBackupAt", new Date().toISOString()).catch(() => {});
+}
+
 export async function countOwnPicks(): Promise<number> {
   const [picks, drawers] = await Promise.all([listPicks(), listDrawers()]);
   const samples = new Set(drawers.filter((d) => d.sample).map((d) => d.id));

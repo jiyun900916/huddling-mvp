@@ -2,6 +2,8 @@
 // 도움말 [이용 안내] 탭에 전문을 보여요. 어느 화면에서든 openUsageGuide()로 열어요.
 // 안내 문구는 법률 검토를 받은 글이 아니에요 [가정] — 고치면 SAMPLE_POLICY_V를 올려요.
 
+import type { ReactNode } from "react";
+import type { BackupSummary } from "@/lib/store";
 import { SAMPLE_POLICY_V, type SampleOrigin } from "@/lib/types";
 import { askUser } from "./DoneAsk";
 
@@ -163,6 +165,44 @@ export function askSampleDownload(n: number): Promise<boolean> {
     ),
     no: "취소",
     yes: "확인 후 내려받기",
+  });
+}
+
+/** 💾 백업 내려받기 전 확인 (D206): 무엇이 몇 개 들어가는지 · 보드 · 일정 · 대략 크기 · 마지막 백업. 예시 자료가 있으면 이용 범위도 같이 */
+export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean> {
+  const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1e3))}KB`);
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const row = (k: string, v: ReactNode) => (
+    <span className="flex justify-between gap-3 py-0.5">
+      <span className="text-neutral-500">{k}</span>
+      <span className="font-medium text-neutral-900">{v}</span>
+    </span>
+  );
+  return askUser({
+    title: project ? "고른 프로젝트를 백업할까요?" : "백업할 자료를 확인하세요",
+    more: (
+      <>
+        <span className="mt-1 block rounded-xl bg-neutral-50 px-3 py-2">
+          {row("프로젝트", `${b.drawers}개`)}
+          {row("이미지", `${b.images}개`)}
+          {row("문서", `${b.docs}개`)}
+          {b.links > 0 && row("링크", `${b.links}개`)}
+          {row("보드 · 일정", `보드 ${b.boards}개 · 일정 ${b.schedules}개 포함`)}
+          {row("예상 파일 크기", `약 ${mb(b.bytes)}`)}
+          {row("마지막 백업", b.lastAt ? `${when(b.lastAt)} · 그 뒤 바뀐 자료 ${b.changed}개` : "아직 없어요")}
+        </span>
+        {b.samples > 0 && (
+          <span className="mt-2 block">
+            그중 <b className="font-semibold text-neutral-900">{b.samples}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. <UsageLink />
+          </span>
+        )}
+      </>
+    ),
+    no: "취소",
+    yes: "백업 내려받기",
   });
 }
 

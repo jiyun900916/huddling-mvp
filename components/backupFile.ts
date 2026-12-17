@@ -1,15 +1,16 @@
 // 📦 리픽 파일(.repick) 내려받기 · 열기 (S10 · D31-5 · D142)
 // 내려받기는 맨 위 [백업 내려받기]와 보드 첫 꾸밈 권유가 같이 써요
 
-import { countSamplePicks, exportBackup } from "@/lib/store";
-import { askSampleDownload } from "./UsageGuide";
+import { backupSummary, exportBackup, markBackedUp } from "@/lib/store";
+import { askBackup } from "./UsageGuide";
 
 /** ids를 주면 그 프로젝트만, 안 주면 전체. 예시 자료가 들어 있으면 먼저 한 번 알려요 (D174) — 취소하면 null.
  * check: false = 불러오기 직전 안전 백업처럼 사용자를 지키는 내려받기 (묻지 않아요) */
 export async function downloadBackup(ids?: string[], check = true): Promise<{ picks: number; drawers: number; fileName: string } | null> {
+  // 무엇이 몇 개 들어가는지 먼저 보여 줘요 (D206). 예시 자료 안내도 같은 창에 (D174)
   if (check) {
-    const n = await countSamplePicks(ids).catch(() => 0);
-    if (n && !(await askSampleDownload(n))) return null;
+    const b = await backupSummary(ids).catch(() => null);
+    if (b && !(await askBackup(b, !!ids))) return null;
   }
   const { blob, fileName, picks, drawers } = await exportBackup(ids);
   const url = URL.createObjectURL(blob);
@@ -20,6 +21,7 @@ export async function downloadBackup(ids?: string[], check = true): Promise<{ pi
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  if (!ids) void markBackedUp(); // 전체 백업만 '마지막 백업'으로
   return { picks, drawers, fileName };
 }
 

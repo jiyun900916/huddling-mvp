@@ -29,7 +29,7 @@ type Doc = {
 export interface DigIndex {
   search: (query: string) => string[]; // 맞는 픽 id, 잘 맞는 순서 (모두 맞는 것 → 하나라도 맞는 것)
   /** 정확히 모두 맞는 것 · 넓혀서(비슷한 말 · 사진 속 · 색 · 오타) 모두 맞는 것 · 하나만 맞는 것 (D202 · D203) */
-  searchParts: (query: string) => { all: string[]; wide: string[]; some: string[] };
+  searchParts: (query: string) => { all: string[]; wide: string[]; some: string[]; why: Map<string, string> };
 }
 
 // ---------- 붙여 쓴 말 나누기 (D202): 파랑색의자 → 파랑색 + 의자 ----------
@@ -126,6 +126,31 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
   return null;
 }
 
+// ---------- 🔎 왜 걸렸는지 (D206) ----------
+
+const FIELD_NAME: Record<string, string> = {
+  title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", docText: "문서 속",
+  topic: "작업 이름", colors: "색", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
+};
+/** 걸린 낱말 → 이유 한 줄 (가장 그럴듯한 것 두 개까지). 예: 사진 속 ‘파라솔’ · 비슷한 말 ‘리플렛’ · 메모 */
+function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set<string>): string {
+  const out: string[] = [];
+  for (const [term, fields] of Object.entries(match)) {
+    const where = FIELD_NAME[fields[0]] ?? fields[0];
+    const t = term.toLowerCase();
+    const say = typed.has(t) || [...typed].some((w) => t.startsWith(w))
+      ? `${where} ‘${term}’`
+      : fields[0].startsWith("chosung")
+        ? `${where} ‘${term}’`
+        : like.has(t) || [...like].some((w) => t.startsWith(w))
+          ? `비슷한 말 ‘${term}’ · ${where}`
+          : `비슷한 글자 ‘${term}’ · ${where}`; // 오타 봐주기
+    if (!out.includes(say)) out.push(say);
+    if (out.length >= 2) break;
+  }
+  return out.join(" · ");
+}
+
 // ---------- 장부 ----------
 
 const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen"];
@@ -171,7 +196,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const parts = (query: string) => {
     // 붙여 쓴 말은 나눠요 (파랑색의자 → 파랑색 의자)
     const terms = query.trim().split(/\s+/).filter(Boolean).flatMap((t) => splitKnown(t) ?? [t]);
-    if (terms.length === 0) return { all: [], wide: [], some: [] };
+    if (terms.length === 0) return { all: [], wide: [], some: [], why: new Map<string, string>() };
     // 비슷한 말(리플릿 → 리플렛 · leaflet …)도 "또는"으로 같이 찾되, 점수는 낮게 (원래 말이 먼저)
     const weak = new Map<string, number>();
     const ownOf = (t: string) => {
@@ -184,7 +209,19 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         ? { queries: [t], fields: ["chosung", "chosungDoc"], prefix: true, fuzzy: false }
         : { queries: ownOf(t), combineWith: "OR", fields: CORE_FIELDS, fuzzy: false },
     );
-    const exact = mini.search({ combineWith: "AND", queries: strictQs }).map((r) => String(r.id));
+    // 🔎 왜 걸렸는지 (D206): 자료마다 "사진 속 ‘파라솔’ · 메모" 한 줄
+    const why = new Map<string, string>();
+    const typed = new Set(terms.flatMap((t) => [t, stripParticle(t) ?? t]).map((t) => t.toLowerCase()));
+    const likeAll = new Set(terms.flatMap((t) => similarWords(t)).map((w) => w.toLowerCase()));
+    const note = (res: { id: unknown; match: Record<string, string[]> }[]) => {
+      for (const x of res) {
+        const id = String(x.id);
+        if (why.has(id)) continue;
+        why.set(id, reasonOf(x.match, typed, likeAll));
+      }
+      return res.map((x) => String(x.id));
+    };
+    const exact = note(mini.search({ combineWith: "AND", queries: strictQs }));
     // ② 넓혀서: 비슷한 말 · 사진 속 낱말 · 색 · 일 이름 · (정확히 맞는 게 하나도 없을 때만) 한 글자 오타
     const typo = exact.length === 0;
     const wideQs = terms.map((t): Query => {
@@ -199,12 +236,12 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     });
     const opts = { boostTerm: (term: string) => weak.get(term) ?? 1 };
     const got = new Set(exact);
-    const wide = mini.search({ combineWith: "AND", queries: wideQs }, opts).map((r) => String(r.id)).filter((id) => !got.has(id));
+    const wide = note(mini.search({ combineWith: "AND", queries: wideQs }, opts)).filter((id) => !got.has(id));
     // ③ 낱말이 여럿이면 하나만 맞는 것 (D202). 하나도 없으면 빈 칸 → "해당하는 자료가 없어요"
-    if (terms.length === 1) return { all: exact, wide, some: [] };
+    if (terms.length === 1) return { all: exact, wide, some: [], why };
     for (const id of wide) got.add(id);
-    const some = mini.search({ combineWith: "OR", queries: wideQs }, opts).map((r) => String(r.id)).filter((id) => !got.has(id));
-    return { all: exact, wide, some };
+    const some = note(mini.search({ combineWith: "OR", queries: wideQs }, opts)).filter((id) => !got.has(id));
+    return { all: exact, wide, some, why };
   };
   return {
     searchParts: parts,

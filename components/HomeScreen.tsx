@@ -270,7 +270,7 @@ export default function HomeScreen() {
               </div>
             </div>
             {someIds.size === 0 && wideIds.size === 0 ? (
-              <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+              <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
             ) : (
               (() => {
                 // 정확히 맞는 것 → 넓혀 찾은 것(비슷한 말 · 사진 속 · 색 · 일 이름 · 오타) → 하나만 맞는 것 (D202 · D203)
@@ -282,7 +282,7 @@ export default function HomeScreen() {
                   list.length > 0 && (
                     <>
                       <h3 className={`text-sm font-semibold text-neutral-700 ${first ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>{title}</h3>
-                      <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+                      <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
                     </>
                   );
                 return (
