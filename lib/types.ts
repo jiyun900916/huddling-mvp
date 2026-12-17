@@ -14,7 +14,7 @@ export interface Pick {
   description?: string; // 사이트 설명 (S2·S4 디그 대상)
   thumb?: Blob | null; // 긴 쪽 400px 썸네일 복사본 (S2 · D11). 없으면 사이트 이름 카드로 보여요
   previewAt?: string | null; // 미리보기를 시도한 때 (S2). 없으면 아직 안 해 본 픽
-  image?: Blob | null; // 캡처 원본 (S7 · D11: 긴 쪽 2000px, 아주 긴 세로 캡처는 가로 기준)
+  image?: Blob | null; // 캡처 원본 (S7 · D11 · D195: 긴 쪽 3000px, 아주 긴 세로 캡처는 가로 기준)
   imageHash?: string; // 원래 파일의 SHA-256 지문 (D4, S8에서 씀)
   openCount?: number; // 한 번 눌러 연 횟수 (S3, 다시 찾기 지표)
   lastOpenedAt?: string | null;

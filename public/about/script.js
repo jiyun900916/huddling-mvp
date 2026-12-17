@@ -127,3 +127,21 @@ box.querySelector('.rr-top').onclick=()=>{set(false);scrollTo({top:0,behavior:'s
 document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
 document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))set(false)});
 })();
+
+// 🪟 도움말은 소개 페이지 위에 그대로 띄워요 (D194): 페이지를 옮기지 않아서 뒤 바탕 · 스크롤 자리가 그대로예요
+(()=>{
+let frame=null;
+function openHelp(tab){
+ if(frame)return;
+ document.querySelector('.rr.open .rr-btn')?.click(); // 리모컨은 닫고
+ frame=document.createElement('iframe');
+ frame.src='/help-embed?help='+tab;frame.title='리픽 도움말';
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:transparent;color-scheme:normal';
+ frame.setAttribute('allowtransparency','true');
+ document.documentElement.style.overflow='hidden'; // 뒤 페이지는 그 자리에 멈춰 있어요
+ document.body.appendChild(frame);frame.focus();
+}
+function closeHelp(){if(!frame)return;frame.remove();frame=null;document.documentElement.style.overflow='';document.querySelector('.rr-btn')?.focus()}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='repick-help-close')closeHelp()});
+document.querySelectorAll('.rr-pill[href^="/?help="]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openHelp(new URL(a.href).searchParams.get('help'))}));
+})();

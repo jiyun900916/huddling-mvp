@@ -10,13 +10,14 @@
 
 import Icon, { IconText, plainText } from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
 import type { Pick } from "@/lib/types";
 
-export const pickLabel = (p: Pick) => (p.kind === "image" ? p.memo || "캡처" : p.title || p.siteName);
+export const pickLabel = (p: Pick) =>
+  p.kind === "image" ? p.memo || "캡처" : p.title || p.siteName;
 
 export default function PickTile({
   pick,
@@ -35,10 +36,16 @@ export default function PickTile({
   mode: "row" | "box";
   style?: CSSProperties;
 }) {
-  const src = useObjectUrl(pick.thumb);
+  // 🔍 칸이 커서 작은 미리보기(긴 쪽 400px)로는 흐릿하면 원본(긴 쪽 3000px까지)으로 바꿔 보여 줘요 — 넓은 칸 · 고해상도 화면에서 화질 깨짐 막기
+  const [big, setBig] = useState(false);
+  const small = useObjectUrl(pick.thumb);
+  const full = useObjectUrl(big ? pick.image : null);
+  const src = full ?? small;
   const openMenu = usePickMenu();
   const inner = isDoc(pick) ? (
-    <span className={`block h-full ${mode === "row" ? "w-[78px] sm:w-[125px]" : "w-full"}`}>
+    <span
+      className={`block h-full ${mode === "row" ? "w-[78px] sm:w-[125px]" : "w-full"}`}
+    >
       <DocPreview pick={pick} />
     </span>
   ) : src ? (
@@ -47,18 +54,35 @@ export default function PickTile({
       src={src}
       alt=""
       className={`photo-in block h-full ${mode === "row" ? "w-auto max-w-none" : "w-full object-cover"}`}
+      onLoad={(e) => {
+        const im = e.currentTarget,
+          r = window.devicePixelRatio || 1;
+        // object-cover라 넓이 · 높이 중 더 모자란 쪽을 봐요
+        const need = Math.max(
+          (im.clientWidth * r) / im.naturalWidth,
+          (im.clientHeight * r) / im.naturalHeight,
+        );
+        if (!big && pick.image && need > 1.15) setBig(true);
+      }}
     />
   ) : pick.thumb ? (
     // ⏳ 저장된 사진을 꺼내는 중 (D119)
-    <span aria-hidden className={`loading block h-full ${mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"}`} />
+    <span
+      aria-hidden
+      className={`loading block h-full ${mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"}`}
+    />
   ) : (
     <span
       className={`flex h-full flex-col items-center justify-center gap-1 ${pick.previewAt ? "bg-neutral-100" : "loading"} p-2 text-center ${
         mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"
       }`}
     >
-      <span className="text-2xl font-semibold text-neutral-300">{pick.siteName.slice(0, 1).toUpperCase()}</span>
-      <span className="line-clamp-2 text-[11px] text-neutral-500">{pick.previewAt ? pickLabel(pick) : "불러오는 중…"}</span>
+      <span className="text-2xl font-semibold text-neutral-300">
+        {pick.siteName.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="line-clamp-2 text-[11px] text-neutral-500">
+        {pick.previewAt ? pickLabel(pick) : "불러오는 중…"}
+      </span>
     </span>
   );
   const wrapCls = `group/tile rounded-lg ${
@@ -72,13 +96,19 @@ export default function PickTile({
   const caption = (
     <span
       className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-2 pb-1.5 pt-6 text-left text-white transition-opacity duration-150 ${
-        showAlways ? "opacity-100" : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100"
+        showAlways
+          ? "opacity-100"
+          : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100"
       }`}
       aria-hidden
     >
-      {title && <span className="truncate text-[11px] opacity-85">{title}</span>}
+      {title && (
+        <span className="truncate text-[11px] opacity-85">{title}</span>
+      )}
       {hasMemo ? (
-        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]"><Icon name="memo" /> {pick.memo}</span>
+        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]">
+          <Icon name="memo" /> {pick.memo}
+        </span>
       ) : (
         !title && <span className="text-[11px] opacity-85">캡처</span>
       )}
@@ -97,43 +127,68 @@ export default function PickTile({
   const opener =
     pick.kind !== "link" ? (
       <button
-      type="button"
-      onClick={() => openPick(pick, onView)}
-      aria-label={pick.kind === "file" ? `${pick.fileName} 열기` : `캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`}
-      className={cls}
-    >
-      {inner}
-      {badge}
-      {caption}
-    </button>
-  ) : (
-    <a
-      href={pick.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => void markOpened(pick.id)}
-      title={pick.url}
-      aria-label={`${pickLabel(pick)} — 새 탭으로 열기`}
-      className={cls}
-    >
-      {inner}
-      {badge}
-      {caption}
-    </a>
-  );
+        type="button"
+        onClick={() => openPick(pick, onView)}
+        aria-label={
+          pick.kind === "file"
+            ? `${pick.fileName} 열기`
+            : `캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`
+        }
+        className={cls}
+      >
+        {inner}
+        {badge}
+        {caption}
+      </button>
+    ) : (
+      <a
+        href={pick.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => void markOpened(pick.id)}
+        title={pick.url}
+        aria-label={`${pickLabel(pick)} — 새 탭으로 열기`}
+        className={cls}
+      >
+        {inner}
+        {badge}
+        {caption}
+      </a>
+    );
 
   return (
-    <div data-pick-id={pick.id} className={wrapCls} style={style} {...menuHandlers(openMenu, pick)}>
+    <div
+      data-pick-id={pick.id}
+      className={wrapCls}
+      style={style}
+      {...menuHandlers(openMenu, pick)}
+    >
       {opener}
       {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53 · D59: 작업 + 버전) */}
-      {(pick.stage === "confirm" || pick.stage === "final") && label !== null && (
-        <span
-          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.approved ? "bg-[#FFF3C4]/95 text-[#6B4A00]" : "bg-white/90 text-neutral-800"}`} // ★ 확정본은 연노랑 · 나머지는 흰 반투명 (D180)
-          aria-label={(label && plainText(label)) ?? (pick.stage === "final" ? "최종본" : "시안")}
-        >
-          {label ? <IconText>{label}</IconText> : (pick.stage === "final" ? <><Icon name="final" />{" 최종"}</> : <><Icon name="draft" />{" 시안"}</>)}
-        </span>
-      )}
+      {(pick.stage === "confirm" || pick.stage === "final") &&
+        label !== null && (
+          <span
+            className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.approved ? "bg-[#FFF3C4]/95 text-[#6B4A00]" : "bg-white/90 text-neutral-800"}`} // ★ 확정본은 연노랑 · 나머지는 흰 반투명 (D180)
+            aria-label={
+              (label && plainText(label)) ??
+              (pick.stage === "final" ? "최종본" : "시안")
+            }
+          >
+            {label ? (
+              <IconText>{label}</IconText>
+            ) : pick.stage === "final" ? (
+              <>
+                <Icon name="final" />
+                {" 최종"}
+              </>
+            ) : (
+              <>
+                <Icon name="draft" />
+                {" 시안"}
+              </>
+            )}
+          </span>
+        )}
       <PickMenuButton
         pick={pick}
         className="hover-dots absolute right-1 top-1 h-7 w-7 text-sm"

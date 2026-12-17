@@ -1,11 +1,12 @@
 // 캡처 이미지 다듬기 (slices S7 · decisions D4 · D11) — 브라우저 안에서만 해요. 이미지는 밖으로 안 나가요.
-// - 원본: 긴 쪽 2000px까지 줄여요. 아주 긴 세로 캡처는 가로 폭 기준(2000px)으로 줄여요.
+// - 원본: 긴 쪽 3000px까지 줄여요(D195). 아주 긴 세로 캡처는 가로 폭 기준(3000px)으로 줄여요.
 // - 썸네일: 가로 400px (세로가 아주 길면 위쪽만 잘라서)
 // - 투명 PNG: 원본은 투명한 채로. 썸네일은 보이는 부분이 밝으면 어두운 바탕, 아니면 흰 바탕에 깔아요 (흰 로고도 보이게)
 // - 지문: 원래 파일 내용의 SHA-256 (같은 이미지 알아보기, S8에서 써요)
 
-const ORIGINAL_MAX = 2000; // D11
+const ORIGINAL_MAX = 3000; // D11 → D195: 고해상도 화면에서 크게 볼 때도 선명하게 (2000 → 3000)
 const THUMB_MAX = 400; // D11
+const KEEP_MAX = 8 * 1024 * 1024; // 받은 그대로 두는 파일 크기 한도 (D195) [가정]
 const TALL_RATIO = 2.5; // 세로가 가로의 2.5배 넘으면 "아주 긴 세로 캡처" [가정]
 const CANVAS_MAX_H = 16000; // 브라우저 캔버스 한계 안쪽 [가정]
 
@@ -71,15 +72,15 @@ export function clearTone(blob: Blob): Promise<ClearTone | null> {
   return t;
 }
 
-async function toBlob(canvas: HTMLCanvasElement, alpha = false): Promise<Blob> {
+async function toBlob(canvas: HTMLCanvasElement, alpha = false, q = 0.88): Promise<Blob> {
   // 웹피가 되면 웹피(가벼움 · 투명도 돼요), 안 되면(사파리 등) 투명한 건 PNG, 나머지는 JPEG
-  const webp = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.88));
+  const webp = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", q));
   if (webp && webp.type === "image/webp") return webp;
   if (alpha) {
     const png = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
     if (png) return png;
   }
-  const jpeg = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+  const jpeg = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
   if (!jpeg) throw new Error("이미지를 만들지 못했어요.");
   return jpeg;
 }
@@ -163,7 +164,10 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
     const s = tall ? Math.min(1, ORIGINAL_MAX / W) : Math.min(1, ORIGINAL_MAX / Math.max(W, H));
     const w = Math.max(1, Math.round(W * s));
     const h = Math.max(1, Math.round(H * s));
-    const image = await toBlob(draw(bitmap, w, h, CANVAS_MAX_H, tone ? null : "#fff"), !!tone);
+    // 화질 (D195): 줄일 필요가 없는 PNG · WEBP는 다시 굽지 않고 받은 그대로 둬요 — 작은 글씨 · 선이 뭉개지지 않게.
+    // (JPEG는 사진 속 위치 정보 같은 메타데이터를 떼려고 늘 다시 그려요.) 다시 그릴 땐 0.95로 높게.
+    const keep = s === 1 && h <= CANVAS_MAX_H && (file.type === "image/png" || file.type === "image/webp") && file.size <= KEEP_MAX;
+    const image = keep ? file : await toBlob(draw(bitmap, w, h, CANVAS_MAX_H, tone ? null : "#fff"), !!tone, 0.95);
 
     // 썸네일: 가로 400px 기준, 세로는 가로의 1.5배까지만 (카드에 위쪽이 보이게)
     const ts = Math.min(1, THUMB_MAX / Math.max(W, tall ? W : H));

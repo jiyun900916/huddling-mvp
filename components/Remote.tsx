@@ -160,6 +160,11 @@ export default function Remote() {
   const back = useSyncExternalStore(onBack, readBack, () => null); // ↩ 소개 페이지로 돌아갈 자리
   const [ask, setAsk] = useState<"new" | "bring" | null>(null); // 새 프로젝트 · 담기 창 (D139)
   const boxRef = useRef<HTMLDivElement>(null);
+  // 🪟 /help-embed (D194): 서버에서 미리 그린 화면엔 주소가 안 실려서, 화면이 뜬 뒤에 알아봐요 (안 그러면 그림이 어긋나요)
+  const [embed, setEmbed] = useState(false);
+  useEffect(() => {
+    if (window.location.pathname === "/help-embed") void Promise.resolve().then(() => setEmbed(true));
+  }, []);
 
   // 🔗 소개 페이지(/about)에서 왔어요: /?sample=moru → 그 예시 열기, /?tour=add-link → 그 따라 하기 시작
   // 예시는 있으면 그것을, 없으면 새로 만들어요 (내 프로젝트는 그대로)
@@ -174,7 +179,7 @@ export default function Remote() {
     if (!t && !key && want && ["usage", "guide", "faq", "contact"].includes(want)) {
       linked.current = true;
       const from = q.get("from");
-      if (from && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
+      if (from && window.location.pathname !== "/help-embed" && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
       window.history.replaceState(null, "", window.location.pathname);
       void Promise.resolve().then(() => setHelp(want as HelpTab));
       return;
@@ -182,7 +187,7 @@ export default function Remote() {
     if (!t && !key) return;
     linked.current = true;
     const from = q.get("from");
-    if (from && /^(s\d{1,2}|slide-[a-z]+)$/.test(from)) writeBack(from);
+    if (from && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
     if (linkTaken) return; // 한 번만 (개발 모드에선 이 일이 두 번 불려요 — 예시가 두 개 생기지 않게)
     linkTaken = true;
     (t ? Promise.resolve("") : sampleForTour(key!))
@@ -265,6 +270,19 @@ export default function Remote() {
 
   const row = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100";
   const here = pathname.startsWith("/drawer/") ? decodeURIComponent(pathname.slice(8)) : null;
+
+  // 🪟 소개 페이지 위 도움말 창 (D194): 도움말 창만. 닫으면 소개 페이지에 알리고, 따라 하기는 리픽을 열어 시작해요
+  if (embed)
+    return help ? (
+      <HelpDialog
+        tab={help}
+        onTab={setHelp}
+        onClose={() => window.parent.postMessage("repick-help-close", window.location.origin)}
+        onTour={(t) => {
+          window.top!.location.href = `/?tour=${t.id}&from=top`;
+        }}
+      />
+    ) : null;
 
   return (
     <>

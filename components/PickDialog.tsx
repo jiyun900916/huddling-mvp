@@ -121,7 +121,7 @@ export default function PickDialog({
     };
   }, [dupTarget]);
 
-  // 캡처는 창이 뜨자마자 줄이고(2000px)·썸네일(400px)·지문을 만들어 둬요 (D11 · D4)
+  // 캡처는 창이 뜨자마자 줄이고(3000px)·썸네일(400px)·지문을 만들어 둬요 (D11 · D4)
   useEffect(() => {
     if (incoming.kind !== "image") return;
     let alive = true;

@@ -264,6 +264,8 @@ const TIDE: SampleSpec = {
     { f: "16.webp", stage: "final", task: "media", d: -4, t: "10:20:00", memo: "가로 배너 1920×640 — 제목 아래 장소 · 시간", approve: true },
     { f: "17.webp", stage: "final", task: "media", d: -3, t: "11:00:00", memo: "기념 티켓 1500×580 — 무료 입장 표시", approve: true },
     { f: "18.webp", stage: "final", task: "media", d: -3, t: "11:10:00", memo: "세로 현수막 720×1800 — 제목 · 일정을 위로", approve: true },
+    { f: "19.webp", stage: "final", task: "media", d: -2, t: "15:00:00", memo: "리플렛 최종 · 바깥면 — 공연 전 한 시간 · 관람 안내 · 표지 · 준비물", approve: true, changes: ["양문접지 4단 8면으로", "하단 수채화 바다를 네 면에 잇기", "표지에 일시 · 장소 · 무료 입장"] },
+    { f: "20.webp", stage: "final", task: "media", d: -2, t: "15:05:00", memo: "리플렛 최종 · 안쪽면 — 세 저녁 프로그램 · 일별 공연", approve: true, changes: ["다 펼치면 세 저녁 한눈에", "일별 공연 19:00 · 19:20 · 19:45", "등대 · 돛배 · 갈매기 풍경 한 장으로"] },
   ],
   docs: [
     { f: "d1.docx", name: "TIDE_01_작업의뢰서.docx", memo: "의뢰서 — 8월 6~8일 해솔해변 오후 7시, 무료", d: -20 },
@@ -271,6 +273,7 @@ const TIDE: SampleSpec = {
     { f: "d3.xlsx", name: "TIDE_03_일정_견적_수정이력.xlsx", memo: "일정 · 견적 130만 5천 원 · 수정 이력 8개", d: -4 },
     { f: "d4.pptx", name: "TIDE_04_디자인제안서.pptx", memo: "제안서 — 여섯 방향부터 리플렛까지", d: -4 },
     { f: "d5.pdf", name: "TIDE_05_최종검수표.pdf", memo: "최종 검수표 — 매체별 크기 · 리플렛 4단 8면", d: 0 },
+    { f: "d6.pdf", name: "TIDE_06_리플렛_양문접지_최종.pdf", memo: "리플렛 최종 — 양문접지 펼친 양면(바깥면 · 안쪽면)", d: -2 },
   ],
   system: {
     colors: [["#101010", "먹색 · 제목"], ["#07578B", "딥블루 · 행사 정보"], ["#36DFCD", "윤슬 민트 · 붓터치"], ["#F15B22", "파라솔 코랄"]],
