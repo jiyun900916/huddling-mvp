@@ -3,7 +3,8 @@
 //   node tests/browser/run.mjs all        모두: 여섯 가지 + 스티커
 //   node tests/browser/run.mjs safari     하나만 (chrome edge firefox safari iphone android)
 //   node tests/browser/run.mjs live       배포된 사이트로 빠른 검사 (all live 처럼 같이 써도 돼요)
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { RESULT } from "./where.mjs";
 
@@ -32,17 +33,76 @@ for (const n of envs) {
 }
 if (all) jobs.push(["스티커 모두 풀기", "unpack.mjs", "chrome"]);
 
+// 📊 실시간 진행 화면 (D198): 검사 하나가 끝날 때마다 progress.js를 새로 써요 → progress.html이 1초마다 읽어 막대가 움직여요
+const EXPECT = { 기본: 33, 필름통: { iphone: 57 }, 스티커: 20, "스티커 모두 풀기": 5 };
+const expectOf = (label, n) => (label === "필름통" ? EXPECT.필름통[n] ?? 59 : EXPECT[label] ?? 30);
+const KO = { chrome: "크롬", edge: "엣지", firefox: "파이어폭스", safari: "사파리", iphone: "아이폰", android: "안드로이드" };
+const TOTAL = jobs.reduce((t, [label, , n]) => t + expectOf(label, n), 0);
+fs.mkdirSync(RESULT, { recursive: true });
+const PJS = path.join(RESULT, "progress.js");
+const groups = jobs.map(([label, , n]) => ({ name: `${KO[n] ?? n} ${label}`, total: expectOf(label, n), ok: 0, bad: 0, state: "wait" }));
+let doneCount = 0, last = "준비 중", finished = null;
+const save = () => {
+  const P = { site, total: TOTAL, done: Math.min(doneCount, TOTAL), last, groups, finished, at: Date.now() };
+  try { fs.writeFileSync(PJS, `window.P=${JSON.stringify(P)};`); } catch {}
+};
+fs.writeFileSync(path.join(RESULT, "progress.html"), `<!doctype html><meta charset="utf-8"><title>리픽 검사 진행</title>
+<style>body{font:15px/1.5 system-ui,"Malgun Gothic",sans-serif;margin:28px;color:#171717;background:#fafafa}h1{font-size:20px;margin:0 0 4px}
+.big{font-size:44px;font-weight:800;color:#1E2B45}.bar{height:30px;max-width:900px;background:#e5e5e5;border-radius:999px;overflow:hidden;margin:10px 0 6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.fill{height:100%;background-color:#2f5fb3;background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%);background-size:40px 40px;animation:mv .8s linear infinite;transition:width .8s ease;border-radius:999px}
+@keyframes mv{to{background-position:40px 0}}.done .fill{background-color:#1E7A3E}.spin{display:inline-block;width:14px;height:14px;border:2px solid #cbd5e1;border-top-color:#1E2B45;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}table{border-collapse:collapse;margin-top:14px;min-width:420px}td{padding:6px 10px;border-bottom:1px solid #eee}.last{color:#525252;font-size:13px;margin-top:4px;min-height:20px}.done .fill{animation:none}</style>
+<h1>🧪 리픽 검사 진행</h1><div id=site class=last></div><div class=big id=pct>0%</div><div class=bar id=wrap><div class=fill id=fill style="width:0"></div></div>
+<div id=cnt></div><div class=last id=last></div><table id=t></table>
+<script>function tick(){var s=document.createElement("script");s.src="progress.js?t="+Date.now();s.onload=function(){draw();s.remove()};s.onerror=function(){s.remove()};document.body.appendChild(s)}
+function draw(){var P=window.P;if(!P)return;var p=Math.round(P.done/P.total*100);document.getElementById("pct").textContent=(P.finished?(P.finished==="ok"?"✅ ":"❌ "):"")+p+"%";
+document.getElementById("fill").style.width=(P.finished?p:Math.max(p,3))+"%";document.getElementById("wrap").className="bar"+(P.finished?" done":"");document.getElementById("cnt").textContent="검사 "+P.done+" / "+P.total;
+document.getElementById("site").textContent="검사하는 곳: "+P.site;document.getElementById("last").innerHTML=(P.finished?"":"<span class=spin></span>")+P.last;
+document.getElementById("t").innerHTML=P.groups.map(function(g){var i=g.state==="ok"?"✅":g.state==="bad"?"❌":g.state==="run"?"<span class=spin></span>":"⏳";return "<tr><td>"+i+"</td><td>"+g.name+"</td><td>"+g.ok+" / "+g.total+(g.bad?" · 안 됨 "+g.bad:"")+"</td></tr>"}).join("")}
+setInterval(tick,1000);tick();</script>`);
+save();
+
 let failed = 0;
-for (const [label, file, n] of jobs) {
-  const r = spawnSync(process.execPath, [path.join(import.meta.dirname, file), n], { encoding: "utf8", timeout: 300_000, env: { ...process.env, SITE: site } });
-  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n");
+for (let j = 0; j < jobs.length; j++) {
+  const [label, file, n] = jobs[j];
+  const g = groups[j];
+  g.state = "run";
+  last = `${g.name} 시작`;
+  save();
+  const before = doneCount;
+  const out = await new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, file), n], { env: { ...process.env, SITE: site } });
+    let all = "", buf = "", stepSeen = false;
+    const timer = setTimeout(() => child.kill(), 300_000);
+    const onData = (d) => {
+      all += d;
+      buf += d;
+      const ls = buf.split("\n");
+      buf = ls.pop();
+      for (const l of ls) {
+        const live = /^STEP\s/.test(l) ? (stepSeen = true) : /(^|\s)OK\s/.test(l) && !stepSeen; // 기본 검사는 STEP 줄로, 나머지는 OK 줄로 세요
+        if (live && g.ok < g.total) { g.ok++; doneCount++; last = `${g.name} · ${l.replace(/^.*?(OK|STEP)\s+/, "").slice(0, 80)}`; save(); }
+        else if (/(^|\s)(FAIL|ERR)\s|PAGEERROR/.test(l)) { g.bad++; last = `${g.name} · ❌ ${l.slice(0, 80)}`; save(); }
+      }
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", onData);
+    child.on("close", (status) => { clearTimeout(timer); resolve({ status, text: all }); });
+  });
+  const lines = out.text.split("\n");
   const ok = lines.filter((l) => /(^|\s)OK\s/.test(l)).length;
   const no = lines.filter((l) => /(^|\s)(FAIL|ERR)\s|PAGEERROR/.test(l));
-  const broke = r.status !== 0 || !ok; // 검사가 중간에 멈춤
+  const broke = out.status !== 0 || !ok; // 검사가 중간에 멈춤
   if (no.length || broke) failed++;
+  g.state = no.length || broke ? "bad" : "ok";
+  doneCount = before + g.total; // 묶음이 끝나면 그 묶음 몫을 채워요 (개수가 조금 달라도 막대가 맞게)
+  save();
   console.log(`${no.length || broke ? "❌" : "✅"} ${n} · ${label}: ${ok}개 통과${no.length ? ` · ${no.length}개 안 됨` : ""}${broke ? " · 검사가 중간에 멈췄어요" : ""}`);
   for (const l of no) console.log("   " + l.slice(0, 220));
   if (broke && !no.length) console.log("   " + lines.filter(Boolean).slice(-6).join("\n   ").slice(0, 600));
 }
+finished = failed ? "bad" : "ok";
+last = failed ? `${failed}가지를 살펴봐야 해요` : "모두 통과했어요";
+save();
 console.log(failed ? `\n${failed}가지를 살펴봐야 해요. 화면 사진은 ${RESULT} 에 있어요.` : "\n모두 통과했어요.");
 process.exit(failed ? 1 : 0);

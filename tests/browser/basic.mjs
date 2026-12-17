@@ -14,7 +14,7 @@ for (const n of names) {
   const phone = n === "iphone" || n === "android";
   const out = [];
   let dialogs = []; page.on("dialog", (d) => { dialogs.push(d.message()); d.accept(); });
-  const step = async (name, f) => { try { const r = await f(); out.push(["OK", name, r ?? ""]); } catch (e) { out.push(["FAIL", name, String(e.message || e).split("\n").slice(0, 3).join(" ").slice(0, 260)]); await page.screenshot({ path: `fail-${n}-${out.length}.png` }).catch(()=>{}); await page.keyboard.press("Escape").catch(()=>{}); } };
+  const step = async (name, f) => { try { const r = await f(); out.push(["OK", name, r ?? ""]); console.log("STEP", name); /* 📊 실시간 진행 (D198) */ } catch (e) { out.push(["FAIL", name, String(e.message || e).split("\n").slice(0, 3).join(" ").slice(0, 260)]); await page.screenshot({ path: `fail-${n}-${out.length}.png` }).catch(()=>{}); await page.keyboard.press("Escape").catch(()=>{}); } };
   const png = async (text, w = 900, h = 700) => Buffer.from(await page.evaluate(([t,w,h]) => { const c = document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); const q=[...t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0; for(let i=0;i<24;i++){x.fillStyle=`hsl(${(q*(i+3))%360} 70% 55%)`; x.fillRect((i%4)*w/4,Math.floor(i/4)*h/6,w/4,h/6);} x.fillStyle="#111"; x.font="80px sans-serif"; x.fillText(t,100,h-100); return c.toDataURL("image/png").split(",")[1]; }, [text,w,h]), "base64");
   const save = async (proj) => { const inp = page.getByLabel("새 프로젝트 이름"); if (await inp.isVisible().catch(()=>false)) await inp.fill(proj); await page.waitForTimeout(1500); await page.getByRole("button", { name: "저장", exact: true }).click(); await page.locator("#pick-memo").waitFor({ state: "detached" }); };
   const db = () => page.evaluate(() => new Promise((ok, no) => { const r = indexedDB.open("repick"); r.onerror = () => no(r.error); r.onsuccess = () => { const q = r.result.transaction("picks").objectStore("picks").getAll(); q.onsuccess = () => { ok(q.result.map((p) => ({ kind: p.kind, url: p.url, memo: p.memo, thumb: p.thumb && p.thumb.type + ":" + p.thumb.size, image: p.image && p.image.type + ":" + p.image.size, file: p.file && p.file.size, text: (p.text || p.docText || "").slice(0, 60) }))); r.result.close(); }; }; }));
@@ -243,13 +243,14 @@ for (const n of names) {
   await step("프로젝트 색 고르기 · 색 만들기", async () => {
     const can = page.locator("section[id^=shelf-]", { has: page.getByRole("heading", { name: "모음", exact: true }) }).locator(".group\\/can");
     const open = async () => { await page.goto(SITE); await page.waitForTimeout(1500); await can.getByRole("link").first().click(); await page.waitForURL(/drawer/); await page.getByRole("button", { name: "프로젝트 정보 고치기" }).click(); return page.getByRole("dialog", { name: /프로젝트 정보/ }); };
-    const bg = async () => { await page.goto(SITE); await page.waitForTimeout(1500); return can.evaluate((el) => getComputedStyle(el).backgroundColor); };
+    // 저장이 늦게 끝나는 브라우저(사파리)도 있어서, 원하는 색이 나올 때까지 몇 번 다시 봐요 (D198)
+    const bg = async (want) => { let c = ""; for (let i = 0; i < 4; i++) { await page.goto(SITE); await page.waitForTimeout(1500 + i * 700); c = await can.evaluate((el) => getComputedStyle(el).backgroundColor); if (!want || c === want) break; } return c; };
     const must = (ok, why) => { if (!ok) throw new Error(why); };
     const row = (name) => d.getByRole("group", { name: `${name} 색`, exact: true }); const colors = async (name) => (await row(name).getByRole("button", { name: /번째 색/ }).evaluateAll((l) => l.map((b) => b.getAttribute("aria-label").split(" ").pop()))).join();
     const dragTo = async (a, b) => { await a.scrollIntoViewIfNeeded(); const [p, q] = [await a.boundingBox(), await b.boundingBox()]; await page.mouse.move(p.x + 12, p.y + 12); await page.mouse.down(); await page.mouse.move(p.x + 30, p.y + 16, { steps: 3 }); await page.mouse.move(q.x + 12, q.y + 12, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(200); };
     let d = await open(); await row("공모전").getByRole("button", { name: /2번째 색/ }).click();
     must((await d.getByRole("button", { name: /빼기$/ }).count()) === 1, "고른 색에만 빼기"); await page.screenshot({ path: `uses-${n}.png` });
-    await d.getByRole("button", { name: "저장", exact: true }).click(); await page.waitForTimeout(500); let now = await bg(); must(now === "rgb(165, 208, 176)", `고른 색이 아니에요 ${now}`);
+    await d.getByRole("button", { name: "저장", exact: true }).click(); await page.waitForTimeout(500); let now = await bg("rgb(165, 208, 176)"); must(now === "rgb(165, 208, 176)", `고른 색이 아니에요 ${now}`);
     // 빼기 → 빈칸 ＋ → 색 만들기
     d = await open(); await row("공모전").getByRole("button", { name: /1번째 색/ }).click(); await d.getByRole("button", { name: "#D6EADB 빼기" }).click(); must((await colors("공모전")) === "#A5D0B0,#5C9E73,#34604A" && (await row("공모전").getByRole("button", { name: "공모전에 색 추가" }).count()) === 2, "빼면 빈칸이 ＋");
     await row("공모전").getByRole("button", { name: "공모전에 색 추가" }).first().click(); const maker = page.getByRole("dialog", { name: "프로젝트 색 만들기" }); await maker.getByLabel("HEX 코드").fill("#123456"); await page.waitForTimeout(300); await page.screenshot({ path: `color-${n}.png` });
@@ -261,7 +262,7 @@ for (const n of names) {
     const label = row("공모전").getByText("공모전", { exact: true }); await label.scrollIntoViewIfNeeded(); const at = await label.boundingBox(); await page.mouse.move(at.x + 10, at.y + 10); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await d.getByLabel("용도 이름").fill("학교 과제"); await page.keyboard.press("Enter"); await row("학교 과제").waitFor();
     const sets = await d.getByRole("button", { name: /이름 수정$/ }).count(); await d.getByRole("button", { name: "＋ 새 팔레트" }).click(); await d.getByLabel("용도 이름").fill("우리 동아리"); await page.keyboard.press("Enter"); await row("우리 동아리").waitFor(); must((await colors("우리 동아리")) === "#123456", "새 팔레트에 지금 색");
     await d.getByRole("button", { name: "우리 동아리 이름 수정" }).click(); await d.getByRole("button", { name: "지우기", exact: true }).click(); await page.waitForTimeout(200); must((await d.getByRole("button", { name: /이름 수정$/ }).count()) === sets, "내 팔레트 지우기");
-    must(await d.isVisible(), "정보 창이 같이 닫혔어요"); await d.getByRole("button", { name: "저장", exact: true }).click(); await page.waitForTimeout(500); now = await bg(); must(now === "rgb(18, 52, 86)", `만든 색이 아니에요 ${now}`);
+    must(await d.isVisible(), "정보 창이 같이 닫혔어요"); await d.getByRole("button", { name: "저장", exact: true }).click(); await page.waitForTimeout(500); now = await bg("rgb(18, 52, 86)"); must(now === "rgb(18, 52, 86)", `만든 색이 아니에요 ${now}`);
     d = await open(); await row("학교 과제").waitFor(); must((await colors("학교 과제")) === "#123456,#5C9E73,#34604A", "고친 팔레트 기억");
     await d.getByRole("button", { name: "취소" }).click(); await page.goto(SITE); await page.waitForTimeout(1500);
   });

@@ -8,6 +8,7 @@
 // 3. 그 주소로 전체 검사 (크롬 · 사파리 · 아이폰) — 진행 막대를 묶음마다 보여 줘요
 // 그동안 http://localhost:3000 에서 화면을 고쳐도 검사에는 영향이 없어요.
 // 끝나면 검사 전용 리픽은 끄고, 꺼낸 폴더는 다음 검사 때 다시 써요.
+// 📊 움직이는 진행 화면: node tests/browser/progress-server.mjs → http://127.0.0.1:3199
 import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
