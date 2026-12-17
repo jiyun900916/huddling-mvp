@@ -6,7 +6,7 @@
 // 카드 그림은 작은 대표 이미지 하나만 늦게 불러와요 (첫 화면이 느려지지 않게)
 
 import { useState } from "react";
-import { askUser } from "./DoneAsk";
+import { askUser, tellUser } from "./DoneAsk";
 import { StateIcon, stateName, stateTextColor } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import Icon from "./Icon";
@@ -45,7 +45,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
               type="button"
               onClick={async () => {
                 if (!(await askUser({ title: "예시 프로젝트를 모두 지울까요?", more: "예시만 지워요. 내가 만든 프로젝트와 자료는 그대로예요. 지운 예시는 여기서 다시 만들 수 있어요.", no: "취소", yes: "예시 모두 지우기", danger: true }))) return;
-                void removeAllSamples();
+                await removeAllSamples().catch(() => tellUser("예시 일부를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요.")); // D205
               }}
               className="h-8 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600"
             >

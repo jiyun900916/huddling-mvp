@@ -823,15 +823,51 @@ export async function updatePickChanges(id: string, lines: string[]): Promise<vo
 }
 
 /** 🎁 예시 드로어 표시 (D55) */
-export async function markSampleDrawer(drawerId: string): Promise<void> {
+export async function markSampleDrawer(drawerId: string, building = false): Promise<void> {
   const safe = await holdFiles("drawers", [drawerId]);
   const db = await openDb();
   const tx = db.transaction("drawers", "readwrite");
   const store = tx.objectStore("drawers");
   const d = (await done(store.get(drawerId))) as Drawer | undefined;
-  if (d) store.put(safe({ ...d, sample: true, updatedAt: now() } satisfies Drawer));
+  if (d) {
+    const { building: _b, ...rest } = d; // eslint-disable-line @typescript-eslint/no-unused-vars
+    store.put(safe({ ...rest, sample: true, ...(building ? { building: true } : {}), updatedAt: now() } satisfies Drawer));
+  }
   await finished(tx);
   emitChange();
+}
+
+/** 🎁 만들다 실패한 예시를 흔적 없이 (D205): 저장 공간이 꽉 찼을 때도 되게 '지움 표시' 대신 정말로 지워요.
+ *  '만드는 중'인 예시 드로어와, 그 드로어에만 들어 있는 자료만 지워요. 다른 프로젝트에도 담긴 자료 · 내 프로젝트는 건드리지 않아요 */
+export async function purgeBuildingSample(drawerId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(["drawers", "picks", "boards", "settings"], "readwrite");
+  const drawers = tx.objectStore("drawers");
+  const d = (await done(drawers.get(drawerId))) as Drawer | undefined;
+  if (!d?.sample || !d.building) return;
+  const picks = tx.objectStore("picks");
+  for (const p of (await done(picks.getAll())) as Pick[]) if (p.drawerIds.length === 1 && p.drawerIds[0] === drawerId) picks.delete(p.id);
+  drawers.delete(drawerId);
+  tx.objectStore("boards").delete(drawerId);
+  tx.objectStore("settings").delete(`schedule:${drawerId}`);
+  await finished(tx);
+  emitChange();
+}
+
+/** 지운 것까지 포함해서 드로어 하나 (예시를 만드는 중에 지웠는지 볼 때) */
+export async function peekDrawer(drawerId: string): Promise<Drawer | undefined> {
+  const db = await openDb();
+  return (await done(db.transaction("drawers").objectStore("drawers").get(drawerId))) as Drawer | undefined;
+}
+
+/** 💾 저장 공간 (D205): 쓰는 양 · 쓸 수 있는 양 (브라우저가 모르면 null) */
+export async function storageUse(): Promise<{ used: number; quota: number } | null> {
+  try {
+    const e = await navigator.storage?.estimate?.();
+    return e && e.quota ? { used: e.usage ?? 0, quota: e.quota } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 🎁 예시 자료 출처 적기 (D174). 이미 출처가 있는 자료는 건드리지 않아요 */

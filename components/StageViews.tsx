@@ -272,7 +272,7 @@ function InfoButton({ pick, label, className = "", children }: { pick: Pick; lab
 function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
   if (pick) {
     return (
-      <InfoButton pick={pick} label={`작업 고치기: ${task?.name ?? "작업 없음"}`} className="rounded-full">
+      <InfoButton pick={pick} label={`작업 고치기: ${task?.name ?? "작업명 미지정"}`} className="rounded-full">
         <TaskChip task={task} />
       </InfoButton>
     );
@@ -283,7 +283,7 @@ function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
       <span className="truncate">{task.name}</span>
     </span>
   ) : (
-    <span className="text-xs text-neutral-400">작업 없음</span>
+    <span className="text-xs text-neutral-400">작업명 미지정</span>
   );
 }
 
@@ -736,7 +736,7 @@ export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, str
   const out = new Map<string, string>();
   for (const [k, ps] of groups) {
     const tk = k.slice(0, k.indexOf("|"));
-    const name = productOf(ps[0]) || tasks.find((t) => t.id === tk)?.name || "작업 없음";
+    const name = productOf(ps[0]) || tasks.find((t) => t.id === tk)?.name || "작업명 미지정";
     // 🏷️ 앞 · 뒤처럼 이름이 붙은 자료가 이어서 오면 한 버전으로 묶어요 (D197) → "리플렛 앞 v2" · "리플렛 뒤 v2"
     const nums: [Pick, number][] = [];
     let n = 0;
@@ -963,7 +963,7 @@ function FinalGroup({
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4">
       <header className="flex items-center gap-2">
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
-        <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업 없음</span>}</h2>
+        <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업명 미지정</span>}</h2>
         {product && task && <span className="shrink-0 truncate text-sm text-neutral-500">{task.name}</span>}
         <span className="shrink-0 text-sm text-neutral-400">버전 {ps.length}개</span>
         <UploadVersion busy={busy} onFiles={onUpload} />
@@ -977,7 +977,7 @@ function FinalGroup({
           }
         }}
         className="flex items-center gap-2 overflow-x-auto px-1 py-2"
-        aria-label={`${title || "작업 없음"} 버전`}
+        aria-label={`${title || "작업명 미지정"} 버전`}
       >
         {ps.map((p, i) => (
           <li key={p.id} className="flex items-center gap-2">

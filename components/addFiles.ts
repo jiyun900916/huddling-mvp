@@ -28,8 +28,8 @@ async function report(total: number, failed: { f: File; why: string }[], retry: 
 }
 
 /** 문서는 어떤 파일이든 그대로, 나머지는 사진만. 처음 담은 사진을 돌려줘요 (못 담았으면 null) */
-export async function addFiles(files: File[], to: { drawerId: string; stage: PickStage | "doc"; taskId?: string | null; memo?: string; onPick?: (p: Pick) => void }): Promise<Pick | null> {
-  const { drawerId, stage, taskId = null, memo, onPick } = to;
+export async function addFiles(files: File[], to: { drawerId: string; stage: PickStage | "doc"; taskId?: string | null; memo?: string; onPick?: (p: Pick) => void; strict?: boolean /* 실패하면 알리지 않고 오류를 던져요 (예시 만들기) */ }): Promise<Pick | null> {
+  const { drawerId, stage, taskId = null, memo, onPick, strict } = to;
   const fits = files.some((f) => (stage === "doc" ? f.size <= FILE_MAX : isImageFile(f)));
   if (fits && (await askIfDone(drawerId)) === "no") return null; // 🔒 완료한 프로젝트 (D132)
   if (stage === "doc") {
@@ -43,6 +43,7 @@ export async function addFiles(files: File[], to: { drawerId: string; stage: Pic
         const p = await savePick({ kind: "file", file: f, fileName: f.name, memo, drawerId, thumb: look?.thumb ?? null, pageCount: look?.pageCount, docText: await docTextOf(f, f.name) });
         onPick?.(p);
       } catch (e) {
+        if (strict) throw e;
         failed.push({ f, why: reasonOf(e, false) });
         if (e instanceof StorageFullError || e instanceof FilesBlockedError) {
           failed.push(...todo.slice(i + 1).map((g) => ({ f: g, why: reasonOf(e, false) })));
@@ -63,6 +64,7 @@ export async function addFiles(files: File[], to: { drawerId: string; stage: Pic
       first ??= p;
       onPick?.(p);
     } catch (e) {
+      if (strict) throw e;
       failed.push({ f, why: reasonOf(e, true) });
       if (e instanceof StorageFullError || e instanceof FilesBlockedError) {
         failed.push(...pics.slice(i + 1).map((g) => ({ f: g, why: reasonOf(e, true) })));

@@ -15,6 +15,8 @@ import {
   markSampleDocsAdded,
   markSampleDrawer,
   removeSampleDrawer,
+  peekDrawer,
+  purgeBuildingSample,
   saveBoard,
   saveSchedule,
   savePick,
@@ -28,6 +30,7 @@ import {
   updatePickInfo,
   canKeepFiles,
   FilesBlockedError,
+  StorageFullError,
   setPickSeen,
 } from "@/lib/store";
 import { MEMO_MAX, SAMPLE_POLICY_V, type BoardItem, type FontId, type PlanTask, type SampleOrigin } from "@/lib/types";
@@ -60,11 +63,21 @@ async function getFile(url: string, name: string, type: string): Promise<File | 
   }
 }
 
-/** 예시 드로어를 만들고 id를 돌려줘요 */
+/** 예시 파일을 다 못 받았어요 (인터넷) — 반쪽짜리 예시를 만들지 않아요 (D205) */
+export class SampleDownloadError extends Error {
+  constructor(missing: number) {
+    super(`예시 자료 ${missing}개를 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`);
+    this.name = "SampleDownloadError";
+  }
+}
+/** 만드는 중에 예시를 지웠어요 — 조용히 멈춰요 (알림 없이) */
+export class SampleGone extends Error {}
+
+/** 예시 드로어를 만들고 id를 돌려줘요.
+ *  중간에 실패하면 (저장 공간 · 파일 막힘 …) 만들던 것을 모두 지우고 오류를 그대로 알려요 → 반쪽 예시가 남지 않아요 (D205) */
 export async function createSampleDrawer(key: SampleKey = "moru"): Promise<string> {
   const spec: SampleSpec = SAMPLE_SPECS[key];
   const base = await getFirstVisitDay();
-  const at = (d: number, t = "14:00:00") => new Date(`${shift(base, d)}T${t}`).toISOString();
   const dir = `/samples/${key}/`;
   // 그림 · 문서를 한꺼번에 받아 둬요
   const [imgs, docs] = await Promise.all([
@@ -72,8 +85,31 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     Promise.all(spec.docs.map((x) => getFile(dir + x.f, x.name, MIME[x.name.split(".").pop() ?? ""] ?? "application/octet-stream"))),
   ]);
 
+  const missing = imgs.filter((f) => !f).length + docs.filter((f) => !f).length;
+  if (missing) throw new SampleDownloadError(missing); // 아직 아무것도 저장 안 했어요
+
   const d = await createDrawer(spec.name);
-  await markSampleDrawer(d.id);
+  try {
+    await markSampleDrawer(d.id, true); // 다 만들 때까지 '만드는 중'
+    await fillSample(d.id, key, spec, base, imgs, docs);
+    if ((await peekDrawer(d.id))?.deletedAt) throw new SampleGone(); // 만드는 사이 지웠으면 남은 것까지 치워요
+    await markSampleDrawer(d.id); // 다 만들었어요
+    return d.id;
+  } catch (e) {
+    // 만든 데까지 정말로 지워요 (예시만 · 저장 공간이 꽉 차도 되게). 안 되면 지움 표시라도
+    await purgeBuildingSample(d.id).catch(() => removeSampleDrawer(d.id).catch(() => {}));
+    const full = e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22);
+    throw full ? new StorageFullError() : e;
+  }
+}
+
+async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, imgs: (File | null)[], docs: (File | null)[]) {
+  const d = { id: drawerId };
+  const at = (n: number, t = "14:00:00") => new Date(`${shift(base, n)}T${t}`).toISOString();
+  const dir = `/samples/${key}/`;
+  const alive = async () => {
+    if ((await peekDrawer(drawerId))?.deletedAt) throw new SampleGone();
+  };
   // 진행 상태는 다 넣은 뒤에 (완료 프로젝트면 넣을 때마다 물어보니까요)
   await setDrawerInfo(d.id, { ...spec.info, periodStart: shift(base, spec.period[0]), periodEnd: shift(base, spec.period[1]) });
   const ids = new Map<string, string>();
@@ -105,7 +141,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
       const f = docs[i];
       const when = at(spec.docs[i].d, "09:30:00");
       const file = spec.docs[i].f;
-      if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
+      if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, strict: true, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
     }
     if (docs.some(Boolean)) await markSampleDocsAdded(d.id);
   };
@@ -113,6 +149,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     if (!docsIn && it.stage !== "ref") await putDocs();
     const f = imgs[i];
     if (!f) continue;
+    await alive();
     const taskId = ids.get(it.task);
     const topic = spec.tasks.find((t) => t.key === it.task)?.name ?? "";
     const prepared = await prepareImage(f);
@@ -141,7 +178,6 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
   }
   await saveBoard(d.id, systemBoard(spec.label, spec.system, cover)); // 보드 맨 위에 디자인 시스템 (D169)
   await setDrawerStatus(d.id, spec.status);
-  return d.id;
 }
 
 /** 🎨 보드 맨 위 "디자인 시스템" 구역 (D169). 자료는 그 아래로 저절로 놓여요 */
@@ -187,7 +223,8 @@ export function sampleForTour(key: SampleKey = "moru"): Promise<string> {
 async function findOrMakeSample(key: SampleKey): Promise<string> {
   const name = SAMPLE_SPECS[key].name;
   const d = (await listDrawers()).find((x) => x.sample && x.name === name);
-  if (d) return d.id;
+  if (d && !d.building) return d.id;
+  if (d) await purgeBuildingSample(d.id); // 만들다 멈춘 예시는 지우고 새로 (D205)
   if (!(await canKeepFiles())) throw new FilesBlockedError();
   return createSampleDrawer(key);
 }
@@ -200,6 +237,8 @@ export async function removeAllSamples(): Promise<void> {
 let cleaning = false;
 /** 예전 예시(카페 브랜딩 · 그린핏 앱 런칭)를 한 번 지워요 (D169). 예시 표시가 있는 것만 */
 export async function removeOldSamples(): Promise<void> {
+  // 🎁 만들다 멈춘 예시 (창을 닫았거나 오류): 3분이 지나도 '만드는 중'이면 지워요 (D205). 다 만든 예시는 그대로
+  for (const d of await listDrawers()) if (d.sample && d.building && Date.now() - Date.parse(d.updatedAt) > 180_000) await purgeBuildingSample(d.id).catch(() => {});
   if (cleaning) return;
   cleaning = true;
   try {

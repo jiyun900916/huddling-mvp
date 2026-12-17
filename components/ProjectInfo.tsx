@@ -426,7 +426,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const remove = async () => {
     onClose();
     if (window.location.pathname === `/drawer/${drawer.id}`) router.push("/");
-    if (drawer.sample) return removeSampleDrawer(drawer.id);
+    if (drawer.sample) return removeSampleDrawer(drawer.id).catch(() => tellUser("예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요.")); // D205
     await deleteDrawer(drawer.id);
     showUndo(`‘${drawer.name}’ 프로젝트를 지웠어요`, () => restoreDrawer(drawer.id));
   };
@@ -760,10 +760,11 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               </span>
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setAsking(false)} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+              {/* 기본으로 고른 건 [취소] (D205): Enter를 눌러도 안 지워져요 */}
+              <button type="button" autoFocus onClick={() => setAsking(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">
                 취소
               </button>
-              <button type="button" autoFocus onClick={() => void remove()} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700">
+              <button type="button" onClick={() => void remove()} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700">
                 지우기
               </button>
             </div>

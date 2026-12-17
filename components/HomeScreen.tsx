@@ -17,7 +17,7 @@ import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
 import { loadStep } from "./progress";
 import { SelectButton, SelectGroup } from "./Selecting";
-import { FilesBlockedError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
+import { FilesBlockedError, StorageFullError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import { fillMissingDocText } from "@/lib/office";
 import { fillMissingPreviews } from "@/lib/preview";
@@ -25,7 +25,7 @@ import type { Drawer, Pick } from "@/lib/types";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
-import { createSampleDrawer, type SampleKey } from "./sampleDrawer";
+import { SampleDownloadError, SampleGone, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 import SampleShelf from "./SampleShelf";
 
 function isOtherTextField(target: EventTarget | null) {
@@ -154,6 +154,8 @@ export default function HomeScreen() {
     },
     [router],
   );
+  // 처음 빈 화면은 자료도 프로젝트도 없을 때만 (D205). 빈 프로젝트만 있으면 목록에 그대로 보여요
+  const blank = picks !== null && picks.length === 0 && drawers.length === 0;
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
   const makeSample = async (key: SampleKey) => {
     setMaking(key);
@@ -162,7 +164,14 @@ export default function HomeScreen() {
       const id = await createSampleDrawer(key);
       router.push(`/drawer/${id}`);
     } catch (e) {
-      void tellUser(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+      // 만들다 실패하면 만든 데까지 지워져요 (D205). 까닭만 알려요 (만드는 중에 지웠으면 조용히)
+      if (!(e instanceof SampleGone)) void tellUser(
+        e instanceof FilesBlockedError || e instanceof SampleDownloadError
+          ? e.message
+          : e instanceof StorageFullError
+            ? "브라우저 저장 공간이 부족해서 예시를 만들지 못했어요. 만들던 예시는 지웠어요. 백업 후 안 쓰는 자료를 지우고 다시 눌러 주세요."
+            : "예시 프로젝트를 만들지 못했어요. 만들던 예시는 지웠어요. 잠시 뒤 다시 눌러 주세요.",
+      );
     } finally {
       setMaking(null); // 홈 화면이 그대로 남아 있어도 다시 누를 수 있게 (D169)
     }
@@ -214,11 +223,11 @@ export default function HomeScreen() {
       {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
       <h1 className="sr-only">리픽</h1>
 
-      {picks?.length !== 0 && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {!blank && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
-      {picks === null ? <Loading shape="home" /> : picks.length === 0 ? (
+      {picks === null ? <Loading shape="home" /> : blank ? (
         // 처음 빈 화면: 찾을 게 없으니 넣는 방법부터 크게 (D128). 자료가 하나라도 생기면 검색창과 목록으로 바뀌어요
         // 첫 방문: 큰 문구 · 두 버튼 · 바로 담는 방법 (피그마 시안 A 참고)
         <section className="flex w-full flex-col items-center gap-5 pt-2 text-center sm:pt-6">

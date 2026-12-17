@@ -310,7 +310,9 @@ export default function DrawerScreen({ id }: { id: string }) {
             type="button"
             onClick={async () => {
               if (!(await askUser({ title: "예시 프로젝트를 지울까요?", more: "그 안의 사진도 같이 지워져요.", no: "취소", yes: "지우기", danger: true }))) return;
-              void removeSampleDrawer(id).then(() => router.push("/"));
+              removeSampleDrawer(id)
+                .then(() => router.push("/"))
+                .catch(() => tellUser("예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요.")); // D205
             }}
             className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
           >

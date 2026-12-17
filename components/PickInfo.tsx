@@ -131,7 +131,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
           <section>
             <p className={label}><Icon name="select" /> 어떤 작업인가요? (<Icon name="cal" /> 일정의 일)</p>
             <select aria-label="작업" value={taskId} onChange={(e) => setTaskId(e.target.value)} className={field}>
-              <option value="">작업 없음</option>
+              <option value="">작업명 미지정</option>
               {tasks.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}

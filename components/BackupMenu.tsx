@@ -4,7 +4,7 @@
 // 파일은 [불러오기]로 다시 열어요 (RestoreDialog)
 
 import { useEffect, useRef, useState } from "react";
-import { listDrawers, listPicks } from "@/lib/store";
+import { listDrawers, listPicks, storageUse } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import Icon from "./Icon";
 import { ToolArrow } from "./ToolSelect";
@@ -14,12 +14,16 @@ export const TOP_PILL = "inline-flex h-8 items-center gap-1 rounded-lg border bo
 
 type Row = { drawer: Drawer; count: number };
 
+/** 12.3MB · 1.2GB */
+const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)}GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1e3))}KB`);
+
 export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDownload: (ids?: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [total, setTotal] = useState(0);
   const [on, setOn] = useState<string[]>([]);
+  const [space, setSpace] = useState<{ used: number; quota: number } | null>(null); // 💾 저장 공간 (D205)
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -50,6 +54,7 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
         setRows(drawers.map((drawer) => ({ drawer, count: picks.filter((p) => p.drawerIds.includes(drawer.id)).length })));
       })
       .catch(() => setRows([]));
+    void storageUse().then(setSpace);
   };
   const go = (ids?: string[]) => {
     setOpen(false);
@@ -114,6 +119,24 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
               </button>
             </div>
           )}
+          {space && (() => {
+            const pct = Math.min(100, (space.used / space.quota) * 100);
+            const tight = pct >= 80;
+            return (
+              <div aria-label="저장 공간" className="mt-1 border-t border-neutral-100 px-3 pb-1.5 pt-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-500">브라우저 저장 공간</span>
+                  <span className={tight ? "font-medium text-red-600" : "text-neutral-500"}>
+                    {size(space.used)} 사용 · {size(Math.max(0, space.quota - space.used))} 남음
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                  <div className={`h-full rounded-full ${tight ? "bg-red-500" : "bg-neutral-400"}`} style={{ width: `${Math.max(pct, 1)}%` }} />
+                </div>
+                {tight && <p className="mt-1.5 text-xs text-red-600">거의 찼어요. 백업 후 안 쓰는 자료를 지워 주세요.</p>}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

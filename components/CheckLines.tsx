@@ -38,7 +38,7 @@ const DONE_SUGGEST = ["나", "클라이언트", "팀장", "동료", "관계자"]
 /** 목록에 보이는 이름: 나 = 내가 챙길 것, 모름 = 누가 했는지 몰라도 챙길 것 */
 const whoOption = (n: string) =>
   n === BLANK
-    ? "— (공란)"
+    ? "— (선택 안 함)"
     : n === NONE
       ? "없음 (내가 챙길 것)"
       : n === UNKNOWN
@@ -157,10 +157,10 @@ export function Due({
         ? late
           ? `${Number(m)}.${Number(d)} 기한 지남`
           : `${Number(m)}.${Number(d)}까지`
-        : "＋ 언제까지"}
+        : "＋ 기한 설정"}
       <input
         type="date"
-        aria-label="언제까지 원하는지"
+        aria-label="기한 설정"
         value={due ?? ""}
         onChange={(e) => onDue(e.target.value)}
         onClick={(e) => e.currentTarget.showPicker?.()}
@@ -514,7 +514,7 @@ export default function CheckLines({
           />
           <Due due={due || undefined} done={false} onDue={setDue} />
           <WhoPick
-            label="누가 지시했나요?"
+            label="요청자"
             value={who}
             names={names}
             className="text-neutral-500"
@@ -582,8 +582,8 @@ export default function CheckLines({
                     {editing?.id === l.id && editing.part === "how" ? (
                       <input
                         autoFocus
-                        aria-label={`${l.text} 어떻게 처리했는지`}
-                        placeholder="어떻게 처리했는지 (비워도 돼요 · Enter)"
+                        aria-label={`${l.text} 처리 내용`}
+                        placeholder="처리 내용 (비워도 돼요 · Enter)"
                         value={editText}
                         maxLength={CHANGE_LEN}
                         onChange={(e) => setEditText(e.target.value)}

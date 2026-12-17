@@ -412,9 +412,9 @@ export function TodoBoard({
             {RANK_ORDER.map((k) => <option key={k} value={k}>{RANKS[k][0]}</option>)}
           </select>
           <span className={`${field} flex items-center gap-1 max-sm:order-2`}>
-            <span className="text-xs text-neutral-400">누가</span>
+            <span className="text-xs text-neutral-400">요청자</span>
             <WhoPick
-              label="누가 지시했나요?"
+              label="요청자"
               value={who}
               names={names}
               className="text-neutral-700"
@@ -524,7 +524,7 @@ export function TodoBoard({
                 <span aria-hidden className="text-xs text-emerald-700">↪</span>
                 <input
                   key={item.how ?? ""}
-                  aria-label={`${item.text} 어떻게 처리했는지`}
+                  aria-label={`${item.text} 처리 내용`}
                   defaultValue={item.how ?? ""}
                   maxLength={80}
                   placeholder="＋ 처리 내용 적기"
