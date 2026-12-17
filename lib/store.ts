@@ -143,6 +143,14 @@ async function getSetting<T>(key: string): Promise<T | undefined> {
   return row?.value as T | undefined;
 }
 
+/** 📖 내 사전 (D210): 같은 말 묶음 [["브로셔", "리플렛"], …] */
+export async function getMyWords(): Promise<string[][]> {
+  return (await getSetting<string[][]>("myWords")) ?? [];
+}
+export async function saveMyWords(groups: string[][]) {
+  await setSetting("myWords", groups.filter((g) => g.length > 1));
+}
+
 async function setSetting(key: string, value: unknown) {
   const db = await openDb();
   const tx = db.transaction("settings", "readwrite");

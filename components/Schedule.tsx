@@ -14,7 +14,7 @@ import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from ".
 import { StateIcon } from "./WorkState";
 import { putAt, showUndo } from "./Undo";
 import { getSchedule, saveSchedule, updatePickAsks } from "@/lib/store";
-import { byRank, ideasFor, isOver, stateOf, todoRows, withState, type Idea, type Row } from "@/lib/todos";
+import { byRank, dueLabel, ideasFor, isNoDue, isOver, stateOf, todoRows, withState, type Idea, type Row } from "@/lib/todos";
 import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
@@ -125,7 +125,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
   // 내가 적은 할 일 + 담아 둔 자료에서 채운 할 일 (D156)
   const rows = useMemo(() => (sched ? todoRows(sched, picks, drawer, today) : []), [sched, picks, drawer, today]);
   const days: Record<string, DayCheck[]> = {};
-  for (const r of rows) (days[r.day] ??= []).push(r.item);
+  for (const r of rows) if (!isNoDue(r)) (days[r.day] ??= []).push(r.item); // 기한 없는 수정 요청은 달력에 안 놓아요 (D211)
   const ideasOf = (day: string, taskId?: string) => ideasFor({ tasks, picks, rows, day, taskId });
   const patchTask = (id: string, patch: Partial<PlanTask>) => sched && save({ ...sched, tasks: tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
   const removeTask = (id: string) => {
@@ -372,6 +372,8 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
           onPatch={patchCheck}
           onMove={moveCheck}
           onRemove={removeCheck}
+          picks={picks}
+          drawerId={drawer.id}
         />
       ) : (<>
       <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
@@ -427,7 +429,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
           {sel ? (
             <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} />
           ) : (
-            <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay)} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} />
+            <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay && !isNoDue(r))} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} />
           )}
         </aside>
       </div>
@@ -907,15 +909,19 @@ function TaskEditor({
         <p className="mb-1.5 text-xs font-medium text-neutral-500">할 일</p>
         {rows.length > 0 && <Progress list={rows.map((r) => r.item)} wide />}
         <ul className="mt-1.5 flex flex-col">
-          {[...rows].sort((a, b) => a.day.localeCompare(b.day)).map(({ day, item }) => (
+          {[...rows].sort((a, b) => a.day.localeCompare(b.day)).map((r) => {
+            const { day, item } = r;
+            const due = dueLabel(r, today);
+            return (
             <li key={item.id} className="flex items-center gap-2 py-1 text-sm">
               <button type="button" aria-label={`${item.text} ${item.done ? "시작 전으로" : "완료로"}`} title={item.done ? "시작 전으로" : "완료로"} onClick={() => onTodo(day, withState(item, item.done ? "todo" : "done"))} className="flex shrink-0">
                 <StateIcon state={stateOf(item)} size={16} />
               </button>
               <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-400 line-through" : ""}`}>{item.text}</span>
-              <span className={`ml-auto shrink-0 text-xs ${!isOver(item) && day < today ? "text-rose-600" : "text-neutral-400"}`}>{short(day)}</span>
+              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-600" : due.tone === "soon" ? "text-sky-700" : "text-neutral-400"}`}>{due.text}</span>
             </li>
-          ))}
+            );
+          })}
         </ul>
         <QuickAdd key={task.id} ideas={ideas} tasks={[]} taskId={task.id} onAdd={(c) => onAdd(addOn, c)} />
       </div>
@@ -1005,7 +1011,7 @@ function DayPanel({
             <li key={c.id} className="border-b border-neutral-100 pb-2 last:border-b-0">
               <div className="flex items-center gap-2">
                 <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-ink" />
-                <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} onPatch={onPatch} onRemove={() => onRemove(c)} />
+                <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} src={rows.find((r) => r.item.id === c.id)?.src} onPatch={onPatch} onRemove={() => onRemove(c)} />
                 <button type="button" aria-label={`${c.text} 지우기`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-red-600">
                   ✕
                 </button>

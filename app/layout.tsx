@@ -10,6 +10,7 @@ import Remote from "@/components/Remote";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
 import UndoHost from "@/components/Undo";
+import UploadProgress from "@/components/UploadProgress";
 import SeeRunner from "@/components/SeeRunner";
 import { PRETENDARD_CSS } from "@/lib/pretendard";
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Remote />
           </Suspense>
           <UndoHost />
+          <UploadProgress />
           <DoneAskHost />
           <PhotoLoading />
           <SeeRunner />

@@ -6,7 +6,7 @@
 
 import MiniSearch, { type Query } from "minisearch";
 import type { Drawer, Pick } from "./types";
-import { KNOWN_WORDS, colorWordsOf, similarWords } from "./similar";
+import { KNOWN_WORDS, colorWordsOf, isMyWord, similarWords } from "./similar";
 import { SEE_WORDS } from "./seeWords";
 
 type Doc = {
@@ -29,7 +29,8 @@ type Doc = {
 export interface DigIndex {
   search: (query: string) => string[]; // 맞는 픽 id, 잘 맞는 순서 (모두 맞는 것 → 하나라도 맞는 것)
   /** 정확히 모두 맞는 것 · 넓혀서(비슷한 말 · 사진 속 · 색 · 오타) 모두 맞는 것 · 하나만 맞는 것 (D202 · D203) */
-  searchParts: (query: string) => { all: string[]; wide: string[]; some: string[]; why: Map<string, string> };
+  /** named = all 중 파일 이름 · 제목이 맞는 것 (나머지는 메모 · 설명 · 문서 속에서 찾은 것) (D211) */
+  searchParts: (query: string) => { all: string[]; named: Set<string>; memoed: Set<string>; wide: string[]; some: string[]; why: Map<string, string> };
 }
 
 // ---------- 붙여 쓴 말 나누기 (D202): 파랑색의자 → 파랑색 + 의자 ----------
@@ -132,18 +133,26 @@ const FIELD_NAME: Record<string, string> = {
   title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", docText: "문서 속",
   topic: "작업 이름", colors: "색", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
 };
+/** 이름 칸 (D211): 여기서 맞으면 '정확히 일치하는 자료' */
+const NAME_FIELDS = ["fileName", "title"];
+const MEMO_FIELDS = ["memo", "description", "docText", "siteName"];
+const ORDER = ["fileName", "title", "memo", "description", "docText", "siteName", "drawers"];
+const fieldRank = (f: string) => (ORDER.includes(f) ? ORDER.indexOf(f) : ORDER.length);
 /** 걸린 낱말 → 이유 한 줄 (가장 그럴듯한 것 두 개까지). 예: 사진 속 ‘파라솔’ · 비슷한 말 ‘리플렛’ · 메모 */
 function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set<string>): string {
   const out: string[] = [];
-  for (const [term, fields] of Object.entries(match)) {
+  for (const [term, all] of Object.entries(match)) {
+    const fields = [...all].sort((a, b) => fieldRank(a) - fieldRank(b)); // 파일 이름 · 제목 먼저
     const where = FIELD_NAME[fields[0]] ?? fields[0];
     const t = term.toLowerCase();
     const say = typed.has(t) || [...typed].some((w) => t.startsWith(w))
-      ? `${where} ‘${term}’`
+      ? NAME_FIELDS.includes(fields[0])
+        ? `${where} 일치`
+        : `${where}에 ‘${term}’ 포함`
       : fields[0].startsWith("chosung")
         ? `${where} ‘${term}’`
         : like.has(t) || [...like].some((w) => t.startsWith(w))
-          ? `비슷한 말 ‘${term}’ · ${where}`
+          ? `${isMyWord(term) ? "내 사전" : "비슷한 말"} ‘${term}’ · ${where}`
           : `비슷한 글자 ‘${term}’ · ${where}`; // 오타 봐주기
     if (!out.includes(say)) out.push(say);
     if (out.length >= 2) break;
@@ -196,7 +205,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const parts = (query: string) => {
     // 붙여 쓴 말은 나눠요 (파랑색의자 → 파랑색 의자)
     const terms = query.trim().split(/\s+/).filter(Boolean).flatMap((t) => splitKnown(t) ?? [t]);
-    if (terms.length === 0) return { all: [], wide: [], some: [], why: new Map<string, string>() };
+    if (terms.length === 0) return { all: [], named: new Set<string>(), memoed: new Set<string>(), wide: [], some: [], why: new Map<string, string>() };
     // 비슷한 말(리플릿 → 리플렛 · leaflet …)도 "또는"으로 같이 찾되, 점수는 낮게 (원래 말이 먼저)
     const weak = new Map<string, number>();
     const ownOf = (t: string) => {
@@ -207,21 +216,25 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     const strictQs = terms.map((t): Query =>
       isChosungOnly(t)
         ? { queries: [t], fields: ["chosung", "chosungDoc"], prefix: true, fuzzy: false }
-        : { queries: ownOf(t), combineWith: "OR", fields: CORE_FIELDS, fuzzy: false },
+        : { queries: ownOf(t).map((q): Query => ({ queries: [q], combineWith: "AND" })), combineWith: "OR", fields: CORE_FIELDS, fuzzy: false },
     );
     // 🔎 왜 걸렸는지 (D206): 자료마다 "사진 속 ‘파라솔’ · 메모" 한 줄
     const why = new Map<string, string>();
     const typed = new Set(terms.flatMap((t) => [t, stripParticle(t) ?? t]).map((t) => t.toLowerCase()));
     const likeAll = new Set(terms.flatMap((t) => similarWords(t)).map((w) => w.toLowerCase()));
-    const note = (res: { id: unknown; match: Record<string, string[]> }[]) => {
+    const named = new Set<string>();
+    const memoed = new Set<string>(); // 메모 · 설명 · 문서 속에서 찾은 것 (D211). 나머지(프로젝트 이름만)는 관련 자료
+    const note = (res: { id: unknown; match: Record<string, string[]> }[], exactly = false) => {
       for (const x of res) {
         const id = String(x.id);
+        if (exactly && Object.values(x.match).some((fs) => fs.some((f) => NAME_FIELDS.includes(f)))) named.add(id);
+        else if (exactly && Object.values(x.match).some((fs) => fs.some((f) => MEMO_FIELDS.includes(f)))) memoed.add(id);
         if (why.has(id)) continue;
         why.set(id, reasonOf(x.match, typed, likeAll));
       }
       return res.map((x) => String(x.id));
     };
-    const exact = note(mini.search({ combineWith: "AND", queries: strictQs }));
+    const exact = note(mini.search({ combineWith: "AND", queries: strictQs }), true);
     // ② 넓혀서: 비슷한 말 · 사진 속 낱말 · 색 · 일 이름 · (정확히 맞는 게 하나도 없을 때만) 한 글자 오타
     const typo = exact.length === 0;
     const wideQs = terms.map((t): Query => {
@@ -229,7 +242,8 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
       const own = ownOf(t);
       const like = [...new Set(own.flatMap(similarWords))].filter((w) => !own.includes(w));
       for (const w of like) weak.set(w.toLowerCase(), 0.5);
-      const mine: Query = { queries: own, combineWith: "OR", fields: TEXT_FIELDS, ...(typo ? {} : { fuzzy: false }) };
+      // 점 · 밑줄로 이어진 말(qa.pdf)은 조각이 모두 맞아야 해요 (D211)
+      const mine: Query = { queries: own.map((q): Query => ({ queries: [q], combineWith: "AND" })), combineWith: "OR", fields: TEXT_FIELDS, ...(typo ? {} : { fuzzy: false }) };
       if (!like.length) return mine;
       // 한 글자 말(개 · 눈 · 잔)은 앞부분 찾기 · 오타 봐주기 없이 그 말 그대로만
       return { combineWith: "OR", queries: [mine, { queries: like, combineWith: "OR", fields: TEXT_FIELDS, prefix: (w) => [...w].length >= 2, fuzzy: false }] };
@@ -238,10 +252,10 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     const got = new Set(exact);
     const wide = note(mini.search({ combineWith: "AND", queries: wideQs }, opts)).filter((id) => !got.has(id));
     // ③ 낱말이 여럿이면 하나만 맞는 것 (D202). 하나도 없으면 빈 칸 → "해당하는 자료가 없어요"
-    if (terms.length === 1) return { all: exact, wide, some: [], why };
+    if (terms.length === 1) return { all: exact, named, memoed, wide, some: [], why };
     for (const id of wide) got.add(id);
     const some = note(mini.search({ combineWith: "OR", queries: wideQs }, opts)).filter((id) => !got.has(id));
-    return { all: exact, wide, some, why };
+    return { all: exact, named, memoed, wide, some, why };
   };
   return {
     searchParts: parts,

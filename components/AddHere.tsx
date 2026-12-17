@@ -7,7 +7,7 @@ import { usePickInfo } from "./PickMenu";
 import type { PickStage } from "@/lib/types";
 
 /** ＋ 문서 추가: 바로 파일 고르기 (D114). 모양은 AddMenu에서 정해요 */
-export default function AddHere({ drawerId, stage, what, className, onAdded, tellDoc, children = `＋ ${what} 추가` }: { drawerId: string; stage: PickStage | "doc"; what: string; className: string; onAdded?: () => void; /** 다른 종류를 보는 중이라 담은 문서가 안 보일 때 알려 줘요 */ tellDoc?: boolean; children?: ReactNode }) {
+export default function AddHere({ drawerId, stage, what, className, onAdded, tellDoc, label, onStart, children = `＋ ${what} 추가` }: { drawerId: string; onStart?: () => void; /** 파일을 고르자마자 (메뉴를 닫아요 · D212) */ label?: string; /** 버튼 이름 (보조 설명은 빼고 읽혀요) */ stage: PickStage | "doc"; what: string; className: string; onAdded?: () => void; /** 다른 종류를 보는 중이라 담은 문서가 안 보일 때 알려 줘요 */ tellDoc?: boolean; children?: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   const openInfo = usePickInfo();
@@ -17,6 +17,7 @@ export default function AddHere({ drawerId, stage, what, className, onAdded, tel
         type="button"
         disabled={busy}
         onClick={() => ref.current?.click()}
+        aria-label={label}
         title={`내 컴퓨터 · 폰에 있는 파일을 ${what}(으)로 담아요`}
         className={`${className} disabled:opacity-50`}
       >
@@ -33,6 +34,7 @@ export default function AddHere({ drawerId, stage, what, className, onAdded, tel
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
           if (!files.length) return;
+          onStart?.();
           setBusy(true);
           let docs = 0;
           const first = await addFiles(files, { drawerId, stage, onPick: () => docs++ });

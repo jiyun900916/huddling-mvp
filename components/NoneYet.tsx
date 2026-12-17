@@ -35,7 +35,8 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
         <Icon name={iconOf(stage)} />
       </span>
       <p>
-        아직 비어 있어요
+        {/* 빈 프로젝트 (D212): 저장이 안 된 게 아니라 아직 담은 게 없다고 */}
+        {drawerId && stage === "all" ? "아직 담은 자료가 없어요" : "아직 비어 있어요"}
         {hint && <span className="block text-xs text-neutral-400"><IconText>{hintOf(stage)}</IconText></span>}
       </p>
       {(drawerId || !!into?.length) && <AddMenu key={stage} drawerId={drawerId} into={into} stage={stage} />}

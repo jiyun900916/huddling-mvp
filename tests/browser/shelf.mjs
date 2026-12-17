@@ -67,11 +67,11 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(800);
     await sec.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `shelf-${n}.png` });
-    ok("비어 있어요 안내", await sec.getByText("아직 비어 있어요").isVisible());
+    ok("비어 있어요 안내", await sec.getByText(/아직 비어 있어요|아직 담은 자료가 없어요/).isVisible());
     ok("회색 필름통", (await sec.locator('[style*="grayscale"]').count()) === 1);
     const more = (l) => l.getByRole("button", { name: /추가하기/ }); // 어디서나 [＋ 추가하기 ▾] (D123)
     await more(sec).click();
-    ok("추가하기 → 문서 추가 · 가져오기", (await sec.getByRole("button", { name: /^문서 추가$|^파일$/ }).isVisible()) && (await sec.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
+    ok("추가하기 → 문서 추가 · 가져오기", (await sec.getByRole("button", { name: /^문서 (추가|올리기)$|^파일$/ }).isVisible()) && (await sec.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
     await sec.getByLabel("문서 파일 고르기").setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("안녕하세요 견적서입니다") });
     await page.waitForTimeout(2500);
     ok("담으면 카드도 보임", (await sec.locator("[data-pick-id]").count()) > 0);
@@ -81,7 +81,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.goto(project);
     await page.waitForTimeout(2500);
     await page.getByRole("button", { name: /^문서/ }).first().click();
-    const box = page.locator(".border-dashed", { hasText: "아직 비어 있어요" }); // 가운데 빈 화면
+    const box = page.locator(".border-dashed", { hasText: /아직 비어 있어요|아직 담은 자료가 없어요/ }); // 가운데 빈 화면
     const add = more(box);
     ok("프로젝트 화면에도 버튼", await add.isVisible());
     await add.scrollIntoViewIfNeeded();
@@ -140,7 +140,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     ok("미리보기로", (await choice.boundingBox()).height > 60);
     await page.screenshot({ path: `find-${n}.png` });
     await dlg.getByRole("button", { name: "닫기" }).click();
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), add.click().then(() => box.getByRole("button", { name: /^문서 추가$|^파일$/ }).click())]);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), add.click().then(() => box.getByRole("button", { name: /^문서 (추가|올리기)$|^파일$/ }).click())]);
     await chooser.setFiles({ name: "계약서.txt", mimeType: "text/plain", buffer: Buffer.from("계약서입니다") });
     await page.getByText("계약서.txt").first().waitFor();
     ok("프로젝트 화면에서 담기", (await add.count()) === 0);
@@ -150,17 +150,17 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(2500);
     for (const [, what] of [["ref", "레퍼런스"], ["confirm", "시안"], ["final", "최종본"], ["doc", "문서"]]) {
       await page.getByRole("button", { name: new RegExp(`^${what}`) }).first().click();
-      const b = page.locator(".border-dashed", { hasText: "아직 비어 있어요" });
+      const b = page.locator(".border-dashed", { hasText: /아직 비어 있어요|아직 담은 자료가 없어요/ });
       await b.waitFor();
       await more(b).click();
-      ok(`비어 있을 때 추가하기 · ${what}`, (await b.getByRole("button", { name: new RegExp(`${what} 추가|^사진$|^파일$`) }).first().isVisible()) && (await b.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
+      ok(`비어 있을 때 추가하기 · ${what}`, (await b.getByRole("button", { name: new RegExp(`${what} 추가|올리기$|^사진$|^파일$`) }).first().isVisible()) && (await b.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
       await page.keyboard.press("Escape"); // 폰은 목록이 위로 떠서 다음 칸을 가려요
     }
     // 아무것도 없는 프로젝트: 프로젝트 화면 [전체] · 홈 줄
     await page.getByRole("button", { name: /^전체/ }).first().click();
-    const none = page.locator(".border-dashed", { hasText: "아직 비어 있어요" });
+    const none = page.locator(".border-dashed", { hasText: /아직 비어 있어요|아직 담은 자료가 없어요/ });
     await more(none).click();
-    ok("빈 프로젝트 화면에서 추가하기", (await none.getByRole("button", { name: /레퍼런스 추가|^사진$/ }).first().isVisible()) && (await none.getByRole("button", { name: /가져오기/ }).isVisible()));
+    ok("빈 프로젝트 화면에서 추가하기", (await none.getByRole("button", { name: /레퍼런스 추가|^이미지 올리기$|^사진$/ }).first().isVisible()) && (await none.getByRole("button", { name: /가져오기/ }).isVisible()));
     await page.screenshot({ path: `none-${n}.png` });
     await page.goto(site);
     await page.waitForTimeout(2500);
@@ -168,7 +168,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     // 홈에서도 네 종류 글 · 버튼이 똑같아요 (자료가 하나도 없는 프로젝트)
     for (const [k, what, icon] of [["ref", "레퍼런스", "ref"], ["confirm", "시안", "draft"], ["final", "최종본", "final"], ["doc", "문서", "doc"], ["all", "전체", "all"]]) {
       await row.getByLabel(/종류$/).selectOption(k);
-      ok(`홈 안내 글 · ${what}`, (await row.getByText("아직 비어 있어요").isVisible()) && (await row.locator(`[data-none-icon] [data-icon=${icon}]`).count()) === 1 && (await more(row).isVisible()));
+      ok(`홈 안내 글 · ${what}`, (await row.getByText(/아직 비어 있어요|아직 담은 자료가 없어요/).isVisible()) && (await row.locator(`[data-none-icon] [data-icon=${icon}]`).count()) === 1 && (await more(row).isVisible()));
     }
     await more(row).click();
     await row.getByRole("button", { name: /프로젝트에서 가져오기/ }).click();

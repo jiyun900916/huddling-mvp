@@ -153,7 +153,29 @@ async function sha256(file: Blob): Promise<string> {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** 🧱 너무 큰 그림 (D212): 풀면 메모리가 모자라 브라우저가 멈출 수 있어요 */
+export class ImageTooBigError extends Error {}
+const MAX_PIXELS = 60_000_000; // 가로×세로 6천만 화소 (약 7700×7700) [가정]
+/** 그림을 풀지 않고 크기만 읽어요 */
+function sizeOf(file: Blob): Promise<{ w: number; h: number } | null> {
+  return new Promise((ok) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      ok({ w: img.naturalWidth, h: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      ok(null);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+}
+
 export async function prepareImage(file: Blob): Promise<PreparedImage> {
+  const size = await sizeOf(file);
+  if (size && size.w * size.h > MAX_PIXELS) throw new ImageTooBigError(`그림이 너무 큼 (${size.w}×${size.h}px)`);
   const bitmap = await createImageBitmap(file);
   try {
     const { width: W, height: H } = bitmap;

@@ -12,7 +12,7 @@ export interface PasteActions {
   onImage: (file: Blob) => void;
 }
 
-export default function PasteItem({ onUrl, onImage, className, helpClass = "", children }: PasteActions & { className: string; helpClass?: string; children: ReactNode }) {
+export default function PasteItem({ onUrl, onImage, className, helpClass = "", label, children }: PasteActions & { className: string; helpClass?: string; label?: string; children: ReactNode }) {
   const [hint, setHint] = useState("");
   const [byHand, setByHand] = useState(false);
   const done = (go: () => void) => {
@@ -45,7 +45,7 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", c
 
   return (
     <>
-      <button type="button" onClick={() => void read()} className={className}>
+      <button type="button" aria-label={label} onClick={() => void read()} className={className}>
         {children}
       </button>
       {(hint || byHand) && (

@@ -230,8 +230,10 @@ async function findOrMakeSample(key: SampleKey): Promise<string> {
 }
 
 /** 예시만 모두 지워요 (D169). 내가 만든 프로젝트 · 자료는 그대로 — 예시 사진을 내 프로젝트에도 담았으면 그 사진도 남아요 */
-export async function removeAllSamples(): Promise<void> {
-  for (const d of await listDrawers()) if (d.sample) await removeSampleDrawer(d.id);
+/** 하나가 안 지워져도 나머지는 끝까지 지우고, 지운 뒤 정말 없어졌는지 다시 봐요 (D212). 남은 예시 이름을 돌려줘요 */
+export async function removeAllSamples(): Promise<string[]> {
+  for (const d of await listDrawers()) if (d.sample) await removeSampleDrawer(d.id).catch(() => {});
+  return (await listDrawers()).filter((d) => d.sample).map((d) => d.name);
 }
 
 let cleaning = false;

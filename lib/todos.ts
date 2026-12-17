@@ -30,7 +30,23 @@ export const rankAt = (c: DayCheck) => RANK_ORDER.indexOf(rankOf(c));
 export const byRank = (list: DayCheck[]) => [...list].sort((a, b) => rankAt(a) - rankAt(b));
 
 // ---------- 자료에서 자동으로 (D156) ----------
-export type Row = { day: string; item: DayCheck; hint?: string }; // hint = 무엇을 보고 채웠는지
+export type Row = { day: string; item: DayCheck; hint?: string; src?: RowSource }; // hint = 무엇을 보고 채웠는지
+/** 자동 할 일의 출처 (D211): "시안에서 추가됨 · 3차 시안" + [해당 시안 보기] */
+export type RowSource = { drawer: string; pick?: string; label: string; go?: string };
+
+/** 📮 기한 없이 받은 수정 요청 (D211): 날짜 칸 대신 [기한 설정] · 오늘 · 지남에 세지 않아요 */
+export const isNoDue = (r: Row) => !!r.item.ask?.noDue;
+
+/** 기한 칸 글자 (D211): 기한 설정 · 오늘 · 내일 · N일 지남 · M.D 완료 · M.D */
+export function dueLabel(r: Row, today: string): { text: string; tone: "set" | "late" | "soon" | "done" | "" } {
+  const md = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
+  if (isOver(r.item)) return { text: `${md(r.item.doneAt?.slice(0, 10) ?? r.day)} 완료`, tone: "done" };
+  if (isNoDue(r)) return { text: "기한 설정", tone: "set" };
+  if (r.day === today) return { text: "오늘", tone: "soon" };
+  if (r.day === addDays(today, 1)) return { text: "내일", tone: "soon" };
+  if (r.day < today) return { text: `${Math.round((parse(today).getTime() - parse(r.day).getTime()) / 864e5)}일 지남`, tone: "late" };
+  return { text: md(r.day), tone: "" };
+}
 type Step = "draft" | "check" | "final";
 const STEPS: [Step, string][] = [
   ["draft", "시안 만들기"],
@@ -49,6 +65,19 @@ function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: strin
     const fixed = finals.find((p) => p.approved);
     const from = t.plan ?? t.actual ?? (drawer.periodEnd ? { start: drawer.periodStart ?? drawer.periodEnd, end: drawer.periodEnd } : { start: today, end: today });
     const mid = addDays(from.start, Math.floor(daysIn(from) / 2));
+    // 🔗 출처 (D211): 단계마다 무엇을 보고 채웠는지 · 누르면 그 자료 노트로
+    const byDay = (a: Pick, b: Pick) => dayOf(a).localeCompare(dayOf(b));
+    const draftPicks = mine.filter((p) => p.stage === "confirm").sort(byDay);
+    const lastDraft = draftPicks[draftPicks.length - 1];
+    const lastFinal = [...finals].sort(byDay)[finals.length - 1];
+    const plan: RowSource = { drawer: drawer.id, label: `일정의 ‘${t.name}’에서 추가됨`, go: "일정 보기" };
+    const fromDraft: RowSource | null = lastDraft ? { drawer: drawer.id, pick: lastDraft.id, label: `시안에서 추가됨 · ${draftPicks.length}차 시안`, go: "해당 시안 보기" } : null;
+    const fromFinal = (p: Pick | undefined, what: string): RowSource | null => (p ? { drawer: drawer.id, pick: p.id, label: `최종본에서 추가됨 · ${what}`, go: "해당 최종본 보기" } : null);
+    const srcOf: Record<Step, RowSource> = {
+      draft: fromDraft ?? fromFinal(lastFinal, "최종본") ?? plan,
+      check: fromFinal(finals[0], "최종본") ?? fromDraft ?? plan,
+      final: fromFinal(fixed, "확정본") ?? fromFinal(lastFinal, `최종본 ${finals.length}개`) ?? plan,
+    };
     const made: Record<Step, [TodoState, string, string]> = {
       draft: [drafts.length || finals.length ? "done" : "todo", drafts[0] ?? finalDays[0] ?? from.start, drafts.length ? `시안 ${drafts.length}개` : ""],
       check: [finals.length ? "done" : drafts.length ? "reply" : "todo", finalDays[0] ?? mid, finals.length ? "최종본 있음" : ""],
@@ -57,7 +86,7 @@ function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: strin
     return STEPS.map(([step, text]) => {
       const [state, day, hint] = made[step];
       const auto = `${t.id}:${step}`;
-      return { day, hint, item: { id: `auto:${auto}`, text, done: state === "done", state, taskId: t.id, auto } };
+      return { day, hint, src: srcOf[step], item: { id: `auto:${auto}`, text, done: state === "done", state, taskId: t.id, auto } };
     });
   });
 }
@@ -76,7 +105,7 @@ export function todoRows(s: Schedule, picks: Pick[], drawer: Drawer, today: stri
       if (!a) continue; // 자동을 껐거나 일을 지웠어요
       autos.delete(item.auto);
       // 진행 상황을 직접 고르지 않았으면 계속 자료를 따라가요
-      rows.push({ day, hint: a.hint, item: item.own ? item : withState(item, stateOf(a.item)) });
+      rows.push({ day, hint: a.hint, src: a.src, item: item.own ? item : withState(item, stateOf(a.item)) });
     }
   const skip = new Set(s.skip);
   return [...rows, ...[...autos.values()].filter((r) => !skip.has(r.item.auto!)), ...askRows(picks, drawer)];

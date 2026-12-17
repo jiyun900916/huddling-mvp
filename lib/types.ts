@@ -142,6 +142,8 @@ export interface DayCheck {
   doneBy?: string; // 누가 처리했는지 (완료로 바꾸면 '나')
   doneAt?: string; // 언제 처리했는지
   how?: string; // ↳ 어떻게 처리했는지
+  owner?: string; // 👤 담당자 (D210)
+  link?: string; // 🔗 연결된 자료 (pick id, 같은 프로젝트) (D210)
   ask?: { drawer: string; pick: string; line: string; noDue?: boolean }; // 📮 자료 노트의 수정 요청을 할 일에 보여 준 것 (D204). 저장은 그 자료에만 해요
 }
 export interface Schedule {

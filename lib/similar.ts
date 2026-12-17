@@ -69,11 +69,27 @@ const norm = (s: string) => s.trim().toLowerCase();
 const BY_WORD = new Map<string, string[]>();
 for (const g of GROUPS) for (const w of g) BY_WORD.set(norm(w), [...(BY_WORD.get(norm(w)) ?? []), ...g]);
 
+// 📖 내 사전 (D210): 사용자가 이어 둔 같은 말 묶음. 기본 묶음에 더해져요
+let MY_BY = new Map<string, string[]>();
+export function setMyWords(groups: string[][]) {
+  MY_BY = new Map();
+  for (const g of groups) for (const w of g) MY_BY.set(norm(w), [...(MY_BY.get(norm(w)) ?? []), ...g]);
+}
+
 /** 낱말 하나 → 같은 뜻 말들 (자기 자신은 빼요). 없으면 [] */
 export function similarWords(term: string): string[] {
   const t = norm(term);
-  const all = BY_WORD.get(t);
-  return all ? [...new Set(all.filter((w) => norm(w) !== t))] : [];
+  const all = [...(BY_WORD.get(t) ?? []), ...(MY_BY.get(t) ?? [])];
+  return [...new Set(all.filter((w) => norm(w) !== t))];
+}
+
+/** 내 사전에만 든 말인가요? (왜 걸렸는지 한 줄에 "내 사전"으로) */
+export const isMyWord = (w: string) => MY_BY.has(norm(w)) && !BY_WORD.has(norm(w));
+
+/** 기본 사전에 든 같은 말만 (내 사전 줄에서 "원래 아는 말"로 보여 줘요) */
+export function builtInWords(term: string): string[] {
+  const t = norm(term);
+  return [...new Set((BY_WORD.get(t) ?? []).filter((w) => norm(w) !== t))];
 }
 
 // ---------- 🎨 사진 색 이름 ----------

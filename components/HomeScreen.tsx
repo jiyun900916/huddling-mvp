@@ -3,6 +3,8 @@
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
+import MyWordsLine, { useMyWords } from "./MyWords";
+import { isDoc } from "./DocFile";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isRepickFile, openRepickFile } from "./backupFile";
@@ -34,6 +36,17 @@ function isOtherTextField(target: EventTarget | null) {
   return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
 }
 
+type Kind = "all" | "image" | "doc" | "link" | "confirm" | "final";
+/** 검색창 아래 종류 고르기 (D211) */
+const KINDS: [Kind, string, (p: Pick) => boolean][] = [
+  ["all", "전체", () => true],
+  ["image", "이미지", (p) => p.kind === "image"],
+  ["doc", "문서", isDoc],
+  ["link", "링크", (p) => p.kind === "link" && !isDoc(p)],
+  ["confirm", "시안", (p) => p.stage === "confirm"],
+  ["final", "최종본", (p) => p.stage === "final"],
+];
+
 export default function HomeScreen() {
   const [pending, setPending] = useState<Incoming | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -48,7 +61,12 @@ export default function HomeScreen() {
   const index = useMemo(() => buildDigIndex(picks ?? [], drawers), [picks, drawers]);
   const digging = query.trim().length > 0;
   // 낱말이 여럿이면 모두 맞는 것 먼저, 하나만 맞는 것은 아래 따로 (D202)
-  const found = useMemo(() => (digging && picks ? index.searchParts(query) : null), [digging, index, picks, query]);
+  const [myWords, setMyWordsList] = useMyWords(); // 📖 내 사전 (D210): 바뀌면 다시 찾아요
+  const found = useMemo(
+    () => (digging && picks ? index.searchParts(query) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- myWords가 바뀌면 같은 말이 달라져요
+    [digging, index, picks, query, myWords],
+  );
   const someIds = useMemo(() => new Set(found?.some ?? []), [found]);
   const wideIds = useMemo(() => new Set(found?.wide ?? []), [found]);
   const allResults = useMemo(() => {
@@ -56,7 +74,15 @@ export default function HomeScreen() {
     const byId = new Map(picks.map((p) => [p.id, p]));
     return [...found.all, ...found.wide, ...found.some].flatMap((id) => byId.get(id) ?? []);
   }, [found, picks]);
-  const results = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
+  const scoped = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
+  // 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만
+  const [kind, setKind] = useState<Kind>("all");
+  const [strict, setStrict] = useState(false);
+  const exactIds = useMemo(() => new Set(found?.all ?? []), [found]);
+  const results = useMemo(
+    () => scoped?.filter((p) => KINDS.find(([k]) => k === kind)![2](p) && (!strict || exactIds.has(p.id))) ?? null,
+    [scoped, kind, strict, exactIds],
+  );
   const where = drawers.find((d) => d.id === scope)?.name;
   // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
   const foundLines = useMemo(() => {
@@ -224,6 +250,22 @@ export default function HomeScreen() {
       <h1 className="sr-only">리픽</h1>
 
       {!blank && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
+      {digging && scoped && (
+        <div className="-mt-2 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5" role="group" aria-label="찾은 자료 종류">
+          {KINDS.map(([k, name, is]) => {
+            const n = scoped.filter((p) => is(p) && (!strict || exactIds.has(p.id))).length;
+            return (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`h-8 rounded-full px-3 text-sm ${kind === k ? "bg-ink text-white" : `border border-neutral-200 text-neutral-700 hover:border-neutral-500 ${n ? "" : "opacity-50"}`}`}>
+                {name} {n}
+              </button>
+            );
+          })}
+          <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="비슷한 말 · 사진 속 · 색 · 오타로 넓혀 찾은 것은 빼요">
+            <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-ink" /> 정확히 일치만
+          </label>
+        </div>
+      )}
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
@@ -266,18 +308,18 @@ export default function HomeScreen() {
               </p>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
                 <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
-                <SelectButton label="프로젝트에 담기" />
+                <SelectButton label="프로젝트에 담기" bring />
               </div>
             </div>
-            {someIds.size === 0 && wideIds.size === 0 ? (
-              <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
-            ) : (
-              (() => {
-                // 정확히 맞는 것 → 넓혀 찾은 것(비슷한 말 · 사진 속 · 색 · 일 이름 · 오타) → 하나만 맞는 것 (D202 · D203)
+            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} />
+            {(() => {
+                // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
                 const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));
+                const named = exact.filter((p) => found!.named.has(p.id));
+                const memo = exact.filter((p) => !found!.named.has(p.id) && found!.memoed.has(p.id));
+                const near = exact.filter((p) => !found!.named.has(p.id) && !found!.memoed.has(p.id));
                 const wide = results.filter((p) => wideIds.has(p.id));
                 const one = results.filter((p) => someIds.has(p.id));
-                const many = query.trim().split(/\s+/).length > 1 || someIds.size > 0;
                 const part = (title: string, list: typeof results, first: boolean) =>
                   list.length > 0 && (
                     <>
@@ -288,13 +330,13 @@ export default function HomeScreen() {
                 return (
                   <>
                     {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-neutral-500">모든 말이 다 맞는 자료는 없어요</p>}
-                    {part(`${many ? "모두 " : ""}정확히 맞는 자료 ${exact.length}개`, exact, true)}
-                    {part(`${many ? "모두 맞지만 " : ""}비슷한 말 · 사진 속 · 색으로 찾은 자료 ${wide.length}개`, wide, exact.length === 0)}
+                    {part(`정확히 일치하는 자료 ${named.length}개 · 파일 이름 · 제목`, named, true)}
+                    {part(`메모에서 찾은 자료 ${memo.length}개 · 메모 · 설명 · 문서 속`, memo, named.length === 0)}
+                    {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 비슷한 말 · 사진 속 · 색`, [...near, ...wide], named.length === 0 && memo.length === 0)}
                     {part(`하나만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
                   </>
                 );
-              })()
-            )}
+              })()}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
@@ -305,6 +347,7 @@ export default function HomeScreen() {
               </button>
             )}
             <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
+            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none />
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 <span className="text-xs leading-7 text-neutral-400">최근 디그</span>

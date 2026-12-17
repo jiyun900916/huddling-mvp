@@ -18,13 +18,14 @@ import { sampleTail } from "./UsageGuide";
 
 interface Sel {
   on: boolean;
+  bring: boolean; // 📥 [프로젝트에 담기]로 시작했어요 (D211): 담기 버튼 하나만
   ids: Set<string>;
-  start: (id?: string) => void;
+  start: (id?: string, bring?: boolean) => void;
   toggle: (id: string) => void;
   stop: () => void;
   put: (ids: Set<string>) => void;
 }
-const Ctx = createContext<Sel>({ on: false, ids: new Set(), start: () => {}, toggle: () => {}, stop: () => {}, put: () => {} });
+const Ctx = createContext<Sel>({ on: false, bring: false, ids: new Set(), start: () => {}, toggle: () => {}, stop: () => {}, put: () => {} });
 export const useSelecting = () => useContext(Ctx);
 
 /** ✓ 동그라미 */
@@ -67,13 +68,13 @@ export function SelectCover({ pick }: { pick: Pick }) {
   );
 }
 
-export function SelectButton({ className = "", label = "선택" }: { className?: string; label?: string }) {
+export function SelectButton({ className = "", label = "선택", bring = false }: { className?: string; label?: string; bring?: boolean }) {
   const { on, start, stop } = useSelecting();
   return (
     <button
       type="button"
       aria-pressed={on}
-      onClick={() => (on ? stop() : start())}
+      onClick={() => (on ? stop() : start(undefined, bring))}
       className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-sky-600 font-medium text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"} ${className}`}
     >
       {on ? "✓ 고르는 중" : <><Icon name="select" />{` ${label}`}</>}
@@ -99,9 +100,11 @@ export function SelectGroup({ list, label = "모두 선택" }: { list: Pick[]; l
 
 export default function SelectingProvider({ children }: { children: ReactNode }) {
   const [on, setOn] = useState(false);
+  const [bring, setBring] = useState(false);
   const [ids, setIds] = useState<Set<string>>(() => new Set());
-  const start = useCallback((id?: string) => {
+  const start = useCallback((id?: string, toBring = false) => {
     setOn(true);
+    setBring(toBring);
     setIds(new Set(id ? [id] : []));
   }, []);
   const stop = useCallback(() => {
@@ -117,7 +120,7 @@ export default function SelectingProvider({ children }: { children: ReactNode })
       }),
     [],
   );
-  const value = useMemo(() => ({ on, ids, start, toggle, stop, put: setIds }), [on, ids, start, toggle, stop]);
+  const value = useMemo(() => ({ on, bring, ids, start, toggle, stop, put: setIds }), [on, bring, ids, start, toggle, stop]);
   return (
     <Ctx.Provider value={value}>
       {children}
@@ -145,7 +148,7 @@ const TIPS = {
 };
 
 function SelectBar() {
-  const { ids, stop } = useSelecting();
+  const { ids, stop, bring } = useSelecting();
   const path = usePathname();
   const router = useRouter();
   const from = useRef(path);
@@ -198,7 +201,7 @@ function SelectBar() {
       if (asked === "no") return false;
       const done = await bringPicks(items, to);
       if (done.isNew) router.push(`/drawer/${done.drawer.id}`);
-      showUndo(`${n}개를 ‘${done.drawer.name}’에 복사했어요${sampleTail(picks, ids)}`, async () => {
+      showUndo(`${n}개를 ‘${done.drawer.name}’에 ${bring ? "담았어요 · 원본은 그대로예요" : "복사했어요"}${sampleTail(picks, ids)}`, async () => {
         await undoBring(done);
         if (asked === "reopened") await setDrawerStatus(done.drawer.id, "done");
         if (done.isNew) router.push("/");
@@ -270,7 +273,7 @@ function SelectBar() {
       {n > 0 && open && (
         <div role="group" aria-label={open === "move" ? "이동할 프로젝트 고르기" : "복사할 프로젝트 고르기"} className="rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
           <p className="px-2 pb-2 pt-1">
-            <b className="font-medium">{open === "move" ? "어디로 이동할까요?" : "어디에 복사할까요?"}</b>
+            <b className="font-medium">{open === "move" ? "어디로 이동할까요?" : bring ? "어느 프로젝트에 담을까요?" : "어디에 복사할까요?"}</b>
             <span className="ml-2 text-xs text-neutral-500">{open === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
           </p>
           <ul className="max-h-[40vh] overflow-y-auto">
@@ -301,7 +304,7 @@ function SelectBar() {
               className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
             />
             <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-ink px-3 text-sm text-white disabled:opacity-40">
-              만들고 {open === "move" ? "이동" : "복사"}
+              만들고 {open === "move" ? "이동" : bring ? "담기" : "복사"}
             </button>
           </form>
         </div>
@@ -311,6 +314,25 @@ function SelectBar() {
           {TIPS[tip]}
         </p>
       )}
+      {/* 📥 담기 (D211): 목적이 담기면 이동 · 삭제 없이 담기 하나만, 안내는 고정 */}
+      {bring && !open && (
+        <p className="self-center rounded-full bg-white px-3 py-1.5 text-xs text-neutral-700 shadow ring-1 ring-neutral-200">
+          선택한 자료를 복사해서 담아요. 원본은 그대로 유지돼요.
+        </p>
+      )}
+      {bring ? (
+        <div role="toolbar" aria-label="고른 자료 담기" className="flex items-center gap-1 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
+          <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
+            {fail || (n ? `${n}개 골랐어요` : "담을 자료를 눌러 골라요")}
+          </span>
+          <button type="button" disabled={!n || busy} aria-expanded={open === "copy"} onClick={() => setOpen(open === "copy" ? "" : "copy")} className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-40">
+            <Icon name="copy" /> {n ? `선택한 ${n}개 담기` : "담기"}
+          </button>
+          <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>
+            ✕
+          </button>
+        </div>
+      ) : (
       <div role="toolbar" aria-label="고른 자료 정리" className="flex items-center gap-0.5 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
         <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
           {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
@@ -337,6 +359,7 @@ function SelectBar() {
           ✕
         </button>
       </div>
+      )}
     </div>
   );
 }
