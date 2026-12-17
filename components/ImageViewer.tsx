@@ -199,6 +199,16 @@ export default function ImageViewer({
         : ([...stops].reverse().find((s) => s < now - 0.001) ?? 0.1);
     zoomTo(nx);
   };
+  // Ctrl = 1%씩, Ctrl + Shift = 10%씩 (10의 배수로 맞춰요: 42 → 50 → 60)
+  const nudge = (dir: 1 | -1, big: boolean, cx?: number, cy?: number) => {
+    const now = Math.round(scale * 100);
+    const n = big
+      ? dir > 0
+        ? Math.floor(now / 10) * 10 + 10
+        : Math.ceil(now / 10) * 10 - 10
+      : now + dir;
+    zoomTo(Math.max(10, Math.min(800, n)) / 100, cx, cy);
+  };
 
   // ── 자료 바꾸기 (이전 · 다음)
   const go = useCallback(
@@ -246,9 +256,19 @@ export default function ImageViewer({
       onClose();
     } else if (e.key === "ArrowRight") go(1);
     else if (e.key === "ArrowLeft") go(-1);
-    else if (e.key === "+" || e.key === "=") step(1);
-    else if (e.key === "-") step(-1);
-    else if (e.key === "0") zoomTo(null);
+    else if (
+      (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+      (e.ctrlKey || e.metaKey)
+    ) {
+      e.preventDefault();
+      nudge(e.key === "ArrowUp" ? 1 : -1, e.shiftKey);
+    } else if (e.key === "+" || e.key === "=" || e.key === "ArrowUp") {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === "-" || e.key === "ArrowDown") {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === "0") zoomTo(null);
     else if (e.key === "1") zoomTo(1);
     else return;
     wake();
@@ -314,32 +334,49 @@ export default function ImageViewer({
       zoomTo(1, e.clientX - r.left, e.clientY - r.top);
     else zoomTo(null);
   };
-  // 휠: 넘치는 그림은 이동, 다 보이면 확대 · 축소. Ctrl(트랙패드 오므리기)은 늘 확대 · 축소
+  // 휠 (D199-2): 창 어디서든 휠 = 확대 · 축소 (마우스 자리를 가운데로). Ctrl + 휠 · ↑↓ = 1%씩, Ctrl + Shift = 10%씩. 이동은 끌어서. 설명 패널 위에선 그 글만 스크롤
   const boxRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<(e: WheelEvent) => void>(() => {});
+  const wheelAcc = useRef(0);
   const onWheelNow = (e: WheelEvent) => {
+    if (
+      (e.target as HTMLElement | null)?.closest?.('section[aria-label="설명"]')
+    )
+      return;
     e.preventDefault();
     wake();
+    if (!nat) return;
     const r = boxRef.current!.getBoundingClientRect();
-    if (!e.ctrlKey && canPan)
-      setOff(
-        clamp({
-          x: view.x + (e.shiftKey ? e.deltaY : e.deltaX),
-          y: view.y + (e.shiftKey ? 0 : e.deltaY),
-        }),
-      );
-    else
-      zoomTo(
-        scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)),
-        e.clientX - r.left,
-        e.clientY - r.top,
-      );
+    const cx = Math.max(0, Math.min(r.width, e.clientX - r.left));
+    const cy = Math.max(0, Math.min(r.height, e.clientY - r.top));
+    const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (e.ctrlKey || e.metaKey) {
+      // 휠 한 칸(약 100)마다 한 번. 트랙패드처럼 잘게 오는 건 모아서
+      wheelAcc.current += d;
+      const unit = Math.abs(e.deltaY) >= 50 ? Math.abs(d) : 40;
+      while (Math.abs(wheelAcc.current) >= unit) {
+        const dir = wheelAcc.current < 0 ? 1 : -1;
+        wheelAcc.current += dir * unit;
+        nudge(dir, e.shiftKey, cx, cy);
+      }
+      return;
+    }
+    zoomTo(
+      scale *
+        Math.exp(
+          -(Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) *
+            0.0015,
+        ),
+      cx,
+      cy,
+    );
   };
   useEffect(() => {
     wheelRef.current = onWheelNow;
   });
   useEffect(() => {
-    const el = boxRef.current;
+    const el = rootRef.current;
     if (!el) return;
     const on = (e: WheelEvent) => wheelRef.current(e);
     el.addEventListener("wheel", on, { passive: false });
@@ -463,6 +500,7 @@ export default function ImageViewer({
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[60] bg-black/90"
       role="dialog"
       aria-modal="true"
@@ -574,7 +612,7 @@ export default function ImageViewer({
               <button
                 type="button"
                 aria-label="축소"
-                title="축소 (−)"
+                title="축소 (− · ↓ · 휠) · Ctrl = 1% · Ctrl+Shift = 10%"
                 onClick={() => step(-1)}
                 disabled={!nat || scale <= 0.1}
                 className={`${tbtn} w-9 px-0`}
@@ -590,7 +628,7 @@ export default function ImageViewer({
               <button
                 type="button"
                 aria-label="확대"
-                title="확대 (+)"
+                title="확대 (+ · ↑ · 휠) · Ctrl = 1% · Ctrl+Shift = 10%"
                 onClick={() => step(1)}
                 disabled={!nat || scale >= 8}
                 className={`${tbtn} w-9 px-0`}
