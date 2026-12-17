@@ -145,7 +145,7 @@ for (const n of names) {
     await at(...spot); must((await faces.count()) === f0 - 1, "선을 눌러도 안 합쳐져요");
     await hit(page.getByRole("button", { name: /^적용/ })); await W(700); must((await S.count()) === f0 - 1, "적용이 안 돼요");
     await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+z"); await W(); must((await S.count()) === n0 + 2, "되돌리기가 안 돼요");
-    await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await W(); await open(); await hit(dock().filter({ hasText: /^지우개/ }).first()); await W(700); if (phone) await open();
+    await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await W(); await open(); await hit(page.getByRole("button", { name: "그리기 도구 목록" })); await W(); await hit(page.getByRole("menuitemradio", { name: /^지우개/ })); await W(700); if (phone) await open();
     // 폰: 보드 위쪽 빈 곳을 눌러 도구판을 닫아요. 열린 옵션판에 안 겹치게 화면을 조금 내려서 (D177 뒤 보드가 위로 올라옴)
     const away = async () => { await page.evaluate(() => scrollBy(0, 200)); await W(300); const r = await page.getByRole("region", { name: "보드" }).boundingBox(); await at(r.x + r.width / 2, r.y + 22); };
     await hit(page.getByRole("button", { name: "한 변만" })); await W(); if (phone) await away();
