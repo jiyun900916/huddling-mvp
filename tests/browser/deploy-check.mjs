@@ -32,6 +32,11 @@ const bar = (done) => {
 };
 const log = (s) => console.log(s);
 
+// 📊 진행 화면에 준비 단계도 보여요 (설치 · 빌드 중엔 검사 0개라 막대 대신 단계 이름)
+import { RESULT } from "./where.mjs";
+const START = Date.now();
+const phase = (last) => { try { fs.mkdirSync(RESULT, { recursive: true }); fs.writeFileSync(path.join(RESULT, "progress.js"), `window.P=${JSON.stringify({ site: "http://localhost:3100", total: ALL, done: 0, last, groups: TOTAL.map(([name, total]) => ({ name, total, ok: 0, bad: 0, state: "wait" })), finished: null, at: Date.now(), start: START })};`); } catch {} };
+phase("📸 검사할 커밋 꺼내는 중");
 // 1. 커밋 꺼내기
 const sha = sh(`git rev-parse --short ${rev}`);
 log(`📸 검사할 커밋: ${sha} — ${sh(`git log -1 --format=%s ${rev}`)}`);
@@ -44,12 +49,14 @@ const lockNow = fs.readFileSync(path.join(WT, "package-lock.json"), "utf8");
 const stamp = path.join(nm, ".repick-lock");
 if (!fs.existsSync(stamp) || fs.readFileSync(stamp, "utf8") !== lockNow) {
   log("📦 검사 전용 리픽 패키지 설치 중… (처음 한 번 · 2~4분)");
+  phase("📦 패키지 설치 중 (처음 한 번 · 2~4분)");
   execSync("npm ci --no-audit --no-fund", { cwd: WT, stdio: "ignore" });
   fs.writeFileSync(stamp, lockNow);
 }
 
 // 2. 빌드 · 켜기
 log("🔨 검사 전용 리픽 빌드 중… (1~2분)");
+phase("🔨 검사 전용 리픽 빌드 중 (1~2분)");
 execSync("npx next build", { cwd: WT, stdio: "ignore" });
 const server = spawn("npx", ["next", "start", "-p", String(PORT)], { cwd: WT, shell: true, stdio: "ignore" });
 const stop = () => {
@@ -67,6 +74,7 @@ for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 1000));
 }
 log(`🟢 검사 전용 리픽: ${site}\n`);
+phase("🟢 검사 전용 리픽 켜짐 — 검사 시작");
 
 // 3. 전체 검사 — 묶음이 끝날 때마다 막대
 let done = 0, failed = 0;
@@ -78,6 +86,7 @@ run.stdout.on("data", (d) => {
   const lines = buf.split("\n");
   buf = lines.pop();
   for (const l of lines) {
+    if (l.startsWith("   ")) { log(l); continue; } // ❌ 자세한 이유
     const m = l.match(/^(✅|❌) (\w+) · (\S+):/);
     if (!m) continue;
     const name = KO[m[2]] + " " + m[3];

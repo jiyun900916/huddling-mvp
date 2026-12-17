@@ -42,8 +42,9 @@ fs.mkdirSync(RESULT, { recursive: true });
 const PJS = path.join(RESULT, "progress.js");
 const groups = jobs.map(([label, , n]) => ({ name: `${KO[n] ?? n} ${label}`, total: expectOf(label, n), ok: 0, bad: 0, state: "wait" }));
 let doneCount = 0, last = "준비 중", finished = null;
+const START = Date.now();
 const save = () => {
-  const P = { site, total: TOTAL, done: Math.min(doneCount, TOTAL), last, groups, finished, at: Date.now() };
+  const P = { site, total: TOTAL, done: Math.min(doneCount, TOTAL), last, groups, finished, at: Date.now(), start: START };
   try { fs.writeFileSync(PJS, `window.P=${JSON.stringify(P)};`); } catch {}
 };
 fs.writeFileSync(path.join(RESULT, "progress.html"), `<!doctype html><meta charset="utf-8"><title>리픽 검사 진행</title>
@@ -53,11 +54,11 @@ fs.writeFileSync(path.join(RESULT, "progress.html"), `<!doctype html><meta chars
 @keyframes mv{to{background-position:40px 0}}.done .fill{background-color:#1E7A3E}.spin{display:inline-block;width:14px;height:14px;border:2px solid #cbd5e1;border-top-color:#1E2B45;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}table{border-collapse:collapse;margin-top:14px;min-width:420px}td{padding:6px 10px;border-bottom:1px solid #eee}.last{color:#525252;font-size:13px;margin-top:4px;min-height:20px}.done .fill{animation:none}</style>
 <h1>🧪 리픽 검사 진행</h1><div id=site class=last></div><div class=big id=pct>0%</div><div class=bar id=wrap><div class=fill id=fill style="width:0"></div></div>
-<div id=cnt></div><div class=last id=last></div><table id=t></table>
+<div id=cnt></div><div id=eta style="font-size:18px;font-weight:700;margin-top:6px"></div><div id=beat class=last></div><div class=last id=last></div><table id=t></table>
 <script>function tick(){var s=document.createElement("script");s.src="progress.js?t="+Date.now();s.onload=function(){draw();s.remove()};s.onerror=function(){s.remove()};document.body.appendChild(s)}
 function draw(){var P=window.P;if(!P)return;var p=Math.round(P.done/P.total*100);document.getElementById("pct").textContent=(P.finished?(P.finished==="ok"?"✅ ":"❌ "):"")+p+"%";
 document.getElementById("fill").style.width=(P.finished?p:Math.max(p,3))+"%";document.getElementById("wrap").className="bar"+(P.finished?" done":"");document.getElementById("cnt").textContent="검사 "+P.done+" / "+P.total;
-document.getElementById("site").textContent="검사하는 곳: "+P.site;document.getElementById("last").innerHTML=(P.finished?"":"<span class=spin></span>")+P.last;
+document.getElementById("site").textContent="검사하는 곳: "+P.site;var now=Date.now(),el=Math.round((now-P.start)/1000),mm=function(x){return Math.floor(x/60)+"분 "+(x%60)+"초"};var eta=P.finished?"걸린 시간 "+mm(el):(P.done>0?"⏱ 지난 시간 "+mm(el)+" · 남은 시간 약 "+mm(Math.round(el/P.done*(P.total-P.done))):"⏱ 지난 시간 "+mm(el)+" · 첫 검사 기다리는 중");document.getElementById("eta").textContent=eta;var ago=Math.round((now-P.at)/1000);document.getElementById("beat").textContent=P.finished?"":(ago<90?"🟢 살아 있음 — 마지막 소식 "+ago+"초 전":"🟠 "+ago+"초째 소식 없음 (느린 검사 중이거나 멈춤)");document.getElementById("last").innerHTML=(P.finished?"":"<span class=spin></span>")+P.last;
 document.getElementById("t").innerHTML=P.groups.map(function(g){var i=g.state==="ok"?"✅":g.state==="bad"?"❌":g.state==="run"?"<span class=spin></span>":"⏳";return "<tr><td>"+i+"</td><td>"+g.name+"</td><td>"+g.ok+" / "+g.total+(g.bad?" · 안 됨 "+g.bad:"")+"</td></tr>"}).join("")}
 setInterval(tick,1000);tick();</script>`);
 save();

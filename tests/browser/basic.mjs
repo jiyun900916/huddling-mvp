@@ -239,10 +239,13 @@ for (const n of names) {
     await row.getByRole("button", { name: "모음 펼치기", exact: true }).click(); await page.waitForTimeout(300); must((await pen.count()) === 1, "펼친 줄에 연필 하나"); await page.screenshot({ path: `look-${n}.png` });
     await pen.click(); await dlg.waitFor(); await dlg.getByRole("button", { name: "닫기", exact: true }).click(); await dlg.waitFor({ state: "detached" });
     await row.getByRole("button", { name: "모음 접기", exact: true }).click();
+    // 사파리는 접은 게 저장되기 전에 다음 단계가 새로 고침하면 펼친 채로 남아요 → 접힌 걸 확인하고 저장될 틈을 줘요 (D198)
+    await row.getByRole("button", { name: "모음 펼치기", exact: true }).waitFor(); await page.waitForTimeout(1000);
   });
   await step("프로젝트 색 고르기 · 색 만들기", async () => {
     const can = page.locator("section[id^=shelf-]", { has: page.getByRole("heading", { name: "모음", exact: true }) }).locator(".group\\/can");
-    const open = async () => { await page.goto(SITE); await page.waitForTimeout(1500); await can.getByRole("link").first().click(); await page.waitForURL(/drawer/); await page.getByRole("button", { name: "프로젝트 정보 고치기" }).click(); return page.getByRole("dialog", { name: /프로젝트 정보/ }); };
+    const fold = async () => { const f = page.getByRole("region", { name: "모음 프로젝트", exact: true }).getByRole("button", { name: "모음 접기", exact: true }); if (await f.count()) { await f.click(); await page.waitForTimeout(800); } };
+    const open = async () => { await page.goto(SITE); await page.waitForTimeout(1500); await fold(); await can.getByRole("link").first().click(); await page.waitForURL(/drawer/); await page.getByRole("button", { name: "프로젝트 정보 고치기" }).click(); return page.getByRole("dialog", { name: /프로젝트 정보/ }); };
     // 저장이 늦게 끝나는 브라우저(사파리)도 있어서, 원하는 색이 나올 때까지 몇 번 다시 봐요 (D198)
     const bg = async (want) => { let c = ""; for (let i = 0; i < 4; i++) { await page.goto(SITE); await page.waitForTimeout(1500 + i * 700); c = await can.evaluate((el) => getComputedStyle(el).backgroundColor); if (!want || c === want) break; } return c; };
     const must = (ok, why) => { if (!ok) throw new Error(why); };
