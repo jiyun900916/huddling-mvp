@@ -3,10 +3,9 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
-import Icon, { IconText, type IconName } from "./Icon";
+import Icon, { IconText } from "./Icon";
+import RepickIcon, { type RepickIconName } from "./RepickIcon";
 import { useEffect, useState, type ReactNode } from "react";
-import { TOP_PILL } from "./BackupMenu";
-import { ToolArrow } from "./ToolSelect";
 import { TOURS, TOUR_CATS, type Tour } from "./tours";
 import { getDoneTours } from "@/lib/store";
 import UsageGuide from "./UsageGuide";
@@ -16,19 +15,14 @@ export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저
 /** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
 export const CONTACT_FORM_URL = "";
 
-// 맨 위 버튼을 그림이 아닌 같은 모양으로 그려요 (눌리지는 않아요)
-const Pill = ({ children }: { children: ReactNode }) => (
-  <span className={`mx-0.5 inline-flex items-center gap-1 whitespace-nowrap bg-white align-middle text-xs ${TOP_PILL}`}>{children}</span>
-);
-
-const STEPS: { icon: IconName; title: string; body: ReactNode }[] = [
+const STEPS: { icon: RepickIconName; title: string; body: ReactNode }[] = [
   {
-    icon: "clip",
+    icon: "copy",
     title: "복사하고 붙여넣으세요",
     body: "링크와 캡처 이미지는 Ctrl+V로,\n사진과 문서는 + 추가하기로 모아보세요.",
   },
   {
-    icon: "film",
+    icon: "project",
     title: "프로젝트별로 정리하세요",
     body: "프로젝트를 만들어 자료를 모아보세요.\n편집 아이콘을 눌러 상세 정보를 설정할 수 있어요.",
   },
@@ -43,29 +37,31 @@ const STEPS: { icon: IconName; title: string; body: ReactNode }[] = [
     body: "프로젝트 이름, 메모, 초성으로 검색하고\n전체를 눌러 검색할 프로젝트를 선택하세요.",
   },
   {
-    icon: "select",
+    icon: "collect",
     title: "필요한 자료만 모아보세요",
     body: "최대 3개의 프로젝트에서 자료를 골라\n원본은 그대로 두고 원하는 프로젝트에 담아보세요.",
   },
   {
-    icon: "box",
+    icon: "archive",
     title: "소중한 자료를 백업하세요",
     body: (
       <>
         자료는 이 브라우저에만 저장돼요.
-        <span className="mt-2 block">
-          <Pill>
-            <Icon name="box" /> 백업 내려받기
-            <ToolArrow />
-          </Pill>
-          로 백업 파일을 저장하고
-        </span>
-        <span className="mt-1.5 block">
-          <Pill>
-            <Icon name="inbox" /> 불러오기
-          </Pill>
-          로 자료를 복원하세요.
-        </span>
+        <br />
+        ‘백업 내려받기’로 파일을 저장하고
+        <br />
+        ‘불러오기’로 자료를 복원하세요.
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .querySelector('[aria-label="자료는 이 브라우저에만 저장돼요"]')
+              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+          }
+          className="mx-auto mt-4 flex items-center gap-1.5 rounded-lg bg-[#EEF2F7] px-4 py-2 text-sm font-semibold text-[#1F3A5F] hover:bg-[#E3E9F1]"
+        >
+          자료 백업 및 복원 따라 하기 <Icon name="next" />
+        </button>
       </>
     ),
   },
@@ -145,6 +141,10 @@ const FAQ: { group: string; list: { q: string; a: string }[] }[] = [
       {
         q: "사진 [⋮] 메뉴의 ‘검토’는 뭐예요?",
         a: "시안 · 최종본 사진에만 나와요. [버전 노트로 보기]는 그 버전 노트를 펼치고, [바뀐 점 적기]는 노트 목록에 바로 쓰게 해요. 노트의 시간 · 작업 · 메모를 눌러도 바로 고칠 수 있어요.",
+      },
+      {
+        q: "수정 요청은 어디에 적고, 처리한 건 어떻게 남겨요?",
+        a: "시안 · 최종본 노트의 ‘수정 요청’에 적어요. 누가 말했는지 · 언제까지를 고를 수 있고, 모르거나 표시하기 싫으면 비워 둬요. ○를 누르면 ‘완료한 요청’으로 옮겨 가고 바로 아래 ↪ 칸에 어떻게 처리했는지 적어요. 일정 > 할 일, 보드 포스트잇 ☐도 체크하면 ↪ 줄이 생겨요.",
       },
       {
         q: "스티커로 만든 사진은 어디서 찾아요?",
@@ -260,12 +260,95 @@ const FAQ: { group: string; list: { q: string; a: string }[] }[] = [
   },
 ];
 
-const TABS: { tab: HelpTab; label: string }[] = [
-  { tab: "usage", label: "[:info:] 이용 안내" }, // 이용 안내를 맨 앞에 (사용자 요청)
-  { tab: "guide", label: "[:read:] 사용 방법" },
-  { tab: "faq", label: "[:help:] 자주 묻는 질문" },
-  { tab: "contact", label: "[:chat:] 1:1 문의" },
+const TABS: { tab: HelpTab; label: string; icon: RepickIconName }[] = [
+  { tab: "usage", label: "이용 안내", icon: "info" }, // 이용 안내를 맨 앞에 (사용자 요청)
+  { tab: "guide", label: "사용 방법", icon: "guide" },
+  { tab: "faq", label: "자주 묻는 질문", icon: "faq" },
+  { tab: "contact", label: "1:1 문의", icon: "contact" },
 ];
+
+/** 💾 자료는 이 브라우저에만 저장돼요 — 백업 · 보관 · 불러오기 따라 하기 (사용 방법 · 자주 묻는 질문) */
+const KEEP = [
+  ["keep-backup", "백업 내려받기"],
+  ["keep-one", "파일 보관"],
+  ["keep-restore", "불러오기"],
+] as const;
+function BackupCard({
+  done,
+  onTour,
+  compact,
+}: {
+  done: string[];
+  onTour: (t: Tour) => void;
+  compact?: boolean;
+}) {
+  const first = TOURS.find((t) => t.id === "keep-backup");
+  const next = KEEP.find(([id]) => !done.includes(id))?.[0]; // 아직 안 해 본 첫 단계만 노랑
+  return (
+    <section
+      aria-label="자료는 이 브라우저에만 저장돼요"
+      className="mt-2 rounded-xl bg-[#F2F5F9] p-4 ring-1 ring-[#DCE3EC]"
+    >
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+        <RepickIcon name="archive" accent size={20} />
+        자료는 이 브라우저에만 저장돼요
+      </h4>
+      <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+        기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내려받아
+        보관하세요.
+      </p>
+      {compact ? (
+        first && (
+          <button
+            type="button"
+            onClick={() => onTour(first)}
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A5F] hover:underline"
+          >
+            백업 방법 따라 하기 <Icon name="next" />
+          </button>
+        )
+      ) : (
+        <ol className="mt-3 flex flex-col divide-y divide-[#DCE3EC] rounded-lg bg-white ring-1 ring-[#DCE3EC]">
+          {KEEP.map(([id, name], i) => {
+            const t = TOURS.find((x) => x.id === id);
+            const ok = done.includes(id);
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  disabled={!t}
+                  onClick={() => t && onTour(t)}
+                  className={`group/tour flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-neutral-50 ${ok ? "text-neutral-400 hover:text-neutral-900" : ""}`}
+                >
+                  <span
+                    aria-hidden
+                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${ok ? "bg-emerald-600 text-white" : id === next ? "bg-[#F5B91F] text-neutral-900" : "bg-[#E6EBF2] text-neutral-600"}`}
+                  >
+                    {ok ? "✓" : `0${i + 1}`}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {name}
+                    {ok && <span className="sr-only"> (해 봤어요)</span>}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#1F3A5F]">
+                    {ok ? (
+                      <span className="text-neutral-400 group-hover/tour:text-[#1F3A5F]">
+                        다시 하기
+                      </span>
+                    ) : (
+                      `${t && t.steps.length > 1 ? `${t.steps.length}단계 ` : ""}따라 하기`
+                    )}{" "}
+                    <Icon name="next" />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
 
 export default function HelpDialog({
   tab,
@@ -296,7 +379,10 @@ export default function HelpDialog({
   const last = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
+    <div
+      className="fixed inset-0 z-[92] flex items-end justify-center bg-black/40 sm:items-center"
+      onMouseDown={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -305,7 +391,11 @@ export default function HelpDialog({
         className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-1 border-b border-neutral-100 px-3 pt-3">
-          <div role="tablist" aria-label="도움말 종류" className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            role="tablist"
+            aria-label="도움말 종류"
+            className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {TABS.map((t) => (
               <button
                 key={t.tab}
@@ -314,10 +404,12 @@ export default function HelpDialog({
                 aria-selected={tab === t.tab}
                 onClick={() => onTab(t.tab)}
                 className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
-                  tab === t.tab ? "border-neutral-900 font-medium text-neutral-900" : "border-transparent text-neutral-400 hover:text-neutral-700"
+                  tab === t.tab
+                    ? "border-neutral-900 font-medium text-neutral-900"
+                    : "border-transparent text-neutral-400 hover:text-neutral-700"
                 }`}
               >
-                <IconText>{t.label}</IconText>
+                <RepickIcon name={t.icon} size={16} /> {t.label}
               </button>
             ))}
           </div>
@@ -337,16 +429,21 @@ export default function HelpDialog({
               <p className="text-xs text-neutral-400">
                 {step + 1} / {STEPS.length}
               </p>
-              <div aria-hidden className="grid h-16 w-16 place-items-center rounded-2xl bg-neutral-100 text-3xl leading-none">
-                <Icon name={s.icon} />
-              </div>
+              <RepickIcon name={s.icon} tile accent size={64} />
               <h2 className="text-lg font-semibold">{s.title}</h2>
               <p className="min-h-[4.5rem] whitespace-pre-line text-sm leading-relaxed text-neutral-600">
-                {typeof s.body === "string" ? <IconText>{s.body}</IconText> : s.body}
+                {typeof s.body === "string" ? (
+                  <IconText>{s.body}</IconText>
+                ) : (
+                  s.body
+                )}
               </p>
               <div className="flex gap-1.5" aria-hidden>
                 {STEPS.map((_, i) => (
-                  <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`} />
+                  <span
+                    key={i}
+                    className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-neutral-900" : "w-1.5 bg-neutral-300"}`}
+                  />
                 ))}
               </div>
               <div className="mt-2 flex w-full gap-2">
@@ -367,17 +464,37 @@ export default function HelpDialog({
                 </button>
               </div>
 
-              <section aria-label="따라 해 보기" className="mt-4 w-full border-t border-neutral-100 pt-4 text-left">
+              <section
+                aria-label="따라 해 보기"
+                className="mt-4 w-full border-t border-neutral-100 pt-4 text-left"
+              >
                 <h2 className="text-sm font-semibold">따라 해 보기</h2>
-                <p className="mt-0.5 text-xs text-neutral-500">해 보고 싶은 것만 골라요. 예시 프로젝트에서 하니 내 자료는 그대로예요.</p>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  해 보고 싶은 것만 골라요. 예시 프로젝트에서 하니 내 자료는
+                  그대로예요.
+                </p>
                 {TOUR_CATS.map(({ cat, label }) => {
+                  if (cat === "keep")
+                    return (
+                      <div
+                        key={cat}
+                        className="mt-5 border-t border-neutral-100 pt-5"
+                      >
+                        <h3 className="text-xs font-medium text-neutral-500">
+                          자료 백업 및 복원
+                        </h3>
+                        <BackupCard done={done} onTour={onTour} />
+                      </div>
+                    );
                   const all = TOURS.filter((t) => t.cat === cat);
                   const open = more.includes(cat);
                   const list = open ? all : all.filter((t) => t.basic);
                   const hidden = all.length - all.filter((t) => t.basic).length;
                   return (
                     <div key={cat} className="mt-3">
-                      <h3 className="text-xs font-medium text-neutral-500">{label}</h3>
+                      <h3 className="text-xs font-medium text-neutral-500">
+                        {label}
+                      </h3>
                       <ul className="mt-1 flex flex-col">
                         {list.map((t) => {
                           const ok = done.includes(t.id);
@@ -386,7 +503,7 @@ export default function HelpDialog({
                               <button
                                 type="button"
                                 onClick={() => onTour(t)}
-                                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm hover:bg-neutral-50"
+                                className={`group/tour flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm hover:bg-neutral-50 ${ok ? "text-neutral-400 hover:text-neutral-900" : ""}`}
                               >
                                 <span
                                   aria-hidden
@@ -396,10 +513,26 @@ export default function HelpDialog({
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   {t.name}
-                                  {ok && <span className="sr-only"> (해 봤어요)</span>}
+                                  {ok && (
+                                    <span className="sr-only">
+                                      {" "}
+                                      (해 봤어요)
+                                    </span>
+                                  )}
                                 </span>
-                                {t.basic && <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">기본</span>}
-                                <span className="shrink-0 text-xs text-neutral-400">{t.steps.length}단계</span>
+                                {ok && (
+                                  <span className="hidden shrink-0 text-xs font-medium text-neutral-700 group-hover/tour:inline">
+                                    다시 하기
+                                  </span>
+                                )}
+                                {t.basic && (
+                                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">
+                                    기본
+                                  </span>
+                                )}
+                                <span className="shrink-0 text-xs text-neutral-400">
+                                  {t.steps.length}단계
+                                </span>
                               </button>
                             </li>
                           );
@@ -409,7 +542,11 @@ export default function HelpDialog({
                         <button
                           type="button"
                           aria-expanded={open}
-                          onClick={() => setMore((m) => (open ? m.filter((c) => c !== cat) : [...m, cat]))}
+                          onClick={() =>
+                            setMore((m) =>
+                              open ? m.filter((c) => c !== cat) : [...m, cat],
+                            )
+                          }
                           className="mt-0.5 rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-50"
                         >
                           {open ? "접기 ▴" : `더 보기 ${hidden}개 ▾`}
@@ -426,17 +563,27 @@ export default function HelpDialog({
             <div className="flex flex-col gap-6">
               {FAQ.map((g) => (
                 <section key={g.group} aria-label={g.group}>
-                  <h3 className="border-b border-neutral-200 pb-1.5 text-xs font-medium text-neutral-500">{g.group}</h3>
+                  <h3 className="border-b border-neutral-200 pb-1.5 text-xs font-medium text-neutral-500">
+                    {g.group}
+                  </h3>
+                  {g.group === "저장" && (
+                    <BackupCard compact done={done} onTour={onTour} />
+                  )}
                   <div className="flex flex-col divide-y divide-neutral-100">
                     {g.list.map((f) => (
                       <details key={f.q} name="faq" className="group">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
                           {f.q}
-                          <span aria-hidden className="text-neutral-400 transition-transform group-open:rotate-180">
+                          <span
+                            aria-hidden
+                            className="text-neutral-400 transition-transform group-open:rotate-180"
+                          >
                             ▾
                           </span>
                         </summary>
-                        <p className="pb-4 text-sm leading-relaxed text-neutral-600"><IconText>{f.a}</IconText></p>
+                        <p className="pb-4 text-sm leading-relaxed text-neutral-600">
+                          <IconText>{f.a}</IconText>
+                        </p>
                       </details>
                     ))}
                   </div>
@@ -450,10 +597,12 @@ export default function HelpDialog({
           {tab === "contact" && (
             <div className="flex flex-col gap-3 text-sm leading-relaxed text-neutral-600">
               <p>
-                불편한 점, 바랐던 기능, 궁금한 걸 편하게 남겨 주세요. 읽고 답이 필요하면 적어 주신 연락처로 답해 드려요.
+                불편한 점, 바랐던 기능, 궁금한 걸 편하게 남겨 주세요. 읽고 답이
+                필요하면 적어 주신 연락처로 답해 드려요.
               </p>
               <p className="rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
-                <Icon name="lock" /> 리픽에 모은 자료는 같이 보내지 않아요. 폼에 직접 쓴 글만 전해져요.
+                <Icon name="lock" /> 리픽에 모은 자료는 같이 보내지 않아요. 폼에
+                직접 쓴 글만 전해져요.
               </p>
               {CONTACT_FORM_URL ? (
                 <a
@@ -465,7 +614,9 @@ export default function HelpDialog({
                   문의 폼 열기 ↗
                 </a>
               ) : (
-                <p className="mt-1 rounded-xl bg-neutral-100 py-2.5 text-center text-neutral-500">문의 창구를 준비하고 있어요</p>
+                <p className="mt-1 rounded-xl bg-neutral-100 py-2.5 text-center text-neutral-500">
+                  문의 창구를 준비하고 있어요
+                </p>
               )}
             </div>
           )}

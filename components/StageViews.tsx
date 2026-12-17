@@ -22,7 +22,8 @@ import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
-import { listPicks, renameTopic, setApproved, updatePickChanges } from "@/lib/store";
+import CheckLines from "./CheckLines";
+import { listPicks, renameTopic, setApproved, updatePickAsks, updatePickChanges } from "@/lib/store";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
@@ -489,6 +490,7 @@ function NoteSpread({
             <Icon name="clock" /> {stampText(stampOf(pick))}
           </time>
         </InfoButton>
+        <CheckLines kind="note" title="수정 요청" lines={pick.asks ?? []} onSave={(next) => updatePickAsks(pick.id, next)} />
         <ChangeList pick={pick} title={changesTitle} />
         <MemoLine pick={pick} />
         {foot}

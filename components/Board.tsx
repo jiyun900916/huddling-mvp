@@ -4946,7 +4946,8 @@ function TextFace({
     const n = boxAt(t.value, t.selectionStart);
     if (n < 0) return;
     const next = checkLine(t.value, n);
-    onDraft(next, next.split("\n").slice(0, n + 1).join("\n").length);
+    const on = lineOf(next.split("\n")[n] ?? "").on; // 체크했으면 ↪ 줄 끝으로 — 바로 처리 내용을 적게 (D186)
+    onDraft(next, next.split("\n").slice(0, n + (on ? 2 : 1)).join("\n").length);
   };
   /** 글 막대 · 색 만들기를 쓰러 간 건 글쓰기를 끝낸 게 아니에요 (D77) */
   const left = (e: React.FocusEvent) => {

@@ -103,15 +103,19 @@ function indent(text: string, from: number, to: number, by: 1 | -1): NoteEdit {
 export const applyList = (text: string, from: number, to: number, act: ListAct): NoteEdit =>
   act === "in" || act === "out" ? indent(text, from, to, act === "in" ? 1 : -1) : toggleMark(text, from, to, act);
 
-/** n번째 줄 체크 ☐ ↔ ☑ */
+/** ↪ 처리 내용 줄 (D186): 체크한 줄 바로 아래, 한 칸 들여서 */
+export const DONE_HEAD = "↪ ";
+const doneLine = (line: string | undefined, depth: number) => line !== undefined && line.startsWith(tabs(depth + 1) + "↪");
+
+/** n번째 줄 체크 ☐ ↔ ☑. 체크하면 아래에 "↪ " 줄을 붙이고, 풀면 비어 있는 ↪ 줄만 떼요 (D186) */
 export function checkLine(text: string, n: number): string {
-  return text
-    .split("\n")
-    .map((line, i) => {
-      const l = lineOf(line);
-      return i === n && l.mark === "box" ? tabs(l.depth) + (l.on ? "☐" : "☑") + line.slice(l.depth + 1) : line;
-    })
-    .join("\n");
+  const lines = text.split("\n");
+  const l = lineOf(lines[n] ?? "");
+  if (l.mark !== "box") return text;
+  lines[n] = tabs(l.depth) + (l.on ? "☐" : "☑") + lines[n].slice(l.depth + 1);
+  if (!l.on && !doneLine(lines[n + 1], l.depth)) lines.splice(n + 1, 0, tabs(Math.min(l.depth + 1, DEPTH_MAX)) + DONE_HEAD);
+  else if (l.on && doneLine(lines[n + 1], l.depth) && !lines[n + 1].trim().slice(1).trim()) lines.splice(n + 1, 1);
+  return lines.join("\n");
 }
 
 /** 쓰는 칸에서 누른 자리가 체크칸이면 몇 번째 줄인지 (아니면 -1) */

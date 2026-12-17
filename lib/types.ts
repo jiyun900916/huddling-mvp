@@ -41,6 +41,7 @@ export interface Pick {
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
   changes?: string[]; // ✍️ 바뀐 점 목록 (D55, 컨펌 자료 · 최종본)
+  asks?: CheckLine[]; // 📮 받은 수정 요청 (D186) — ○ 남음 / ✓ 처리함 + ↳ 처리 내용
   origin?: SampleOrigin; // 🎁 예시 자료 출처 (D174). 없으면 내가 넣은 자료 · 복사 · 이동 · 백업해도 따라가요
   createdAt: string;
   updatedAt: string;
@@ -66,6 +67,16 @@ export const PICK_STAGES = [
 ] as const;
 export type PickStage = (typeof PICK_STAGES)[number][0];
 export const TOPIC_MAX = 30;
+/** ✓ 처리 기록 한 줄 (D186): 누가 · 언제 적었고, 처리하면 누가 · 언제 · 어떻게 */
+export interface CheckLine {
+  id: string;
+  text: string;
+  by: string; // 누가 적었는지 ("나" · "클라이언트" · 직접 쓴 이름)
+  at: string; // 언제 적었는지 (ISO)
+  due?: string; // 언제까지 원하는지 (YYYY-MM-DD)
+  done?: { by: string; at: string; how: string }; // ✓ 처리함 — how = ↳ 어떻게 처리했는지 (빈 값 가능)
+}
+export const CHECK_BY_LEN = 20;
 export const CHANGES_MAX = 20; // ✍️ 바뀐 점 줄 수 (D55) [가정]
 export const CHANGE_LEN = 80;
 
@@ -123,6 +134,11 @@ export interface DayCheck {
   taskId?: string; // 카테고리 = 일정의 일
   auto?: string; // 자료에서 채운 할 일 (일 id:단계, D156). 고쳤을 때만 저장돼요
   own?: boolean; // 자동으로 채운 것의 진행 상황을 직접 골랐어요
+  by?: string; // ✓ 처리 기록 (D186): 누가 지시했는지 (빈 값 = 공란 · 없음 · 모름 · 이름)
+  at?: string; // 언제 적었는지 (ISO)
+  doneBy?: string; // 누가 처리했는지 (완료로 바꾸면 '나')
+  doneAt?: string; // 언제 처리했는지
+  how?: string; // ↳ 어떻게 처리했는지
 }
 export interface Schedule {
   tasks: PlanTask[];

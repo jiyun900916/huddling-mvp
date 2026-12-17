@@ -6,6 +6,8 @@
 
 import { useState } from "react";
 import { colorOf } from "./Schedule";
+import { ToolArrow } from "./ToolSelect";
+import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
 import { StateIcon, StateMenu, stateColor, stateName, statePill, stateTextColor } from "./WorkState";
 import { RANK_ORDER, isOver, rankAt, rankOf, spanName, spanOf, stateOf, stepSpan, withState, type Idea, type Row, type Span } from "@/lib/todos";
 import { WORK_STATES, type DayCheck, type PlanTask, type TodoRank, type TodoState } from "@/lib/types";
@@ -38,24 +40,24 @@ export function StateDots({ list }: { list: DayCheck[] }) {
 const PILL = "h-7 max-w-full cursor-pointer appearance-none truncate rounded-full border-0 px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
 
 /** 할 일 하나의 [진행 상황] [우선순위] [카테고리] */
-export function TodoPills({ item, tasks, onPatch, noTask }: { item: DayCheck; tasks: PlanTask[]; onPatch: (c: DayCheck) => void; noTask?: boolean }) {
+export function TodoPills({ item, tasks, onPatch, noTask, only }: { item: DayCheck; tasks: PlanTask[]; onPatch: (c: DayCheck) => void; noTask?: boolean; only?: "state" | "rank" | "task" }) {
   const task = tasks.find((t) => t.id === item.taskId);
   const tint = task ? { background: `${colorOf(task.color)}40` } : undefined;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1">
-      <StateMenu
+      {(!only || only === "state") && <StateMenu
         state={stateOf(item)}
         label={`${item.text} 진행 상황: ${stateName(stateOf(item))}`}
         onPick={(s) => onPatch(withState(item, s))}
         className={`${PILL} inline-flex items-center gap-1.5 pl-2 font-medium ${statePill(stateOf(item))}`}
-      />
-      <span className="relative inline-flex">
+      />}
+      {(!only || only === "rank") && <span className="relative inline-flex">
         {rankOf(item) === "urgent" && <StateIcon state="urgent" className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2" />}
         <select aria-label={`${item.text} 우선순위`} title="우선순위" value={rankOf(item)} onChange={(e) => onPatch({ ...item, rank: e.target.value as TodoRank })} className={`${PILL} ${rankOf(item) === "urgent" ? "pl-7 font-medium" : ""} ${RANKS[rankOf(item)][1]}`}>
           {RANK_ORDER.map((k) => <option key={k} value={k}>{RANKS[k][0]}</option>)}
         </select>
-      </span>
-      {noTask ? null : item.auto ? (
+      </span>}
+      {only && only !== "task" ? null : noTask ? null : item.auto ? (
         // 자동으로 채운 것은 그 일의 단계라서 카테고리를 바꾸지 않아요
         <span className="inline-block h-7 max-w-32 truncate rounded-full px-2.5 text-xs leading-7 text-neutral-800" style={tint}>{task?.name}</span>
       ) : (
@@ -75,6 +77,30 @@ export function TodoPills({ item, tasks, onPatch, noTask }: { item: DayCheck; ta
   );
 }
 
+/** 표 칸: 작업명 · 요청자 · 상태 · 우선순위 · 기한 · ⋯ (폰은 줄바꿈) */
+const GRID = "flex flex-wrap items-center gap-x-2 gap-y-1 sm:grid sm:grid-cols-[minmax(0,1fr)_5.5rem_6.5rem_5rem_3.5rem_2rem] sm:gap-x-1";
+/** 요청자 칸: 공란은 —, 없음 · 모름(?) · 이름 */
+const whoText = (by?: string) => (!by ? "—" : by === "나" ? "없음" : by === "모름" ? "?" : by);
+
+/** ⋯ 더 보기: 지우기 */
+function RowMore({ label, onRemove }: { label: string; onRemove: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative flex justify-center max-sm:ml-auto" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <button type="button" aria-label={`${label} 더 보기`} aria-expanded={open} onClick={() => setOpen(!open)} className="h-7 w-7 rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800">
+        ⋯
+      </button>
+      {open && (
+        <span role="menu" className="absolute top-8 right-0 z-20 w-28 rounded-xl bg-white p-1 shadow-lg ring-1 ring-black/5">
+          <button type="button" role="menuitem" aria-label={`${label} 지우기`} onClick={onRemove} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-red-600 hover:bg-red-50">
+            지우기
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** 몇 개 중 몇 개 끝났나요 + 진행 막대 */
 export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
   const done = list.filter(isOver).length;
@@ -86,7 +112,7 @@ export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
           return n ? <span key={k} style={{ width: `${(n / list.length) * 100}%`, background: stateColor(k) }} /> : null;
         })}
       </span>
-      <span className="tabular-nums">{done}/{list.length}</span>
+      <span className="font-medium whitespace-nowrap text-emerald-700 tabular-nums">{done}/{list.length} 완료</span>
     </span>
   );
 }
@@ -224,6 +250,9 @@ export function TodoBoard({
   const [day, setDay] = useState(today);
   const [taskId, setTaskId] = useState("");
   const [rank, setRank] = useState<TodoRank>("mid");
+  const [who, setWho] = useState(lastWho); // ✓ 누가 지시했는지 (D186)
+  const [hide, setHide] = useHideTags("todo");
+  const [openDone, setOpenDone] = useState<string[]>([]); // 완료한 작업을 펼친 묶음
   const [newTask, setNewTask] = useState<string | null>(null);
 
   const range = spanOf(span, at);
@@ -260,10 +289,17 @@ export function TodoBoard({
     setDay(to); // 보고 있는 날에 바로 적게
   };
   const ideas = ideasOf(day || today, taskId || undefined);
+  const { names, doers } = usePeople(all.flatMap((r) => [r.item.by ?? "", r.item.doneBy ?? ""]), who);
+  /** 완료로 바뀌면 처리한 사람 · 때를 붙이고, 다시 풀면 떼요 (D186) */
+  const patch = (d: string, was: DayCheck, next: DayCheck) => {
+    if (!isOver(was) && isOver(next)) next = { ...next, doneBy: next.doneBy ?? "나", doneAt: new Date().toISOString() };
+    else if (isOver(was) && !isOver(next)) next = { ...next, doneBy: undefined, doneAt: undefined };
+    onPatch(d, next);
+  };
   const add = () => {
     const v = text.trim();
     if (!v) return;
-    onAdd(day || today, { id: crypto.randomUUID(), text: v, done: false, state: "todo", rank, taskId: taskId || undefined });
+    onAdd(day || today, { id: crypto.randomUUID(), text: v, done: false, state: "todo", rank, taskId: taskId || undefined, by: who, at: new Date().toISOString() });
     setText("");
   };
   const makeTask = () => {
@@ -354,6 +390,19 @@ export function TodoBoard({
           <select aria-label="새 할 일 우선순위" value={rank} onChange={(e) => setRank(e.target.value as TodoRank)} className={`${field} max-sm:order-2`}>
             {RANK_ORDER.map((k) => <option key={k} value={k}>{RANKS[k][0]}</option>)}
           </select>
+          <span className={`${field} flex items-center gap-1 max-sm:order-2`}>
+            <span className="text-xs text-neutral-400">누가</span>
+            <WhoPick
+              label="누가 지시했나요?"
+              value={who}
+              names={names}
+              className="text-neutral-700"
+              onPick={(w) => {
+                setWho(w);
+                setLastWho(w);
+              }}
+            />
+          </span>
           <button type="submit" disabled={!text.trim()} className="h-9 shrink-0 rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-40">추가</button>
         </form>
         {newTask !== null && (
@@ -398,56 +447,128 @@ export function TodoBoard({
         <label title="담아 둔 시안 · 최종본을 보고 할 일과 진행 상황을 채워요" className="flex cursor-pointer items-center gap-1.5 text-xs text-neutral-600">
           <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-neutral-900" /> 프로젝트 자료에서 자동으로 채우기
         </label>
+        <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">
+          {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}
+        </button>
       </div>
 
       {!groups.length && <p className="py-10 text-center text-sm text-neutral-500">{inSpan.length ? "여기에 맞는 할 일이 없어요" : span === "all" ? "아직 할 일이 없어요" : "이 기간에는 할 일이 없어요"}</p>}
-      {groups.map((g) => (
-        <section key={g.key} aria-label={g.name} className="flex flex-col">
-          <div className="flex min-h-9 items-center gap-2 border-b border-neutral-200 pb-1.5">
-            {g.state ? <StateIcon state={g.state} size={16} /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
-            <h3 className="min-w-0 truncate text-sm font-semibold">{g.name}</h3>
-            <span className="text-xs text-neutral-400">{g.rows.length}</span>
-            {by !== "state" && g.whole.length > 0 && <span className="ml-auto"><Progress list={g.whole} /></span>}
-          </div>
-          {!g.rows.length && <p className="px-1 py-2.5 text-xs text-neutral-400">할 일이 없어요</p>}
-          <ul className="divide-y divide-neutral-100">
-            {g.rows.map(({ day: d, item, hint }) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
-                <span className="flex min-w-52 flex-1 items-center gap-2 max-sm:basis-full">
-                  <span aria-hidden className="h-6 w-1 shrink-0 rounded-full" style={{ background: stateColor(stateOf(item)) }} />
-                  <input type="checkbox" checked={item.done} aria-label={`${item.text} 완료`} onChange={() => onPatch(d, withState(item, item.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-neutral-900" />
-                  <TodoText item={item} hint={hint} onPatch={(c) => onPatch(d, c)} onRemove={() => onRemove(d, item)} />
+      {groups.map((g) => {
+        const split = by !== "state"; // 상태별로 묶으면 완료 묶음이 따로 있어요
+        const openRows = split ? g.rows.filter((r) => !isOver(r.item)) : g.rows;
+        const doneRows = split ? g.rows.filter((r) => isOver(r.item)) : [];
+        const showDone = openDone.includes(g.key);
+        const row = ({ day: d, item, hint }: Row) => (
+          <li key={item.id} className="group/row flex flex-col py-1.5">
+            <div className={GRID}>
+              <span className="flex min-w-0 items-center gap-2.5 max-sm:basis-full">
+                <input type="checkbox" checked={item.done} aria-label={`${item.text} 완료`} onChange={() => patch(d, item, withState(item, item.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-emerald-700" />
+                <TodoText item={item} hint={hint} onPatch={(c) => onPatch(d, c)} onRemove={() => onRemove(d, item)} />
+                {by !== "task" && <TodoPills only="task" item={item} tasks={tasks} onPatch={(c) => patch(d, item, c)} />}
+              </span>
+              <span className="truncate text-center text-xs text-neutral-600 max-sm:hidden" title="요청자">
+                {whoText(item.by)}
+              </span>
+              <span className="flex justify-center">
+                <TodoPills only="state" item={item} tasks={tasks} onPatch={(c) => patch(d, item, c)} />
+              </span>
+              <span className="flex justify-center">
+                <TodoPills only="rank" item={item} tasks={tasks} onPatch={(c) => patch(d, item, c)} />
+              </span>
+              {/* 날짜를 누르면 달력이 열려요 */}
+              <label
+                className={`relative mx-auto h-7 w-12 shrink-0 cursor-pointer rounded-full text-center text-xs leading-7 tabular-nums hover:bg-neutral-100 ${!isOver(item) && d < today ? "font-semibold text-rose-600" : "text-neutral-700"}`}
+                title={!isOver(item) && d < today ? "기한이 지났어요" : "기한 바꾸기"}
+              >
+                {Number(d.slice(5, 7))}.{Number(d.slice(8))}
+                <input
+                  type="date"
+                  aria-label={`${item.text} 날짜`}
+                  value={d}
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.showPicker();
+                    } catch {
+                      // 달력을 못 여는 브라우저는 칸에 바로 적어요
+                    }
+                  }}
+                  onChange={(e) => e.target.value && e.target.value !== d && onMove(d, e.target.value, item)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+              <RowMore label={item.text} onRemove={() => onRemove(d, item)} />
+            </div>
+            {isOver(item) && (
+              <div className="flex items-center gap-1.5 pl-6.5">
+                <span aria-hidden className="text-xs text-emerald-700">↪</span>
+                <input
+                  key={item.how ?? ""}
+                  aria-label={`${item.text} 어떻게 처리했는지`}
+                  defaultValue={item.how ?? ""}
+                  maxLength={80}
+                  placeholder="＋ 처리 내용 적기"
+                  onBlur={(e) => {
+                    const v = e.target.value.trim();
+                    if (v !== (item.how ?? "")) onPatch(d, { ...item, how: v || undefined });
+                  }}
+                  onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && (e.target as HTMLInputElement).blur()}
+                  className="h-6 min-w-0 flex-1 rounded px-1 text-xs text-emerald-700 outline-none placeholder:text-neutral-400 focus:bg-neutral-100"
+                />
+                {!hide && (
+                  <Tag
+                    label="처리"
+                    at={item.doneAt}
+                    who={<WhoPick label="누가 처리했나요?" done value={item.doneBy ?? "나"} names={doers} className="font-medium text-neutral-600" onPick={(w) => onPatch(d, { ...item, doneBy: w, doneAt: item.doneAt ?? new Date().toISOString() })} />}
+                  />
+                )}
+              </div>
+            )}
+          </li>
+        );
+        return (
+          <section key={g.key} aria-label={g.name} className="flex flex-col overflow-hidden rounded-xl border border-neutral-200">
+            <div className="flex min-h-11 items-center gap-2 px-3">
+              {g.state ? <StateIcon state={g.state} size={16} /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
+              <h3 className="min-w-0 truncate text-sm font-semibold">{g.name}</h3>
+              <span className="text-xs text-neutral-400">{g.rows.length}</span>
+              {split && g.rows.length > 0 && <span className="ml-2 text-xs text-neutral-500">남은 작업 {openRows.length}개</span>}
+              {by !== "state" && g.whole.length > 0 && (
+                <span className="ml-auto">
+                  <Progress list={g.whole} />
                 </span>
-                <span className="flex min-w-0 items-center gap-1 max-sm:w-full max-sm:pl-9">
-                  <TodoPills item={item} tasks={tasks} onPatch={(c) => onPatch(d, c)} noTask={by === "task" && !!item.auto} />
-                  {/* 날짜를 누르면 달력이 열려요 */}
-                  <label
-                    className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full text-center text-xs leading-7 tabular-nums hover:bg-neutral-100 ${!isOver(item) && d < today ? "text-rose-600" : "text-neutral-500"}`}
-                    title={!isOver(item) && d < today ? "날짜가 지났어요" : "날짜 바꾸기"}
-                  >
-                    {Number(d.slice(5, 7))}.{Number(d.slice(8))}
-                    <input
-                      type="date"
-                      aria-label={`${item.text} 날짜`}
-                      value={d}
-                      onClick={(e) => {
-                        try {
-                          e.currentTarget.showPicker();
-                        } catch {
-                          // 달력을 못 여는 브라우저는 칸에 바로 적어요
-                        }
-                      }}
-                      onChange={(e) => e.target.value && e.target.value !== d && onMove(d, e.target.value, item)}
-                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    />
-                  </label>
-                  <button type="button" aria-label={`${item.text} 지우기`} onClick={() => onRemove(d, item)} className="h-7 w-7 shrink-0 rounded-full text-neutral-300 hover:bg-neutral-100 hover:text-red-600 max-sm:ml-auto">✕</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+              )}
+            </div>
+            {g.rows.length > 0 && (
+              <div className={`${GRID} bg-neutral-50 py-1.5 text-[11px] text-neutral-500 max-sm:hidden`}>
+                <span className="pl-6.5">작업명</span>
+                <span className="text-center">요청자</span>
+                <span className="text-center">상태</span>
+                <span className="text-center">우선순위</span>
+                <span className="text-center">기한</span>
+                <span />
+              </div>
+            )}
+            {!g.rows.length && <p className="px-3 py-2.5 text-xs text-neutral-400">할 일이 없어요</p>}
+            <ul className="divide-y divide-neutral-100 px-3">{openRows.map(row)}</ul>
+            {doneRows.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={showDone}
+                  onClick={() => setOpenDone((o) => (showDone ? o.filter((k) => k !== g.key) : [...o, g.key]))}
+                  className="flex h-9 items-center bg-neutral-50 px-3 text-left text-xs text-neutral-600"
+                >
+                  완료한 작업 <span className="ml-1 font-semibold">{doneRows.length}</span>
+                  <span className="ml-auto flex items-center gap-1 text-[11px] text-neutral-500">
+                    {showDone ? "접기" : "펼치기"} <ToolArrow up={showDone} />
+                  </span>
+                </button>
+                {showDone && <ul className="divide-y divide-neutral-100 px-3">{doneRows.map(row)}</ul>}
+              </>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

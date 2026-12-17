@@ -2,8 +2,8 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Asset, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
-import { CHANGES_MAX, CHANGE_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
+import type { Asset, CheckLine, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
+import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
@@ -772,6 +772,40 @@ export async function updatePickInfo(
   await finished(tx);
   emitChange();
 }
+
+/** 📮 받은 수정 요청 저장 (D186). 글이 빈 줄은 빼요 */
+export async function updatePickAsks(id: string, lines: CheckLine[]): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  const { asks: _a, ...rest } = pick; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const cut = (s: string, n: number) => s.trim().slice(0, n);
+  const asks = lines
+    .map((l) => ({
+      id: l.id,
+      text: cut(l.text, CHANGE_LEN),
+      by: cut(l.by, CHECK_BY_LEN), // 빈 값 = 공란 (D186)
+      at: l.at,
+      ...(l.due && /^\d{4}-\d{2}-\d{2}$/.test(l.due) ? { due: l.due } : {}),
+      ...(l.done ? { done: { by: cut(l.done.by, CHECK_BY_LEN) || "나", at: l.done.at, how: cut(l.done.how, CHANGE_LEN) } } : {}),
+    }))
+    .filter((l) => l.text)
+    .slice(0, CHANGES_MAX);
+  store.put(safe({ ...rest, ...(asks.length ? { asks } : {}), updatedAt: now() } satisfies Pick));
+  await finished(tx);
+  emitChange();
+}
+
+/** ✓ 처리 기록에서 직접 쓴 이름들 (다음에 목록에서 고르게, D186) */
+export const getCheckNames = () => getSetting<string[]>("checkNames");
+export const setCheckNames = (v: string[]) => setSetting("checkNames", v.slice(0, 30));
+
+/** ✓ 처리 기록 꼬리표(누가 · 언제) 숨기기 — 목록 종류마다 따로 (D186) */
+export const getHideCheckTags = () => getSetting<Record<string, boolean>>("hideCheckTags");
+export const setHideCheckTags = (v: Record<string, boolean>) => setSetting("hideCheckTags", v);
 
 /** ✍️ 바뀐 점 목록 저장 (D55). 빈 줄은 빼요 */
 export async function updatePickChanges(id: string, lines: string[]): Promise<void> {
