@@ -19,18 +19,75 @@ import { BRUSHES, colorsOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 import { ToolArrow } from "./ToolSelect";
 
-export type Tool = "select" | "hand" | "lasso" | "pen" | "eraser" | "laser" | "note" | "text" | "path" | "shape" | "frame" | "link" | "stamp" | "comment";
+export type Tool =
+  | "select"
+  | "hand"
+  | "lasso"
+  | "pen"
+  | "eraser"
+  | "laser"
+  | "note"
+  | "text"
+  | "path"
+  | "shape"
+  | "frame"
+  | "link"
+  | "stamp"
+  | "comment";
 /** 편집하기를 눌러야 쓰는 도구 (D74) */
-export const EDIT_TOOLS = new Set<Tool>(["lasso", "note", "text", "path", "shape", "frame", "link"]);
+export const EDIT_TOOLS = new Set<Tool>([
+  "lasso",
+  "note",
+  "text",
+  "path",
+  "shape",
+  "frame",
+  "link",
+]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 [넣기] 목록에서 열어요 */
-type Slot = Tool | "marker" | "insert" | "sticker" | "camera" | "image" | "hide" | "|";
-const VIEW_SLOTS: Slot[] = ["select", "hand", "|", "pen", "eraser", "laser", "|", "stamp", "comment", "|"];
-const EDIT_SLOTS: Slot[] = ["select", "|", "pen", "eraser", "|", "note", "text", "shape", "insert", "|", "frame", "link", "comment", "|"];
+type Slot =
+  Tool | "marker" | "insert" | "sticker" | "camera" | "image" | "hide" | "|";
+const VIEW_SLOTS: Slot[] = [
+  "select",
+  "hand",
+  "|",
+  "pen",
+  "eraser",
+  "laser",
+  "|",
+  "stamp",
+  "comment",
+  "|",
+];
+const EDIT_SLOTS: Slot[] = [
+  "select",
+  "|",
+  "pen",
+  "eraser",
+  "|",
+  "note",
+  "text",
+  "shape",
+  "insert",
+  "|",
+  "frame",
+  "link",
+  "comment",
+  "|",
+];
 /** 묶음 (D159): 옆의 ▴를 누르면 위로 열려요. [도구, 단축키] */
 type Group = "select" | "insert" | "shape";
 const GROUPS: Record<"select" | "insert", [Exclude<Slot, "|">, string][]> = {
-  select: [["select", "V"], ["lasso", "Q"]],
-  insert: [["camera", ""], ["image", ""], ["sticker", ""], ["stamp", "D"]],
+  select: [
+    ["select", "V"],
+    ["lasso", "Q"],
+  ],
+  insert: [
+    ["camera", ""],
+    ["image", ""],
+    ["sticker", ""],
+    ["stamp", "D"],
+  ],
 };
 const MENU_W = 168;
 export type NoteChoice = { bg: string; lined?: boolean };
@@ -38,35 +95,86 @@ export type NoteChoice = { bg: string; lined?: boolean };
 const LONG_PRESS = 450; // ms
 
 function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
-  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const p = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-      {name === "select" && <path d="M5 3.5 L19 10.5 L12.5 12.5 L10 19.5 Z" {...p} />}
+      {name === "select" && (
+        <path d="M5 3.5 L19 10.5 L12.5 12.5 L10 19.5 Z" {...p} />
+      )}
       {name === "hand" && (
         <path
           d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v5.5M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5.5 5.5 0 0 1-4.6-2.5L4.6 13.8a1.5 1.5 0 0 1 2.4-1.8L8 13.5"
           {...p}
         />
       )}
-      {name === "pen" && <path d="M15.5 4.5l4 4L9 19H5v-4L15.5 4.5zM13.5 6.5l4 4" {...p} />}
-      {name === "note" && <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" {...p} />}
+      {name === "pen" && (
+        <path d="M15.5 4.5l4 4L9 19H5v-4L15.5 4.5zM13.5 6.5l4 4" {...p} />
+      )}
+      {name === "note" && (
+        <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" {...p} />
+      )}
       {name === "text" && <path d="M6 6h12M12 6v13M9.5 19h5" {...p} />}
       {name === "hide" && <path d="M7 7l10 10M17 7L7 17" {...p} />}
-      {name === "marker" && <path d="M9 14l-3 3v2h4l1.5-1.5M9 14l7.5-9.5 4 3.5-8 9L9 14zM4 21.5h16" {...p} />}
-      {name === "eraser" && <path d="M8.5 19.5h11M4.6 14.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-7.9 7.9h-3l-3.9-3.9a.9.9 0 0 1 0-1.2zM9 10l6 6" {...p} />}
-      {name === "laser" && <path d="M4.5 19.5l9-9M16.5 3.5v3M20.5 7.5h-3M19.8 4.2l-2 2M13.5 5l1 1M19 10.5l-1-1" {...p} />}
-      {name === "lasso" && <path d="M8 16.5C5 15.7 3.5 13.5 3.5 11 3.5 7 7.3 4.5 12 4.5s8.5 2.5 8.5 6.2-3.8 6.3-8.5 6.3c-1 0-2-.1-2.8-.3M8 16.5a1.8 1.8 0 1 0-.8 2.6c1 .7.6 1.8-.7 2.4" {...p} />}
-      {name === "sticker" && <path d="M20 12.5A8 8 0 1 0 12.5 20M20 12.5L12.5 20M20 12.5c-4.5-.5-8 3-7.5 7.5M9 9.5v.5M14.5 9.5v.5M8.8 13.5c.7.9 1.5 1.3 2.5 1.4" {...p} />}
-      {name === "camera" && <path d="M3.5 7.5h4L9.5 5h5l2 2.5h4v12h-17zM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z" {...p} />}
-      {name === "image" && <path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5zM4.5 16l4.5-4.5 7.5 8M14 14l2-2 3.5 3.5M14.5 8.5h.01" {...p} />}
+      {name === "marker" && (
+        <path
+          d="M9 14l-3 3v2h4l1.5-1.5M9 14l7.5-9.5 4 3.5-8 9L9 14zM4 21.5h16"
+          {...p}
+        />
+      )}
+      {name === "eraser" && (
+        <path
+          d="M8.5 19.5h11M4.6 14.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-7.9 7.9h-3l-3.9-3.9a.9.9 0 0 1 0-1.2zM9 10l6 6"
+          {...p}
+        />
+      )}
+      {name === "laser" && (
+        <path
+          d="M4.5 19.5l9-9M16.5 3.5v3M20.5 7.5h-3M19.8 4.2l-2 2M13.5 5l1 1M19 10.5l-1-1"
+          {...p}
+        />
+      )}
+      {name === "lasso" && (
+        <path
+          d="M8 16.5C5 15.7 3.5 13.5 3.5 11 3.5 7 7.3 4.5 12 4.5s8.5 2.5 8.5 6.2-3.8 6.3-8.5 6.3c-1 0-2-.1-2.8-.3M8 16.5a1.8 1.8 0 1 0-.8 2.6c1 .7.6 1.8-.7 2.4"
+          {...p}
+        />
+      )}
+      {name === "sticker" && (
+        <path
+          d="M20 12.5A8 8 0 1 0 12.5 20M20 12.5L12.5 20M20 12.5c-4.5-.5-8 3-7.5 7.5M9 9.5v.5M14.5 9.5v.5M8.8 13.5c.7.9 1.5 1.3 2.5 1.4"
+          {...p}
+        />
+      )}
+      {name === "camera" && (
+        <path
+          d="M3.5 7.5h4L9.5 5h5l2 2.5h4v12h-17zM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z"
+          {...p}
+        />
+      )}
+      {name === "image" && (
+        <path
+          d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5zM4.5 16l4.5-4.5 7.5 8M14 14l2-2 3.5 3.5M14.5 8.5h.01"
+          {...p}
+        />
+      )}
       {name === "shape" && (
         <>
           <rect x="3.5" y="3.5" width="11" height="11" rx="1.5" {...p} />
           <circle cx="15" cy="15" r="5.5" {...p} />
         </>
       )}
-      {name === "undo" && <path d="M8.5 5L4.5 9l4 4M4.5 9H14a5 5 0 0 1 0 10h-3" {...p} />}
-      {name === "redo" && <path d="M15.5 5l4 4-4 4M19.5 9H10a5 5 0 0 0 0 10h3" {...p} />}
+      {name === "undo" && (
+        <path d="M8.5 5L4.5 9l4 4M4.5 9H14a5 5 0 0 1 0 10h-3" {...p} />
+      )}
+      {name === "redo" && (
+        <path d="M15.5 5l4 4-4 4M19.5 9H10a5 5 0 0 0 0 10h3" {...p} />
+      )}
       {name === "frame" && <path d="M8 4v16M16 4v16M4 8h16M4 16h16" {...p} />}
       {name === "link" && (
         <>
@@ -74,8 +182,18 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
           <path d="M7.5 17C9 10 13 7 19 6.5M15.5 4.5L19 6.5l-2.3 3.2" {...p} />
         </>
       )}
-      {name === "stamp" && <path d="M9.8 13.5c.5-2-1.6-3.6-1.6-6a3.8 3.8 0 0 1 7.6 0c0 2.4-2.1 4-1.6 6M5 17.5v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2zM5 20.5h14" {...p} />}
-      {name === "comment" && <path d="M12 4.5a7.5 7.5 0 1 1-3.6 14.1L4.5 19.5l.9-3.9A7.5 7.5 0 0 1 12 4.5zM9 11h6M9 14h3.5" {...p} />}
+      {name === "stamp" && (
+        <path
+          d="M9.8 13.5c.5-2-1.6-3.6-1.6-6a3.8 3.8 0 0 1 7.6 0c0 2.4-2.1 4-1.6 6M5 17.5v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2zM5 20.5h14"
+          {...p}
+        />
+      )}
+      {name === "comment" && (
+        <path
+          d="M12 4.5a7.5 7.5 0 1 1-3.6 14.1L4.5 19.5l.9-3.9A7.5 7.5 0 0 1 12 4.5zM9 11h6M9 14h3.5"
+          {...p}
+        />
+      )}
       {name === "regions" && (
         <>
           <rect x="3.5" y="4.5" width="7" height="6" rx="1.5" {...p} />
@@ -86,6 +204,9 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
     </svg>
   );
 }
+
+/** 도움말 답에서 보드 도구 단추를 실제 모양 그대로 그릴 때 써요 (D190) */
+export const ToolGlyph = Icon;
 
 /** [짧은 이름, 마우스를 올리면 보이는 설명] */
 const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
@@ -111,10 +232,20 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   hide: ["숨기기", "도구 막대 숨기기"],
 };
 
-export type RegionLink = { id: string; name: string; frame: boolean; x: number; y: number; w: number; h: number };
+export type RegionLink = {
+  id: string;
+  name: string;
+  frame: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
 
 /** 글자 칸에 쓰는 중인가요? (막대 · 버튼은 빼고) */
-const isTyping = (el: Element | null) => !!el?.matches("input:not([type=range]):not([type=file])") && !!el.closest("[data-dock-options]");
+const isTyping = (el: Element | null) =>
+  !!el?.matches("input:not([type=range]):not([type=file])") &&
+  !!el.closest("[data-dock-options]");
 
 export default function ToolDock({
   regions,
@@ -200,7 +331,11 @@ export default function ToolDock({
   // 펜 ↔ 형광펜을 오갈 때 각자 마지막에 쓰던 걸로
   const [penOf, setPenOf] = useState<{ pen: PenStyle; marker: PenStyle }>({
     pen: { brush: "pencil", size: 8, color: colorsOf("pencil")[0][0] },
-    marker: { brush: "highlighter", size: 8, color: colorsOf("highlighter")[0][0] },
+    marker: {
+      brush: "highlighter",
+      size: 8,
+      color: colorsOf("highlighter")[0][0],
+    },
   });
   const grip = (brush: PenStyle["brush"]) => {
     const to = brush === "highlighter" ? "marker" : "pen";
@@ -218,7 +353,12 @@ export default function ToolDock({
     if (!panel) return;
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (!(e instanceof KeyboardEvent) && e.target instanceof Node && rootRef.current?.contains(e.target)) return;
+      if (
+        !(e instanceof KeyboardEvent) &&
+        e.target instanceof Node &&
+        rootRef.current?.contains(e.target)
+      )
+        return;
       setPanel("");
     };
     window.addEventListener("pointerdown", close);
@@ -229,12 +369,27 @@ export default function ToolDock({
     };
   }, [panel]);
 
-  const current: Exclude<Slot, "|"> = tool === "path" ? "text" : edit && tool === "stamp" ? "insert" : tool === "lasso" ? "select" : tool; // 지금 도구가 사는 칸
+  const current: Exclude<Slot, "|"> =
+    tool === "path"
+      ? "text"
+      : edit && tool === "stamp"
+        ? "insert"
+        : tool === "lasso"
+          ? "select"
+          : tool; // 지금 도구가 사는 칸
   // [선택] 칸은 마지막에 쓴 선택 · 올가미를 기억해요 (D159)
   const [lastSel, setLastSel] = useState<"select" | "lasso">("select");
-  if ((tool === "select" || tool === "lasso") && tool !== lastSel) setLastSel(tool);
+  if ((tool === "select" || tool === "lasso") && tool !== lastSel)
+    setLastSel(tool);
   /** 칸에 보일 도구: 묶음 칸은 지금 쓰는 것 */
-  const faceOf = (t: Exclude<Slot, "|">) => (t === "select" && edit ? lastSel : t === "insert" && tool === "stamp" ? "stamp" : t === "pen" && isMarker ? "marker" : t);
+  const faceOf = (t: Exclude<Slot, "|">) =>
+    t === "select" && edit
+      ? lastSel
+      : t === "insert" && tool === "stamp"
+        ? "stamp"
+        : t === "pen" && isMarker
+          ? "marker"
+          : t;
   let slots = edit ? EDIT_SLOTS : VIEW_SLOTS;
   // 막대에 없는 도구를 단축키로 쥐면(편집 중 손바닥 · 레이저) 선택 옆에 잠깐 보여요
   if (!slots.includes(current)) slots = ["select", current, ...slots.slice(1)];
@@ -260,10 +415,22 @@ export default function ToolDock({
   const openGroup = (g: Group, el: HTMLElement, byKey: boolean) => {
     const bar = barRef.current?.getBoundingClientRect();
     const cell = (el.closest("[data-cell]") ?? el).getBoundingClientRect();
-    if (bar) setMenuAt(Math.max(0, Math.min(cell.left - bar.left, bar.width - MENU_W)));
+    if (bar)
+      setMenuAt(
+        Math.max(0, Math.min(cell.left - bar.left, bar.width - MENU_W)),
+      );
     menuFrom.current = el;
     setPanel(panel === g ? "" : g);
-    if (byKey) requestAnimationFrame(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-group-menu] [aria-checked="true"], [data-group-menu] button') ?? [])].find((b) => b.offsetParent)?.focus());
+    if (byKey)
+      requestAnimationFrame(() =>
+        [
+          ...(rootRef.current?.querySelectorAll<HTMLElement>(
+            '[data-group-menu] [aria-checked="true"], [data-group-menu] button',
+          ) ?? []),
+        ]
+          .find((b) => b.offsetParent)
+          ?.focus(),
+      );
   };
   const closeGroup = () => {
     setPanel("");
@@ -299,11 +466,27 @@ export default function ToolDock({
     if (t === "marker" || t === "insert") return; // 칸이 아니라 펜 종류 · 목록으로 골라요
     onTool(t);
     // 펜·포스트잇·도형은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
-    if (touch) setOpen(t === "pen" || t === "note" || t === "shape" || t === "text" || t === "stamp");
+    if (touch)
+      setOpen(
+        t === "pen" ||
+          t === "note" ||
+          t === "shape" ||
+          t === "text" ||
+          t === "stamp",
+      );
   };
 
   const isText = tool === "text" || tool === "path";
-  const showOptions = open && !panel && (tool === "pen" || tool === "note" || tool === "shape" || tool === "comment" || tool === "stamp" || tool === "eraser" || isText);
+  const showOptions =
+    open &&
+    !panel &&
+    (tool === "pen" ||
+      tool === "note" ||
+      tool === "shape" ||
+      tool === "comment" ||
+      tool === "stamp" ||
+      tool === "eraser" ||
+      isText);
 
   return (
     <div
@@ -312,15 +495,30 @@ export default function ToolDock({
       className={`fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2 ${showOptions || listOpen || panel ? "" : "pointer-events-none"}`}
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       // 글 쓰는 중에는 마우스가 나가도(이모지 창 · 한자 고르기) 안 접어요. 다 쓰고 다른 곳을 누르면 접혀요 (D91)
-      onPointerLeave={(e) => e.pointerType === "mouse" && !isTyping(document.activeElement) && setOpen(false)}
+      onPointerLeave={(e) =>
+        e.pointerType === "mouse" &&
+        !isTyping(document.activeElement) &&
+        setOpen(false)
+      }
       onBlur={(e) => {
-        if (pointerType.current === "mouse" && isTyping(e.target) && document.activeElement !== e.target && !e.currentTarget.matches(":hover")) setOpen(false);
+        if (
+          pointerType.current === "mouse" &&
+          isTyping(e.target) &&
+          document.activeElement !== e.target &&
+          !e.currentTarget.matches(":hover")
+        )
+          setOpen(false);
       }}
       onPointerDown={(e) => (pointerType.current = e.pointerType)}
     >
       {/* 🔭 구역 목록 (D42) */}
       {listOpen && (
-        <div data-dock-panel role="menu" aria-label="구역 목록" className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200">
+        <div
+          data-dock-panel
+          role="menu"
+          aria-label="구역 목록"
+          className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
+        >
           <button
             type="button"
             role="menuitem"
@@ -330,9 +528,18 @@ export default function ToolDock({
             }}
             className="flex items-center justify-between rounded-lg px-3 py-2 text-left font-medium hover:bg-neutral-100"
           >
-            <span><LineIcon name="focus" /> 전체 보기</span> <span className="text-xs font-normal text-neutral-400">Shift+1</span>
+            <span>
+              <LineIcon name="focus" /> 전체 보기
+            </span>{" "}
+            <span className="text-xs font-normal text-neutral-400">
+              Shift+1
+            </span>
           </button>
-          {regions.length > 0 && <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">구역 {regions.length}개</p>}
+          {regions.length > 0 && (
+            <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">
+              구역 {regions.length}개
+            </p>
+          )}
           {regions.map((r) => (
             <button
               key={r.id}
@@ -350,7 +557,11 @@ export default function ToolDock({
               <span className="min-w-0 truncate">{r.name}</span>
             </button>
           ))}
-          {regions.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
+          {regions.length === 0 && (
+            <p className="px-3 py-3 text-xs text-neutral-500">
+              보드에 아직 놓인 게 없어요
+            </p>
+          )}
         </div>
       )}
 
@@ -398,11 +609,29 @@ export default function ToolDock({
       <div
         data-dock-options
         className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
-          panel || listOpen ? "hidden" : showOptions ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+          panel || listOpen
+            ? "hidden"
+            : showOptions
+              ? "translate-y-0 opacity-100"
+              : "pointer-events-none translate-y-2 opacity-0"
         }`}
         aria-hidden={!showOptions}
         role="toolbar"
-        aria-label={isText ? "글상자 고르기" : tool === "comment" ? "말풍선 목록" : tool === "stamp" ? "도장 고르기" : tool === "eraser" ? "지우개 고르기" : tool === "note" ? "포스트잇 고르기" : tool === "shape" ? "도형 고르기" : "펜 고르기"}
+        aria-label={
+          isText
+            ? "글상자 고르기"
+            : tool === "comment"
+              ? "말풍선 목록"
+              : tool === "stamp"
+                ? "도장 고르기"
+                : tool === "eraser"
+                  ? "지우개 고르기"
+                  : tool === "note"
+                    ? "포스트잇 고르기"
+                    : tool === "shape"
+                      ? "도형 고르기"
+                      : "펜 고르기"
+        }
       >
         {isText ? (
           // 〰️ 글상자 · 경로 글자 (D78)
@@ -435,14 +664,32 @@ export default function ToolDock({
           eraserBar(showOptions ? 0 : -1)
         ) : tool === "note" ? (
           <>
-            <PaperPick lined={!!note.lined} onLined={(lined) => onNote({ ...note, lined })} tabIndex={showOptions ? 0 : -1} />
-            <NoteColors onNone={() => onNote({ ...note, bg: "none" })} value={note.bg} what={(n) => `${n} 포스트잇`} tabIndex={showOptions ? 0 : -1} onPick={(bg) => onNote({ ...note, bg })} />
+            <PaperPick
+              lined={!!note.lined}
+              onLined={(lined) => onNote({ ...note, lined })}
+              tabIndex={showOptions ? 0 : -1}
+            />
+            <NoteColors
+              onNone={() => onNote({ ...note, bg: "none" })}
+              value={note.bg}
+              what={(n) => `${n} 포스트잇`}
+              tabIndex={showOptions ? 0 : -1}
+              onPick={(bg) => onNote({ ...note, bg })}
+            />
           </>
         ) : tool === "shape" ? (
-          <ShapeBar value={shape} tabIndex={showOptions ? 0 : -1} onChange={(patch) => onShape({ ...shape, ...patch })} />
+          <ShapeBar
+            value={shape}
+            tabIndex={showOptions ? 0 : -1}
+            onChange={(patch) => onShape({ ...shape, ...patch })}
+          />
         ) : (
           <>
-            <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="펜 종류">
+            <div
+              className="flex items-center rounded-lg bg-neutral-100 p-0.5"
+              role="group"
+              aria-label="펜 종류"
+            >
               {BRUSHES.map(([b, label]) => (
                 <button
                   key={b}
@@ -456,9 +703,27 @@ export default function ToolDock({
                 </button>
               ))}
             </div>
-            <StrokeBar size={pen.size} dash={pen.dash} noDash={pen.brush === "brushpen"} tabIndex={showOptions ? 0 : -1} onChange={(patch) => onPen({ ...pen, ...patch })} />
-            <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label={isMarker ? "형광펜 색" : "펜 색"}>
-              <NoteColors ink size="h-6 w-6" base={colorsOf(pen.brush)} value={pen.color} what={(n) => `펜 색 ${n}`} tabIndex={showOptions ? 0 : -1} onPick={(color) => onPen({ ...pen, color })} />
+            <StrokeBar
+              size={pen.size}
+              dash={pen.dash}
+              noDash={pen.brush === "brushpen"}
+              tabIndex={showOptions ? 0 : -1}
+              onChange={(patch) => onPen({ ...pen, ...patch })}
+            />
+            <div
+              className="flex flex-wrap items-center justify-center gap-1"
+              role="group"
+              aria-label={isMarker ? "형광펜 색" : "펜 색"}
+            >
+              <NoteColors
+                ink
+                size="h-6 w-6"
+                base={colorsOf(pen.brush)}
+                value={pen.color}
+                what={(n) => `펜 색 ${n}`}
+                tabIndex={showOptions ? 0 : -1}
+                onPick={(color) => onPen({ ...pen, color })}
+              />
             </div>
           </>
         )}
@@ -466,198 +731,286 @@ export default function ToolDock({
 
       {/* 도구 줄: 지금 도구 하나 → 펼치면 모두 · 옆에 🔭 구역 목록 */}
       <div className="pointer-events-auto flex items-end gap-2">
-      <div
-        ref={barRef}
-        role="toolbar"
-        aria-label={edit ? "편집 도구" : "보드 도구"}
-        className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
-      >
-        {(panel === "select" || panel === "insert" || panel === "shape") && (
-          <div
-            data-dock-panel
-            data-group-menu
-            role="menu"
-            aria-label={panel === "select" ? "선택 도구" : panel === "shape" ? "도형 고르기" : "넣기"}
-            className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-neutral-200"
-            style={{ left: menuAt, width: MENU_W }}
-            onKeyDown={(e) => {
-              if (e.key === "Tab") return setPanel("");
-              if (!["Escape", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-              e.preventDefault();
-              e.stopPropagation(); // 보드가 움직이지 않게
-              if (e.key === "Escape") return closeGroup();
-              const all = [...e.currentTarget.querySelectorAll("button")].filter((b) => b.offsetParent); // 안 보이는 [카메라]는 빼요
-              const at = all.indexOf(document.activeElement as HTMLButtonElement);
-              all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
-            }}
-          >
-            {panel === "shape" && SHAPE_GROUPS.map((list, g) => (
-              <div key={g} role="group" className={g ? "mt-1 border-t border-neutral-100 pt-1" : ""}>
-                {list.map(([k, key]) => (
+        <div
+          ref={barRef}
+          role="toolbar"
+          aria-label={edit ? "편집 도구" : "보드 도구"}
+          className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
+        >
+          {(panel === "select" || panel === "insert" || panel === "shape") && (
+            <div
+              data-dock-panel
+              data-group-menu
+              role="menu"
+              aria-label={
+                panel === "select"
+                  ? "선택 도구"
+                  : panel === "shape"
+                    ? "도형 고르기"
+                    : "넣기"
+              }
+              className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-neutral-200"
+              style={{ left: menuAt, width: MENU_W }}
+              onKeyDown={(e) => {
+                if (e.key === "Tab") return setPanel("");
+                if (!["Escape", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+                e.preventDefault();
+                e.stopPropagation(); // 보드가 움직이지 않게
+                if (e.key === "Escape") return closeGroup();
+                const all = [
+                  ...e.currentTarget.querySelectorAll("button"),
+                ].filter((b) => b.offsetParent); // 안 보이는 [카메라]는 빼요
+                const at = all.indexOf(
+                  document.activeElement as HTMLButtonElement,
+                );
+                all[
+                  (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) %
+                    all.length
+                ]?.focus();
+              }}
+            >
+              {panel === "shape" &&
+                SHAPE_GROUPS.map((list, g) => (
+                  <div
+                    key={g}
+                    role="group"
+                    className={g ? "mt-1 border-t border-neutral-100 pt-1" : ""}
+                  >
+                    {list.map(([k, key]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={shape.kind === k}
+                        onClick={() => {
+                          if (shape.kind !== k)
+                            onShape({ ...shape, kind: k, sides: undefined });
+                          pick("shape");
+                          if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그릴 수 있게 접어요
+                        }}
+                        className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${shape.kind === k ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                      >
+                        <ShapeIcon kind={k} />
+                        {SHAPE_NAMES[k]}
+                        {key && (
+                          <span
+                            aria-hidden
+                            className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden"
+                          >
+                            {key}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              {panel !== "shape" &&
+                GROUPS[panel].map(([t, key]) => (
                   <button
-                    key={k}
+                    key={t}
                     type="button"
                     role="menuitemradio"
-                    aria-checked={shape.kind === k}
-                    onClick={() => {
-                      if (shape.kind !== k) onShape({ ...shape, kind: k, sides: undefined });
-                      pick("shape");
-                      if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그릴 수 있게 접어요
-                    }}
-                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${shape.kind === k ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                    aria-checked={tool === t}
+                    title={LABEL[t][1]}
+                    onClick={() => pick(t)}
+                    className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${tool === t ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
                   >
-                    <ShapeIcon kind={k} />
-                    {SHAPE_NAMES[k]}
-                    {key && <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">{key}</span>}
+                    <Icon name={t} />
+                    {t === "image" ? (
+                      <>
+                        <span className={MOUSE_ONLY}>{LABEL.image[0]}</span>
+                        <span className={TOUCH_ONLY}>사진</span>
+                      </>
+                    ) : (
+                      LABEL[t][0]
+                    )}
+                    {key && (
+                      <span
+                        aria-hidden
+                        className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden"
+                      >
+                        {key}
+                      </span>
+                    )}
                   </button>
                 ))}
-              </div>
-            ))}
-            {panel !== "shape" && GROUPS[panel].map(([t, key]) => (
-              <button
+            </div>
+          )}
+          {slots.map((t, i) => {
+            if (t === "|")
+              return (
+                <span
+                  key={`line-${i}`}
+                  className={`h-8 bg-neutral-200 transition-all duration-200 ${wideOpen ? "mx-0.5 w-px" : "w-0"}`}
+                  aria-hidden
+                />
+              );
+            const on = t === current;
+            const shown = wideOpen || t === current;
+            const face = faceOf(t);
+            const group: Group | null =
+              edit && (t === "select" || t === "insert" || t === "shape")
+                ? t
+                : null;
+            const label = t === "insert" ? LABEL.insert[1] : LABEL[face][1];
+            return (
+              <div
                 key={t}
-                type="button"
-                role="menuitemradio"
-                aria-checked={tool === t}
-                title={LABEL[t][1]}
-                onClick={() => pick(t)}
-                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${tool === t ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
-              >
-                <Icon name={t} />
-                {t === "image" ? (
-                  <>
-                    <span className={MOUSE_ONLY}>{LABEL.image[0]}</span>
-                    <span className={TOUCH_ONLY}>사진</span>
-                  </>
-                ) : (
-                  LABEL[t][0]
-                )}
-                {key && <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">{key}</span>}
-              </button>
-            ))}
-          </div>
-        )}
-        {slots.map((t, i) => {
-          if (t === "|") return <span key={`line-${i}`} className={`h-8 bg-neutral-200 transition-all duration-200 ${wideOpen ? "mx-0.5 w-px" : "w-0"}`} aria-hidden />;
-          const on = t === current;
-          const shown = wideOpen || t === current;
-          const face = faceOf(t);
-          const group: Group | null = edit && (t === "select" || t === "insert" || t === "shape") ? t : null;
-          const label = t === "insert" ? LABEL.insert[1] : LABEL[face][1];
-          return (
-            <div
-              key={t}
-              data-cell
-              className="flex overflow-hidden transition-all duration-200 ease-out"
-              style={{ width: !shown ? 0 : group && wideOpen ? 62 : 44, opacity: shown ? 1 : 0, transitionDelay: open && !pinned ? `${i * 20}ms` : "0ms" }}
-            >
-              <button
-                type="button"
-                tabIndex={shown ? 0 : -1}
-                aria-label={label}
-                title={label}
-                aria-pressed={t === "insert" ? undefined : on}
-                aria-haspopup={t === "insert" ? "menu" : undefined}
-                aria-expanded={t === "insert" ? panel === "insert" : undefined}
-                onPointerDown={() => {
-                  if (face !== "select") return;
-                  // ▷ 길게 누르면 ✋ 손바닥 (사용자)
-                  longPressed.current = false;
-                  pressTimer.current = setTimeout(() => {
-                    longPressed.current = true;
-                    onTool("hand");
-                  }, LONG_PRESS);
+                data-cell
+                className="flex overflow-hidden transition-all duration-200 ease-out"
+                style={{
+                  width: !shown ? 0 : group && wideOpen ? 62 : 44,
+                  opacity: shown ? 1 : 0,
+                  transitionDelay: open && !pinned ? `${i * 20}ms` : "0ms",
                 }}
-                onPointerUp={() => pressTimer.current && clearTimeout(pressTimer.current)}
-                onPointerLeave={() => pressTimer.current && clearTimeout(pressTimer.current)}
-                onContextMenu={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  if (longPressed.current) {
-                    longPressed.current = false;
-                    return;
-                  }
-                  if (t === "insert" && wideOpen) openGroup(t, e.currentTarget, e.detail === 0);
-                  else pick(group === "select" ? lastSel : t);
-                }}
-                className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
-                  on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"
-                }`}
               >
-                {t === "shape" && tool === "shape" ? <ShapeIcon kind={shape.kind} /> : <Icon name={t === "insert" && face === "insert" ? "image" : face} />}
-                <span className="whitespace-nowrap text-[10px] leading-none">{LABEL[face][0]}</span>
-                {t === "pen" && (
-                  <span
-                    className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-1 ring-white"
-                    style={{ background: pen.color }}
-                    aria-hidden
-                  />
-                )}
-                {t === "comment" && talkCount > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] font-semibold leading-none text-white" aria-hidden>
-                    {talkCount > 99 ? "99+" : talkCount}
-                  </span>
-                )}
-                {t === "note" && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-sm ring-1 ring-black/10" style={{ background: note.bg }} aria-hidden />
-                )}
-              </button>
-              {group && wideOpen && (
                 <button
                   type="button"
-                  aria-label={{ select: "선택 도구 더 보기", shape: "도형 목록", insert: "넣기 목록" }[group]}
-                  title={{ select: "선택 · 올가미", shape: "네모 · 동그라미 · 다각형 · 별 …", insert: "이미지 · 스티커 · 도장" }[group]}
-                  aria-haspopup="menu"
-                  aria-expanded={panel === group}
-                  onClick={(e) => openGroup(group, e.currentTarget, e.detail === 0)}
-                  className={`flex h-11 w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-100"}`}
+                  tabIndex={shown ? 0 : -1}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={t === "insert" ? undefined : on}
+                  aria-haspopup={t === "insert" ? "menu" : undefined}
+                  aria-expanded={
+                    t === "insert" ? panel === "insert" : undefined
+                  }
+                  onPointerDown={() => {
+                    if (face !== "select") return;
+                    // ▷ 길게 누르면 ✋ 손바닥 (사용자)
+                    longPressed.current = false;
+                    pressTimer.current = setTimeout(() => {
+                      longPressed.current = true;
+                      onTool("hand");
+                    }, LONG_PRESS);
+                  }}
+                  onPointerUp={() =>
+                    pressTimer.current && clearTimeout(pressTimer.current)
+                  }
+                  onPointerLeave={() =>
+                    pressTimer.current && clearTimeout(pressTimer.current)
+                  }
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    if (longPressed.current) {
+                      longPressed.current = false;
+                      return;
+                    }
+                    if (t === "insert" && wideOpen)
+                      openGroup(t, e.currentTarget, e.detail === 0);
+                    else pick(group === "select" ? lastSel : t);
+                  }}
+                  className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
+                    on
+                      ? "bg-ink text-white"
+                      : "text-neutral-700 hover:bg-neutral-100"
+                  }`}
                 >
-                  <ToolArrow up />
+                  {t === "shape" && tool === "shape" ? (
+                    <ShapeIcon kind={shape.kind} />
+                  ) : (
+                    <Icon
+                      name={
+                        t === "insert" && face === "insert" ? "image" : face
+                      }
+                    />
+                  )}
+                  <span className="whitespace-nowrap text-[10px] leading-none">
+                    {LABEL[face][0]}
+                  </span>
+                  {t === "pen" && (
+                    <span
+                      className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-1 ring-white"
+                      style={{ background: pen.color }}
+                      aria-hidden
+                    />
+                  )}
+                  {t === "comment" && talkCount > 0 && (
+                    <span
+                      className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] font-semibold leading-none text-white"
+                      aria-hidden
+                    >
+                      {talkCount > 99 ? "99+" : talkCount}
+                    </span>
+                  )}
+                  {t === "note" && (
+                    <span
+                      className="absolute right-1.5 top-1.5 h-2 w-2 rounded-sm ring-1 ring-black/10"
+                      style={{ background: note.bg }}
+                      aria-hidden
+                    />
+                  )}
                 </button>
-              )}
-            </div>
-          );
-        })}
-        {/* ↶ ↷ 는 접혀도 늘 보여요 (D74) */}
-        {(
-          [
-            ["undo", "되돌리기 (Ctrl+Z)", onUndo],
-            ["redo", "다시 하기 (Ctrl+Shift+Z)", onRedo],
-          ] as const
-        ).map(([name, label, run]) => (
-          <button
-            key={name}
-            type="button"
-            aria-label={label}
-            title={label}
-            disabled={!run}
-            onClick={() => run?.()}
-            className="flex h-11 w-9 items-center justify-center rounded-2xl text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300 disabled:hover:bg-transparent"
-          >
-            <Icon name={name} />
-          </button>
-        ))}
-        {wideOpen && (
-          <button
-            type="button"
-            aria-label={LABEL.hide[1]}
-            title={LABEL.hide[1]}
-            onClick={() => pick("hide")}
-            className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            <Icon name="hide" />
-          </button>
-        )}
-      </div>
-      <button
-        type="button"
-        aria-label="구역 목록 · 전체 보기"
-        title="구역 목록 · 전체 보기 (Shift+1)"
-        aria-expanded={listOpen}
-        onClick={() => setListOpen(!listOpen)}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
-      >
-        <Icon name="regions" />
-      </button>
+                {group && wideOpen && (
+                  <button
+                    type="button"
+                    aria-label={
+                      {
+                        select: "선택 도구 더 보기",
+                        shape: "도형 목록",
+                        insert: "넣기 목록",
+                      }[group]
+                    }
+                    title={
+                      {
+                        select: "선택 · 올가미",
+                        shape: "네모 · 동그라미 · 다각형 · 별 …",
+                        insert: "이미지 · 스티커 · 도장",
+                      }[group]
+                    }
+                    aria-haspopup="menu"
+                    aria-expanded={panel === group}
+                    onClick={(e) =>
+                      openGroup(group, e.currentTarget, e.detail === 0)
+                    }
+                    className={`flex h-11 w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-100"}`}
+                  >
+                    <ToolArrow up />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {/* ↶ ↷ 는 접혀도 늘 보여요 (D74) */}
+          {(
+            [
+              ["undo", "되돌리기 (Ctrl+Z)", onUndo],
+              ["redo", "다시 하기 (Ctrl+Shift+Z)", onRedo],
+            ] as const
+          ).map(([name, label, run]) => (
+            <button
+              key={name}
+              type="button"
+              aria-label={label}
+              title={label}
+              disabled={!run}
+              onClick={() => run?.()}
+              className="flex h-11 w-9 items-center justify-center rounded-2xl text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300 disabled:hover:bg-transparent"
+            >
+              <Icon name={name} />
+            </button>
+          ))}
+          {wideOpen && (
+            <button
+              type="button"
+              aria-label={LABEL.hide[1]}
+              title={LABEL.hide[1]}
+              onClick={() => pick("hide")}
+              className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+            >
+              <Icon name="hide" />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label="구역 목록 · 전체 보기"
+          title="구역 목록 · 전체 보기 (Shift+1)"
+          aria-expanded={listOpen}
+          onClick={() => setListOpen(!listOpen)}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+        >
+          <Icon name="regions" />
+        </button>
       </div>
     </div>
   );

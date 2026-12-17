@@ -83,3 +83,47 @@ addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 document.addEventListener('click',e=>{if(!bar.contains(e.target))menu(false)});
 // 사용 방법 · 활용 예시: 폰은 손가락을 대는 동안 '따라 해 보기' 글씨를 펼쳐요 (밀어서 넘기면 다시 접어요)
 document.querySelectorAll('#s3 li a, #s4 a.go-card').forEach(a=>{const off=()=>a.classList.remove('press');a.addEventListener('touchstart',()=>a.classList.add('press'),{passive:true});a.addEventListener('touchmove',off,{passive:true});a.addEventListener('touchcancel',off);addEventListener('pageshow',off)});
+
+// R 리모컨 (D192): 앱과 같은 자리 · 같은 모양. 소개 페이지는 로그인 전 · 처음 보는 곳이라
+// 프로젝트 목록 · 새 프로젝트 · 담기는 흐리게(못 눌러요), 도움말 3개는 리픽을 열고 그 탭을 바로 보여 줘요
+(()=>{
+const mark='<svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#19212D" d="M-9.9 10.3V-9.6Q-9.9-11-8.5-11H1.45C11.4-11 12.3-1.3 6.35 1.4L1.65-.45C6.8-1.34 6.1-6.52 1.36-6.52H-4.97V10.3Q-4.97 11-5.67 11H-9.2Q-9.9 11-9.9 10.3Z"/><path fill="#F5B91F" d="M-2.85 .05Q-3.16-.72-2.39-.41L8.58 3.93Q9.16 4.18 8.58 4.41L5.25 5.65L9.54 9.94Q9.86 10.26 9.54 10.58L8.13 11.99L3.38 7.24L2.03 10.62Q1.8 11.19 1.56 10.62Z"/></svg>';
+const ic=d=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+ guide:ic('<path d="M10 5.5C8.5 4.3 6.3 4 3 4v11c3.3 0 5.5.3 7 1.5 1.5-1.2 3.7-1.5 7-1.5V4c-3.3 0-5.5.3-7 1.5z"/><path d="M10 5.5v11"/>'),
+ faq:ic('<circle cx="10" cy="10" r="7.5"/><path d="M7.9 8.1a2.1 2.1 0 1 1 3 1.9c-.6.3-.9.8-.9 1.4v.2"/><circle cx="10" cy="14" r=".6" fill="currentColor" stroke="none"/>'),
+ contact:ic('<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3A2.5 2.5 0 0 1 3 11.5z"/>'),
+ close:ic('<path d="M5 5l10 10M15 5L5 15"/>'),
+ lock:ic('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
+};
+const box=document.createElement('div');box.className='rr';
+box.innerHTML=`<nav class="rr-panel" aria-label="프로젝트 리모컨" hidden>
+ <p class="rr-note"><span class="rr-i">${I.lock}</span><span>프로젝트는 리픽을 시작하면 쓸 수 있어요</span></p>
+ <div class="rr-list">
+  <button type="button" class="rr-row" disabled aria-disabled="true"><span class="rr-i">＋</span>새 프로젝트 추가하기</button>
+  <button type="button" class="rr-row" disabled aria-disabled="true"><span class="rr-i">${ic('<path d="M4 7.5 10 4l6 3.5v5L10 16l-6-3.5z"/><path d="M4 7.5 10 11l6-3.5M10 11v5"/>')}</span>프로젝트에 담기</button>
+ </div>
+ <a class="rr-row rr-go" href="/">리픽 시작하기 <span aria-hidden="true">›</span></a>
+ <button type="button" class="rr-row rr-top"><span class="rr-i">↑</span>맨 위로</button>
+</nav>
+<div class="rr-col">
+ <div class="rr-pills" inert aria-hidden="true">
+  <div class="rr-cell"><span class="rr-pill rr-here" aria-label="리픽 소개 (지금 보는 페이지)" aria-disabled="true"><span class="rr-t">리픽 소개 · 지금 페이지</span><span class="rr-s">소개</span></span><span class="rr-ico rr-m">${mark}</span></div>
+  <div class="rr-cell"><a class="rr-pill" href="/?help=guide&from=top" aria-label="사용 방법"><span class="rr-t">사용 방법</span><span class="rr-s">사용법</span></a><span class="rr-ico">${I.guide}</span></div>
+  <div class="rr-cell"><a class="rr-pill" href="/?help=faq&from=top" aria-label="자주 묻는 질문"><span class="rr-t">자주 묻는 질문</span><span class="rr-s">질문</span></a><span class="rr-ico">${I.faq}</span></div>
+  <div class="rr-cell"><a class="rr-pill" href="/?help=contact&from=top" aria-label="1:1 문의"><span class="rr-t">1:1 문의</span><span class="rr-s">문의</span></a><span class="rr-ico">${I.contact}</span></div>
+ </div>
+ <button type="button" class="rr-btn" aria-label="리모컨 · 도움말" aria-expanded="false"><span class="rr-m">${mark}</span></button>
+</div>`;
+document.body.appendChild(box);
+const btn=box.querySelector('.rr-btn'),panel=box.querySelector('.rr-panel'),pills=box.querySelector('.rr-pills');
+function set(open){
+ box.classList.toggle('open',open);panel.hidden=!open;pills.inert=!open;pills.setAttribute('aria-hidden',String(!open));
+ btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',open?'리모컨 닫기':'리모컨 · 도움말');
+ btn.innerHTML=open?`<span class="rr-x">${I.close}</span>`:`<span class="rr-m">${mark}</span>`;
+}
+btn.onclick=()=>set(!box.classList.contains('open'));
+box.querySelector('.rr-top').onclick=()=>{set(false);scrollTo({top:0,behavior:'smooth'})};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
+document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))set(false)});
+})();

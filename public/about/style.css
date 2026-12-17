@@ -210,3 +210,35 @@ html{scroll-padding-top:84px}
 #s11 .file .get:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #s11 .file .get{-webkit-tap-highlight-color:transparent}
 #s11 .lead{margin-bottom:48px}
+/* R 리모컨 (D192) — 앱의 components/Remote.tsx와 같은 자리 · 크기 · 색 */
+.rr{position:fixed;right:24px;bottom:20px;z-index:60;display:flex;align-items:flex-end;gap:12px;pointer-events:none;font-family:inherit}
+.rr-col{width:52px;display:flex;flex-direction:column;gap:10px}
+.rr-pills{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:.2s}
+.rr.open .rr-pills{opacity:1;transform:none;pointer-events:auto}
+.rr-cell{position:relative;height:44px;width:52px}
+.rr-pill{position:absolute;right:calc(50% - 22px);top:0;display:flex;align-items:center;height:44px;max-width:44px;overflow:hidden;white-space:nowrap;border-radius:999px;background:#fff;padding-right:44px;box-shadow:0 4px 10px rgba(0,0,0,.1);outline:1px solid #e5e5e5;color:#171717;text-decoration:none;font-size:13px;transition:max-width .2s}
+.rr-pill:hover,.rr-pill:focus-visible{max-width:220px}
+.rr-t{padding-left:16px;opacity:0;transition:opacity .2s}.rr-pill:hover .rr-t,.rr-pill:focus-visible .rr-t{opacity:1}
+.rr-s{display:none;padding-left:14px;font-size:12px;color:#404040}
+.rr-here{background:#f3f4f6;color:#9ca3af;cursor:default}.rr-here .rr-s{color:#9ca3af}
+.rr-ico{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;pointer-events:none;color:#262626;display:grid;place-items:center}
+.rr-ico svg{width:20px;height:20px;display:block}.rr-ico.rr-m svg{width:16px;height:16px}
+.rr-cell:has(.rr-here) .rr-ico{opacity:.4}
+.rr-btn{pointer-events:auto;position:relative;align-self:center;width:48px;height:48px;border-radius:999px;border:0;cursor:pointer;background:#EDF1F6;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 0 0 1px #DCE3EC;display:grid;place-items:center;transition:background-color .15s}
+.rr-btn:hover{background:#DCE8F8}.rr-btn:active{background:#C9DAF2}
+.rr.open .rr-btn{background:#19212D;color:#fff;box-shadow:0 0 0 1px #19212D}
+.rr-m svg{width:24px;height:24px;display:block}.rr-x svg{width:20px;height:20px;display:block}
+.rr-panel{pointer-events:auto;width:232px;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:16px;background:#fff;border:1px solid #e5e5e5;box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);color:#171717;margin-bottom:0}
+.rr-panel[hidden]{display:none}
+.rr-note{display:flex;align-items:center;gap:8px;margin:0 0 2px;padding:10px 12px;border-radius:12px;background:#F2F5F9;color:#525C6B;font-size:12.5px;line-height:1.45;word-break:keep-all}
+.rr-list{display:flex;flex-direction:column;border-bottom:1px solid #f0f0f0;padding-bottom:4px;margin-bottom:2px}
+.rr-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-radius:12px;background:none;font:inherit;font-size:14px;color:#171717;text-align:left;text-decoration:none;cursor:pointer}
+.rr-row:hover{background:#f5f5f5}
+.rr-row:disabled{color:#a3a3a3;cursor:not-allowed}.rr-row:disabled:hover{background:none}
+.rr-i{width:20px;flex:none;display:grid;place-items:center}.rr-i svg{width:16px;height:16px;display:block}
+.rr-go{justify-content:space-between;font-weight:600;color:#1E2B45}
+.rr-top{color:#737373}
+@media(hover:none){.rr-pill{max-width:220px}.rr-t{display:none}.rr-s{display:inline}}
+@media(max-width:640px){.rr{right:16px;flex-direction:column;align-items:flex-end}.rr-panel{position:static}}
+.rr a.rr-pill,.rr a.rr-row{text-decoration:none!important;color:#171717}.rr a.rr-go{color:#1E2B45}.rr-panel{width:248px}
+.rr .rr-panel a.rr-row{display:flex!important}

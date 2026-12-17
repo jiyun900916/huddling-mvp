@@ -156,7 +156,7 @@ export default function Remote() {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState<string | null>(null);
   const [help, setHelp] = useState<HelpTab | null>(null);
-  const [tour, setTour] = useState<{ t: Tour; n: number } | null>(null); // 🧭 따라 하기 (D168)
+  const [tour, setTour] = useState<{ t: Tour; n: number; fromList?: boolean } | null>(null); // 🧭 따라 하기 (D168)
   const back = useSyncExternalStore(onBack, readBack, () => null); // ↩ 소개 페이지로 돌아갈 자리
   const [ask, setAsk] = useState<"new" | "bring" | null>(null); // 새 프로젝트 · 담기 창 (D139)
   const boxRef = useRef<HTMLDivElement>(null);
@@ -169,6 +169,16 @@ export default function Remote() {
     const t = TOURS.find((x) => x.id === q.get("tour"));
     const sample = q.get("sample");
     const key = sample && sample in SAMPLE_SPECS ? (sample as SampleKey) : null;
+    // 소개 페이지 R 버튼에서 왔어요: /?help=faq&from=top → 그 도움말 탭 열기 (D192)
+    const want = q.get("help");
+    if (!t && !key && want && ["usage", "guide", "faq", "contact"].includes(want)) {
+      linked.current = true;
+      const from = q.get("from");
+      if (from && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
+      window.history.replaceState(null, "", window.location.pathname);
+      void Promise.resolve().then(() => setHelp(want as HelpTab));
+      return;
+    }
     if (!t && !key) return;
     linked.current = true;
     const from = q.get("from");
@@ -191,7 +201,7 @@ export default function Remote() {
       .then((shown) => {
         if (!alive || shown) return;
         if (linked.current) return markTutorialShown();
-        setHelp("guide");
+        setHelp("usage"); // 첫 방문: 안내 슬라이드 6장은 이용 안내 탭에 있어요 (참고 M4)
         return markTutorialShown();
       })
       .catch(() => {});
@@ -424,7 +434,7 @@ export default function Remote() {
           onTour={(t) => {
             setHelp(null);
             setOpen(false);
-            setTour({ t, n: 0 });
+            setTour({ t, n: 0, fromList: true });
           }}
         />
       )}
@@ -447,9 +457,10 @@ export default function Remote() {
           onEnd={() => {
             setTour(null);
             if (back) goAbout(back); // 소개 페이지에서 시작한 연습이면 끝나면 소개로
+            else if (tour.fromList) setHelp("guide"); // 사용 방법 목록에서 시작했으면 그 자리로 (건너뛰어도)
           }}
           endLabel={back ? "소개로 돌아가기" : undefined}
-          onAgain={() => setTour({ t: tour.t, n: tour.n + 1 })}
+          onAgain={() => setTour({ ...tour, n: tour.n + 1 })}
           onList={() => {
             setTour(null);
             setHelp("guide");
