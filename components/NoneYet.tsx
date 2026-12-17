@@ -51,3 +51,26 @@ export function NoneBox({ stage, drawerId }: { stage: Stage; drawerId?: string }
     </div>
   );
 }
+
+/** 🗺️ 보드 탭인데 자료가 없을 때 (D208): 홈으로 돌아가라는 느낌 대신, 여기서 바로 시작하게.
+ *  [자료 추가하기 ▾] 또는 [빈 보드 시작하기] (자료 없이 글 · 도형 · 포스트잇부터) */
+export function BoardStart({ drawerId, onBlank }: { drawerId: string; onBlank: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-12 text-center">
+      <span aria-hidden className="text-4xl leading-none text-neutral-400">
+        <Icon name="board" />
+      </span>
+      <p className="text-base font-semibold text-neutral-900">첫 번째 보드를 만들어 보세요</p>
+      <p className="text-sm text-neutral-500">이미지를 담거나 메모를 붙여 아이디어를 정리할 수 있어요.</p>
+      <div className="mt-1 flex flex-wrap items-start justify-center gap-2">
+        <div className="w-auto [&>div]:w-auto">
+          <AddMenu drawerId={drawerId} stage="all" />
+        </div>
+        <button type="button" onClick={onBlank} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:border-neutral-600">
+          <Icon name="board" /> 빈 보드 시작하기
+        </button>
+      </div>
+    </div>
+  );
+}
+

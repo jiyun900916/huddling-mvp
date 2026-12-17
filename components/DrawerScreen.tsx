@@ -23,11 +23,11 @@ import { ToolArrow } from "./ToolSelect";
 import { SelectButton, SelectGroup, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, setPickProduct, type InfoTab } from "@/lib/store";
+import { getBoard, getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, setPickProduct, type InfoTab } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { askIfDone, askUser, tellUser } from "./DoneAsk";
 import { addFiles } from "./addFiles";
-import { NoneBox } from "./NoneYet";
+import { BoardStart, NoneBox } from "./NoneYet";
 import Loading from "./Loading";
 import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
@@ -70,6 +70,20 @@ export default function DrawerScreen({ id }: { id: string }) {
   const onPlan = search.get("view") === "plan"; // 📅 일정 (D52)
   const [drawer, setDrawer] = useState<Drawer | null | undefined>(undefined); // undefined = 불러오는 중
   const [picks, setPicks] = useState<Pick[]>([]);
+  // 🗺️ 자료 없이 보드 쓰기 (D208): [빈 보드 시작하기]를 눌렀거나, 이미 보드에 무언가 올려 뒀으면 보드를 그대로 보여요
+  const [blankBoard, setBlankBoard] = useState<string | null>(null); // 시작한 프로젝트 id
+  const [boardUsed, setBoardUsed] = useState<string | null>(null);
+  const noPicks = picks.length === 0;
+  useEffect(() => {
+    if (!onBoard || !noPicks) return;
+    let alive = true;
+    getBoard(id)
+      .then((b) => alive && b.items.length > 0 && setBoardUsed(id))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [onBoard, noPicks, id]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const tab: InfoTab = onPlan ? "plan" : onBoard ? "board" : "grid";
   const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
@@ -370,8 +384,8 @@ export default function DrawerScreen({ id }: { id: string }) {
         ) : (
           stageView(stage, picks.filter((p) => kindOf(p) === stage))
         )
-      ) : picks.length === 0 ? (
-        <NoneBox stage="all" drawerId={id} />
+      ) : picks.length === 0 && !(onBoard && (blankBoard === id || boardUsed === id)) ? (
+        onBoard ? <BoardStart drawerId={id} onBlank={() => setBlankBoard(id)} /> : <NoneBox stage="all" drawerId={id} />
       ) : onBoard ? (
         <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} />
       ) : origins ? (
