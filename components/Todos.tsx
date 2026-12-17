@@ -231,6 +231,15 @@ export function QuickAdd({ ideas, tasks, taskId, onAdd }: { ideas: Idea[]; tasks
 }
 
 type By = "task" | "rank" | "state" | "day";
+/** 빠르게 보기 (D207): 오늘 할 일 · 기한 지남 · 피드백 대기 · 기한 없음 · 수정 요청에서 온 일 */
+type Quick = "today" | "late" | "reply" | "nodue" | "ask";
+const QUICKS: Record<Quick, [string, (r: Row, today: string) => boolean]> = {
+  today: ["오늘 할 일", (r, t) => r.day === t && !isOver(r.item)],
+  late: ["기한 지남", (r, t) => r.day < t && !isOver(r.item)],
+  reply: ["피드백 대기", (r) => stateOf(r.item) === "reply"],
+  nodue: ["기한 없음", (r) => !!r.item.ask?.noDue && !isOver(r.item)],
+  ask: ["수정 요청에서 온 일", (r) => !!r.item.ask],
+};
 const BYS: [By, string][] = [["task", "카테고리"], ["rank", "우선순위"], ["state", "진행 상황"], ["day", "날짜"]];
 const SPANS: [Span, string][] = [["all", "전체"], ["day", "하루"], ["week", "주"], ["month", "달"], ["year", "년"]];
 type Group = { key: string; name: string; color?: string; state?: TodoState | "urgent"; has: (r: Row) => boolean };
@@ -265,6 +274,8 @@ export function TodoBoard({
 }) {
   const [by, setBy] = useState<By>("task");
   const [only, setOnly] = useState<TodoState | null>(null);
+  const [quick, setQuick] = useState<Quick | null>(null); // 빠르게 보기 (D207)
+  const [more, setMore] = useState(false); // 할 일 더하기: 세부 설정 펼침 (D207)
   const [span, setSpan] = useState<Span>("all");
   const [at, setAt] = useState(today);
   const [text, setText] = useState("");
@@ -282,6 +293,7 @@ export function TodoBoard({
   // 끝난 것은 아래로, 그다음 우선순위, 그다음 날짜
   const sorted = inSpan
     .filter((r) => !only || stateOf(r.item) === only)
+    .filter((r) => !quick || QUICKS[quick][1](r, today))
     .sort((a, b) => Number(isOver(a.item)) - Number(isOver(b.item)) || rankAt(a.item) - rankAt(b.item) || a.day.localeCompare(b.day));
   const known = new Set(tasks.map((t) => t.id));
   const monthly = span === "year"; // 한 해는 날짜 대신 달로 묶어요
@@ -299,7 +311,7 @@ export function TodoBoard({
           : [...new Set(inSpan.map((r) => dayKey(r.day)))].sort().map((d) => ({ key: d, name: monthly ? `${Number(d.slice(5))}월` : titleOf(d), has: (r: Row) => dayKey(r.day) === d }));
   const groups = kinds
     .map((g) => ({ ...g, rows: sorted.filter(g.has), whole: inSpan.filter(g.has).map((r) => r.item) }))
-    .filter((g) => g.rows.length || (by === "task" && g.key !== "none" && !only && span === "all")); // 카테고리는 비어 있어도 보여요
+    .filter((g) => g.rows.length || (by === "task" && g.key !== "none" && !only && !quick && span === "all")); // 카테고리는 비어 있어도 보여요
 
   const chip = (on: boolean) =>
     `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-ink font-medium text-white ring-neutral-900" : "text-neutral-600 ring-neutral-300 hover:ring-neutral-700"}`;
@@ -361,6 +373,17 @@ export function TodoBoard({
             </button>
           ))}
         </div>
+        <div role="group" aria-label="빠르게 보기" className="flex flex-wrap items-center gap-1.5 border-t border-neutral-100 pt-2.5">
+          <span className="mr-0.5 text-xs text-neutral-400">빠르게 보기</span>
+          {(Object.keys(QUICKS) as Quick[]).map((k) => {
+            const n = inSpan.filter((r) => QUICKS[k][1](r, today)).length;
+            return (
+              <button key={k} type="button" aria-pressed={quick === k} onClick={() => setQuick(quick === k ? null : k)} className={`${chip(quick === k)} ${!n && quick !== k ? "opacity-50" : ""} ${k === "late" && n && quick !== k ? "text-rose-600" : ""}`}>
+                {QUICKS[k][0]} {n}
+              </button>
+            );
+          })}
+        </div>
         {late > 0 && (
           <button
             type="button"
@@ -397,7 +420,9 @@ export function TodoBoard({
             placeholder={ideas[0] ? `예: ${ideas[0].text}` : "할 일을 적어 주세요"}
             className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 max-sm:basis-[70%] sm:text-sm"
           />
-          <input type="date" aria-label="날짜" value={day} onChange={(e) => setDay(e.target.value)} className={`${field} max-sm:order-2 max-sm:w-32`} />
+          <input type="date" aria-label="기한" title="기한" value={day} onChange={(e) => setDay(e.target.value)} className={`${field} max-sm:order-2 max-sm:w-32`} />
+          {/* 처음엔 글 · 기한만 (D207). 카테고리 · 우선순위 · 요청자는 [세부 설정]에서 */}
+          {more && (<>
           <select
             aria-label="새 할 일 카테고리"
             value={taskId}
@@ -424,6 +449,16 @@ export function TodoBoard({
               }}
             />
           </span>
+          </>)}
+          <button
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+            title="카테고리 · 우선순위 · 요청자"
+            className={`${field} inline-flex items-center gap-1 whitespace-nowrap px-3 text-neutral-600 hover:border-neutral-500 max-sm:order-2`}
+          >
+            세부 설정{!more && (taskId || rank !== "mid" || who) ? ` · ${[tasks.find((t) => t.id === taskId)?.name, rank !== "mid" ? RANKS[rank][0] : "", who].filter(Boolean).join(" · ")}` : ""} <ToolArrow up={more} />
+          </button>
           <button type="submit" disabled={!text.trim()} className="h-9 shrink-0 rounded-lg bg-ink px-4 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">추가</button>
         </form>
         {newTask !== null && (

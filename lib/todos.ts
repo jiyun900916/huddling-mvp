@@ -101,7 +101,7 @@ function askRows(picks: Pick[], drawer: Drawer): Row[] {
           by: l.by,
           at: l.at,
           ...(l.done ? { doneBy: l.done.by, doneAt: l.done.at, how: l.done.how } : {}),
-          ask: { drawer: drawer.id, pick: p.id, line: l.id },
+          ask: { drawer: drawer.id, pick: p.id, line: l.id, ...(l.due ? {} : { noDue: true }) },
         },
       }));
     });
