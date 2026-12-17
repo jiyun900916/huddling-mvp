@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { RESULT } from "./where.mjs";
-const FILES = { "/": ["progress.html", "text/html"], "/progress.js": ["progress.js", "text/javascript"] };
+const FILES = { "/": ["progress.html", "text/html"], "/progress.js": ["progress.js", "text/javascript"], "/pipeline.js": ["pipeline.js", "text/javascript"] };
 http
   .createServer((req, res) => {
     const f = FILES[(req.url || "/").split("?")[0]];
