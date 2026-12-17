@@ -10,7 +10,7 @@ import Icon from "./Icon";
 import { ToolArrow } from "./ToolSelect";
 
 /** 맨 위 [백업 내려받기] · [불러오기] 동그란 버튼 모양. 사용 방법 카드도 같은 모양을 써요 */
-export const TOP_PILL = "rounded-full border border-neutral-300 px-2.5 py-1 text-neutral-700";
+export const TOP_PILL = "inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-3 font-medium text-neutral-700 shadow-sm";
 
 type Row = { drawer: Drawer; count: number };
 
@@ -65,7 +65,7 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
         aria-expanded={open}
         disabled={busy}
         onClick={toggle}
-        className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-neutral-700 hover:border-neutral-600 disabled:opacity-50 ${open ? "border-neutral-600" : "border-neutral-300"}`}
+        className={`flex h-8 items-center gap-1 rounded-lg border bg-white px-3 font-medium text-neutral-700 shadow-sm hover:border-neutral-400 disabled:opacity-50 ${open ? "border-neutral-500" : "border-neutral-200"}`}
       >
         {busy ? (
           "만드는 중…"

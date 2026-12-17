@@ -75,6 +75,16 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
+  // ➜ [⋮] › 검토 (D184): ?note=자료 → 시안 · 최종본 노트로 가서 그 버전을 펼쳐요 (&write=1 이면 바뀐 점 칸에 바로 쓰기)
+  const noteParam = search.get("note");
+  const [seenNote, setSeenNote] = useState<string | null>(null);
+  if (noteParam && noteParam !== seenNote) {
+    const p = picks.find((x) => x.id === noteParam);
+    if (p) {
+      setSeenNote(noteParam);
+      setStage(stageOf(p) === "final" ? "final" : "confirm");
+    }
+  }
   const [tasks, setTasks] = useState<PlanTask[]>([]); // 📅 일정의 일 (작업 이름 · 색)
   const [uploading, setUploading] = useState(false);
   const selecting = useSelecting();
@@ -140,6 +150,17 @@ export default function DrawerScreen({ id }: { id: string }) {
       : null;
 
   // [보러 가기]로 온 픽까지 내려가요
+  useEffect(() => {
+    if (!noteParam || seenNote !== noteParam) return;
+    const write = search.get("write") === "1";
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-note-id="${CSS.escape(noteParam)}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (write) el?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    }, 450);
+    return () => clearTimeout(t);
+  }, [seenNote, noteParam, search]);
+
   useEffect(() => {
     if (!pickParam || !layout) return;
     document.querySelector(`[data-pick-id="${pickParam}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -227,7 +248,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <header className="flex items-center gap-3 max-sm:gap-2">
         <Link href="/" className="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
-          <Icon name="prev" /><span className="max-sm:hidden"> 홈</span>
+          <Icon name="prev" />
         </Link>
         <FilmCan color={drawer.color} own={drawer.colorOwn} size="md" />
         <h1 className="min-w-0 text-xl font-semibold">

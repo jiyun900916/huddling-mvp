@@ -1,4 +1,4 @@
-import { openKeep, buttons, okSample } from "./lib.mjs";
+import { openKeep, buttons, okSample, openSamples } from "./lib.mjs";
 const SITE = process.env.SITE || "http://localhost:3000";
 import fs from "fs";
 const PDF = (() => { // 작은 2쪽 PDF
@@ -37,7 +37,7 @@ for (const n of names) {
   const openBring = async () => { await page.getByRole("button", { name: "프로젝트에 담기", exact: true }).click(); await bringBox().getByText("가져올 프로젝트를 선택하세요").waitFor(); await page.waitForTimeout(400); };
   const source = (name) => bringBox().getByRole("group", { name: /가져올 프로젝트/ }).getByRole("checkbox", { name: new RegExp(`^${name} ?\\d`) });
   await step("프로젝트에 담기 → 새 프로젝트 · 기존 프로젝트", async () => { await openBring(); await source("사진함").click(); await bringBox().getByRole("region", { name: "사진함" }).getByRole("checkbox").first().click(); await bringBox().getByLabel("새 프로젝트 이름").fill("모음"); await bringBox().getByRole("button", { name: "1개 담기" }).click(); await page.getByText("1개를 ‘모음’에 담았어요").waitFor(); await page.waitForURL(/drawer/, { timeout: 30000 }); await page.waitForTimeout(800); await page.goto(SITE); await page.waitForTimeout(2000); await openBring(); await bringBox().getByRole("radio", { name: "기존 프로젝트" }).click(); await bringBox().getByLabel("넣을 프로젝트").selectOption({ label: "모음" }); await source("문서함").click(); await bringBox().getByRole("button", { name: "문서함 모두 고르기", exact: true }).click(); await bringBox().getByRole("button", { name: /개 담기$/ }).click(); await page.getByText(/‘모음’에 담았어요/).waitFor(); await page.waitForTimeout(800); const heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); if (heads.join() !== "이 프로젝트 자료,문서함") throw new Error(`제목 ${heads}`); await page.goto(SITE); await page.waitForTimeout(2000); });
-  await step("예시 프로젝트 만들기", async () => { await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
+  await step("예시 프로젝트 만들기", async () => { await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
   await page.screenshot({ path: `proj-${n}.png` });
   await step("⋮ 올렸을 때만 · 폰은 꾹", async () => {
     const card = page.locator("[data-pick-id]").filter({ has: page.locator("img") }).first(); await card.scrollIntoViewIfNeeded(); await page.mouse.move(2, 2); await page.waitForTimeout(400);
@@ -146,10 +146,12 @@ for (const n of names) {
     await hit(page.getByRole("button", { name: /^적용/ })); await W(700); must((await S.count()) === f0 - 1, "적용이 안 돼요");
     await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+z"); await W(); must((await S.count()) === n0 + 2, "되돌리기가 안 돼요");
     await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await W(); await open(); await hit(dock().filter({ hasText: /^지우개/ }).first()); await W(700); if (phone) await open();
-    await hit(page.getByRole("button", { name: "한 변만" })); await W(); if (phone) await at(v.x + v.width / 2, v.y + 22);
+    // 폰: 보드 위쪽 빈 곳을 눌러 도구판을 닫아요. 열린 옵션판에 안 겹치게 화면을 조금 내려서 (D177 뒤 보드가 위로 올라옴)
+    const away = async () => { await page.evaluate(() => scrollBy(0, 200)); await W(300); const r = await page.getByRole("region", { name: "보드" }).boundingBox(); await at(r.x + r.width / 2, r.y + 22); };
+    await hit(page.getByRole("button", { name: "한 변만" })); await W(); if (phone) await away();
     const box = S.nth(n0), b = await box.boundingBox(); await at(b.x + 2, b.y + b.height / 2);
     const d = await box.locator("path").first().getAttribute("d"); must(!/Z/.test(d) && (await S.count()) === n0 + 2, "한 변만 안 지워져요");
-    await open(); await hit(page.getByRole("button", { name: "통째로" })); await W(); if (phone) await at(v.x + v.width / 2, v.y + 22);
+    await open(); await hit(page.getByRole("button", { name: "통째로" })); await W(); if (phone) await away();
     await page.keyboard.press("Escape"); for (let i = 0; i < 3; i++) { await page.keyboard.press("Control+z"); await W(300); } must((await S.count()) === n0, "모두 되돌리기가 안 돼요");
     await end.click(); await W();
     return `${f0}면 · 합치기 · 적용 · 되돌리기 · 한 변만`;

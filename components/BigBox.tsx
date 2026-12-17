@@ -30,7 +30,7 @@ export default function BigBox({
   const where = drawers.find((d) => d.id === scope)?.name ?? "전체";
 
   return (
-    <div data-bigbox className="flex h-14 w-full max-w-2xl items-center gap-1 rounded-full border-2 border-neutral-300 bg-white px-2 focus-within:border-neutral-900">
+    <div data-bigbox className="flex h-14 w-full max-w-2xl items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 shadow-sm transition focus-within:border-neutral-900 focus-within:shadow-md">
       {drawers.length > 0 && (
         <>
           <label className="relative flex h-10 max-w-[40%] shrink-0 items-center gap-1.5 overflow-hidden rounded-full pl-3 pr-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-900">

@@ -6,12 +6,13 @@
 import { useEffect, useState } from "react";
 
 const UNDO_MS = 5000; // D30
-type Note = { text: string; undo: () => unknown; label: string; key: number };
+type Go = { label: string; run: () => unknown };
+type Note = { text: string; undo: () => unknown; label: string; go?: Go; key: number };
 let tell: (n: Note) => void = () => {};
 
 /** label: 버튼 이름. [한 장 더 찍기]처럼 되돌리기가 아닌 것도 있어요. 비우면 알리기만 해요 */
-export function showUndo(text: string, undo: () => unknown, label = "되돌리기") {
-  tell({ text, undo, label, key: Date.now() });
+export function showUndo(text: string, undo: () => unknown, label = "되돌리기", go?: Go) {
+  tell({ text, undo, label, go, key: Date.now() });
 }
 
 /** 뺀 것을 원래 자리에 다시 끼워요 (D148) */
@@ -36,9 +37,9 @@ export default function UndoHost() {
       key={note.key}
       role="status"
       data-toast
-      className="fixed inset-x-0 bottom-5 z-[95] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+      className="fixed inset-x-0 bottom-5 z-[95] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
     >
-      <span className="min-w-0 whitespace-pre-line break-keep [overflow-wrap:anywhere]">{note.text}</span>
+      <span className="mr-auto min-w-0 whitespace-pre-line break-keep [overflow-wrap:anywhere]">{note.text}</span>
       {note.label && <button
         type="button"
         onClick={() => {
@@ -49,6 +50,19 @@ export default function UndoHost() {
       >
         {note.label}
       </button>}
+      {note.go && (
+        // ➜ 결과가 다른 화면에 생길 때 바로 보러 가요 (D181)
+        <button
+          type="button"
+          onClick={() => {
+            setNote(null);
+            void note.go?.run();
+          }}
+          className="-ml-1 shrink-0 rounded-lg bg-white px-3 py-1.5 font-semibold text-neutral-900 hover:bg-neutral-200"
+        >
+          {note.go.label}
+        </button>
+      )}
     </div>
   );
 }

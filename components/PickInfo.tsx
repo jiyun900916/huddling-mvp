@@ -78,7 +78,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
     >
       <div role="dialog" aria-modal aria-label="자료 정보" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold"><Icon name="tag" /> 자료 정보</p>
+          <p className="font-semibold"><Icon name="infoItalic" /> 자료 정보</p>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
 

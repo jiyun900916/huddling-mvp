@@ -1,11 +1,11 @@
 // 🎞️ 무채색 필름통 · ＋ 문서 추가 (D113 · D114)
-import { openKeep } from "./lib.mjs";
+import { openKeep, openSamples } from "./lib.mjs";
 const site = process.env.SITE || "http://localhost:3000";
 for (const n of (process.argv[2] || "chrome").split(",")) {
   const { ctx, page, errs } = await openKeep(n, site);
   const ok = (name, v, x = "") => console.log(v ? "OK  " : "FAIL", name, x);
   try {
-    await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click();
+    await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click();
     await page.waitForURL(/drawer/, { timeout: 60000 });
     await page.waitForTimeout(3000);
     const project = page.url();

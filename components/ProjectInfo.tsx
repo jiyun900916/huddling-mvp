@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CanLabel, canLook } from "./Film";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
-import { StateIcon, StateMenu, stateName, statePill } from "./WorkState";
+import { StateIcon, StateMenu, stateName, statePill, stateTextColor } from "./WorkState";
 import ColorUses from "./ColorUses";
 import { tellUser } from "./DoneAsk";
 import { useObjectUrl } from "./useObjectUrl";
@@ -144,6 +144,37 @@ export function canInfoOf(drawer: Drawer, count: number) {
   );
 }
 
+/** 홈 묶음 카드 아래 한 줄: ● 상태 · 담당 · 자료 N개 …… 기간 (이름표 없이, 고른 것만 · 설명은 마우스를 올리면) */
+export function canLineOf(drawer: Drawer, count: number) {
+  const on = (item: CanItem) => canShow(drawer, item);
+  const period = on("period") && periodLabel(drawer);
+  const who = on("who") && (peopleOf(drawer).map((p) => p.name).join(", ") || [kindOf(drawer), drawer.owner].filter(Boolean).join(" · "));
+  const note = on("note") && drawer.note;
+  const status = on("status") && drawer.status;
+  const left = [
+    status && (
+      <span key="s" title="진행 상태" className="inline-flex shrink-0 items-center gap-1.5 font-medium" style={{ color: stateTextColor(status) }}>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: stateTextColor(status) }} />
+        {stateName(status)}
+      </span>
+    ),
+    who && <span key="w" title="담당" className="min-w-0 truncate">{who}</span>,
+    on("count") && <span key="c" title="자료 수" className="shrink-0">자료 {count}개</span>,
+  ].filter(Boolean);
+  if (!left.length && !period) return undefined;
+  return (
+    <div title={note || undefined} className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500">
+      {left.map((el, i) => (
+        <span key={i} className="flex min-w-0 items-center gap-1.5">
+          {i > 0 && <span aria-hidden className="text-neutral-300">·</span>}
+          {el}
+        </span>
+      ))}
+      {period && <span title="기간" className="ml-auto shrink-0 tabular-nums">{period}</span>}
+    </div>
+  );
+}
+
 /** 프로젝트 정보는 어디서나 그림 없이 "이름표  내용" 목록 (D135) */
 function InfoList({ dark, wide, children }: { dark?: boolean; wide?: boolean; children: ReactNode }) {
   return <dl className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] ${wide ? "gap-x-4 gap-y-1" : "gap-x-2 gap-y-0.5"} ${dark ? "[&_dt]:text-white/55" : "[&_dt]:text-neutral-400"}`}>{children}</dl>;
@@ -158,7 +189,7 @@ function InfoRow({ name, children }: { name: string; children: ReactNode }) {
 }
 function StatusText({ status, dark }: { status: WorkState; dark?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: stateTextColor(status, dark) }}>
       <StateIcon state={status} dark={dark} /> {stateName(status)}
     </span>
   );
@@ -464,7 +495,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   }`}
                 >
                   <StateIcon state={k} dark={status === k} />
-                  {name}
+                  <span style={{ color: stateTextColor(k, status === k) }}>{name}</span>
                 </button>
               ))}
             </div>

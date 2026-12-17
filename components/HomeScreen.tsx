@@ -10,7 +10,7 @@ import Icon from "./Icon";
 import AddWays from "./AddWays";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
-import NewProject from "./NewProject";
+import NewProject, { NewProjectDialog } from "./NewProject";
 import PickDialog, { type Incoming } from "./PickDialog";
 import { tellUser } from "./DoneAsk";
 import DrawerShelves from "./DrawerShelves";
@@ -173,6 +173,7 @@ export default function HomeScreen() {
 
   // 밖에서 끌어다 놓기: 화면 어디든 돼요. 리픽 안의 사진을 끄는 것은 모르는 척해요
   const [dragging, setDragging] = useState(false);
+  const [newOpen, setNewOpen] = useState(false); // 첫 화면 [＋ 새 프로젝트 만들기]
   const inner = useRef(false);
   const onDrop = (e: React.DragEvent) => {
     if (inner.current || pending) return;
@@ -206,11 +207,8 @@ export default function HomeScreen() {
           여기에 놓으면 담겨요
         </p>
       )}
-      <h1 className="flex justify-center">
-        {/* 브랜드 가이드 v8 가로형 로고: 가로 112px 이상 */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/repick-horizontal.svg" alt="리픽" width={120} height={32} className="h-8 w-auto" />
-      </h1>
+      {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
+      <h1 className="sr-only">리픽</h1>
 
       {picks?.length !== 0 && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
 
@@ -218,10 +216,34 @@ export default function HomeScreen() {
 
       {picks === null ? <Loading shape="home" /> : picks.length === 0 ? (
         // 처음 빈 화면: 찾을 게 없으니 넣는 방법부터 크게 (D128). 자료가 하나라도 생기면 검색창과 목록으로 바뀌어요
-        <div className="flex w-full flex-col items-center gap-4">
-          <h2 className="text-lg font-semibold">무엇부터 모아 볼까요?</h2>
-          <AddWays big onUrl={onUrl} onImage={onImage} onDocs={onDocs} />
-        </div>
+        // 첫 방문: 큰 문구 · 두 버튼 · 바로 담는 방법 (피그마 시안 A 참고)
+        <section className="flex w-full flex-col items-center gap-5 pt-2 text-center sm:pt-6">
+          <h2 className="text-[28px] font-bold leading-snug tracking-tight text-neutral-900 sm:text-[40px]">
+            찾는 시간은 줄이고,
+            <br />
+            작업에 더 <span className="bg-[linear-gradient(transparent_64%,#FFE08A_64%)] px-0.5">집중하세요.</span>
+          </h2>
+          <p className="text-sm text-neutral-500 sm:text-base">
+            이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-neutral-900 px-5 text-sm font-semibold text-white shadow-sm hover:bg-neutral-700">
+              ＋ 새 프로젝트 만들기
+            </button>
+            <button
+              type="button"
+              onClick={() => document.getElementById("samples")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-semibold text-neutral-800 shadow-sm hover:border-neutral-400"
+            >
+              예시로 체험하기
+            </button>
+          </div>
+          {newOpen && <NewProjectDialog onClose={() => setNewOpen(false)} />}
+          <div className="mt-6 flex w-full flex-col items-center gap-3">
+            <p className="text-sm font-medium text-neutral-600">또는 바로 담아 보세요</p>
+            <AddWays big onUrl={onUrl} onImage={onImage} onDocs={onDocs} />
+          </div>
+        </section>
       ) : results ? (
         results.length > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
@@ -267,7 +289,7 @@ export default function HomeScreen() {
       )}
 
       {/* 🎁 예시 프로젝트 (D55 · D169) */}
-      {picks !== null && !results && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} />}
+      {picks !== null && !results && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} band={picks.length === 0} />}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
       {notice && <SaveToast notice={notice} onGo={goToPick} onDone={() => setNotice(null)} />}

@@ -130,6 +130,7 @@ export default function ToolDock({
   onNote,
   hidden,
   onHidden,
+  openMine = 0,
   edit,
   wide,
   shape,
@@ -174,11 +175,24 @@ export default function ToolDock({
   onNote: (n: NoteChoice) => void;
   hidden: boolean;
   onHidden: (h: boolean) => void;
+  openMine?: number; // ➜ 바뀌면 스티커 상자 [내 것]을 열어요 (D181)
 }) {
   const pointerType = useRef("mouse");
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
   const [panel, setPanel] = useState<"" | "regions" | "sticker" | Group>(""); // 🔭 구역 목록 · 🏷️ 스티커 상자 · 묶음 목록
+  const [mineFirst, setMineFirst] = useState(false);
+  const [seenMine, setSeenMine] = useState(0);
+  if (openMine && openMine !== seenMine) {
+    // 렌더 중에 한 번만 맞춰요 (effect 안 setState 대신)
+    setSeenMine(openMine);
+    setMineFirst(true);
+    setPanel("sticker");
+  }
+  useEffect(() => {
+    if (openMine) setOpen(true); // 부모 상태라 effect에서
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openMine가 바뀔 때만
+  }, [openMine]);
   const listOpen = panel === "regions";
   const setListOpen = (o: boolean) => setPanel(o ? "regions" : "");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -342,7 +356,11 @@ export default function ToolDock({
 
       {panel === "sticker" && (
         <DecorPanel
-          onClose={() => setPanel("")}
+          start={mineFirst ? "mine" : undefined}
+          onClose={() => {
+            setPanel("");
+            setMineFirst(false);
+          }}
           recent={recent}
           onKit={(k) => {
             setPanel("");

@@ -18,6 +18,7 @@
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import { OPEN_MINE } from "./goThere";
 import BinDialog from "./BinDialog";
 import CloseX from "./CloseX";
 import Icon, { IconText } from "./Icon";
@@ -414,6 +415,7 @@ export default function Board({
   const [recent, setRecent] = useState<DecorPreset[]>([]); // [＋ 꾸미기] → [최근]
   const [tool, setTool] = useState<Tool>("select"); // 🧰 쥐고 있는 도구 (D41)
   const [edit, setEdit] = useState(false); // ✏️ 편집하기 (D74). 꺼져 있으면 배치가 잠겨요
+  const [openMine, setOpenMine] = useState(0); // ➜ 스티커 상자 [내 것] 바로 열기 (D181)
   const [shape, setShape] = useState<ShapeStyle>(DEFAULT_SHAPE);
   const [eraseBy, setEraseBy] = useState<EraseBy>("whole"); // 🧽 통째로 · 한 변만 (D166)
   const [facing, setFacing] = useState<{ ids: string[]; plan: Plan; steps: FaceStep[]; brush: Brush; back?: [number, number, number] } | null>(null); // ◇ 면 나누기 (D165). back = 들어가기 전 화면
@@ -511,7 +513,10 @@ export default function Board({
         setDots(!b.noDots);
         talksRef.current = b.comments ?? [];
         setTalks(b.comments ?? []);
-        setEdit(b.items.length === 0); // 아직 안 꾸민 보드는 바로 편집 (D74)
+        const mine = sessionStorage.getItem(OPEN_MINE) === "1"; // ➜ [스티커로 만들기 › 보러 가기] (D181)
+        if (mine) sessionStorage.removeItem(OPEN_MINE);
+        setEdit(mine || b.items.length === 0); // 아직 안 꾸민 보드는 바로 편집 (D74)
+        if (mine) setOpenMine(Date.now());
       })
       .catch(() => alive && setSaved([]));
     getDrawerTextRoles(drawerId)
@@ -3846,6 +3851,7 @@ export default function Board({
         note={note}
         onNote={setNote}
         hidden={dockHidden}
+        openMine={openMine}
         onHidden={hideDock}
         edit={edit}
         wide={width >= 700}

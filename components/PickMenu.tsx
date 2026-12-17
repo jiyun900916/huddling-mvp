@@ -7,18 +7,23 @@
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { deletePicks, listDrawers, restorePicks, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
+import { deletePicks, listDrawers, listPicks, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
 import { tellUser } from "./DoneAsk";
 import { isDoc } from "./DocFile";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX } from "@/lib/types";
-import PickInfoDialog from "./PickInfo";
+import PickInfoDialog, { stageOf } from "./PickInfo";
 import { SelectCover, useSelecting } from "./Selecting";
 import { showUndo } from "./Undo";
 import { holdHandlers } from "./hold";
 import { addMyThing, hideMyThing } from "@/lib/myThings";
+import { useRouter } from "next/navigation";
+import { OPEN_MINE, goHomeCard } from "./goThere";
+
+/** 메뉴 오른쪽 회색 글: 누르면 어디에 생기는지 (D181) */
+const WHERE = "ml-auto shrink-0 pl-3 text-xs text-neutral-400";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
@@ -185,7 +190,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   // 메뉴가 화면 밖으로 나가지 않게
   const menuStyle = menu
     ? {
-        left: Math.max(8, Math.min(menu.x - 208, (typeof window !== "undefined" ? window.innerWidth : 400) - 216)),
+        left: Math.max(8, Math.min(menu.x - 240, (typeof window !== "undefined" ? window.innerWidth : 400) - 248)),
         // 메모 전문이 있으면 메뉴가 길어져요
         top: Math.max(
           8,
@@ -194,6 +199,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
       }
     : undefined;
 
+  const router = useRouter();
   const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 outline-none";
 
   return (
@@ -210,7 +216,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           aria-label="자료 메뉴"
           style={menuStyle}
           aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
-          className="fixed z-[70] w-52 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+          className="fixed z-[70] w-60 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
         >
           {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋮]로 메모를 읽어요 */}
           {menu.pick.memo && (
@@ -221,6 +227,45 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               <Icon name="memo" /> {menu.pick.memo}
             </p>
           )}
+          {/* 🔍 검토 (D184): 시안 · 최종본은 노트(버전 · 바뀐 점 · 확정)로 바로 가요 */}
+          {(stageOf(menu.pick) === "confirm" || stageOf(menu.pick) === "final") && (() => {
+            const pick = menu.pick;
+            const final = stageOf(pick) === "final";
+            const go = (write: boolean) => {
+              setMenu(null);
+              void drawerFor(pick).then((d) => router.push(`/drawer/${d}?note=${pick.id}${write ? "&write=1" : ""}`, { scroll: false }));
+            };
+            return (
+              <div role="group" aria-label="검토" className="mb-1 border-b border-neutral-100 pb-1">
+                <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-neutral-400">검토</p>
+                <button type="button" role="menuitem" className={itemCls} onClick={() => go(false)}>
+                  <Icon name="read" /> 버전 노트로 보기 <span className={WHERE}>{final ? "최종본" : "시안"} 노트</span>
+                </button>
+                <button type="button" role="menuitem" className={itemCls} onClick={() => go(true)}>
+                  <Icon name="write" /> 바뀐 점 적기 <span className={WHERE}>노트 목록</span>
+                </button>
+                {final && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemCls}
+                    onClick={() => {
+                      setMenu(null);
+                      // 같은 작업의 최종본끼리 하나만 확정본 (FinalVersions와 같은 묶음)
+                      void (async () => {
+                        const d = await drawerFor(pick);
+                        const group = (await listPicks()).filter((x) => !x.deletedAt && x.drawerIds.includes(d) && stageOf(x) === "final" && (x.taskId ?? "") === (pick.taskId ?? ""));
+                        await setApproved(group.map((x) => x.id), pick.approved ? null : pick.id);
+                        showUndo(pick.approved ? "확정을 취소했어요" : "확정본으로 정했어요", () => setApproved(group.map((x) => x.id), group.find((x) => x.approved)?.id ?? null));
+                      })();
+                    }}
+                  >
+                    <Icon name="star" /> {pick.approved ? "확정 취소" : "확정본으로 정하기"} <span className={WHERE}>{pick.approved ? "★ 지금 확정본" : "노란 ★"}</span>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
           <button
             type="button"
             role="menuitem"
@@ -231,10 +276,10 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            <Icon name="memo" /> 메모 고치기
+            <Icon name="memo" /> 메모 고치기 <span className={WHERE}>카드 아래 글</span>
           </button>
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
-            <Icon name="tag" /> 자료 정보 <span className="text-xs text-neutral-400">종류·작업·시간</span>
+            <Icon name="infoItalic" /> 자료 정보 <span className={WHERE}>종류·작업·시간</span>
           </button>
           {/* ＋ 내 스티커 (D100) */}
           {menu.pick.kind === "image" && (menu.pick.image || menu.pick.thumb) && (
@@ -246,11 +291,21 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 const p = menu.pick;
                 setMenu(null);
                 addMyThing((p.image ?? p.thumb)!, p.memo || "내 스티커")
-                  .then((t) => showUndo("보드의 [스티커 > 내 것]에 넣었어요", () => hideMyThing(t.id, true)))
+                  .then((t) =>
+                    showUndo("보드 스티커 [내 것]에 넣었어요", () => hideMyThing(t.id, true), "되돌리기", {
+                      label: "보러 가기",
+                      run: () => {
+                        // 보드 편집 + 스티커 상자 [내 것]을 열어 둔 채로 가요 (ToolDock · Board가 읽어요)
+                        sessionStorage.setItem(OPEN_MINE, "1");
+                        const here = /^\/drawer\/([^/?#]+)/.exec(window.location.pathname)?.[1]; // 지금 보는 프로젝트 (누를 때 읽어요)
+                        router.push(`/drawer/${here ?? p.drawerIds[0]}?view=board`);
+                      },
+                    }),
+                  )
                   .catch(() => tellUser("스티커로 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
               }}
             >
-              ＋ 스티커로 만들기
+              ＋ 스티커로 만들기 <span className={WHERE}>보드 스티커</span>
             </button>
           )}
           {/* 🙈 서류 하나 미리보기 가리기 (D67) */}
@@ -280,11 +335,17 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   role="menuitem"
                   className={itemCls}
                   onClick={() => {
-                    void setDrawerCover(d.id, isCover ? null : menu.pick.id);
+                    void setDrawerCover(d.id, isCover ? null : menu.pick.id).then(() =>
+                      showUndo(isCover ? "자동 표지로 돌렸어요" : `‘${d.name}’ 홈 카드 표지로 정했어요`, () => setDrawerCover(d.id, isCover ? menu.pick.id : d.coverPickId ?? null), "되돌리기", {
+                        label: "홈에서 보기",
+                        run: () => goHomeCard(router, d.id),
+                      }),
+                    );
                     setMenu(null);
                   }}
                 >
                   <span className="truncate">{isCover ? `↺ 자동 표지로${where}` : <><Icon name="book" />{" 표지로 정하기"}{where}</>}</span>
+                  {!where && <span className={WHERE}>홈 카드</span>}
                 </button>
               );
             });
@@ -298,7 +359,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            <Icon name="select" /> 여러 개 고르기
+            <Icon name="select" /> 여러 개 고르기 <span className={WHERE}>이동·복사·삭제</span>
           </button>
           <button
             type="button"

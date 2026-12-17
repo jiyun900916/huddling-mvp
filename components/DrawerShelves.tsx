@@ -26,6 +26,7 @@ import WholeDialog, { PeriodTool } from "./WholeDialog";
 import { picksIn, type Period } from "@/lib/period";
 import { useSelecting } from "./Selecting";
 import DrawerBundles from "./DrawerBundles";
+import StatusFilter, { statusOf, type StatusKey } from "./StatusFilter";
 import { useRatios } from "./useRatios";
 import {
   getHomeView,
@@ -424,7 +425,24 @@ export default function DrawerShelves({
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [stages, setStages] = useState<Record<string, ShelfStage>>({}); // 🏷️ 드로어마다 종류 (D56)
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
-  const drawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
+  const allDrawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
+  // ➜ [표지로 정하기 › 홈에서 보기] (D181): ?card=프로젝트 → 묶음 보기에서 그 카드로 가서 잠깐 표시
+  useEffect(() => {
+    if (view !== "bundles" || !allDrawers.length) return;
+    const id = new URLSearchParams(window.location.search).get("card");
+    if (!id) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-drawer-id="${CSS.escape(id)}"]`);
+      window.history.replaceState(null, "", "/");
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.dataset.flash = "1";
+      setTimeout(() => delete el.dataset.flash, 2200);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [view, allDrawers.length]);
+  const [statusOn, setStatusOn] = useState<StatusKey[]>([]); // 🔎 [상태 ▾] 거르기 (비면 모든 상태)
+  const drawers = useMemo(() => (statusOn.length ? allDrawers.filter((d) => statusOn.includes(statusOf(d))) : allDrawers), [allDrawers, statusOn]);
 
   const [period, setPeriod] = useState<Period | null>(null); // 🗓️ 전체에서 볼 기간 (D140)
   const [wholeColor, setWholeColor] = useState<string | null>(null);
@@ -474,57 +492,91 @@ export default function DrawerShelves({
   const shelves = useMemo<ShelfData[]>(() => {
     const live = new Set(drawers.map((d) => d.id));
     const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
+    const filtering = statusOn.length > 0;
     return [
-      { id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(picks, drawers, period) : picks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } },
+      ...(filtering ? [] : [{ id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(picks, drawers, period) : picks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } }]),
       ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
-      ...(loose.length ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
+      ...(loose.length && !filtering ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
     ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));
-  }, [picks, drawers, stages, changeStage, period, wholeColor, changeWhole]);
+  }, [picks, drawers, stages, changeStage, period, wholeColor, changeWhole, statusOn.length]);
 
   if (view === null) return <Loading shape="home" />;
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
-    <div className="flex flex-wrap items-center gap-1">
-      {add}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+      <h2 className="flex items-baseline gap-2 text-lg font-bold text-neutral-900">
+        내 프로젝트<span className="text-sm font-medium text-neutral-400">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : drawers.length}</span>
+      </h2>
+      {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) */}
       {picks.length > 0 && (
-        <button type="button" onClick={() => setBringing(true)} className="shrink-0 rounded-full px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
-          <Icon name="select" /> 프로젝트에 담기
+        <button
+          type="button"
+          onClick={() => {
+            choose("shelves");
+            setTimeout(() => document.getElementById("shelf-all")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+          }}
+          className="ml-1 h-8 shrink-0 rounded-lg bg-neutral-100 px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-200"
+        >
+          전체 자료 <span className="text-neutral-500">{picks.length}</span>
         </button>
       )}
       {bringing && <BringDialog onClose={() => setBringing(false)} />}
       {editingWhole && <WholeDialog now={period} nowColor={wholeColor} picks={picks} drawers={drawers} onSave={changeWhole} onClose={() => setEditingWhole(false)} />}
-      <div className="ml-auto flex items-center gap-1" role="group" aria-label="보기 바꾸기">
-      {(
-        [
-          ["shelves", "[:rows:] 줄 보기"],
-          ["bundles", "[:book:] 묶음 보기"],
-        ] as const
-      ).map(([v, label]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={view === v}
-          onClick={() => choose(v)}
-          className={`rounded-full px-3 py-1.5 text-sm ${
-            view === v
-              ? "bg-neutral-100 font-medium text-neutral-900"
-              : "text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
-          }`}
-        >
-          <IconText>{label}</IconText>
-        </button>
-      ))}
+      {/* 오른쪽: 상태 · 보기 | 담기 · 새 프로젝트 (폰은 두 줄로 나눠요) */}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:justify-between">
+        <div className="flex items-center gap-2">
+          {allDrawers.length > 0 && <StatusFilter drawers={allDrawers} on={statusOn} onChange={setStatusOn} />}
+          <div className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-1" role="group" aria-label="보기 바꾸기">
+            {(
+              [
+                ["shelves", "[:rows:] 줄 보기"],
+                ["bundles", "[:book:] 묶음 보기"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => choose(v)}
+                className={`h-7 rounded-md px-3 text-sm ${view === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+              >
+                <IconText>{label}</IconText>
+              </button>
+            ))}
+          </div>
+        </div>
+        <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />
+        <div className="flex items-center gap-2">
+          {picks.length > 0 && (
+            <button type="button" onClick={() => setBringing(true)} className="h-9 shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400">
+              <Icon name="select" /> 프로젝트에 담기
+            </button>
+          )}
+          {add}
+        </div>
       </div>
+    </div>
+  );
+
+  // 🔎 고른 상태의 프로젝트가 하나도 없을 때
+  const noneFound = statusOn.length > 0 && drawers.length === 0 && (
+    <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-neutral-50 px-4 py-12 text-center">
+      <p className="font-medium text-neutral-800">고른 상태의 프로젝트가 없어요</p>
+      <button type="button" onClick={() => setStatusOn([])} className="h-9 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400">
+        모든 상태 보기
+      </button>
     </div>
   );
 
   if (view === "bundles") {
     return (
-      <div className="flex w-full max-w-5xl flex-col gap-5">
+      <div className="flex w-full max-w-[1104px] flex-col gap-10">
+        {/* 제목 줄과 카드 사이: 뒷종이가 위로 10px쯤 올라와서 40px을 둬요 (보이는 틈 약 30px) */}
         {switcher}
+        {noneFound}
         <DrawerBundles
-          shelves={shelves}
+          shelves={shelves.filter((x) => x.id !== "all")} // [전체]는 제목 줄 [전체 자료] 버튼으로
           onOpen={(id) => {
             // 전체 · 미지정은 프로젝트 화면이 없어서 줄 보기의 그 자리로 가요
             choose("shelves");
@@ -536,9 +588,10 @@ export default function DrawerShelves({
   }
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-8">
+    <div className="flex w-full max-w-[1104px] flex-col gap-8">
       <div className="-mb-4 flex flex-col gap-3">
         {switcher}
+        {noneFound}
         {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
         {drawers.length >= 2 && (
           <nav

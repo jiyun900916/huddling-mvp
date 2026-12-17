@@ -23,6 +23,27 @@ const DRAWER_COLORS = [
   "#8C8C8C",
 ];
 
+/** 🎨 기본 제공 팔레트 (D134 · 처음 용도와 색 [가정]). 새 프로젝트 색도 여기서 차례로 골라요 (D178) */
+export const DEFAULT_USE_PALETTES: Palette[] = [
+  { name: "브랜딩", colors: ["#D8E4F8", "#A9C4EE", "#5B86CC", "#314E80"] },
+  { name: "포스터", colors: ["#FBE0CF", "#F4BC98", "#E0874F", "#8E3B3B"] },
+  { name: "편집 · 책", colors: ["#F1E9DC", "#DCCBB2", "#B39B78", "#6E5C45"] },
+  { name: "웹 · 앱", colors: ["#E4DCF6", "#C3B2E8", "#8B72C4", "#503F80"] },
+  { name: "패키지", colors: ["#F9DCE8", "#F0B0CB", "#D3709A", "#8A3F62"] },
+  { name: "공모전", colors: ["#D6EADB", "#A5D0B0", "#5C9E73", "#34604A"] },
+];
+
+/**
+ * 🎨 새 프로젝트 색 (D178): 기본 제공 팔레트(고쳤으면 고친 것) 각 줄의 세 번째 색(중간 진하기)을 후보로,
+ * 지금 프로젝트들이 가장 적게 쓰는 색부터 · 같으면 팔레트 위 줄부터 골라요. 그래서 지워도 겹치지 않고 골고루 돌아요.
+ */
+export function nextDrawerColor(uses: Palette[], drawers: Drawer[]): string {
+  const picks = [...new Set(uses.map((u) => u.colors[Math.min(2, u.colors.length - 1)]).filter((c): c is string => !!c))];
+  if (!picks.length) return DRAWER_COLORS[drawers.length % DRAWER_COLORS.length];
+  const used = (c: string) => drawers.filter((d) => d.color.toLowerCase() === c.toLowerCase()).length;
+  return picks.reduce((best, c) => (used(c) < used(best) ? c : best), picks[0]);
+}
+
 type SettingRow = { key: string; value: unknown };
 
 // ---------- 저장소 열기 ----------
@@ -238,7 +259,7 @@ export async function createDrawer(rawName: string): Promise<Drawer> {
   const drawer: Drawer = {
     id: crypto.randomUUID(),
     name,
-    color: DRAWER_COLORS[drawers.length % DRAWER_COLORS.length],
+    color: nextDrawerColor((await getUsePalettes()) ?? DEFAULT_USE_PALETTES, drawers),
     order: drawers.length,
     createdAt: t,
     updatedAt: t,
@@ -377,7 +398,8 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
       const want = dest.name.trim().slice(0, 40) || "새 프로젝트";
       let name = from.some((d) => d.name.toLowerCase() === want.toLowerCase()) ? copyName(want, names) : want; // 같은 프로젝트를 복사하면 "복사본-1" (D142)
       for (let i = 2; names.has(name.toLowerCase()); i++) name = `${want.slice(0, 40 - ` ${i}`.length)} ${i}`;
-      const base = { id, name, color: DRAWER_COLORS[live.length % DRAWER_COLORS.length], order: Math.max(-1, ...all.map((d) => d.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null, lastUsedAt: t };
+      const uses = ((await setting("usePalettes")) as Palette[] | undefined) ?? DEFAULT_USE_PALETTES; // 같은 묶음(tx) 안에서 읽어요
+      const base = { id, name, color: nextDrawerColor(uses, live), order: Math.max(-1, ...all.map((d) => d.order)) + 1, createdAt: t, updatedAt: t, deletedAt: null, lastUsedAt: t };
       const only = from.length === 1 && papersOf.length ? from[0] : null; // 하나를 통째로 가져올 때만 기간 · 담당자도
       const swap = (x?: string | null) => (x && to.get(x)) || null;
       drawer = only ? { ...safeDrawer(only), ...base, pinnedAt: null, sample: undefined, coverPickId: swap(only.coverPickId), labelPickId: swap(only.labelPickId) } : base;

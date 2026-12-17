@@ -8,20 +8,20 @@ import { createPortal } from "react-dom";
 import { WORK_STATES, type WorkState } from "@/lib/types";
 
 type Shown = WorkState | "none" | "urgent"; // none = 상태 없음 · urgent = 우선순위 긴급
-/** 흰 바탕 색 · 검은 바탕 색 · 동그란 칸 색. 뜻이 같은 상태끼리 같은 색 (사용자 수정안) */
+/** 흰 바탕 색 · 검은 바탕 색 · 동그란 칸 색. 뜻이 같은 상태끼리 같은 색 (사용자 수정안) · 단, 하는 중 4개는 각각 다른 색 */
 type Tone = [string, string, string];
 const GRAY: Tone = ["#738093", "#ADB7C6", "bg-neutral-100 text-[#566172]"]; // 준비 · 멈춤
-const BLUE: Tone = ["#3766C4", "#88AEFF", "bg-[#edf2fc] text-[#2c53a3]"]; // 하는 중
 const AMBER: Tone = ["#AB650C", "#EDB65F", "bg-[#fbf2e3] text-[#84500b]"]; // 기다리는 중
 const LOOK: Record<Shown, Tone> = {
   none: [GRAY[0], GRAY[1], "border border-dashed border-neutral-300 text-[#566172] hover:border-neutral-500"],
   todo: GRAY,
-  doing: BLUE,
-  fixing: BLUE,
-  wrap: BLUE,
-  review: BLUE,
+  // 하는 중 4개는 가장 자주 써서 하나씩 다른 색 (사용자 요청 2026-12-17). 회색 · 주황 · 초록 · 빨강과 겹치지 않게
+  doing: ["#2563EB", "#7FA8FF", "bg-[#e8effd] text-[#1d4fbf]"], // 진행 중: 파랑
+  fixing: ["#9333EA", "#C79BFF", "bg-[#f4ebfd] text-[#7425bd]"], // 수정 중: 보라
+  wrap: ["#0A85A0", "#4FD3EC", "bg-[#e3f5f9] text-[#076a80]"], // 마무리 중: 하늘청록
+  review: ["#D6286F", "#FF86B6", "bg-[#fdebf2] text-[#b01c5a]"], // 검토 중: 분홍
   reply: AMBER,
-  fix: AMBER,
+  fix: ["#E2401B", "#FF8A66", "bg-[#fdece7] text-[#b53214]"], // 수정 필요: 빨강에 가까운 주황 (사용자 요청)
   hold: AMBER,
   done: ["#078467", "#50CBA5", "bg-[#e6f5f0] text-[#066650]"],
   part: GRAY,
@@ -30,6 +30,8 @@ const LOOK: Record<Shown, Tone> = {
 };
 export const stateName = (s: WorkState) => WORK_STATES.find(([k]) => k === s)?.[1] ?? "";
 export const stateColor = (s: Shown) => (LOOK[s] ?? LOOK.todo)[0];
+/** 상태 글씨 색: 아이콘과 같은 색 (검은 바탕이면 밝은 색) */
+export const stateTextColor = (s: Shown, dark?: boolean) => (LOOK[s] ?? LOOK.todo)[dark ? 1 : 0];
 export const statePill = (s: Shown) => (LOOK[s] ?? LOOK.todo)[2];
 
 const O = "M8 1.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 8 1.2z";
@@ -64,7 +66,8 @@ export function StateIcon({ state, size = 14, dark, className = "" }: { state: S
 }
 
 /** 고르는 목록의 묶음. 이름만으로 헷갈리는 둘은 한 줄 설명 */
-const GROUPS: [string, WorkState[]][] = [
+/** 상태 묶음 (보드 · 프로젝트 상태 고르기와 홈 [상태] 거르기가 같은 목록을 써요) */
+export const GROUPS: [string, WorkState[]][] = [
   ["준비", ["todo"]],
   ["하는 중", ["doing", "fixing", "wrap", "review"]],
   ["기다리는 중", ["reply", "fix", "hold"]],
@@ -116,7 +119,7 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
       }}
       className={`flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-neutral-100 focus-visible:bg-neutral-100 max-sm:h-9 ${k === state ? "bg-neutral-100 font-medium" : ""}`}
     >
-      <StateIcon state={k ?? "none"} size={18} /> {name}
+      <StateIcon state={k ?? "none"} size={18} /> <span style={{ color: stateTextColor(k ?? "none") }}>{name}</span>
       {k && MORE[k] && <span className="ml-auto text-xs font-normal text-neutral-400">{MORE[k]}</span>}
     </button>
   );
@@ -124,7 +127,7 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
   return (
     <>
       <button ref={btnRef} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!at} onClick={() => setAt({ left: 0, top: 0 })} className={className}>
-        <StateIcon state={state ?? "none"} /> {state ? stateName(state) : "상태 없음"}
+        <StateIcon state={state ?? "none"} /> <span style={{ color: stateTextColor(state ?? "none") }}>{state ? stateName(state) : "상태 없음"}</span>
         {children}
       </button>
       {at &&

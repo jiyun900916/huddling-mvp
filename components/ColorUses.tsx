@@ -7,19 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { askUser } from "./DoneAsk";
 import { putAt, showUndo } from "./Undo";
 import { COLOR_MAX, ColorMaker, SET_MAX, nameOf, nowPalettes, savePalettes, usePalettes } from "./NoteColors";
-import { getUsePalettes, setUsePalettes, type Palette } from "@/lib/store";
+import { DEFAULT_USE_PALETTES, getUsePalettes, setUsePalettes, type Palette } from "@/lib/store";
 
 const SLOTS = 5; // 한 줄에 보이는 칸 [가정]
 const HOLD_MS = 450;
-// 처음 용도와 색 [가정]
-const USES: Palette[] = [
-  { name: "브랜딩", colors: ["#D8E4F8", "#A9C4EE", "#5B86CC", "#314E80"] },
-  { name: "포스터", colors: ["#FBE0CF", "#F4BC98", "#E0874F", "#8E3B3B"] },
-  { name: "편집 · 책", colors: ["#F1E9DC", "#DCCBB2", "#B39B78", "#6E5C45"] },
-  { name: "웹 · 앱", colors: ["#E4DCF6", "#C3B2E8", "#8B72C4", "#503F80"] },
-  { name: "패키지", colors: ["#F9DCE8", "#F0B0CB", "#D3709A", "#8A3F62"] },
-  { name: "공모전", colors: ["#D6EADB", "#A5D0B0", "#5C9E73", "#34604A"] },
-];
+// 처음 용도와 색: lib/store.ts 의 DEFAULT_USE_PALETTES (새 프로젝트 색도 여기서 골라요)
+const USES: Palette[] = DEFAULT_USE_PALETTES;
 const MAKER_BASE: [string, string][] = [
   ["#EFA9A4", "빨강"],
   ["#F4BC98", "주황"],

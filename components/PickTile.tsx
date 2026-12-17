@@ -128,7 +128,7 @@ export default function PickTile({
       {/* 🏷️ 컨펌 자료 · 최종본 표시 (D53 · D59: 작업 + 버전) */}
       {(pick.stage === "confirm" || pick.stage === "final") && label !== null && (
         <span
-          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.stage === "final" ? "bg-neutral-900 text-white" : "bg-white/90 text-neutral-800"}`}
+          className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.approved ? "bg-[#FFF3C4]/95 text-[#6B4A00]" : "bg-white/90 text-neutral-800"}`} // ★ 확정본은 연노랑 · 나머지는 흰 반투명 (D180)
           aria-label={(label && plainText(label)) ?? (pick.stage === "final" ? "최종본" : "시안")}
         >
           {label ? <IconText>{label}</IconText> : (pick.stage === "final" ? <><Icon name="final" />{" 최종"}</> : <><Icon name="draft" />{" 시안"}</>)}

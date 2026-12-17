@@ -77,8 +77,8 @@ function PresetTile({ p, onAdd, wide }: { p: DecorPreset; onAdd: (p: DecorPreset
 }
 
 /** 🏷️ 스티커 상자 (D74): 도구 막대 [스티커]를 누르면 떠요 */
-export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used }: { onClose: () => void; onAdd: (p: DecorPreset) => void; onKit: (k: Kit) => void; onFont: (id: MyId) => void; recent: DecorPreset[] }) {
-  const [tab, setTab] = useState<Tab>("sticker");
+export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, start }: { onClose: () => void; onAdd: (p: DecorPreset) => void; onKit: (k: Kit) => void; onFont: (id: MyId) => void; recent: DecorPreset[]; start?: Tab }) {
+  const [tab, setTab] = useState<Tab>(start ?? "sticker");
   const things = useMyThings();
   const recent = used.filter((p) => p.kind !== "sticker" || !isMine(p.name) || things.some((t) => t.id === p.name && !t.gone)); // 뺀 스티커는 안 보여요
   return (

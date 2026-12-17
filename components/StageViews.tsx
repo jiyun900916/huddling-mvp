@@ -7,11 +7,13 @@
 
 import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Icon, { IconText } from "./Icon";
+import { ToolArrow } from "./ToolSelect";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
-import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
+import { PickMenuButton, menuHandlers, useEditMemo, usePickInfo, usePickMenu } from "./PickMenu";
 import { stageOf, stampOf, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { SelectGroup, josa } from "./Selecting";
@@ -104,7 +106,11 @@ export function StageBar({
 }
 
 /** 좁은 사진엔 배지를 짧게: "⭐ 키비주얼 v2" → "⭐ v2" · "지하철 광고 · 2차 A안" → "2차 A안" (D59) */
-const shortLabel = (l: string | null | undefined) => (l ? (l.includes(" · ") ? l.split(" · ").pop()! : l.replace(/^(\[:starOn:\] )?.* (v\d+)$/, "$1$2")) : l);
+const shortLabel = (l: string | null | undefined) => {
+  if (!l) return l;
+  const star = l.startsWith("[:starOn:] ") ? "[:starOn:] " : ""; // ★ 확정본 표시는 짧게 줄여도 남겨요
+  return l.includes(" · ") ? star + l.split(" · ").pop()! : l.replace(/^(\[:starOn:\] )?.* (v\d+)$/, "$1$2");
+};
 
 /** 줄 맞춤 한 묶음 (모아 보기와 같은 모양) */
 export function JustifiedGroup({
@@ -232,7 +238,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
         <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-          <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="tag" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
+          <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="infoItalic" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
@@ -250,7 +256,25 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
   );
 }
 
-function TaskChip({ task }: { task?: PlanTask }) {
+/** ✏️ 노트에서 바로 고치기 (D182): 누르면 자료 정보(종류 · 작업 · 시간) 창 */
+const EDITABLE = "rounded-md outline-none transition hover:bg-neutral-900/5 hover:ring-1 hover:ring-neutral-300 focus-visible:ring-2 focus-visible:ring-neutral-900";
+function InfoButton({ pick, label, className = "", children }: { pick: Pick; label: string; className?: string; children: React.ReactNode }) {
+  const info = usePickInfo();
+  return (
+    <button type="button" onClick={() => info(pick)} aria-label={label} title="눌러서 고치기" className={`${EDITABLE} ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
+  if (pick) {
+    return (
+      <InfoButton pick={pick} label={`작업 고치기: ${task?.name ?? "작업 없음"}`} className="rounded-full">
+        <TaskChip task={task} />
+      </InfoButton>
+    );
+  }
   return task ? (
     <span className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: `${colorOf(task.color)}33` }}>
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
@@ -435,6 +459,7 @@ function NoteSpread({
   };
   return (
     <article
+      data-note-id={pick.id}
       data-pick-id={pick.id}
       className={`group/tile relative grid overflow-hidden rounded-2xl border border-neutral-200 ${PAPER} shadow-sm sm:grid-cols-2`}
       {...menuHandlers(openMenu, pick)}
@@ -459,15 +484,33 @@ function NoteSpread({
       {/* 오른쪽 쪽: 목록 */}
       <div className="flex min-w-0 flex-col gap-1 px-4 pt-4 pb-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center gap-1.5 pr-8">{heading}</div>
-        <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
-          <Icon name="clock" /> {stampText(stampOf(pick))}
-        </time>
+        <InfoButton pick={pick} label={`시간 고치기: ${stampText(stampOf(pick))}`} className="-ml-1 w-fit px-1 py-0.5 text-left">
+          <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
+            <Icon name="clock" /> {stampText(stampOf(pick))}
+          </time>
+        </InfoButton>
         <ChangeList pick={pick} title={changesTitle} />
-        {pick.memo && <p className="mt-1 text-xs text-neutral-600"><Icon name="memo" /> {pick.memo}</p>}
+        <MemoLine pick={pick} />
         {foot}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-2 right-2 h-7 w-7 text-sm" />
     </article>
+  );
+}
+
+/** 📝 노트 아래 메모 한 줄: 누르면 바로 메모 고치기 (D182). 없으면 [＋ 메모 쓰기] */
+function MemoLine({ pick }: { pick: Pick }) {
+  const edit = useEditMemo();
+  return (
+    <button
+      type="button"
+      onClick={() => edit(pick)}
+      title="눌러서 고치기"
+      aria-label={pick.memo ? `메모 고치기: ${pick.memo}` : "메모 쓰기"}
+      className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-400"}`}
+    >
+      {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기"}
+    </button>
   );
 }
 
@@ -532,7 +575,8 @@ function FlipBook({ count, index, dir, onGo, children }: { count: number; index:
 function usePages(ps: Pick[], first: Pick) {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [dir, setDir] = useState<Dir>(null);
-  const cur = ps.find((p) => p.id === pickedId) ?? first;
+  const note = useSearchParams().get("note"); // ➜ [⋮] › 검토에서 온 버전 (D184)
+  const cur = ps.find((p) => p.id === pickedId) ?? ps.find((p) => p.id === note) ?? first;
   const index = ps.indexOf(cur);
   const go = (i: number) => {
     if (i < 0 || i >= ps.length || i === index) return;
@@ -593,8 +637,10 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
           changesTitle="바뀐 점"
           heading={
             <>
-              <TaskChip task={tasks.find((t) => t.id === cur.taskId)} />
-              <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"><Icon name="ok" /> {labels.get(cur.id)}</span>
+              <TaskChip task={tasks.find((t) => t.id === cur.taskId)} pick={cur} />
+              <InfoButton pick={cur} label={`종류 고치기: ${labels.get(cur.id) ?? "시안"}`} className="rounded-full">
+                <span className="block rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"><Icon name="ok" /> {labels.get(cur.id)}</span>
+              </InfoButton>
             </>
           }
         />
@@ -774,7 +820,7 @@ function VersionTab({ pick, label, latest, selected, onSelect }: { pick: Pick; l
       )}
       <span className="absolute top-1 left-1 flex gap-1">
         <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[11px] font-bold text-neutral-900 shadow-sm">{label}</span>
-        {pick.approved && <span className="rounded-full bg-neutral-900 px-1.5 py-0.5 text-[11px] text-white shadow-sm"><Icon name="starOn" /></span>}
+        {pick.approved && <span className="rounded-full bg-[#FFF3C4] px-1.5 py-0.5 text-[11px] text-[#6B4A00] shadow-sm"><Icon name="starOn" /></span>}
         {latest && !pick.approved && <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] text-white shadow-sm">최신</span>}
       </span>
     </button>
@@ -806,6 +852,71 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
         }}
       />
     </>
+  );
+}
+
+/**
+ * ★ 확정본 배지 (D180): 확정 전엔 회색 테두리 [☆ 확정하기] → 누르면 바로 노란 [★ 확정본].
+ * 확정본은 마우스를 올리면(폰은 늘) ⌄가 보이고, 누르면 아래로 [확정 취소]가 펼쳐져요.
+ */
+function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", away);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", away);
+    };
+  }, [open]);
+  if (!on) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSet(true)}
+        aria-label="이 버전을 확정본으로"
+        className="inline-flex h-6 items-center gap-1 rounded-full border border-neutral-300 px-2 text-xs font-medium leading-none text-neutral-500 hover:border-[#F5B91F] hover:bg-[#FFF8E6] hover:text-[#7A5A00]"
+      >
+        <Icon name="star" /> 확정하기
+      </button>
+    );
+  }
+  return (
+    <span ref={box} className="group/approve relative inline-flex">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="확정본 메뉴"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex h-6 items-center gap-1 rounded-full border border-[#F5D774] bg-[#FFF3C4] px-2 text-xs font-semibold leading-none text-[#6B4A00]"
+      >
+        <Icon name="starOn" /> 확정본
+        <span className={`flex items-center transition-opacity ${open ? "opacity-100" : "opacity-0 group-hover/approve:opacity-100 group-focus-within/approve:opacity-100 pointer-coarse:opacity-100"}`}>
+          <ToolArrow up={open} />
+        </span>
+      </button>
+      {open && (
+        <span role="menu" aria-label="확정본 메뉴" className="absolute left-0 top-full z-20 mt-1 w-max rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSet(false);
+            }}
+            className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-100"
+          >
+            <Icon name="star" /> 확정 취소
+          </button>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -864,20 +975,10 @@ function FinalGroup({
         heading={
           <>
             <span className="text-lg font-bold">v{n}</span>
-            {cur.approved && <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white"><Icon name="starOn" /> 확정본</span>}
+            <ApproveBadge key={cur.id} on={!!cur.approved} onSet={(v) => void setApproved(ids, v ? cur.id : null)} />
             {n === ps.length && !cur.approved && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs text-white">최신</span>}
-            <TaskChip task={task} />
+            <TaskChip task={task} pick={cur} />
           </>
-        }
-        foot={
-          <button
-            type="button"
-            aria-pressed={!!cur.approved}
-            onClick={() => void setApproved(ids, cur.approved ? null : cur.id)}
-            className={`mt-2 w-fit rounded-full border px-3 py-1 text-xs ${cur.approved ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-600"}`}
-          >
-            {cur.approved ? <><Icon name="starOn" />{" 확정 풀기"}</> : <><Icon name="star" />{" 이 버전을 확정본으로"}</>}
-          </button>
         }
       />
       </FlipBook>

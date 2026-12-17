@@ -5,6 +5,7 @@
 //   떠 있는 막대가 아니라 화면 맨 위 한 줄이라, 폰에서도 픽을 가리지 않아요
 // - 픽이 20개가 되면 "📦 백업해 둘까요?"를 한 번만 띄워요 ([나중에]를 눌러도 다시 안 떠요)
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canKeepFiles, countOwnPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import CloseX from "./CloseX";
@@ -67,13 +68,19 @@ export default function GuestBar() {
 
   return (
     <>
-      <div className="relative flex w-full items-center justify-end gap-2 px-4 pt-3 text-xs text-neutral-500">
-        <span className="min-w-0 truncate">
-          <Icon name="info" /> 체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
-          <span className="sm:hidden"> · 이 브라우저에만</span>
+      <div className="relative flex w-full items-center justify-end gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500 sm:px-6">
+        {/* 모든 화면 왼쪽 위 리픽 로고 · 누르면 홈 (소개 페이지 위 막대와 같은 가로형 로고 · 124px, 폰 112px) */}
+        <Link href="/" aria-label="리픽 홈으로" className="mr-auto shrink-0 rounded-md py-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/repick-horizontal.svg" alt="리픽" width={124} height={33} className="h-auto w-[124px] max-sm:w-[112px]" />
+        </Link>
+        <span className="min-w-0 truncate" title="체험 중 · 이 브라우저에만 저장돼요">
+          <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle" />
+          {/* 폰은 자리가 좁아 초록 점만 (읽기 프로그램엔 글로 읽혀요) */}
+          <span className="max-sm:sr-only">체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span></span>
         </span>
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} />
-        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-600 ${TOP_PILL}`}>
+        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 ${TOP_PILL}`}>
           <Icon name="inbox" /> 불러오기
         </button>
         <input

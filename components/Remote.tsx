@@ -429,7 +429,7 @@ export default function Remote() {
         />
       )}
       {back && !tour && (
-        <div className="fixed bottom-6 left-3 z-40 flex items-center rounded-full bg-[#19212D] sm:bottom-auto sm:top-3 text-sm text-white shadow-lg">
+        <div className="fixed bottom-6 left-3 z-40 flex items-center rounded-full bg-[#19212D] sm:bottom-auto sm:top-14 text-sm text-white shadow-lg">
           <a href={`/about#${back}`} aria-label="리픽 소개로 돌아가기" onClick={() => writeBack(null)} className="flex items-center gap-1.5 rounded-l-full py-2 pl-3.5 pr-2 hover:bg-white/10">
             <span aria-hidden>←</span>
             <span className="max-sm:hidden">리픽 소개로 돌아가기</span>

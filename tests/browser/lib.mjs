@@ -45,12 +45,18 @@ export async function openKeep(name, url = URL0) {
   return { ctx, page, errs };
 }
 export async function sampleBoard(page, edit = true) {
-  await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
+  await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
   await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1000);
   const b = page.getByRole("button", { name: "편집하기" }).first(); if (edit && (await b.isVisible())) await b.click();
 }
 
 /** 🎁 예시 자료가 든 파일을 내려받을 때 뜨는 안내에서 [확인 후 내려받기] (D174). 안 뜨면 그냥 지나가요 */
+/** 홈 예시가 접혀 있으면 펼쳐요 (D177: 프로젝트가 있으면 예시는 맨 아래 한 줄로 접혀요) */
+export async function openSamples(page) {
+  const bar = page.locator("section#samples > button[aria-expanded='false']");
+  if (await bar.isVisible().catch(() => false)) await bar.click();
+}
+
 export async function okSample(page) {
   const a = page.getByRole("alertdialog", { name: "예시 자료가 들어 있어요" });
   if (await a.waitFor({ timeout: 4000 }).then(() => true, () => false)) await a.getByRole("button", { name: "확인 후 내려받기" }).click();

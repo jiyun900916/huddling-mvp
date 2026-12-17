@@ -16,8 +16,8 @@ export default function NewProject() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="whitespace-nowrap rounded-full bg-neutral-500 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-600">
-        ＋ 새 프로젝트 추가하기
+      <button type="button" onClick={() => setOpen(true)} className="h-9 whitespace-nowrap rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white shadow-sm hover:bg-neutral-700">
+        ＋ 새 프로젝트<span className="max-sm:sr-only"> 추가하기</span>
       </button>
       {open && <NewProjectDialog onClose={() => setOpen(false)} />}
     </>

@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { colorOf } from "./Schedule";
-import { StateIcon, StateMenu, stateColor, stateName, statePill } from "./WorkState";
+import { StateIcon, StateMenu, stateColor, stateName, statePill, stateTextColor } from "./WorkState";
 import { RANK_ORDER, isOver, rankAt, rankOf, spanName, spanOf, stateOf, stepSpan, withState, type Idea, type Row, type Span } from "@/lib/todos";
 import { WORK_STATES, type DayCheck, type PlanTask, type TodoRank, type TodoState } from "@/lib/types";
 
@@ -300,7 +300,7 @@ export function TodoBoard({
           <button type="button" aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>모두 {inSpan.length}</button>
           {WORK_STATES.filter(([k]) => BASE.includes(k) || only === k || inSpan.some((r) => stateOf(r.item) === k)).map(([k, name]) => (
             <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)} className={chip(only === k)}>
-              <StateIcon state={k} dark={only === k} /> {name} {inSpan.filter((r) => stateOf(r.item) === k).length}
+              <StateIcon state={k} dark={only === k} /> <span style={{ color: stateTextColor(k, only === k) }}>{name}</span> {inSpan.filter((r) => stateOf(r.item) === k).length}
             </button>
           ))}
         </div>
