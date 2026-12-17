@@ -5,6 +5,8 @@
 // - 프로젝트에 담은 시안 · 최종본에서 채운 할 일은 "자동" 표시가 있어요 (계산은 lib/todos.ts)
 
 import { useState } from "react";
+import Link from "next/link";
+import Icon from "./Icon";
 import { colorOf } from "./Schedule";
 import { ToolArrow } from "./ToolSelect";
 import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
@@ -120,6 +122,17 @@ export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
 /** 글 한 칸: 고치면 저장, 비우면 지워요. 자동으로 채운 것은 무엇을 보고 채웠는지 옆에 */
 export function TodoText({ item, hint, onPatch, onRemove }: { item: DayCheck; hint?: string; onPatch: (c: DayCheck) => void; onRemove: () => void }) {
   const look = `rounded px-1 py-0.5 text-base sm:text-sm ${isOver(item) ? "text-neutral-400 line-through" : ""}`;
+  // 📮 자료 노트의 수정 요청 (D204): 누르면 그 시안 노트로
+  const askChip = item.ask && (
+    <Link
+      href={`/drawer/${item.ask.drawer}?note=${item.ask.pick}`}
+      scroll={false}
+      title="이 수정 요청이 적힌 자료 노트로 가요"
+      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-1 text-[11px] leading-none text-amber-800 ring-1 ring-inset ring-amber-200 hover:bg-amber-100"
+    >
+      <Icon name="confirm" /> {hint ?? "수정 요청"} <Icon name="next" />
+    </Link>
+  );
   if (item.auto)
     return (
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -129,7 +142,7 @@ export function TodoText({ item, hint, onPatch, onRemove }: { item: DayCheck; hi
         </span>
       </span>
     );
-  return (
+  const input = (
     <input
       key={item.text}
       aria-label="할 일"
@@ -143,6 +156,14 @@ export function TodoText({ item, hint, onPatch, onRemove }: { item: DayCheck; hi
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       className={`min-w-0 flex-1 outline-none focus:bg-neutral-100 ${look}`}
     />
+  );
+  return askChip ? (
+    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      {input}
+      {askChip}
+    </span>
+  ) : (
+    input
   );
 }
 

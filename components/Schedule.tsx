@@ -13,9 +13,9 @@ import Loading from "./Loading";
 import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from "./Todos";
 import { StateIcon } from "./WorkState";
 import { putAt, showUndo } from "./Undo";
-import { getSchedule, saveSchedule } from "@/lib/store";
+import { getSchedule, saveSchedule, updatePickAsks } from "@/lib/store";
 import { byRank, ideasFor, isOver, stateOf, todoRows, withState, type Idea, type Row } from "@/lib/todos";
-import type { DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
+import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
 type Drag = {
@@ -167,13 +167,30 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
 
   // ---------- ✅ 할 일 (D155) ----------
   const kept = (day: string) => sched?.days[day] ?? []; // 저장된 것만 (자동으로 채운 것은 고칠 때 저장돼요)
+  /** 📮 수정 요청 줄은 그 자료에 저장해요 (D204). fn: 그 줄을 어떻게 바꿀지 (null = 지우기) */
+  const changeAsk = (item: DayCheck, fn: (l: CheckLine) => CheckLine | null, undo?: string) => {
+    const p = picks.find((x) => x.id === item.ask!.pick);
+    if (!p?.asks) return;
+    const before = p.asks;
+    const after = before.flatMap((l) => (l.id === item.ask!.line ? (fn(l) ?? []) : [l]));
+    void updatePickAsks(p.id, after);
+    if (undo) showUndo(undo, () => void updatePickAsks(p.id, before));
+  };
   const patchCheck = (day: string, item: DayCheck) => {
+    if (item.ask)
+      return changeAsk(item, (l) => ({
+        ...l,
+        text: item.text,
+        by: item.by ?? l.by,
+        ...(isOver(item) ? { done: { by: item.doneBy ?? l.done?.by ?? "나", at: item.doneAt ?? l.done?.at ?? new Date().toISOString(), how: item.how ?? l.done?.how ?? "" } } : { done: undefined }),
+      }));
     const was = days[day]?.find((c) => c.id === item.id);
     const next = item.auto && was && stateOf(was) !== stateOf(item) ? { ...item, own: true } : item;
     setChecks(day, kept(day).some((c) => c.id === item.id) ? kept(day).map((c) => (c.id === item.id ? next : c)) : [...kept(day), next]);
   };
   const addCheck = (day: string, item: DayCheck) => setChecks(day, [...kept(day), item]);
   const removeCheck = (day: string, item: DayCheck) => {
+    if (item.ask) return changeAsk(item, () => null, `‘${item.text}’ 수정 요청을 지웠어요`);
     const was = kept(day);
     const id = item.id;
     const at = was.findIndex((c) => c.id === id);
@@ -189,6 +206,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
     undoable(drawer.id, `‘${was[at].text}’ 할 일을 지웠어요`, (s) => ({ ...s, days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }));
   };
   const moveCheck = (from: string, to: string, item: DayCheck) => {
+    if (item.ask) return from !== to && changeAsk(item, (l) => ({ ...l, due: to })); // 옮기면 기한이 바뀌어요
     if (!sched || from === to) return;
     const next = { ...sched.days, [from]: kept(from).filter((c) => c.id !== item.id), [to]: [...kept(to), item] };
     if (!next[from].length) delete next[from];

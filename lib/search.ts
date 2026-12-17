@@ -23,12 +23,13 @@ type Doc = {
   seen: string; // 👁 사진 속에서 AI가 찾은 낱말 (파라솔 · 등대 …, D202)
   chosung: string; // 이름 · 메모 · 주제 · 프로젝트의 초성 (한글이 든 낱말만)
   chosungDoc: string; // 🔎 문서 속 글자의 초성 (겹치지 않는 낱말만, 점수는 낮게)
+  chosungWide: string; // 일 이름 · 사진 속 낱말의 초성 (넓혀 찾을 때만)
 };
 
 export interface DigIndex {
   search: (query: string) => string[]; // 맞는 픽 id, 잘 맞는 순서 (모두 맞는 것 → 하나라도 맞는 것)
-  /** 낱말이 여럿이면: 모두 맞는 것(AND) · 하나만 맞는 것(OR, 뒤에) 따로 (D202) */
-  searchParts: (query: string) => { all: string[]; some: string[] };
+  /** 정확히 모두 맞는 것 · 넓혀서(비슷한 말 · 사진 속 · 색 · 오타) 모두 맞는 것 · 하나만 맞는 것 (D202 · D203) */
+  searchParts: (query: string) => { all: string[]; wide: string[]; some: string[] };
 }
 
 // ---------- 붙여 쓴 말 나누기 (D202): 파랑색의자 → 파랑색 + 의자 ----------
@@ -129,13 +130,15 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 
 const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen"];
 const HANGUL3 = /^[가-힣]{3,}$/;
+/** 정확히 찾을 때 보는 곳: 자료에 직접 적힌 글자만 */
+const CORE_FIELDS = ["title", "description", "siteName", "memo", "drawers", "fileName", "docText"];
 
 export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
   const mini = new MiniSearch<Doc>({
-    fields: [...TEXT_FIELDS, "chosung", "chosungDoc"],
+    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide"],
     searchOptions: {
-      boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5 },
+      boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
       // 오타 봐주기: 긴 영어 단어는 조금, 세 글자 넘는 한글은 한 글자까지 (리플릿 → 리플렛, 포스타 → 포스터) [가정]
       fuzzy: (term) => (HANGUL3.test(term) ? 1 : term.length >= 5 ? 0.2 : false),
@@ -158,7 +161,8 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         docText: p.docText ?? "",
         colors: colorWordsOf(p.lookHash),
         seen: (p.seen ?? []).join(" "),
-        chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description, doc.topic, doc.fileName, (p.seen ?? []).join(" ")),
+        chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description, doc.fileName),
+        chosungWide: chosungWords(doc.topic, (p.seen ?? []).join(" ")),
         chosungDoc: chosungWords(p.docText ?? ""),
       };
     }),
@@ -167,35 +171,46 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const parts = (query: string) => {
     // 붙여 쓴 말은 나눠요 (파랑색의자 → 파랑색 의자)
     const terms = query.trim().split(/\s+/).filter(Boolean).flatMap((t) => splitKnown(t) ?? [t]);
-    if (terms.length === 0) return { all: [], some: [] };
+    if (terms.length === 0) return { all: [], wide: [], some: [] };
     // 비슷한 말(리플릿 → 리플렛 · leaflet …)도 "또는"으로 같이 찾되, 점수는 낮게 (원래 말이 먼저)
     const weak = new Map<string, number>();
-    // 초성만 친 낱말(ㄱㅁㅈ)은 초성 장부에서, 나머지는 원래 글자에서 찾아요
-    // 조사가 붙은 낱말은 원래 말 "또는" 조사 뗀 말로 찾아요 (파랑을 → 파랑을 | 파랑)
-    const qs = terms.map((t): Query => {
-      if (isChosungOnly(t)) return { queries: [t], fields: ["chosung", "chosungDoc"], prefix: true, fuzzy: false };
-      const stem = stripParticle(t);
-      const own = stem ? [t, stem] : [t];
+    const ownOf = (t: string) => {
+      const stem = stripParticle(t); // 조사가 붙은 낱말은 원래 말 "또는" 조사 뗀 말 (파랑을 → 파랑을 | 파랑)
+      return stem ? [t, stem] : [t];
+    };
+    // ① 정확히: 쓴 말 그대로 · 이름 · 메모 · 파일 이름 · 문서 속 글자 · 프로젝트 이름에서만 (오타 · 비슷한 말 · 사진 속 · 색 · 일 이름 빼고) (D203)
+    const strictQs = terms.map((t): Query =>
+      isChosungOnly(t)
+        ? { queries: [t], fields: ["chosung", "chosungDoc"], prefix: true, fuzzy: false }
+        : { queries: ownOf(t), combineWith: "OR", fields: CORE_FIELDS, fuzzy: false },
+    );
+    const exact = mini.search({ combineWith: "AND", queries: strictQs }).map((r) => String(r.id));
+    // ② 넓혀서: 비슷한 말 · 사진 속 낱말 · 색 · 일 이름 · (정확히 맞는 게 하나도 없을 때만) 한 글자 오타
+    const typo = exact.length === 0;
+    const wideQs = terms.map((t): Query => {
+      if (isChosungOnly(t)) return { queries: [t], fields: ["chosung", "chosungDoc", "chosungWide"], prefix: true, fuzzy: false };
+      const own = ownOf(t);
       const like = [...new Set(own.flatMap(similarWords))].filter((w) => !own.includes(w));
       for (const w of like) weak.set(w.toLowerCase(), 0.5);
-      const mine: Query = { queries: own, combineWith: "OR", fields: TEXT_FIELDS };
+      const mine: Query = { queries: own, combineWith: "OR", fields: TEXT_FIELDS, ...(typo ? {} : { fuzzy: false }) };
       if (!like.length) return mine;
       // 한 글자 말(개 · 눈 · 잔)은 앞부분 찾기 · 오타 봐주기 없이 그 말 그대로만
       return { combineWith: "OR", queries: [mine, { queries: like, combineWith: "OR", fields: TEXT_FIELDS, prefix: (w) => [...w].length >= 2, fuzzy: false }] };
     });
     const opts = { boostTerm: (term: string) => weak.get(term) ?? 1 };
-    // 낱말이 여럿이면: 모두 맞는 것(AND)이 먼저, 하나만 맞는 것(OR)은 뒤에 (D202). 둘 다 없으면 빈 칸
-    const all = mini.search({ combineWith: "AND", queries: qs }, opts).map((r) => String(r.id));
-    if (qs.length === 1) return { all, some: [] };
-    const got = new Set(all);
-    const some = mini.search({ combineWith: "OR", queries: qs }, opts).map((r) => String(r.id)).filter((id) => !got.has(id));
-    return { all, some };
+    const got = new Set(exact);
+    const wide = mini.search({ combineWith: "AND", queries: wideQs }, opts).map((r) => String(r.id)).filter((id) => !got.has(id));
+    // ③ 낱말이 여럿이면 하나만 맞는 것 (D202). 하나도 없으면 빈 칸 → "해당하는 자료가 없어요"
+    if (terms.length === 1) return { all: exact, wide, some: [] };
+    for (const id of wide) got.add(id);
+    const some = mini.search({ combineWith: "OR", queries: wideQs }, opts).map((r) => String(r.id)).filter((id) => !got.has(id));
+    return { all: exact, wide, some };
   };
   return {
     searchParts: parts,
     search: (query) => {
-      const { all, some } = parts(query);
-      return [...all, ...some];
+      const { all, wide, some } = parts(query);
+      return [...all, ...wide, ...some];
     },
   };
 }

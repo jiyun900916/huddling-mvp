@@ -79,7 +79,32 @@ export function todoRows(s: Schedule, picks: Pick[], drawer: Drawer, today: stri
       rows.push({ day, hint: a.hint, item: item.own ? item : withState(item, stateOf(a.item)) });
     }
   const skip = new Set(s.skip);
-  return [...rows, ...[...autos.values()].filter((r) => !skip.has(r.item.auto!))];
+  return [...rows, ...[...autos.values()].filter((r) => !skip.has(r.item.auto!)), ...askRows(picks, drawer)];
+}
+
+/** 📮 시안 · 최종본 노트의 수정 요청도 할 일로 (D204): 그 자료의 일(카테고리) · 기한(없으면 받은 날) · 누가 요청했는지.
+ *  여기서 ✓ · 고치기 · 지우기를 하면 그 자료의 수정 요청이 바뀌어요 (한 곳에만 저장) */
+function askRows(picks: Pick[], drawer: Drawer): Row[] {
+  return picks
+    .filter((p) => !p.deletedAt && p.drawerIds.includes(drawer.id) && p.asks?.length)
+    .flatMap((p) => {
+      const what = p.memo.trim().split(/\s+[—–-]\s+|\n/)[0].slice(0, 16) || (p.stage === "final" ? "최종본" : "시안");
+      return p.asks!.map((l) => ({
+        day: l.due ?? iso(new Date(l.at)),
+        hint: `수정 요청 · ${what}`,
+        item: {
+          id: `ask:${p.id}:${l.id}`,
+          text: l.text,
+          done: !!l.done,
+          state: l.done ? ("done" as const) : ("todo" as const),
+          taskId: p.taskId ?? undefined,
+          by: l.by,
+          at: l.at,
+          ...(l.done ? { doneBy: l.done.by, doneAt: l.done.at, how: l.done.how } : {}),
+          ask: { drawer: drawer.id, pick: p.id, line: l.id },
+        },
+      }));
+    });
 }
 
 // ---------- 추천 문구 (D156) [가정: 디자인 일에서 흔한 할 일] ----------

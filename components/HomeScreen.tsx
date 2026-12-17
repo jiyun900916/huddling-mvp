@@ -50,10 +50,11 @@ export default function HomeScreen() {
   // 낱말이 여럿이면 모두 맞는 것 먼저, 하나만 맞는 것은 아래 따로 (D202)
   const found = useMemo(() => (digging && picks ? index.searchParts(query) : null), [digging, index, picks, query]);
   const someIds = useMemo(() => new Set(found?.some ?? []), [found]);
+  const wideIds = useMemo(() => new Set(found?.wide ?? []), [found]);
   const allResults = useMemo(() => {
     if (!found || !picks) return null;
     const byId = new Map(picks.map((p) => [p.id, p]));
-    return [...found.all, ...found.some].flatMap((id) => byId.get(id) ?? []);
+    return [...found.all, ...found.wide, ...found.some].flatMap((id) => byId.get(id) ?? []);
   }, [found, picks]);
   const results = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
   const where = drawers.find((d) => d.id === scope)?.name;
@@ -259,29 +260,28 @@ export default function HomeScreen() {
                 <SelectButton label="프로젝트에 담기" />
               </div>
             </div>
-            {someIds.size === 0 ? (
+            {someIds.size === 0 && wideIds.size === 0 ? (
               <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
             ) : (
               (() => {
-                const both = results.filter((p) => !someIds.has(p.id));
+                // 정확히 맞는 것 → 넓혀 찾은 것(비슷한 말 · 사진 속 · 색 · 일 이름 · 오타) → 하나만 맞는 것 (D202 · D203)
+                const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));
+                const wide = results.filter((p) => wideIds.has(p.id));
                 const one = results.filter((p) => someIds.has(p.id));
-                const words = query.trim().split(/\s+/).length > 1 ? "낱말" : "말";
+                const many = query.trim().split(/\s+/).length > 1 || someIds.size > 0;
+                const part = (title: string, list: typeof results, first: boolean) =>
+                  list.length > 0 && (
+                    <>
+                      <h3 className={`text-sm font-semibold text-neutral-700 ${first ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>{title}</h3>
+                      <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+                    </>
+                  );
                 return (
                   <>
-                    {both.length > 0 ? (
-                      <>
-                        <h3 className="mt-1 text-sm font-semibold text-neutral-700">모두 맞는 자료 {both.length}개</h3>
-                        <PickList picks={both} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
-                      </>
-                    ) : (
-                      <p className="mt-1 text-sm text-neutral-500">모든 {words}이 다 맞는 자료는 없어요</p>
-                    )}
-                    {one.length > 0 && (
-                      <>
-                        <h3 className="mt-4 border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-700">하나만 맞는 자료 {one.length}개</h3>
-                        <PickList picks={one} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
-                      </>
-                    )}
+                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-neutral-500">모든 말이 다 맞는 자료는 없어요</p>}
+                    {part(`${many ? "모두 " : ""}정확히 맞는 자료 ${exact.length}개`, exact, true)}
+                    {part(`${many ? "모두 맞지만 " : ""}비슷한 말 · 사진 속 · 색으로 찾은 자료 ${wide.length}개`, wide, exact.length === 0)}
+                    {part(`하나만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
                   </>
                 );
               })()

@@ -43,6 +43,8 @@
 - 글꼴은 프리텐다드. 아이콘은 리픽 아이콘 한 벌(D187 · D188, 선 #1E2B45, 노란 점은 안내 자리에만). 누르는 버튼 · 고른 것은 곤색 #1E2B45.
 - 도움말 탭: 이용 안내(첫 방문에 열림 · 안내 슬라이드 6장) · 사용 방법(처음이라면 여기부터 · 기능별 살펴보기, D191) · 자주 묻는 질문(주제 카드 · 답 6가지 형식 · 답 속 버튼 단추, D190) · 1:1 문의. 소개 페이지에도 R 버튼(프로젝트 메뉴 흐리게, `/?help=탭`, D192).
 - 사진 속 낱말(D202): lib/see.ts + public/ai/see-worker.js (브라우저 AI, 로그인 뒤 서버 AI로). 낱말 목록 lib/seeWords.ts, 고치면 public/ai/vocab.json 다시 만들기.
+- 검색 결과 3칸(D203): lib/search.ts searchParts → { all: 정확히, wide: 넓혀서, some: 하나만 }. 여러 개 담기 실패 안내는 components/addFiles.ts report().
+- 일정 할 일 ↔ 수정 요청(D204): lib/todos.ts askRows → DayCheck.ask, Schedule.tsx changeAsk가 자료의 asks에 저장.
 - 최종본 버전(D201): 같은 일 + 같은 결과물(lib/product.ts)끼리만 v1 · v2.
 - 찾기(lib/search.ts): 모두 맞음(AND) → 하나만 맞음(OR) · 붙여 쓴 말 나누기 · 초성 · 조사 떼기 · 비슷한 말(lib/similar.ts) · 한 글자 오타 · 사진 색 이름 (D200).
 - 배포 진행 화면: tests/browser/stage.mjs · vercel-wait.mjs 로 커밋 → 크롬 → 푸시 → Vercel → 실제 사이트 → 사파리 · 아이폰 6단계를 127.0.0.1:3199 에 보여 줘요.
