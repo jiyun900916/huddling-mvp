@@ -184,7 +184,7 @@ for (const n of names) {
     now = await dump(); const x = now.d.find((d) => d.name === "합친 것"), mix = inside(now, x.id), plans = a.filter((p) => p.stage === "confirm").length;
     must(now.d.length === before.d.length + 2, "프로젝트가 하나만 생겨야 해요");
     must(mix.length === a.length + plans && mix.filter((p) => p.from === twin.name).length === plans && mix.filter((p) => p.from === src.name).length === a.length, "원래 프로젝트 이름");
-    const heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); must(heads.length === 2 && heads.includes(src.name) && heads.includes(twin.name), `제목 ${heads}`);
+    let heads = []; for (let i = 0; i < 16 && heads.length < 2; i++) { heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); if (heads.length < 2) await page.waitForTimeout(500); } if (heads.length < 2) await page.screenshot({ path: `merge-title-${n}.png`, fullPage: true }); must(heads.length === 2 && heads.includes(src.name) && heads.includes(twin.name), `제목 ${heads}`);
     await page.getByRole("group", { name: "자료 종류로 보기" }).getByRole("button", { name: /시안/ }).click(); await page.waitForTimeout(500); must((await page.locator("[data-origin]").count()) === 2, "시안에도 제목");
     // 진행 중인 프로젝트에 하나만 더하기: 꾸민 보드 · 있던 자료는 그대로, 되돌리면 처음처럼. 한 번 가져온 것은 다시 안 나와요
     const boardWas = now.b.find((z) => z.drawerId === twin.id).items.length;

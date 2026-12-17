@@ -143,6 +143,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), add.click().then(() => box.getByRole("button", { name: /^문서 (추가|올리기)$|^파일$/ }).click())]);
     await chooser.setFiles({ name: "계약서.txt", mimeType: "text/plain", buffer: Buffer.from("계약서입니다") });
     await page.getByText("계약서.txt").first().waitFor();
+    await page.getByRole("status", { name: "담는 중" }).waitFor({ state: "detached", timeout: 30000 }).catch(() => {}); // 진행 막대에도 파일 이름이 보여요 (D212) → 다 담을 때까지
+    await add.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
     ok("프로젝트 화면에서 담기", (await add.count()) === 0);
     // 네 종류 모두 비우고: 프로젝트 화면 · 홈에 같은 버튼이 나와야 해요
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => !p.drawerIds.includes("other")).slice(0).forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
