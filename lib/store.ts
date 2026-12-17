@@ -893,6 +893,34 @@ export async function setPickVerName(id: string, name: string): Promise<void> {
   emitChange();
 }
 
+/** 👁 사진 속 낱말 저장 (D202). 사진 자체는 그대로 */
+export async function setPickSeen(id: string, words: string[]): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const p = (await done(store.get(id))) as Pick | undefined;
+  if (p) store.put(safe({ ...p, seen: words.slice(0, 12) } satisfies Pick));
+  await finished(tx);
+  emitChange();
+}
+
+/** 🏁 결과물 이름 고치기 (D201). 빈 글이면 지워서 다시 자동으로 */
+export async function setPickProduct(id: string, name: string): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const p = (await done(store.get(id))) as Pick | undefined;
+  if (p) {
+    const { product: _v, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const v = name.trim().slice(0, 30);
+    store.put(safe({ ...rest, ...(v ? { product: v } : {}), updatedAt: now() } satisfies Pick));
+  }
+  await finished(tx);
+  emitChange();
+}
+
 /** ⭐ 확정본 켜기 · 끄기 (D54 → D197: 한 작업에 확정본이 여러 개여도 돼요 — 리플렛 앞면 · 뒷면처럼) */
 export async function setApproved(ids: string[], on: boolean): Promise<void> {
   const groupIds = ids;

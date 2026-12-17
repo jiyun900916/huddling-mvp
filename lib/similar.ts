@@ -10,6 +10,11 @@ const GROUPS: string[][] = [
   ["산", "숲", "나무", "자연", "풀", "잎", "식물", "mountain", "forest", "tree", "plant", "leaf"],
   ["꽃", "꽃다발", "부케", "장미", "튤립", "flower", "bouquet", "floral"],
   ["파라솔", "양산", "우산", "비치파라솔", "umbrella", "parasol"],
+  ["의자", "비치체어", "선베드", "체어", "chair"],
+  ["배", "보트", "돛단배", "요트", "boat", "sailboat", "yacht"],
+  ["새", "갈매기", "bird", "seagull"],
+  ["등대", "lighthouse"],
+  ["일정표", "시간표", "타임테이블", "schedule", "timetable"],
   ["여름", "휴가", "바캉스", "summer", "vacation"],
   ["겨울", "눈", "크리스마스", "winter", "snow", "christmas"],
   ["봄", "벚꽃", "spring"],
@@ -43,12 +48,12 @@ const GROUPS: string[][] = [
   ["글꼴", "폰트", "서체", "타이포", "font", "typeface", "typography"],
   ["색", "컬러", "색상", "팔레트", "color", "colour", "palette"],
   // 색 (사진 색 이름과 같은 말)
-  ["빨강", "빨간", "빨간색", "레드", "red"],
+  ["빨강", "빨간", "빨간색", "빨강색", "레드", "red"],
   ["주황", "주황색", "오렌지", "orange"],
-  ["노랑", "노란", "노란색", "옐로", "옐로우", "yellow"],
+  ["노랑", "노란", "노란색", "노랑색", "옐로", "옐로우", "yellow"],
   ["초록", "초록색", "녹색", "연두", "그린", "green"],
   ["청록", "청록색", "민트", "터키석", "mint", "teal", "turquoise"],
-  ["파랑", "파란", "파란색", "블루", "푸른", "blue"],
+  ["파랑", "파란", "파란색", "파랑색", "블루", "푸른", "blue"],
   ["하늘색", "연파랑", "스카이블루", "skyblue"],
   ["남색", "네이비", "곤색", "navy"],
   ["보라", "보라색", "퍼플", "라벤더", "purple", "violet"],
@@ -113,3 +118,6 @@ export function colorWordsOf(lookHash: string | undefined): string {
     .map(([n]) => n)
     .join(" ");
 }
+
+/** 사전에 든 모든 낱말 (붙여 쓴 검색어 나누기에 써요: 파랑색의자 → 파랑색 + 의자) */
+export const KNOWN_WORDS: string[] = [...BY_WORD.keys()];

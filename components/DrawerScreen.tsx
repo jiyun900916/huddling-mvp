@@ -23,7 +23,7 @@ import { ToolArrow } from "./ToolSelect";
 import { SelectButton, SelectGroup, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
-import { getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, type InfoTab } from "@/lib/store";
+import { getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, setPickProduct, type InfoTab } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { askIfDone, askUser, tellUser } from "./DoneAsk";
 import { addFiles } from "./addFiles";
@@ -184,9 +184,10 @@ export default function DrawerScreen({ id }: { id: string }) {
   const counts: Record<StageFilter, number> = { all: picks.length, ref: 0, confirm: 0, final: 0, doc: 0 };
   for (const p of picks) counts[kindOf(p)]++;
   // 🏁 작업에 새 버전 (D54). 다른 추가는 AddMenu에서 해요
-  const upload = async (files: File[], toTask: string | null) => {
+  const upload = async (files: File[], toTask: string | null, product = "") => {
     setUploading(true);
-    await addFiles(files, { drawerId: id, stage: "final", taskId: toTask });
+    // 그 묶음의 새 버전이 되게 결과물 이름도 같이 (D201)
+    await addFiles(files, { drawerId: id, stage: "final", taskId: toTask, ...(product ? { onPick: (p: Pick) => void setPickProduct(p.id, product) } : {}) });
     setUploading(false);
   };
 
@@ -212,7 +213,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     ) : k === "doc" ? (
       <DocCards picks={ps} highlight={pickParam} drawerId={id} />
     ) : k === "final" ? (
-      <FinalVersions drawerId={id} picks={ps} tasks={under(name)} busy={uploading} onView={setViewing} onUpload={(f, t) => void upload(f, t)} />
+      <FinalVersions drawerId={id} picks={ps} tasks={under(name)} busy={uploading} onView={setViewing} onUpload={(f, t, pr) => void upload(f, t, pr)} />
     ) : (
       <ConfirmNotes drawerId={id} picks={ps} tasks={under(name)} onView={setViewing} />
     );

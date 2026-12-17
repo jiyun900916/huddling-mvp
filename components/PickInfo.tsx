@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { TASK_COLORS } from "./Schedule";
-import { getSchedule, listPicks, saveSchedule, updatePickInfo } from "@/lib/store";
+import { getSchedule, listPicks, saveSchedule, setPickProduct, updatePickInfo } from "@/lib/store";
+import { guessProduct, productOf } from "@/lib/product";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import { OriginLine } from "./UsageGuide";
 
@@ -33,13 +34,20 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
   const [stamp, setStamp] = useState(toLocal(stampOf(pick)));
   const [tasks, setTasks] = useState<PlanTask[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
+  const [product, setProduct] = useState(pick.product ?? "");
+  const [products, setProducts] = useState<string[]>([]);
+  const guess = guessProduct(pick.memo ?? "", pick.fileName);
 
   useEffect(() => {
     getSchedule(drawerId)
       .then((s) => setTasks(s.tasks))
       .catch(() => {});
     listPicks()
-      .then((ps) => setTopics([...new Set(ps.filter((p) => p.drawerIds.includes(drawerId) && p.topic).map((p) => p.topic!))]))
+      .then((ps) => {
+        const mine = ps.filter((p) => p.drawerIds.includes(drawerId));
+        setTopics([...new Set(mine.filter((p) => p.topic).map((p) => p.topic!))]);
+        setProducts([...new Set(mine.filter((p) => p.stage === "final").map(productOf).filter(Boolean))]);
+      })
       .catch(() => {});
   }, [drawerId]);
 
@@ -65,6 +73,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
       taskId: tid || null,
       stampAt: at && !Number.isNaN(at.getTime()) ? at.toISOString() : null,
     });
+    if (stage === "final" && product.trim() !== (pick.product ?? "")) await setPickProduct(pick.id, product.trim() === guess ? "" : product);
     onClose();
   };
 
@@ -142,6 +151,27 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
               />
             )}
             {taskId === "__new" && <p className="mt-1 text-xs text-neutral-400"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+          </section>
+        )}
+
+        {stage === "final" && (
+          <section>
+            <p className={label}><Icon name="final" /> 어떤 결과물인가요? (결과물 이름)</p>
+            <input
+              aria-label="결과물 이름"
+              list="product-list"
+              value={product}
+              maxLength={30}
+              onChange={(e) => setProduct(e.target.value)}
+              placeholder={guess ? `자동: ${guess}` : "예: 세로 현수막, 리플렛, 로고"}
+              className={field}
+            />
+            <datalist id="product-list">
+              {products.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-xs text-neutral-400">같은 일 · 같은 결과물끼리 v1 · v2 버전으로 묶여요. 비워 두면 메모에서 자동으로 찾아요</p>
           </section>
         )}
 

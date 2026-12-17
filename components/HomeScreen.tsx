@@ -47,11 +47,14 @@ export default function HomeScreen() {
   // 🔍 디그 (S4): 픽·드로어가 바뀔 때 장부를 다시 만들고, 치는 동안 바로 찾아요
   const index = useMemo(() => buildDigIndex(picks ?? [], drawers), [picks, drawers]);
   const digging = query.trim().length > 0;
+  // 낱말이 여럿이면 모두 맞는 것 먼저, 하나만 맞는 것은 아래 따로 (D202)
+  const found = useMemo(() => (digging && picks ? index.searchParts(query) : null), [digging, index, picks, query]);
+  const someIds = useMemo(() => new Set(found?.some ?? []), [found]);
   const allResults = useMemo(() => {
-    if (!digging || !picks) return null;
+    if (!found || !picks) return null;
     const byId = new Map(picks.map((p) => [p.id, p]));
-    return index.search(query).flatMap((id) => byId.get(id) ?? []);
-  }, [digging, index, picks, query]);
+    return [...found.all, ...found.some].flatMap((id) => byId.get(id) ?? []);
+  }, [found, picks]);
   const results = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
   const where = drawers.find((d) => d.id === scope)?.name;
   // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
@@ -256,11 +259,37 @@ export default function HomeScreen() {
                 <SelectButton label="프로젝트에 담기" />
               </div>
             </div>
-            <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+            {someIds.size === 0 ? (
+              <PickList picks={results} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+            ) : (
+              (() => {
+                const both = results.filter((p) => !someIds.has(p.id));
+                const one = results.filter((p) => someIds.has(p.id));
+                const words = query.trim().split(/\s+/).length > 1 ? "낱말" : "말";
+                return (
+                  <>
+                    {both.length > 0 ? (
+                      <>
+                        <h3 className="mt-1 text-sm font-semibold text-neutral-700">모두 맞는 자료 {both.length}개</h3>
+                        <PickList picks={both} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm text-neutral-500">모든 {words}이 다 맞는 자료는 없어요</p>
+                    )}
+                    {one.length > 0 && (
+                      <>
+                        <h3 className="mt-4 border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-700">하나만 맞는 자료 {one.length}개</h3>
+                        <PickList picks={one} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} />
+                      </>
+                    )}
+                  </>
+                );
+              })()
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
-            <p className="font-medium">{where ? `‘${where}’에는 없어요` : "찾는 게 없어요"}</p>
+            <p className="font-medium">{where ? `‘${where}’에는 해당하는 자료가 없어요` : "해당하는 자료가 없어요"}</p>
             {where && !!allResults?.length && (
               <button type="button" onClick={() => setScope("all")} className="rounded-full bg-ink px-4 py-2 text-sm text-white hover:bg-ink-soft">
                 전체에서 찾은 {allResults.length}개 보기

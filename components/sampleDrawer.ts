@@ -3,6 +3,7 @@
 // 그림 · 문서는 예시를 만들 때만 public/samples에서 받아요 → 첫 화면은 느려지지 않아요
 // 날짜는 처음 들어온 날을 기준으로 놓아요 (D169)
 
+import { SAMPLE_SEEN } from "./sampleSeen";
 import { addFiles } from "./addFiles";
 import { prepareImage } from "@/lib/image";
 import {
@@ -27,6 +28,7 @@ import {
   updatePickInfo,
   canKeepFiles,
   FilesBlockedError,
+  setPickSeen,
 } from "@/lib/store";
 import { MEMO_MAX, SAMPLE_POLICY_V, type BoardItem, type FontId, type PlanTask, type SampleOrigin } from "@/lib/types";
 import { SAMPLE_SPECS, type SampleSpec, type SampleSystem } from "./sampleProjects";
@@ -119,6 +121,8 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     await updatePickInfo(p.id, { stage: it.stage, topic, taskId: taskId ?? null, stampAt: at(it.d, it.t) });
     if (it.changes) await updatePickChanges(p.id, it.changes);
     if (it.ver) await setPickVerName(p.id, it.ver);
+    // 👁 사진 속 낱말은 미리 만들어 둔 것으로 (AI 파일을 안 받아도 되게, D202)
+    if (SAMPLE_SEEN[`${key}/${it.f}`]) await setPickSeen(p.id, SAMPLE_SEEN[`${key}/${it.f}`]);
     if (it.cover) cover = { id: p.id, ratio: prepared.width / prepared.height };
     if (it.stage === "final" && taskId) {
       const g = approve.get(taskId) ?? { on: [] };

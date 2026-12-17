@@ -24,6 +24,7 @@ import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
 import CheckLines from "./CheckLines";
 import { listPicks, renameTopic, setApproved, updatePickAsks, updatePickChanges } from "@/lib/store";
+import { productOf } from "@/lib/product";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
@@ -717,25 +718,35 @@ export function confirmRounds(picks: Pick[]): Map<string, string> {
   return labels;
 }
 
-/** 🏁 버전: 작업별 시간순 v1 · v2 (D54) → "키비주얼 v2" · 확정본이면 "⭐ 키비주얼 v2" */
+/** 🏁 최종본 묶음 열쇠: 같은 일 + 같은 결과물 (D201). 결과물은 직접 적은 이름 → 메모 · 파일 이름에서 자동 */
+export function finalKey(p: Pick, tasks: PlanTask[]): string {
+  const t = p.taskId && tasks.some((x) => x.id === p.taskId) ? p.taskId : "";
+  return `${t}|${productOf(p).replace(/\s+/g, "").toLowerCase()}`; // 띄어쓰기 · 대소문자는 달라도 같은 결과물
+}
+
+/** 🏁 버전: 같은 일 · 같은 결과물끼리 시간순 v1 · v2 (D54 → D201) → "세로 현수막 v2" · 확정본이면 "⭐ 세로 현수막 v2"
+ *  버전이 하나뿐이면 번호 없이 "세로 현수막" */
 export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, string> {
   const groups = new Map<string, Pick[]>();
   for (const p of picks) {
     if (stageOf(p) !== "final") continue;
-    const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";
+    const k = finalKey(p, tasks);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const out = new Map<string, string>();
   for (const [k, ps] of groups) {
-    const name = tasks.find((t) => t.id === k)?.name ?? "작업 없음";
-    // 🏷️ 앞 · 뒤처럼 이름이 붙은 자료가 이어서 오면 한 버전으로 묶어요 (D197) → "리플렛 앞 v5" · "리플렛 뒤 v5"
+    const tk = k.slice(0, k.indexOf("|"));
+    const name = productOf(ps[0]) || tasks.find((t) => t.id === tk)?.name || "작업 없음";
+    // 🏷️ 앞 · 뒤처럼 이름이 붙은 자료가 이어서 오면 한 버전으로 묶어요 (D197) → "리플렛 앞 v2" · "리플렛 뒤 v2"
+    const nums: [Pick, number][] = [];
     let n = 0;
     let prev: Pick | null = null;
     for (const p of [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b)))) {
       if (!(p.verName && prev?.verName && prev.verName !== p.verName)) n++;
-      out.set(p.id, `${p.approved ? "[:starOn:] " : ""}${name}${p.verName ? ` ${p.verName}` : ""} v${n}`);
+      nums.push([p, n]);
       prev = p;
     }
+    for (const [p, i] of nums) out.set(p.id, `${p.approved ? "[:starOn:] " : ""}${name}${p.verName ? ` ${p.verName}` : ""}${n > 1 ? ` v${i}` : ""}`);
   }
   return out;
 }
@@ -787,7 +798,7 @@ export function StageSection({
           }),
         );
   // 작업끼리 모아서 (최근에 손댄 작업 먼저), 작업 안은 v1 → v2 · 1차 → 2차 순서
-  const keyOf = (p: Pick) => (p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "");
+  const keyOf = (p: Pick) => (stage === "final" ? finalKey(p, tasks) : p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "");
   const latest = new Map<string, string>();
   for (const p of picks) if (stampOf(p) > (latest.get(keyOf(p)) ?? "")) latest.set(keyOf(p), stampOf(p));
   const shown = [...picks]
@@ -931,17 +942,20 @@ function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void 
 
 function FinalGroup({
   task,
+  product,
   ps,
   busy,
   onView,
   onUpload,
 }: {
   task?: PlanTask;
+  product: string;
   ps: Pick[];
   busy: boolean;
   onView: (p: Pick) => void;
   onUpload: (files: File[]) => void;
 }) {
+  const title = product || task?.name || "";
   // 처음엔 ⭐ 확정본, 없으면 최신 · 넘기기 (D58)
   const { cur, index, dir, go } = usePages(ps, ps.find((p) => p.approved) ?? ps[ps.length - 1]);
   const n = index + 1;
@@ -949,7 +963,8 @@ function FinalGroup({
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4">
       <header className="flex items-center gap-2">
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
-        <h2 className="truncate font-semibold">{task ? task.name : <span className="font-normal text-neutral-500">작업 없음</span>}</h2>
+        <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업 없음</span>}</h2>
+        {product && task && <span className="shrink-0 truncate text-sm text-neutral-500">{task.name}</span>}
         <span className="shrink-0 text-sm text-neutral-400">버전 {ps.length}개</span>
         <UploadVersion busy={busy} onFiles={onUpload} />
       </header>
@@ -962,7 +977,7 @@ function FinalGroup({
           }
         }}
         className="flex items-center gap-2 overflow-x-auto px-1 py-2"
-        aria-label={`${task?.name ?? "작업 없음"} 버전`}
+        aria-label={`${title || "작업 없음"} 버전`}
       >
         {ps.map((p, i) => (
           <li key={p.id} className="flex items-center gap-2">
@@ -1008,21 +1023,24 @@ export function FinalVersions({
   tasks: PlanTask[];
   busy: boolean;
   onView: (p: Pick) => void;
-  onUpload: (files: File[], taskId: string | null) => void;
+  onUpload: (files: File[], taskId: string | null, product: string) => void;
 }) {
   if (!picks.length) return <NoneBox stage="final" drawerId={drawerId} />;
+  // 같은 일 + 같은 결과물끼리 한 묶음 (D201)
   const groups = new Map<string, Pick[]>();
   for (const p of picks) {
-    const k = p.taskId && tasks.some((t) => t.id === p.taskId) ? p.taskId : "";
+    const k = finalKey(p, tasks);
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const list = [...groups.entries()].map(([k, ps]) => ({ k, ps: [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))) }));
   list.sort((a, b) => stampOf(b.ps[b.ps.length - 1]).localeCompare(stampOf(a.ps[a.ps.length - 1])));
   return (
     <div className="flex flex-col gap-6">
-      {list.map(({ k, ps }) => (
-        <FinalGroup key={k || "_none"} task={tasks.find((t) => t.id === k)} ps={ps} busy={busy} onView={onView} onUpload={(f) => onUpload(f, k || null)} />
-      ))}
+      {list.map(({ k, ps }) => {
+        const tk = k.slice(0, k.indexOf("|"));
+        const product = productOf(ps[0]);
+        return <FinalGroup key={k} task={tasks.find((t) => t.id === tk)} product={product} ps={ps} busy={busy} onView={onView} onUpload={(f) => onUpload(f, tk || null, product)} />;
+      })}
     </div>
   );
 }

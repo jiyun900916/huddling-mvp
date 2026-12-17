@@ -10,6 +10,7 @@ import Remote from "@/components/Remote";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
 import UndoHost from "@/components/Undo";
+import SeeRunner from "@/components/SeeRunner";
 import { PRETENDARD_CSS } from "@/lib/pretendard";
 
 const geistMono = Geist_Mono({
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <UndoHost />
           <DoneAskHost />
           <PhotoLoading />
+          <SeeRunner />
         </PickMenuProvider>
         </SelectingProvider>
       </body>

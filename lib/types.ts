@@ -29,6 +29,7 @@ export interface Pick {
   pageCount?: number; // 📄 PDF 전체 쪽 수 (D61)
   docText?: string; // 🔎 문서 속 글자 (D70, 찾기용 · 5만 자까지). 없으면 아직 안 꺼냄, 빈 글이면 꺼낼 게 없음
   lookHash?: string; // 🪞 캡처 생김새 지문: 8×8 색 그림 (D71)
+  seen?: string[]; // 👁 사진 속에서 AI가 찾은 낱말 (D202, 파라솔 · 등대 …). 없으면 아직 안 읽음, 빈 칸이면 읽었는데 없음
   hideLook?: boolean; // 🙈 이 서류 미리보기 가리기 (D67) — 화면에서만, 늘 아이콘
   drawerIds: string[]; // 한 픽이 여러 드로어에 있을 수 있어요 (D27)
   chips: string[]; // 나중을 위한 자리 (지금은 비어 있음)
@@ -41,6 +42,7 @@ export interface Pick {
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54 · D197: 한 작업에 여러 개 가능)
   verName?: string; // 🏷️ 최종본 버전 이름 (D197). 버전 번호 앞에 붙는 이름 (예: 앞 · 뒤 → "리플렛 앞 v5" · "리플렛 뒤 v5". 이어서 오면 같은 번호)
+  product?: string; // 🏁 결과물 이름 (D201, 예: 세로 현수막 · 리플렛). 최종본 버전은 같은 일 + 같은 결과물끼리 묶어요. 없으면 메모에서 자동
   changes?: string[]; // ✍️ 바뀐 점 목록 (D55, 컨펌 자료 · 최종본)
   asks?: CheckLine[]; // 📮 받은 수정 요청 (D186) — ○ 남음 / ✓ 처리함 + ↳ 처리 내용
   origin?: SampleOrigin; // 🎁 예시 자료 출처 (D174). 없으면 내가 넣은 자료 · 복사 · 이동 · 백업해도 따라가요
