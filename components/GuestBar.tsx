@@ -81,7 +81,7 @@ export default function GuestBar() {
         </span>
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} />
         <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 ${TOP_PILL}`}>
-          <Icon name="inbox" /> 불러오기
+          <Icon name="inbox" /> 백업 불러오기
         </button>
         <input
           ref={fileRef}
@@ -131,7 +131,7 @@ export default function GuestBar() {
               onClick={() => void download()}
               className="rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft"
             >
-              내려받기
+              프로젝트 백업
             </button>
           </div>
         </div>

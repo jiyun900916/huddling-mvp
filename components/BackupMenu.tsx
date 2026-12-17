@@ -77,22 +77,22 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
         ) : (
           <>
             <span>
-              <Icon name="box" /> 백업<span className="hidden sm:inline"> 내려받기</span>
+              <Icon name="box" /> <span className="hidden sm:inline">프로젝트 </span>백업
             </span>
             <ToolArrow up={open} />
           </>
         )}
       </button>
       {open && (
-        <div role="group" aria-label="백업 내려받기" className="absolute right-4 top-full z-50 mt-1.5 w-72 sm:right-0 rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-900 shadow-xl">
+        <div role="group" aria-label="프로젝트 백업" className="absolute right-4 top-full z-50 mt-1.5 w-72 sm:right-0 rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-900 shadow-xl">
           <button type="button" disabled={!rows} onClick={() => go()} className={line}>
             <Icon name="all" />
-            <span className="flex-1">전체 프로젝트 내려받기</span>
+            <span className="flex-1">전체 프로젝트 백업</span>
             <span className="text-xs text-neutral-400">자료 {total}</span>
           </button>
           <button type="button" aria-expanded={choosing} disabled={!rows?.length} onClick={() => setChoosing(!choosing)} className={line}>
             <Icon name="folder" />
-            <span className="flex-1">프로젝트 선택해서 내려받기</span>
+            <span className="flex-1">프로젝트 선택해서 백업</span>
             <ToolArrow up={choosing} />
           </button>
           {choosing && rows && (
@@ -115,7 +115,7 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
                 ))}
               </ul>
               <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-xl bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500">
-                {on.length ? `${on.length}개 내려받기` : "프로젝트를 골라 주세요"}
+                {on.length ? `${on.length}개 백업` : "프로젝트를 골라 주세요"}
               </button>
             </div>
           )}

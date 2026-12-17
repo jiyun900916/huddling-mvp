@@ -7,7 +7,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const phone = /iphone|android/.test(n);
     if (!phone) await page.setViewportSize({ width: 1400, height: 1100 });
     await sampleBoard(page);
-    const panelBtn = page.getByRole("button", { name: /^넣기 · 이미지/ }).first();
+    const panelBtn = page.getByRole("button", { name: /^꾸미기 · 이미지/ }).first();
     if ((await panelBtn.getAttribute("tabindex")) === "-1" || !(await panelBtn.isVisible().catch(() => false))) { await page.getByRole("button", { name: /도구 막대|선택 \(V\)/ }).first().click(); await page.waitForTimeout(600); }
     await panelBtn.click(); await page.getByRole("menuitemradio", { name: "스티커" }).click(); await page.locator("[data-dock-panel]").getByRole("button", { name: "급해요 붙이기", exact: true }).click(); await page.waitForTimeout(1200);
     const put = async (items) => {

@@ -46,7 +46,16 @@ export const EDIT_TOOLS = new Set<Tool>([
 ]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 [넣기] 목록에서 열어요 */
 type Slot =
-  Tool | "marker" | "insert" | "sticker" | "camera" | "image" | "hide" | "|";
+  | Tool
+  | "marker"
+  | "draw"
+  | "write"
+  | "insert"
+  | "sticker"
+  | "camera"
+  | "image"
+  | "hide"
+  | "|";
 const VIEW_SLOTS: Slot[] = [
   "select",
   "hand",
@@ -59,28 +68,45 @@ const VIEW_SLOTS: Slot[] = [
   "comment",
   "|",
 ];
+/** 편집 도구 7묶음 (D209): 선택 · 그리기 · 글자 · 도형 · 꾸미기 · 연결 · 의견 */
 const EDIT_SLOTS: Slot[] = [
   "select",
   "|",
-  "pen",
-  "eraser",
-  "|",
-  "note",
-  "text",
+  "draw",
+  "write",
   "shape",
   "insert",
   "|",
-  "frame",
   "link",
   "comment",
   "|",
 ];
-/** 묶음 (D159): 옆의 ▴를 누르면 위로 열려요. [도구, 단축키] */
-type Group = "select" | "insert" | "shape";
-const GROUPS: Record<"select" | "insert", [Exclude<Slot, "|">, string][]> = {
+/** 아이콘 아래 이름 = 묶음 이름 (처음부터 보여요) */
+const GROUP_NAME: Partial<Record<Slot, string>> = {
+  select: "선택",
+  draw: "그리기",
+  write: "글자",
+  shape: "도형",
+  insert: "꾸미기",
+  link: "연결",
+  comment: "의견",
+};
+/** 묶음 (D159 · D209): 옆의 ▴를 누르면 위로 열려요. [도구, 단축키] */
+type Group = "select" | "draw" | "write" | "insert" | "shape";
+const GROUPS: Record<Exclude<Group, "shape">, [Exclude<Slot, "|">, string][]> = {
   select: [
     ["select", "V"],
     ["lasso", "Q"],
+  ],
+  draw: [
+    ["pen", "P"],
+    ["marker", ""],
+    ["eraser", "E"],
+  ],
+  write: [
+    ["text", "T"],
+    ["note", "M"],
+    ["path", ""],
   ],
   insert: [
     ["camera", ""],
@@ -228,7 +254,9 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
   stamp: ["도장", "도장 (D) · 누를 때마다 콕콕 찍기"],
   comment: ["말풍선", "말풍선 (C) · 보드를 누른 자리에 의견 남기기"],
-  insert: ["넣기", "넣기 · 이미지 · 스티커 · 도장"],
+  insert: ["꾸미기", "꾸미기 · 이미지 · 스티커 · 도장"],
+  draw: ["그리기", "그리기 · 펜 · 형광펜 · 지우개"],
+  write: ["글자", "글자 · 글상자 · 포스트잇 · 경로 글자"],
   hide: ["숨기기", "도구 막대 숨기기"],
 };
 
@@ -369,27 +397,49 @@ export default function ToolDock({
     };
   }, [panel]);
 
-  const current: Exclude<Slot, "|"> =
-    tool === "path"
+  const current: Exclude<Slot, "|"> = !edit
+    ? tool === "path"
       ? "text"
-      : edit && tool === "stamp"
-        ? "insert"
-        : tool === "lasso"
-          ? "select"
-          : tool; // 지금 도구가 사는 칸
+      : tool === "lasso"
+        ? "select"
+        : tool
+    : tool === "pen" || tool === "eraser"
+      ? "draw"
+      : tool === "text" || tool === "path" || tool === "note"
+        ? "write"
+        : tool === "stamp"
+          ? "insert"
+          : tool === "frame"
+            ? "shape"
+            : tool === "lasso"
+              ? "select"
+              : tool; // 지금 도구가 사는 칸
   // [선택] 칸은 마지막에 쓴 선택 · 올가미를 기억해요 (D159)
   const [lastSel, setLastSel] = useState<"select" | "lasso">("select");
   if ((tool === "select" || tool === "lasso") && tool !== lastSel)
     setLastSel(tool);
+  // [그리기] · [글자] 칸도 마지막에 쓴 도구를 기억해요 (D209)
+  const [lastDraw, setLastDraw] = useState<"pen" | "marker" | "eraser">("pen");
+  const nowDraw = tool === "pen" ? (isMarker ? "marker" : "pen") : tool === "eraser" ? "eraser" : null;
+  if (nowDraw && nowDraw !== lastDraw) setLastDraw(nowDraw);
+  const [lastWrite, setLastWrite] = useState<"text" | "note" | "path">("text");
+  if ((tool === "text" || tool === "note" || tool === "path") && tool !== lastWrite)
+    setLastWrite(tool);
   /** 칸에 보일 도구: 묶음 칸은 지금 쓰는 것 */
-  const faceOf = (t: Exclude<Slot, "|">) =>
+  const faceOf = (t: Exclude<Slot, "|">): Exclude<Slot, "|"> =>
     t === "select" && edit
       ? lastSel
-      : t === "insert" && tool === "stamp"
-        ? "stamp"
-        : t === "pen" && isMarker
-          ? "marker"
-          : t;
+      : t === "draw"
+        ? lastDraw
+        : t === "write"
+          ? lastWrite
+          : t === "shape" && tool === "frame"
+            ? "frame"
+            : t === "insert" && tool === "stamp"
+              ? "stamp"
+              : t === "pen" && isMarker
+                ? "marker"
+                : t;
   let slots = edit ? EDIT_SLOTS : VIEW_SLOTS;
   // 막대에 없는 도구를 단축키로 쥐면(편집 중 손바닥 · 레이저) 선택 옆에 잠깐 보여요
   if (!slots.includes(current)) slots = ["select", current, ...slots.slice(1)];
@@ -463,7 +513,15 @@ export default function ToolDock({
       fileRef.current?.click();
       return;
     }
-    if (t === "marker" || t === "insert") return; // 칸이 아니라 펜 종류 · 목록으로 골라요
+    if (t === "insert" || t === "draw" || t === "write") return; // 칸이 아니라 목록으로 골라요
+    // 🖍️ 형광펜 = 펜 도구 + 형광펜 붓. 펜을 고르면 펜 붓으로 돌아와요 (D209)
+    if (t === "marker") {
+      if (!isMarker) grip("highlighter");
+      onTool("pen");
+      if (touch) setOpen(true);
+      return;
+    }
+    if (t === "pen" && isMarker && panel !== "") grip(penOf.pen.brush);
     onTool(t);
     // 펜·포스트잇·도형은 고를 게 더 있어서 폰에서는 펼친 채로 둬요
     if (touch)
@@ -737,17 +795,19 @@ export default function ToolDock({
           aria-label={edit ? "편집 도구" : "보드 도구"}
           className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
         >
-          {(panel === "select" || panel === "insert" || panel === "shape") && (
+          {(panel === "select" || panel === "draw" || panel === "write" || panel === "insert" || panel === "shape") && (
             <div
               data-dock-panel
               data-group-menu
               role="menu"
               aria-label={
-                panel === "select"
-                  ? "선택 도구"
-                  : panel === "shape"
-                    ? "도형 고르기"
-                    : "넣기"
+                {
+                  select: "선택 도구",
+                  draw: "그리기 도구",
+                  write: "글자 도구",
+                  shape: "도형 고르기",
+                  insert: "꾸미기",
+                }[panel]
               }
               className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-neutral-200"
               style={{ left: menuAt, width: MENU_W }}
@@ -804,16 +864,40 @@ export default function ToolDock({
                     ))}
                   </div>
                 ))}
+              {panel === "shape" && (
+                <div role="group" className="mt-1 border-t border-neutral-100 pt-1">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={tool === "frame"}
+                    title={LABEL.frame[1]}
+                    onClick={() => pick("frame")}
+                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${tool === "frame" ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                  >
+                    <Icon name="frame" />
+                    {LABEL.frame[0]}
+                    <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">
+                      F
+                    </span>
+                  </button>
+                </div>
+              )}
               {panel !== "shape" &&
                 GROUPS[panel].map(([t, key]) => (
                   <button
                     key={t}
                     type="button"
                     role="menuitemradio"
-                    aria-checked={tool === t}
+                    aria-checked={
+                      t === "marker"
+                        ? tool === "pen" && isMarker
+                        : t === "pen"
+                          ? tool === "pen" && !isMarker
+                          : tool === t
+                    }
                     title={LABEL[t][1]}
                     onClick={() => pick(t)}
-                    className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${tool === t ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                    className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${(t === "marker" ? tool === "pen" && isMarker : t === "pen" ? tool === "pen" && !isMarker : tool === t) ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
                   >
                     <Icon name={t} />
                     {t === "image" ? (
@@ -849,7 +933,7 @@ export default function ToolDock({
             const shown = wideOpen || t === current;
             const face = faceOf(t);
             const group: Group | null =
-              edit && (t === "select" || t === "insert" || t === "shape")
+              edit && (t === "select" || t === "draw" || t === "write" || t === "insert" || t === "shape")
                 ? t
                 : null;
             const label = t === "insert" ? LABEL.insert[1] : LABEL[face][1];
@@ -897,7 +981,7 @@ export default function ToolDock({
                     }
                     if (t === "insert" && wideOpen)
                       openGroup(t, e.currentTarget, e.detail === 0);
-                    else pick(group === "select" ? lastSel : t);
+                    else pick(group ? face : t);
                   }}
                   className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
                     on
@@ -915,7 +999,7 @@ export default function ToolDock({
                     />
                   )}
                   <span className="whitespace-nowrap text-[10px] leading-none">
-                    {LABEL[face][0]}
+                    {(edit && GROUP_NAME[t]) || LABEL[face][0]}
                   </span>
                   {t === "pen" && (
                     <span
@@ -946,14 +1030,18 @@ export default function ToolDock({
                     aria-label={
                       {
                         select: "선택 도구 더 보기",
+                        draw: "그리기 도구 목록",
+                        write: "글자 도구 목록",
                         shape: "도형 목록",
-                        insert: "넣기 목록",
+                        insert: "꾸미기 목록",
                       }[group]
                     }
                     title={
                       {
                         select: "선택 · 올가미",
-                        shape: "네모 · 동그라미 · 다각형 · 별 …",
+                        draw: "펜 · 형광펜 · 지우개",
+                        write: "글상자 · 포스트잇 · 경로 글자",
+                        shape: "선 · 네모 · 동그라미 · 별 … · 구역",
                         insert: "이미지 · 스티커 · 도장",
                       }[group]
                     }

@@ -60,5 +60,5 @@ export async function openSamples(page) {
 export async function okSample(page) {
   // 예시 안내 (D174) 또는 백업 확인 창 (D206: 종류별 수 · 크기 · 예시 안내를 한 창에)
   const a = page.getByRole("alertdialog", { name: /예시 자료가 들어 있어요|백업할 자료를 확인하세요|고른 프로젝트를 백업할까요/ });
-  if (await a.waitFor({ timeout: 4000 }).then(() => true, () => false)) await a.getByRole("button", { name: /확인 후 내려받기|백업 내려받기/ }).click();
+  if (await a.waitFor({ timeout: 4000 }).then(() => true, () => false)) await a.getByRole("button", { name: /확인 후 내려받기|프로젝트 백업/ }).click();
 }

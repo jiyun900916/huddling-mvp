@@ -2968,6 +2968,7 @@ export default function Board({
           type="button"
           onClick={() => toggleEdit(!edit)}
           aria-pressed={edit}
+          style={{ order: -3 }}
           title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
           className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-ink text-white hover:bg-ink-soft"}`}
         >
@@ -2985,7 +2986,7 @@ export default function Board({
           />
         )}
         {edit && propItems.length > 0 && !inPhoto && (
-          <div className="min-w-0 sm:ml-1 sm:basis-0 sm:flex-1">
+          <div className="min-w-0 basis-full">
             <PropBar
               key={propItems.map((it) => it.id).join()}
               items={propItems.map((it) => (it.type === "pick" && asShape(it)) || it)}
@@ -2993,6 +2994,23 @@ export default function Board({
               onQuarter={() => quarter(propItems)}
               onFlip={(a) => flip(propItems, a)}
               align={propItems.length === 1 && <AlignButtons where={homeOf(propItems[0]) ? `${homeOf(propItems[0])!.name || "구역"} 구역` : "보드"} onAlign={(k) => alignOne(propItems[0], k)} />}
+              quick={
+                <>
+                  <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                    ⧉ 복제
+                  </button>
+                  {propItems.length === 1 && (
+                    <div className="flex items-center rounded-lg border border-neutral-200" role="group" aria-label="앞뒤 순서">
+                      <button type="button" onClick={() => runMenu("front", propItems[0])} title="맨 앞으로" className="h-8 whitespace-nowrap rounded-l-lg px-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                        맨 앞으로
+                      </button>
+                      <button type="button" onClick={() => runMenu("back", propItems[0])} title="맨 뒤로" className="h-8 whitespace-nowrap rounded-r-lg border-l border-neutral-200 px-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                        맨 뒤로
+                      </button>
+                    </div>
+                  )}
+                </>
+              }
             >
               {selItems.length > 1 && (
                 <button
@@ -3147,8 +3165,7 @@ export default function Board({
             )}
           </div>
         ) : edit && propItems.length ? null : (
-          <>
-          <p className="ml-2 min-w-0 truncate text-xs text-neutral-500">
+          <p className="ml-2 min-w-0 truncate text-xs text-neutral-500" style={{ order: -2 }}>
             <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : tool === "eraser" ? (eraseBy === "side" ? "지울 변을 눌러요" : "누르거나 문질러 지워요") : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
@@ -3189,15 +3206,15 @@ export default function Board({
                           : <>{"빈 곳을 끌면 여러 개 고르기 · 스페이스+끌기: 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>}
             </span>
           </p>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            {edit && tidyButton}
-            {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
-            <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
-              <Icon name="image" /> 이미지로
-            </button>
-          </div>
-          </>
         )}
+        {/* 보드 전체 기능은 무엇을 골라도 그대로 (D209) */}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5" style={{ order: -1 }}>
+          {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
+          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
+          <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+            <Icon name="image" /> 이미지 저장
+          </button>
+        </div>
         {phone && tiltBar}
       </div>
 
@@ -4009,7 +4026,8 @@ export default function Board({
         />
       )}
 
-      {backupAsk && (
+      {/* 이미지 저장 창이 열린 동안은 기다렸다가, 닫힌 뒤 따로 보여요 (D209) */}
+      {backupAsk && !shooting && (
         <div
           role="dialog"
           aria-label="백업 권유"
@@ -4018,7 +4036,7 @@ export default function Board({
         >
           <CloseX onClose={() => setBackupAsk("")} className="absolute right-2 top-2" />
           {backupAsk === "done" ? (
-            <p role="status"><Icon name="box" /> 백업 파일을 내려받았어요.</p>
+            <p role="status"><Icon name="box" /> 프로젝트 백업 파일을 저장했어요.</p>
           ) : (
             <>
               <p>
@@ -4038,7 +4056,7 @@ export default function Board({
                   disabled={backupAsk === "busy"}
                   className="rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft disabled:opacity-50"
                 >
-                  {backupAsk === "busy" ? "만드는 중…" : "내려받기"}
+                  {backupAsk === "busy" ? "만드는 중…" : "프로젝트 백업"}
                 </button>
               </div>
             </>

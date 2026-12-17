@@ -202,7 +202,7 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
       </>
     ),
     no: "취소",
-    yes: "백업 내려받기",
+    yes: "프로젝트 백업",
   });
 }
 

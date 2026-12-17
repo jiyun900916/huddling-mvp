@@ -23,6 +23,7 @@ export default function PropBar({
   onQuarter,
   onFlip,
   align,
+  quick,
   children,
 }: {
   items: BoardItem[];
@@ -30,9 +31,10 @@ export default function PropBar({
   onQuarter: () => void; // 90° 돌리기
   onFlip: (axis: "x" | "y") => void;
   align?: React.ReactNode; // 하나만 골랐을 때 정렬 (D85)
+  quick?: React.ReactNode; // 복제 · 앞뒤 순서 (D209): 좌표보다 먼저 보여요
   children?: React.ReactNode; // 그룹 단추 (D80)
 }) {
-  const [open, setOpen] = useState(false); // 폰: 눌러야 펼쳐요
+  const [open, setOpen] = useState(false); // 위치 · 크기 숫자는 눌러야 펼쳐요 (D209)
   /** 모두 같으면 그 값, 다르면 null(혼합됨) */
   const same = (of: (it: BoardItem) => number, list = items) => {
     const v = Math.round(of(list[0]));
@@ -54,10 +56,14 @@ export default function PropBar({
   );
   return (
     <div data-prop-bar role="toolbar" aria-label="모양 막대" className="flex min-w-0 flex-wrap items-center gap-1">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs sm:hidden">
-        <Icon name="size" /> 위치 · 크기 {open ? "접기" : "펼치기"}
+      {/* 처음 쓰는 사람에게 더 중요한 것부터: 정렬 · 복제 · 앞뒤 순서 → 좌표는 접어 둬요 (D209) */}
+      {align}
+      {quick}
+      {children}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+        <Icon name="size" /> 위치 · 크기 {open ? "▴" : "▾"}
       </button>
-      <div className={`${open ? "flex" : "hidden"} min-w-0 flex-wrap items-center gap-1 sm:flex`}>
+      <div className={`${open ? "flex" : "hidden"} min-w-0 basis-full flex-wrap items-center gap-1`}>
         <Num label="가로 위치" face="X" value={same((it) => it.x)} onSet={(n) => onSet("x", n)} />
         <Num label="세로 위치" face="Y" value={same((it) => it.y)} onSet={(n) => onSet("y", n)} />
         <Num label="너비" face="W" value={same((it) => it.w)} onSet={(n) => onSet("w", n)} />
@@ -91,9 +97,7 @@ export default function PropBar({
             {icon("M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3")}
           </button>
         )}
-        {align}
       </div>
-      {children}
     </div>
   );
 }

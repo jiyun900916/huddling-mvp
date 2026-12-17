@@ -100,12 +100,12 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="불러오기"
+        aria-label="백업 불러오기"
         onMouseDown={(e) => e.stopPropagation()}
         className="flex max-h-[85vh] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm text-neutral-800 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold"><Icon name="inbox" /> {backup?.partial ? "프로젝트 불러오기" : "불러오기"}</h2>
+          <h2 className="text-lg font-semibold"><Icon name="inbox" /> {backup?.partial ? "프로젝트 백업 불러오기" : "백업 불러오기"}</h2>
           <button type="button" aria-label="닫기" onClick={close} disabled={!!busy} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 disabled:opacity-40">
             ✕
           </button>

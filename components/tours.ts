@@ -100,7 +100,7 @@ export const TOUR_CATS: { cat: TourCat; label: string }[] = [
 const EDIT = /^(편집하기|옮기기 · 꾸미기)$/;
 const ADD = /^＋ 추가하기$/;
 const OBJET = /^예시 · 오브제 리빙 스토어\d*$/;
-const BACKUP = /^백업\s*내려받기$/;
+const BACKUP = /^(프로젝트\s*)?백업$/;
 const RADIO = "[role=menuitemradio]";
 const MORU_MENU = /^예시 · 모루 커피 리뉴얼 묶음 메뉴$/;
 const MORU_CARD = /^예시 · 모루 커피 리뉴얼 프로젝트 열기$/;
@@ -496,8 +496,8 @@ export const TOURS: Tour[] = [
     start: "board",
     steps: [
       {
-        t: /^이미지로$|^보드를 이미지\(PNG\)로 저장$/,
-        title: "이미지로를 눌러요",
+        t: /^이미지 저장$|^보드를 이미지\(PNG\)로 저장$/,
+        title: "이미지 저장을 눌러요",
         sub: "보드를 그림 파일로 만들어요.",
       },
       {
@@ -506,9 +506,9 @@ export const TOURS: Tour[] = [
         sub: "지금 화면만 담을 수도 있어요.",
       },
       {
-        t: /^(복사|내려받기)$/,
+        t: /^(복사|이미지 저장)$/,
         all: true,
-        title: "복사나 내려받기를 눌러요",
+        title: "복사나 이미지 저장을 눌러요",
         sub: "복사하면 메신저에 바로 붙여 넣을 수 있어요.",
       },
     ],
@@ -605,18 +605,18 @@ export const TOURS: Tour[] = [
   {
     id: "keep-backup",
     cat: "keep",
-    name: "백업 내려받기",
+    name: "프로젝트 백업",
     basic: true,
     start: "home",
     steps: [
       {
         t: BACKUP,
-        title: "백업 내려받기를 눌러요",
+        title: "프로젝트 백업을 눌러요",
         sub: "자료는 이 브라우저 안에만 저장돼요.",
       },
       {
-        t: /^전체 프로젝트 내려받기/,
-        title: "전체 프로젝트 내려받기를 눌러요",
+        t: /^전체 프로젝트 백업/,
+        title: "전체 프로젝트 백업을 눌러요",
         sub: "모든 자료를 파일 하나로 받아요.",
       },
     ],
@@ -631,10 +631,10 @@ export const TOURS: Tour[] = [
     name: "프로젝트 하나만 파일로 받기",
     start: "home",
     steps: [
-      { t: BACKUP, title: "백업 내려받기를 눌러요" },
+      { t: BACKUP, title: "프로젝트 백업을 눌러요" },
       {
-        t: /^프로젝트 선택해서 내려받기$/,
-        title: "프로젝트 선택해서 내려받기를 골라요",
+        t: /^프로젝트 선택해서 백업$/,
+        title: "프로젝트 선택해서 백업을 골라요",
       },
       {
         t: /^예시 · 모루 커피 리뉴얼\d+$/,
@@ -642,14 +642,14 @@ export const TOURS: Tour[] = [
         title: "모루 커피 예시를 골라요",
       },
       {
-        t: /^\d+개 내려받기$/,
-        title: "내려받기를 눌러요",
+        t: /^\d+개 백업$/,
+        title: "백업을 눌러요",
         sub: "남에게 줄 때는 담당자 연락처도 들어 있는지 확인해요.",
       },
     ],
     done: {
       title: "프로젝트 파일을 받았어요!",
-      sub: "받은 파일은 불러오기로 그대로 열 수 있어요.",
+      sub: "받은 파일은 백업 불러오기로 그대로 열 수 있어요.",
     },
   },
   {
@@ -659,8 +659,8 @@ export const TOURS: Tour[] = [
     start: "home",
     steps: [
       {
-        t: /^불러오기$/,
-        title: "불러오기를 눌러요",
+        t: /^백업 불러오기$/,
+        title: "백업 불러오기를 눌러요",
         sub: "받아 둔 백업 파일을 고르는 창이 열려요.",
       },
     ],
