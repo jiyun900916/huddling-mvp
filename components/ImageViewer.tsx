@@ -1,29 +1,45 @@
 "use client";
 
-// 크게 보기 창 (slices S7 · decisions D25)
-// 화면 폭에 맞춰 보여 주고, 긴 캡처는 위부터 보이며 아래로 넘겨 봐요. Esc / [닫기] / 바깥 누르기로 닫혀요.
-// 🔍 메모 (S5 · D32): pick을 주면 내가 남긴 메모를 보여 줘요
-// - 기본은 그림 바로 밑 (2줄, 누르면 펼침). 넓은 화면(768px 이상)은 [⇥ 옆에 보기] / [⤓ 아래 보기], 고른 자리는 기억
-// - 폰은 늘 아래 · [📝 고치기] (없으면 [📝 메모 남기기])
+// 크게 보기 창 (slices S7 · decisions D25 → D199 새 배치)
+// - 그림과 설명을 한 묶음으로 화면 가운데에. 설명 자리는 그림 비율로 정해요(가로 2:1 이상 · 폰 → 아래, 나머지 → 오른쪽).
+//   직접 [우측 배치] / [하단 배치]를 고르면 그걸 기억해요. [설명 숨기기]로 그림만 크게.
+// - 그림 아래 도구: [−] 배율 [+] · [화면 맞춤] · [원본 크기]. 그림을 누르면 원본 ↔ 화면 맞춤, 휠 · 끌기로 확대 · 이동.
+//   마우스를 2.5초 안 움직이면 도구 · 화살표가 숨어요.
+// - 이전 · 다음: 화면 좌우 ‹ › · 키보드 ← → · "3 / 12". 순서는 지금 화면에 보이는 자료 순서(검색 · 필터 결과 그대로).
+// - Esc · ✕ · 바깥 누르기로 닫혀요. 닫아도 뒤 화면 스크롤 자리는 그대로.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
-import { getViewerMemoSide, setViewerMemoSide, type MemoSide } from "@/lib/store";
+import {
+  getViewerMemoSide,
+  setViewerMemoSide,
+  type MemoSide,
+} from "@/lib/store";
 import type { Pick } from "@/lib/types";
-import { OriginLine } from "./UsageGuide";
+import { UsageLink } from "./UsageGuide";
 
-function useWide() {
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 768px)").matches);
+const PANEL = 300; // 설명 패널 넓이
+const GAP = 24; // 그림 ↔ 패널
+const TOOL = 56; // 그림 아래 도구 줄
+const STAGE: Record<string, string> = {
+  ref: "레퍼런스",
+  confirm: "시안",
+  final: "최종본",
+  doc: "문서",
+};
+
+function useViewport() {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [vp, setVp] = useState(read);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const on = () => setWide(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const on = () => setVp(read());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
   }, []);
-  return wide;
+  return vp;
 }
 
 export default function ImageViewer({
@@ -31,102 +47,409 @@ export default function ImageViewer({
   alt,
   onClose,
   pick,
+  pool,
 }: {
   blob: Blob;
   alt: string;
   onClose: () => void;
-  pick?: Pick; // 있으면 메모 칸을 보여 줘요 (픽하기 창 미리보기에는 없음)
+  pick?: Pick; // 있으면 설명 패널을 보여 줘요 (픽하기 창 미리보기에는 없음)
+  pool?: Pick[]; // 이전 · 다음으로 넘길 수 있는 자료들 (화면에 보이는 순서로 골라 써요)
 }) {
-  const src = useObjectUrl(blob);
-  const back = backFor(useClearTone(blob)); // 투명한 검은 로고도 까만 화면에서 보이게
-  const [more, setMore] = useState(false);
-  const [side, setSide] = useState<MemoSide>("bottom");
-  const [expanded, setExpanded] = useState(false);
-  const wide = useWide();
+  // ── 이전 · 다음: 화면에 보이는 자료 순서 (열 때 한 번 읽어요)
+  const [order] = useState<string[]>(() => {
+    if (!pick || !pool) return [];
+    const has = new Map(
+      pool.filter((p) => p.image && !p.deletedAt).map((p) => [p.id, p]),
+    );
+    const ids: string[] = [];
+    document.querySelectorAll<HTMLElement>("[data-pick-id]").forEach((el) => {
+      const id = el.dataset.pickId!;
+      if (has.has(id) && !ids.includes(id)) ids.push(id);
+    });
+    if (!ids.includes(pick.id)) ids.unshift(pick.id);
+    return ids;
+  });
+  const [curId, setCurId] = useState(pick?.id ?? "");
+  const cur =
+    (pick && curId !== pick.id ? pool?.find((p) => p.id === curId) : pick) ??
+    pick;
+  const idx = order.indexOf(curId);
+  const curBlob = cur && cur.id !== pick?.id && cur.image ? cur.image : blob;
+
+  const [tryKey, setTryKey] = useState(0);
+  const src = useObjectUrl(curBlob);
+  const back = backFor(useClearTone(curBlob)); // 투명한 검은 로고도 까만 화면에서 보이게
+  const [failed, setFailed] = useState(false);
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(
+    cur?.width && cur?.height ? { w: cur.width, h: cur.height } : null,
+  );
+  const [loaded, setLoaded] = useState(false);
+
+  const vp = useViewport();
+  const wide = vp.w >= 768;
+  const PAD = wide ? 40 : 12;
+  const [side, setSide] = useState<MemoSide>("auto");
+  const [hidePanel, setHidePanel] = useState(false);
   const editMemo = useEditMemo();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const atSide = !!pick && wide && side === "side";
+  const panelRef = useRef<HTMLElement>(null);
+  const [panelH, setPanelH] = useState(150);
 
   useEffect(() => {
-    if (pick) getViewerMemoSide().then(setSide);
+    if (pick) void getViewerMemoSide().then((s) => setSide(s));
   }, [pick]);
 
-  // Esc는 이 창만 닫아요 (뒤에 있는 픽하기 창은 그대로). 위에 메모 고치기 창이 떠 있으면 그 창이 먼저
+  // 뒤 화면이 같이 스크롤되지 않게 (닫으면 그 자리 그대로)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("[data-over-viewer]")) return;
+    const el = document.documentElement;
+    const was = el.style.overflow;
+    el.style.overflow = "hidden";
+    return () => {
+      el.style.overflow = was;
+    };
+  }, []);
+
+  // 설명 자리: 직접 고른 게 없으면 그림 비율로
+  const ratio = nat ? nat.w / nat.h : 1;
+  const place: "side" | "bottom" = !wide
+    ? "bottom"
+    : side === "auto"
+      ? ratio >= 2
+        ? "bottom"
+        : "side"
+      : side;
+  const showPanel = !!pick && !hidePanel;
+  const atSide = showPanel && place === "side";
+
+  // 그림이 쓸 수 있는 넓이 · 높이
+  const areaW = Math.max(
+    120,
+    vp.w -
+      PAD * 2 -
+      (atSide ? PANEL + GAP : 0) -
+      (wide && order.length > 1 ? 96 : 0),
+  );
+  const areaH = Math.max(
+    120,
+    vp.h - PAD * 2 - TOOL - (showPanel && !atSide ? panelH + 12 : 0),
+  );
+
+  // ── 배율: fit(화면 맞춤) 또는 직접 고른 배율
+  const tall =
+    !!nat &&
+    nat.h > nat.w * 2.5 &&
+    nat.h * Math.min(1, areaW / nat.w) > areaH * 1.6; // 아주 긴 세로 캡처는 가로에 맞춰 내려 봐요
+  const fitScale = nat
+    ? Math.min(1, areaW / nat.w, tall ? Infinity : areaH / nat.h)
+    : 1;
+  const [zoom, setZoom] = useState<number | null>(null); // null = 화면 맞춤
+  const scale = zoom ?? fitScale;
+  const dispW = nat ? nat.w * scale : 0;
+  const dispH = nat ? nat.h * scale : 0;
+  const boxW = nat ? Math.min(dispW, areaW) : Math.min(areaW, 480);
+  const boxH = nat ? Math.min(dispH, areaH) : Math.min(areaH, 360);
+  const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 보이는 곳 (왼쪽 위 기준)
+  const clamp = useCallback(
+    (
+      o: { x: number; y: number },
+      w = dispW,
+      h = dispH,
+      bw = boxW,
+      bh = boxH,
+    ) => ({
+      x: Math.max(0, Math.min(o.x, w - bw)),
+      y: Math.max(0, Math.min(o.y, h - bh)),
+    }),
+    [dispW, dispH, boxW, boxH],
+  );
+  const view = clamp(off);
+  const canPan = dispW > boxW + 1 || dispH > boxH + 1;
+
+  /** 배율 바꾸기 — (cx, cy) 자리를 그대로 두고 (상자 기준 좌표) */
+  const zoomTo = (next: number | null, cx = boxW / 2, cy = boxH / 2) => {
+    if (!nat) return;
+    const s1 = scale;
+    const s2 = next === null ? fitScale : Math.max(0.05, Math.min(8, next));
+    const px = (view.x + cx) / s1,
+      py = (view.y + cy) / s1;
+    const w2 = nat.w * s2,
+      h2 = nat.h * s2;
+    const bw2 = Math.min(w2, areaW),
+      bh2 = Math.min(h2, areaH);
+    setZoom(next === null ? null : s2);
+    setOff(
+      clamp(
+        {
+          x: px * s2 - cx * (bw2 / boxW),
+          y: next === null && tall ? 0 : py * s2 - cy * (bh2 / boxH),
+        },
+        w2,
+        h2,
+        bw2,
+        bh2,
+      ),
+    );
+  };
+  const step = (dir: 1 | -1) => {
+    const stops = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+    const now = scale;
+    const nx =
+      dir > 0
+        ? (stops.find((s) => s > now + 0.001) ?? 8)
+        : ([...stops].reverse().find((s) => s < now - 0.001) ?? 0.1);
+    zoomTo(nx);
+  };
+
+  // ── 자료 바꾸기 (이전 · 다음)
+  const go = useCallback(
+    (d: 1 | -1) => {
+      const ni = idx + d;
+      if (ni < 0 || ni >= order.length) return;
+      const next = pool?.find((p) => p.id === order[ni]);
+      setCurId(order[ni]);
+      setNat(
+        next?.width && next?.height ? { w: next.width, h: next.height } : null,
+      );
+      setLoaded(false);
+      setFailed(false);
+      setZoom(null);
+      setOff({ x: 0, y: 0 });
+    },
+    [idx, order, pool],
+  );
+
+  // ── 도구 자동 숨김 (마우스를 2.5초 안 움직이면)
+  const [idle, setIdle] = useState(false);
+  const idleT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const wake = useCallback(() => {
+    setIdle(false);
+    clearTimeout(idleT.current);
+    idleT.current = setTimeout(() => setIdle(true), 2500);
+  }, []);
+  useEffect(() => {
+    void Promise.resolve().then(wake);
+    return () => clearTimeout(idleT.current);
+  }, [wake]);
+
+  // ── 키보드: Esc 닫기 · ← → 넘기기 · + − 배율 · 0 화면 맞춤 · 1 원본 크기
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const onKeyNow = (e: KeyboardEvent) => {
+    if (document.querySelector("[data-over-viewer]")) return; // 위에 메모 고치기 창이 떠 있으면 그 창이 먼저
+    const t = e.target as HTMLElement | null;
+    if (
+      t &&
+      (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)
+    )
+      return;
+    if (e.key === "Escape") {
       e.stopImmediatePropagation();
       onClose();
-    };
+    } else if (e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "+" || e.key === "=") step(1);
+    else if (e.key === "-") step(-1);
+    else if (e.key === "0") zoomTo(null);
+    else if (e.key === "1") zoomTo(1);
+    else return;
+    wake();
+  };
+  useEffect(() => {
+    keyRef.current = onKeyNow;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
     window.addEventListener("keydown", onKey, true);
     closeRef.current?.focus();
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }, []);
 
-  function checkMore() {
-    const el = scrollRef.current;
-    if (el) setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 8);
-  }
-
-  // 메모 자리가 바뀌면 보이는 넓이가 달라져요
+  // 패널 높이 (아래 배치일 때 그림 자리를 계산하려고)
   useEffect(() => {
-    checkMore();
-  }, [atSide, expanded]);
+    const el = panelRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPanelH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [showPanel, atSide, curId]);
 
-  const chooseSide = (s: MemoSide) => {
+  // ── 끌어서 이동 · 누르면 원본 ↔ 화면 맞춤
+  const drag = useRef<{
+    x: number;
+    y: number;
+    ox: number;
+    oy: number;
+    moved: boolean;
+  } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      ox: view.x,
+      oy: view.y,
+      moved: false,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    wake();
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x,
+      dy = e.clientY - d.y;
+    if (!d.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+      d.moved = true;
+      setDragging(true);
+    }
+    if (d.moved && canPan) setOff(clamp({ x: d.ox - dx, y: d.oy - dy }));
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (!d || d.moved || !nat) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (zoom === null && fitScale < 0.999)
+      zoomTo(1, e.clientX - r.left, e.clientY - r.top);
+    else zoomTo(null);
+  };
+  // 휠: 넘치는 그림은 이동, 다 보이면 확대 · 축소. Ctrl(트랙패드 오므리기)은 늘 확대 · 축소
+  const boxRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<(e: WheelEvent) => void>(() => {});
+  const onWheelNow = (e: WheelEvent) => {
+    e.preventDefault();
+    wake();
+    const r = boxRef.current!.getBoundingClientRect();
+    if (!e.ctrlKey && canPan)
+      setOff(
+        clamp({
+          x: view.x + (e.shiftKey ? e.deltaY : e.deltaX),
+          y: view.y + (e.shiftKey ? 0 : e.deltaY),
+        }),
+      );
+    else
+      zoomTo(
+        scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)),
+        e.clientX - r.left,
+        e.clientY - r.top,
+      );
+  };
+  useEffect(() => {
+    wheelRef.current = onWheelNow;
+  });
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const on = (e: WheelEvent) => wheelRef.current(e);
+    el.addEventListener("wheel", on, { passive: false });
+    return () => el.removeEventListener("wheel", on);
+  }, []);
+
+  const chooseSide = (s: "side" | "bottom") => {
     setSide(s);
     void setViewerMemoSide(s);
   };
 
-  const memo = pick?.memo ?? "";
-  const btn = "rounded-full px-3 py-1.5 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white";
-  const scrollMore = () => scrollRef.current?.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" });
-  // 메모 카드: 그림 바로 밑(폭도 그림과 같게) 또는 그림 바로 옆에 붙어 있어요.
-  // 아래일 때 긴 캡처면 화면 아래에 붙어서 따라와요 (sticky)
-  const memoCard = pick && (
+  const memo = cur?.memo ?? "";
+  const kicker = cur
+    ? [STAGE[cur.stage ?? "ref"] ?? "", cur.topic ?? ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const hasInfo = !!(memo || cur?.origin);
+  const tbtn =
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap font-medium text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-35 disabled:hover:bg-transparent";
+  const pbtn =
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+
+  // ── 설명 패널
+  const row = showPanel && !atSide && wide; // 아래 배치는 낮고 넓게 한 줄로 (그림 자리를 덜 먹게)
+  const panel = cur && showPanel && (
     <section
-      aria-label="메모"
-      className={`rounded-xl bg-neutral-900/95 px-4 py-3 text-white shadow-lg ring-1 ring-white/15 backdrop-blur ${
-        atSide ? "sticky top-0 flex w-72 shrink-0 flex-col gap-3" : "sticky bottom-0 mt-2 flex w-0 min-w-full flex-wrap items-start gap-2"
-      }`}
+      ref={panelRef}
+      aria-label="설명"
+      style={
+        atSide
+          ? { width: PANEL, maxHeight: areaH + TOOL }
+          : { width: Math.max(boxW, wide ? 420 : 0) || undefined }
+      }
+      className={`flex shrink-0 overflow-y-auto rounded-2xl bg-[#1B2029] p-5 text-[#E2E8F0] shadow-2xl ring-1 ring-white/10 ${atSide ? "flex-col" : "max-w-full"} ${row ? "flex-row items-start gap-6" : "flex-col"}`}
     >
-      {memo ? (
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={atSide ? undefined : expanded}
-          disabled={atSide}
-          className={`min-w-[10rem] flex-1 text-left text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-            atSide || expanded ? "" : "line-clamp-2"
-          }`}
+      <div className={row ? "min-w-0 flex-1" : ""}>
+        {kicker && <p className="text-[13px] text-[#AAB4C3]">{kicker}</p>}
+        {memo ? (
+          <p
+            className={`text-[14px] leading-[1.6] break-words whitespace-pre-wrap ${kicker ? "mt-2" : ""} ${atSide ? "" : "line-clamp-3 hover:line-clamp-none"}`}
+          >
+            {memo}
+          </p>
+        ) : (
+          !cur.origin && (
+            <p className="text-[13px] text-[#AAB4C3]">
+              {kicker ? "" : "아직 메모가 없어요"}
+            </p>
+          )
+        )}
+      </div>
+      {(cur.origin || nat) && (
+        <div
+          className={`flex flex-col gap-1 text-[13px] text-[#AAB4C3] ${row ? "shrink-0 border-l border-[#343B46] pl-6" : hasInfo || kicker ? "mt-4 border-t border-[#343B46] pt-4" : ""}`}
         >
-          <Icon name="memo" /> {memo}
-        </button>
-      ) : (
-        <p className="min-w-[10rem] flex-1 py-1 text-sm text-white/60">아직 메모가 없어요</p>
-      )}
-      {pick.origin && (
-        <div className={atSide ? "" : "order-last w-full"}>
-          <OriginLine origin={pick.origin} dark />
+          {cur.origin && (
+            <>
+              <p>
+                <span className="mr-2 text-[#AAB4C3]/70">출처</span>
+                <span className="text-[#E2E8F0]">{cur.origin.name}</span>
+              </p>
+              <p>
+                <span className="mr-2 text-[#AAB4C3]/70">용도</span>체험 ·
+                학습용
+              </p>
+              <UsageLink className="inline-flex w-fit items-center gap-1 text-[#E2E8F0] hover:text-white">
+                이용 범위 보기 <Icon name="next" />
+              </UsageLink>
+            </>
+          )}
+          {nat && loaded && (
+            <p>
+              <span className="mr-2 text-[#AAB4C3]/70">원본</span>
+              {nat.w.toLocaleString()} × {nat.h.toLocaleString()}
+            </p>
+          )}
         </div>
       )}
-      <div className="flex shrink-0 flex-wrap items-center gap-1">
-        <button type="button" onClick={() => editMemo(pick)} className={`${btn} bg-white/10`}>
-          {memo ? <><Icon name="memo" />{" 고치기"}</> : <><Icon name="memo" />{" 메모 남기기"}</>}
+      <div
+        className={
+          row
+            ? "flex shrink-0 flex-col items-stretch gap-0.5 border-l border-[#343B46] pl-4"
+            : "mt-4 flex flex-wrap items-center gap-1 border-t border-[#343B46] pt-3"
+        }
+      >
+        <button
+          type="button"
+          onClick={() => editMemo(cur)}
+          className={`${pbtn} ${row ? "justify-start" : ""}`}
+        >
+          <Icon name="memo" /> {memo ? "메모 수정" : "메모 남기기"}
         </button>
-        {/* 옆/아래 바꾸기는 넓은 화면에서만 (폰은 늘 아래) */}
         {wide && (
-          <button type="button" onClick={() => chooseSide(atSide ? "bottom" : "side")} className={`${btn} text-white/80`}>
-            {atSide ? "⤓ 아래 보기" : "⇥ 옆에 보기"}
+          <button
+            type="button"
+            onClick={() => chooseSide(atSide ? "bottom" : "side")}
+            className={`${pbtn} ${row ? "justify-start" : ""}`}
+          >
+            <Icon name={atSide ? "layoutBottom" : "layoutSide"} />{" "}
+            {atSide ? "하단 배치" : "우측 배치"}
           </button>
         )}
-        {/* 아래 카드일 땐 '더 있음'을 카드 안에 (가리지 않게) */}
-        {more && !atSide && (
-          <button type="button" onClick={scrollMore} className={`${btn} text-white/80`}>
-            ↓ 더 있음
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setHidePanel(true)}
+          className={`${pbtn} ${row ? "justify-start" : ""}`}
+        >
+          <Icon name="eyeOff" /> 설명 숨기기
+        </button>
       </div>
     </section>
   );
@@ -134,50 +457,237 @@ export default function ImageViewer({
   const closeOnEmpty = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose();
   };
+  const toolsHidden = idle && !dragging;
+  const fade = `transition-opacity duration-300 ${toolsHidden ? "pointer-events-none opacity-0" : "opacity-100"}`;
+  const pct = Math.round(scale * 100);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/90" role="dialog" aria-modal="true" aria-label="크게 보기">
+    <div
+      className="fixed inset-0 z-[60] bg-black/90"
+      role="dialog"
+      aria-modal="true"
+      aria-label="크게 보기"
+      onMouseMove={wake}
+      onMouseDown={closeOnEmpty}
+    >
+      {/* 그림 + 설명 한 묶음, 화면 가운데 */}
       <div
-        ref={scrollRef}
-        onScroll={checkMore}
         onMouseDown={closeOnEmpty}
-        className="h-full overflow-y-auto px-2 py-14 sm:px-8"
+        className="flex h-full w-full items-center justify-center"
+        style={{ padding: PAD }}
       >
         <div
           onMouseDown={closeOnEmpty}
-          className={`mx-auto flex w-fit max-w-full ${atSide ? "items-start gap-4" : "flex-col"}`}
+          className={`flex max-h-full max-w-full ${atSide ? "flex-row items-start" : "flex-col items-center"}`}
+          style={{ gap: atSide ? GAP : 12 }}
         >
-          {src && (
-            // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-            <img
-              src={src}
-              alt={alt}
-              onLoad={checkMore}
-              style={{ background: back }}
-              className={`h-auto w-auto rounded-md ${atSide ? "max-w-[calc(100vw-26rem)]" : "max-w-full"}`}
-            />
-          )}
-          {memoCard}
+          <div className="flex flex-col items-center">
+            <div
+              ref={boxRef}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              style={{
+                width: boxW,
+                height: boxH,
+                background: loaded ? back : undefined,
+                cursor: !nat
+                  ? "default"
+                  : dragging
+                    ? "grabbing"
+                    : canPan
+                      ? "grab"
+                      : fitScale < 0.999
+                        ? "zoom-in"
+                        : "default",
+              }}
+              className="relative touch-none overflow-hidden rounded-lg select-none"
+            >
+              {!loaded && !failed && (
+                <div className="absolute inset-0 grid place-items-center rounded-lg bg-white/5">
+                  <span
+                    aria-label="불러오는 중"
+                    className="h-8 w-8 animate-spin rounded-full border-2 border-white/25 border-t-white"
+                  />
+                </div>
+              )}
+              {failed && (
+                <div className="absolute inset-0 grid place-items-center rounded-lg bg-white/5 p-4 text-center text-sm text-white/80">
+                  <div className="flex flex-col items-center gap-3">
+                    <p>그림을 불러오지 못했어요</p>
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => {
+                        setFailed(false);
+                        setTryKey((k) => k + 1);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 font-medium text-neutral-900"
+                    >
+                      <Icon name="retry" /> 다시 시도
+                    </button>
+                  </div>
+                </div>
+              )}
+              {src && !failed && (
+                // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+                <img
+                  key={`${curId}-${tryKey}`}
+                  src={src}
+                  alt={cur?.memo || alt}
+                  draggable={false}
+                  onLoad={(e) => {
+                    const im = e.currentTarget;
+                    setNat({ w: im.naturalWidth, h: im.naturalHeight });
+                    setLoaded(true);
+                  }}
+                  onError={() => setFailed(true)}
+                  style={{
+                    position: "absolute",
+                    left: -view.x,
+                    top: -view.y,
+                    width: dispW || "100%",
+                    height: dispH || "auto",
+                    maxWidth: "none",
+                    opacity: loaded ? 1 : 0,
+                  }}
+                />
+              )}
+            </div>
+            {/* 그림 아래 가운데 도구 (그림을 가리지 않게 바깥에) */}
+            <div
+              className={`mt-3 flex h-11 items-center gap-0.5 rounded-full bg-[#1B2029]/95 px-1.5 shadow-lg ring-1 ring-white/10 ${fade}`}
+              role="toolbar"
+              aria-label="배율"
+            >
+              {!wide && order.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="이전 자료"
+                  onClick={() => go(-1)}
+                  disabled={idx <= 0}
+                  className={`${tbtn} w-9 px-0`}
+                >
+                  <Icon name="prev" />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="축소"
+                title="축소 (−)"
+                onClick={() => step(-1)}
+                disabled={!nat || scale <= 0.1}
+                className={`${tbtn} w-9 px-0`}
+              >
+                <Icon name="minus" />
+              </button>
+              <span
+                className="w-14 text-center text-sm tabular-nums text-white/90"
+                aria-live="polite"
+              >
+                {pct}%
+              </span>
+              <button
+                type="button"
+                aria-label="확대"
+                title="확대 (+)"
+                onClick={() => step(1)}
+                disabled={!nat || scale >= 8}
+                className={`${tbtn} w-9 px-0`}
+              >
+                <Icon name="plus" />
+              </button>
+              <span className="mx-1 h-5 w-px bg-white/15" />
+              <button
+                type="button"
+                onClick={() => zoomTo(null)}
+                aria-pressed={zoom === null}
+                aria-label="화면 맞춤"
+                className={`${tbtn} ${zoom === null ? "bg-white/15" : ""}`}
+                title="화면 맞춤 (0)"
+              >
+                <Icon name="focus" />{" "}
+                <span className="hidden sm:inline">화면 </span>맞춤
+              </button>
+              <button
+                type="button"
+                onClick={() => zoomTo(1)}
+                aria-pressed={zoom === 1}
+                aria-label="원본 크기"
+                className={`${tbtn} ${zoom === 1 ? "bg-white/15" : ""}`}
+                title="원본 크기 (1)"
+              >
+                1:1<span className="hidden sm:inline"> 원본 크기</span>
+              </button>
+              {pick && hidePanel && (
+                <>
+                  <span className="mx-1 h-5 w-px bg-white/15" />
+                  <button
+                    type="button"
+                    onClick={() => setHidePanel(false)}
+                    className={tbtn}
+                  >
+                    <Icon name="eye" /> 설명 보기
+                  </button>
+                </>
+              )}
+              {!wide && order.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="다음 자료"
+                  onClick={() => go(1)}
+                  disabled={idx >= order.length - 1}
+                  className={`${tbtn} w-9 px-0`}
+                >
+                  <Icon name="next" />
+                </button>
+              )}
+            </div>
+          </div>
+          {panel}
         </div>
       </div>
 
-      {more && (atSide || !pick) && (
-        <button
-          type="button"
-          onClick={scrollMore}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-sm text-neutral-900 shadow"
+      {/* 이전 · 다음 */}
+      {order.length > 1 && wide && (
+        <>
+          <button
+            type="button"
+            aria-label="이전 자료"
+            onClick={() => go(-1)}
+            disabled={idx <= 0}
+            className={`absolute top-1/2 left-3 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-[#1B2029]/90 text-xl text-white ring-1 ring-white/10 hover:bg-[#262d39] disabled:opacity-30 sm:left-5 ${fade}`}
+          >
+            <Icon name="prev" />
+          </button>
+          <button
+            type="button"
+            aria-label="다음 자료"
+            onClick={() => go(1)}
+            disabled={idx >= order.length - 1}
+            className={`absolute top-1/2 right-3 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-[#1B2029]/90 text-xl text-white ring-1 ring-white/10 hover:bg-[#262d39] disabled:opacity-30 sm:right-5 ${fade}`}
+          >
+            <Icon name="next" />
+          </button>
+        </>
+      )}
+      {order.length > 1 && (
+        <span
+          className={`absolute top-4 left-4 rounded-full bg-[#1B2029]/90 px-3 py-1.5 text-sm tabular-nums text-white ring-1 ring-white/10 ${fade}`}
         >
-          ↓ 더 있음
-        </button>
+          {idx + 1} / {order.length}
+        </span>
       )}
 
       <button
         ref={closeRef}
         type="button"
+        aria-label="닫기"
+        title="닫기 (Esc)"
         onClick={onClose}
-        className="absolute right-3 top-3 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-white"
+        className="absolute top-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-[#1B2029]/90 text-lg text-white ring-1 ring-white/15 hover:bg-[#262d39] focus-visible:outline-2 focus-visible:outline-white"
       >
-        닫기 ✕
+        <Icon name="close" />
       </button>
     </div>
   );

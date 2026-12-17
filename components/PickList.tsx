@@ -172,6 +172,7 @@ export default function PickList({
           blob={viewing.image}
           alt={viewing.memo || "캡처"}
           pick={picks.find((p) => p.id === viewing.id) ?? viewing}
+          pool={picks}
           onClose={() => setViewing(null)}
         />
       )}

@@ -1731,20 +1731,22 @@ export async function setMemoShelf(id: string, on: boolean): Promise<void> {
 
 // ---------- 🔍 크게 보기 메모 자리 (slices S5 · decisions D32) ----------
 
-export type MemoSide = "bottom" | "side";
+export type MemoSide = "auto" | "bottom" | "side";
 
-/** 크게 보기에서 메모 자리: 아래(기본) / 옆 (넓은 화면에서만) */
+/** 크게 보기에서 설명 자리 (D199): auto = 그림 비율로 (가로 2:1 이상 · 폰은 아래, 나머지는 오른쪽). 직접 고르면 그걸 기억해요.
+ *  예전에 저장한 "bottom"은 기본값이던 시절 것이라 auto로 봐요 */
 export async function getViewerMemoSide(): Promise<MemoSide> {
   try {
-    return (await getSetting<MemoSide>("viewerMemoSide")) === "side" ? "side" : "bottom";
+    const v = await getSetting<string>("viewerMemoSide");
+    return v === "side" ? "side" : v === "bottom2" ? "bottom" : "auto";
   } catch {
-    return "bottom";
+    return "auto";
   }
 }
 
 export async function setViewerMemoSide(side: MemoSide): Promise<void> {
   try {
-    await setSetting("viewerMemoSide", side);
+    await setSetting("viewerMemoSide", side === "bottom" ? "bottom2" : side); // bottom2 = 직접 고른 아래
   } catch {
     // 기억 못 해도 바꾸기는 돼요
   }
