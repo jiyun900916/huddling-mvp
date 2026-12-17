@@ -9,6 +9,7 @@ import type { DrawerInfo } from "@/lib/store";
 
 export type SampleImg = {
   f: string;
+  ver?: string; // 🏷️ 최종본 버전 이름 (D197)
   stage: PickStage;
   task: string;
   d: number;
@@ -264,8 +265,8 @@ const TIDE: SampleSpec = {
     { f: "16.webp", stage: "final", task: "media", d: -4, t: "10:20:00", memo: "가로 배너 1920×640 — 제목 아래 장소 · 시간", approve: true },
     { f: "17.webp", stage: "final", task: "media", d: -3, t: "11:00:00", memo: "기념 티켓 1500×580 — 무료 입장 표시", approve: true },
     { f: "18.webp", stage: "final", task: "media", d: -3, t: "11:10:00", memo: "세로 현수막 720×1800 — 제목 · 일정을 위로", approve: true },
-    { f: "19.webp", stage: "final", task: "media", d: -2, t: "15:00:00", memo: "리플렛 최종 · 바깥면 — 공연 전 한 시간 · 관람 안내 · 표지 · 준비물", approve: true, changes: ["양문접지 4단 8면으로", "하단 수채화 바다를 네 면에 잇기", "표지에 일시 · 장소 · 무료 입장"] },
-    { f: "20.webp", stage: "final", task: "media", d: -2, t: "15:05:00", memo: "리플렛 최종 · 안쪽면 — 세 저녁 프로그램 · 일별 공연", approve: true, changes: ["다 펼치면 세 저녁 한눈에", "일별 공연 19:00 · 19:20 · 19:45", "등대 · 돛배 · 갈매기 풍경 한 장으로"] },
+    { f: "19.webp", ver: "앞", stage: "final", task: "media", d: -2, t: "15:00:00", memo: "리플렛 최종 · 바깥면 — 공연 전 한 시간 · 관람 안내 · 표지 · 준비물", approve: true, changes: ["양문접지 4단 8면으로", "하단 수채화 바다를 네 면에 잇기", "표지에 일시 · 장소 · 무료 입장"] },
+    { f: "20.webp", ver: "뒤", stage: "final", task: "media", d: -2, t: "15:05:00", memo: "리플렛 최종 · 안쪽면 — 세 저녁 프로그램 · 일별 공연", approve: true, changes: ["다 펼치면 세 저녁 한눈에", "일별 공연 19:00 · 19:20 · 19:45", "등대 · 돛배 · 갈매기 풍경 한 장으로"] },
   ],
   docs: [
     { f: "d1.docx", name: "TIDE_01_작업의뢰서.docx", memo: "의뢰서 — 8월 6~8일 해솔해변 오후 7시, 무료", d: -20 },

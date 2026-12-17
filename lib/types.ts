@@ -39,7 +39,8 @@ export interface Pick {
   fromPick?: string; // 원래 자료의 id (같은 것을 두 번 안 가져오게, D131)
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
-  approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54)
+  approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54 · D197: 한 작업에 여러 개 가능)
+  verName?: string; // 🏷️ 최종본 버전 이름 (D197). 버전 번호 앞에 붙는 이름 (예: 앞 · 뒤 → "리플렛 앞 v5" · "리플렛 뒤 v5". 이어서 오면 같은 번호)
   changes?: string[]; // ✍️ 바뀐 점 목록 (D55, 컨펌 자료 · 최종본)
   asks?: CheckLine[]; // 📮 받은 수정 요청 (D186) — ○ 남음 / ✓ 처리함 + ↳ 처리 내용
   origin?: SampleOrigin; // 🎁 예시 자료 출처 (D174). 없으면 내가 넣은 자료 · 복사 · 이동 · 백업해도 따라가요

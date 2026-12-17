@@ -728,7 +728,14 @@ export function finalVersions(picks: Pick[], tasks: PlanTask[]): Map<string, str
   const out = new Map<string, string>();
   for (const [k, ps] of groups) {
     const name = tasks.find((t) => t.id === k)?.name ?? "작업 없음";
-    [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b))).forEach((p, i) => out.set(p.id, `${p.approved ? "[:starOn:] " : ""}${name} v${i + 1}`));
+    // 🏷️ 앞 · 뒤처럼 이름이 붙은 자료가 이어서 오면 한 버전으로 묶어요 (D197) → "리플렛 앞 v5" · "리플렛 뒤 v5"
+    let n = 0;
+    let prev: Pick | null = null;
+    for (const p of [...ps].sort((a, b) => stampOf(a).localeCompare(stampOf(b)))) {
+      if (!(p.verName && prev?.verName && prev.verName !== p.verName)) n++;
+      out.set(p.id, `${p.approved ? "[:starOn:] " : ""}${name}${p.verName ? ` ${p.verName}` : ""} v${n}`);
+      prev = p;
+    }
   }
   return out;
 }
@@ -935,7 +942,6 @@ function FinalGroup({
   onView: (p: Pick) => void;
   onUpload: (files: File[]) => void;
 }) {
-  const ids = ps.map((p) => p.id);
   // 처음엔 ⭐ 확정본, 없으면 최신 · 넘기기 (D58)
   const { cur, index, dir, go } = usePages(ps, ps.find((p) => p.approved) ?? ps[ps.length - 1]);
   const n = index + 1;
@@ -976,8 +982,8 @@ function FinalGroup({
         changesTitle={n > 1 ? `v${n - 1}에서 바뀐 점` : "처음 버전 — 담은 것"}
         heading={
           <>
-            <span className="text-lg font-bold">v{n}</span>
-            <ApproveBadge key={cur.id} on={!!cur.approved} onSet={(v) => void setApproved(ids, v ? cur.id : null)} />
+            <span className="text-lg font-bold">{cur.verName ? `${cur.verName} ` : ""}v{n}</span>
+            <ApproveBadge key={cur.id} on={!!cur.approved} onSet={(v) => void setApproved([cur.id], v)} />
             {n === ps.length && !cur.approved && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs text-white">최신</span>}
             <TaskChip task={task} pick={cur} />
           </>

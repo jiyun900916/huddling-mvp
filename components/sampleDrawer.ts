@@ -19,6 +19,8 @@ import {
   savePick,
   setApproved,
   setDrawerCover,
+  setDrawerCardPhoto,
+  setPickVerName,
   setDrawerInfo,
   setDrawerStatus,
   updatePickChanges,
@@ -90,7 +92,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
 
   // 오래된 것부터 넣어요 (나중에 넣은 것이 앞에 보여요). 문서는 레퍼런스 다음에
   const order = spec.items.map((it, i) => ({ it, i })).sort((a, b) => at(a.it.d, a.it.t).localeCompare(at(b.it.d, b.it.t)));
-  const approve = new Map<string, { ids: string[]; on: string | null }>();
+  const approve = new Map<string, { on: string[] }>();
   let docsIn = false;
   let cover: { id: string; ratio: number } | null = null;
   const made: { id: string; origin: SampleOrigin }[] = []; // 🎁 출처 (D174)
@@ -116,18 +118,23 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     made.push({ id: p.id, origin: from(it.f) });
     await updatePickInfo(p.id, { stage: it.stage, topic, taskId: taskId ?? null, stampAt: at(it.d, it.t) });
     if (it.changes) await updatePickChanges(p.id, it.changes);
+    if (it.ver) await setPickVerName(p.id, it.ver);
     if (it.cover) cover = { id: p.id, ratio: prepared.width / prepared.height };
     if (it.stage === "final" && taskId) {
-      const g = approve.get(taskId) ?? { ids: [], on: null };
-      g.ids.push(p.id);
-      if (it.approve) g.on = p.id;
+      const g = approve.get(taskId) ?? { on: [] };
+      if (it.approve) g.on.push(p.id);
       approve.set(taskId, g);
     }
   }
   if (!docsIn) await putDocs();
-  for (const g of approve.values()) if (g.on) await setApproved(g.ids, g.on);
+  for (const g of approve.values()) if (g.on.length) await setApproved(g.on, true);
   await setPickOrigins(made);
   if (cover) await setDrawerCover(d.id, cover.id);
+  // 🖼 홈 카드 썸네일: 예시에 따로 만든 그림이 있으면 그걸로 (D196). 프로젝트 자료에는 안 들어가요
+  if (spec.card) {
+    const c = await getFile(dir + spec.card, spec.card, "image/webp");
+    if (c) await setDrawerCardPhoto(d.id, c);
+  }
   await saveBoard(d.id, systemBoard(spec.label, spec.system, cover)); // 보드 맨 위에 디자인 시스템 (D169)
   await setDrawerStatus(d.id, spec.status);
   return d.id;

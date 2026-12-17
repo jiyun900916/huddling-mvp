@@ -7,7 +7,7 @@
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { deletePicks, listDrawers, listPicks, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
+import { deletePicks, listDrawers, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
 import { tellUser } from "./DoneAsk";
@@ -251,12 +251,10 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                     className={itemCls}
                     onClick={() => {
                       setMenu(null);
-                      // 같은 작업의 최종본끼리 하나만 확정본 (FinalVersions와 같은 묶음)
+                      // 이 자료만 켜고 꺼요 — 한 작업에 확정본이 여러 개여도 돼요 (D197)
                       void (async () => {
-                        const d = await drawerFor(pick);
-                        const group = (await listPicks()).filter((x) => !x.deletedAt && x.drawerIds.includes(d) && stageOf(x) === "final" && (x.taskId ?? "") === (pick.taskId ?? ""));
-                        await setApproved(group.map((x) => x.id), pick.approved ? null : pick.id);
-                        showUndo(pick.approved ? "확정을 취소했어요" : "확정본으로 정했어요", () => setApproved(group.map((x) => x.id), group.find((x) => x.approved)?.id ?? null));
+                        await setApproved([pick.id], !pick.approved);
+                        showUndo(pick.approved ? "확정을 취소했어요" : "확정본으로 정했어요", () => setApproved([pick.id], !!pick.approved));
                       })();
                     }}
                   >

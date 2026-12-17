@@ -877,7 +877,25 @@ export async function removeSampleDrawer(drawerId: string): Promise<void> {
 }
 
 /** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */
-export async function setApproved(groupIds: string[], approvedId: string | null): Promise<void> {
+/** 🏷️ 최종본 버전 이름 (D197). 빈 값이면 다시 "작업 vN" */
+export async function setPickVerName(id: string, name: string): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const p = (await done(store.get(id))) as Pick | undefined;
+  if (p) {
+    const { verName: _v, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const v = name.trim().slice(0, 30);
+    store.put(safe({ ...rest, ...(v ? { verName: v } : {}), updatedAt: now() } satisfies Pick));
+  }
+  await finished(tx);
+  emitChange();
+}
+
+/** ⭐ 확정본 켜기 · 끄기 (D54 → D197: 한 작업에 확정본이 여러 개여도 돼요 — 리플렛 앞면 · 뒷면처럼) */
+export async function setApproved(ids: string[], on: boolean): Promise<void> {
+  const groupIds = ids;
   const safe = await holdFiles("picks", groupIds);
   const db = await openDb();
   const tx = db.transaction("picks", "readwrite");
@@ -885,7 +903,6 @@ export async function setApproved(groupIds: string[], approvedId: string | null)
   for (const id of groupIds) {
     const p = (await done(store.get(id))) as Pick | undefined;
     if (!p) continue;
-    const on = id === approvedId;
     if (!!p.approved === on) continue;
     const { approved: _a, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     store.put(safe({ ...rest, ...(on ? { approved: true } : {}), updatedAt: now() } satisfies Pick));
