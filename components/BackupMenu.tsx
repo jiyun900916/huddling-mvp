@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { listDrawers, listPicks, storageUse } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import Icon from "./Icon";
+import ResetDialog from "./ResetDialog";
 import { ToolArrow } from "./ToolSelect";
 
 /** 맨 위 [백업 내려받기] · [불러오기] 동그란 버튼 모양. 사용 방법 카드도 같은 모양을 써요 */
@@ -24,6 +25,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
   const [rows, setRows] = useState<Row[] | null>(null);
   const [total, setTotal] = useState(0);
   const [on, setOn] = useState<string[]>([]);
+  const [resetting, setResetting] = useState(false); // 🧨 처음 상태로 초기화 (D237)
   const [space, setSpace] = useState<{ used: number; quota: number } | null>(null); // 💾 저장 공간 (D205)
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -128,6 +130,11 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
               <span className="flex-1">백업 불러오기</span>
             </button>
           )}
+          {/* 🧨 맨 아래 빨간 글씨: 실수로 누르지 않게 메뉴 안에만 (D237) */}
+          <button type="button" disabled={!rows} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-neutral-100 text-red-600 hover:bg-red-50`}>
+            <Icon name="trash" />
+            <span className="flex-1">처음 상태로 초기화</span>
+          </button>
           {space && (() => {
             const pct = Math.min(100, (space.used / space.quota) * 100);
             const tight = pct >= 80;
@@ -148,6 +155,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
           })()}
         </div>
       )}
+      {resetting && <ResetDialog projects={rows?.length ?? 0} picks={total} onBackup={() => { setResetting(false); onDownload(); }} onClose={() => setResetting(false)} />}
     </div>
   );
 }

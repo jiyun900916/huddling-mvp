@@ -1537,6 +1537,24 @@ export async function setHiddenSamples(h: HiddenSamples): Promise<void> {
   await setSetting("hiddenSamples", h);
 }
 
+// ---------- 🧨 처음 상태로 초기화 (D237) ----------
+/** 이 브라우저의 리픽 저장소를 모두 비워요: 프로젝트 · 자료 · 파일 · 보드 · 일정 · 예시 · 설정. 되돌릴 수 없어요 */
+export async function resetEverything(): Promise<void> {
+  const db = await openDb();
+  const names = [...db.objectStoreNames];
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(names, "readwrite");
+    for (const n of names) tx.objectStore(n).clear();
+    tx.objectStore("settings").put({ key: "schemaVersion", value: SCHEMA_VERSION } satisfies SettingRow);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  try {
+    sessionStorage.clear();
+  } catch {}
+}
+
 // ---------- 🧹 자동 정리 설정 (D149) ----------
 
 /** 마지막에 고른 트리 방향과 기울기. 다음에 정리할 때 그대로 써요 */
