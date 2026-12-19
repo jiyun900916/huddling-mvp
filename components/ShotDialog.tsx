@@ -142,7 +142,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
           {shot && <img src={shot.url} alt="보드 미리보기" className={`max-h-[50dvh] max-w-full rounded shadow-sm ${busy ? "opacity-40" : ""}`} />}
           {busy && <span className="absolute rounded-full bg-white/90 px-3 py-1.5 text-neutral-600 shadow-sm">그리는 중…</span>}
           {!busy && !shot && (
-            <button type="button" onClick={() => again(() => setTake(take + 1))} className="rounded-lg bg-white px-3 py-1.5 shadow-sm">
+            <button type="button" onClick={() => again(() => setTake(take + 1))} className="rounded-lg bg-white px-3 py-1.5">
               다시 해 보기
             </button>
           )}

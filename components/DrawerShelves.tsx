@@ -12,7 +12,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Icon, { IconText } from "./Icon";
-import AddMenu from "./AddMenu";
 import ImageViewer from "./ImageViewer";
 import Loading from "./Loading";
 import { ToolIcon, ToolWord } from "./ToolSelect";
@@ -46,6 +45,7 @@ import {
 } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 import { SampleBadge, shownName } from "./UsageGuide";
+import MoveMenu from "./MoveMenu";
 
 const GAP = 8; // D8
 const SHELF_MAX = 20; // 옆으로 보여 주는 최대 장수 (D32)
@@ -547,7 +547,7 @@ export default function DrawerShelves({
         <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />
         <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
-          {drawers.some((d) => !d.deletedAt) && <AddMenu into={drawers.filter((d) => !d.deletedAt)} stage="all" bar />}
+          {drawers.some((d) => !d.deletedAt) && <MoveMenu />}
           {/* [프로젝트에 담기]는 [＋ 추가하기 ⌄ → 다른 프로젝트에서 가져오기]로 합쳤어요 (D223) */}
           {add}
         </div>
@@ -559,7 +559,7 @@ export default function DrawerShelves({
   const noneFound = statusOn.length > 0 && drawers.length === 0 && (
     <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-neutral-50 px-4 py-12 text-center">
       <p className="font-medium text-neutral-800">고른 상태의 프로젝트가 없어요</p>
-      <button type="button" onClick={() => setStatusOn([])} className="h-9 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400">
+      <button type="button" onClick={() => setStatusOn([])} className="h-9 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 hover:border-neutral-400">
         모든 상태 보기
       </button>
     </div>

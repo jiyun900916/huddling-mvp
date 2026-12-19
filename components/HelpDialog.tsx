@@ -705,6 +705,19 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         },
       },
       {
+        q: "여러 프로젝트의 자료를 골라 한 프로젝트에 담거나 옮기고 싶어요",
+        a: {
+          type: "steps",
+          intro: "홈의 [⇄ 자료 옮기기]에서 골라요. 담기는 복사라서 자료가 있던 프로젝트에도 그대로 남고, 이동하기는 거기서 빠져요.",
+          steps: [
+            "홈에서 [⇄ 자료 옮기기]를 눌러요.",
+            "새 프로젝트에 담기 · 기존 프로젝트에 담기 · 다른 프로젝트로 이동하기 중 하나를 골라요.",
+            "자료가 있는 프로젝트를 3개까지 고르고, 담을 자료를 눌러요.",
+            "창 아래 안내 한 줄에서 무엇이 일어날지 확인하고 버튼을 눌러요.",
+          ],
+        },
+      },
+      {
         q: "최종 컨펌하는 사람과 컨펌 상태를 표시하고 싶어요",
         a: {
           type: "steps",
@@ -1572,7 +1585,7 @@ function Contact({
           aria-describedby="ask-kind-err"
           className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-neutral-500"}`}
         >
-          <option value="" disabled>
+          <option value="" disabled hidden>
             문의 유형을 선택해 주세요
           </option>
           {ASK_KINDS.map((k) => (

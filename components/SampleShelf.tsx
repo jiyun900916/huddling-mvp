@@ -73,7 +73,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                   type="button"
                   disabled={making !== null}
                   onClick={() => onMake(key)}
-                  className="group flex w-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60"
+                  className="group flex w-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition hover:-translate-y-0.5 hover:border-neutral-400 disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/samples/${key}/${spec.card ?? cover.f}`} alt="" loading="lazy" decoding="async" style={spec.card ? { objectPosition: "50% 50%" } : cover.pos ? { objectPosition: cover.pos } : undefined} className="aspect-[4/3] w-full bg-neutral-100 object-cover object-top" />

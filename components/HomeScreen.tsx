@@ -282,13 +282,13 @@ export default function HomeScreen() {
             이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">
-            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white shadow-sm hover:bg-ink-soft">
+            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-soft">
               ＋ 새 프로젝트 만들기
             </button>
             <button
               type="button"
               onClick={() => document.getElementById("samples")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-normal text-neutral-600 shadow-sm hover:border-neutral-400 hover:text-neutral-900"
+              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-normal text-neutral-600 hover:border-neutral-400 hover:text-neutral-900"
             >
               예시로 체험하기
             </button>
