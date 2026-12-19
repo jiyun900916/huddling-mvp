@@ -72,6 +72,44 @@ export function clearTone(blob: Blob): Promise<ClearTone | null> {
   return t;
 }
 
+const lows = new WeakMap<Blob, Promise<boolean>>();
+/** 그림 아래쪽(메모 띠가 깔리는 곳)에서 진한 글씨가 흰 글씨보다 잘 읽히는지 — 형광 · 노랑 · 하늘색 등도 재요 (한 번 재면 기억해요) */
+export function bottomLight(blob: Blob): Promise<boolean> {
+  let t = lows.get(blob);
+  if (!t) {
+    t = createImageBitmap(blob)
+      .then((b) => {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 24;
+          c.height = 8;
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          if (!ctx) return false;
+          const top = Math.floor(b.height * 0.7); // 아래 30%만 봐요 [가정]
+          ctx.drawImage(b, 0, top, b.width, b.height - top, 0, 0, c.width, c.height);
+          const d = ctx.getImageData(0, 0, c.width, c.height).data;
+          const n = d.length / 4;
+          const avg = [0, 1, 2].map((k) => {
+            let v = 0;
+            for (let i = k; i < d.length; i += 4) v += d[i];
+            return v / n;
+          });
+          // 흰 글씨(어둡게 34% 덮은 바탕)와 진한 글씨(밝게 50% 덮은 바탕) 중 더 잘 읽히는 쪽 (WCAG 대비)
+          const lum = (c: number[]) =>
+            c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+          const onWhite = 1.05 / (lum(avg.map((v) => v * 0.66)) + 0.05);
+          const onDark = (lum(avg.map((v) => v + (255 - v) * 0.5)) + 0.05) / (lum([38, 38, 38]) + 0.05);
+          return onDark > onWhite;
+        } finally {
+          b.close();
+        }
+      })
+      .catch(() => false);
+    lows.set(blob, t);
+  }
+  return t;
+}
+
 async function toBlob(canvas: HTMLCanvasElement, alpha = false, q = 0.88): Promise<Blob> {
   // 웹피가 되면 웹피(가벼움 · 투명도 돼요), 안 되면(사파리 등) 투명한 건 PNG, 나머지는 JPEG
   const webp = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", q));

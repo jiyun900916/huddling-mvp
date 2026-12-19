@@ -10,7 +10,8 @@
 
 import Icon, { IconText, plainText } from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { bottomLight } from "@/lib/image";
 import { useObjectUrl } from "./useObjectUrl";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
@@ -42,6 +43,15 @@ export default function PickTile({
   const full = useObjectUrl(big ? pick.image : null);
   const src = full ?? small;
   const openMenu = usePickMenu();
+  // 메모 띠 (사용자): 그림 아래가 밝으면(흰색 · 크림) 밝은 유리 + 진한 글씨
+  const [light, setLight] = useState(false);
+  useEffect(() => {
+    let on = true;
+    if (pick.thumb && !isDoc(pick)) void bottomLight(pick.thumb).then((v) => on && setLight(v));
+    return () => {
+      on = false;
+    };
+  }, [pick]);
   const inner = isDoc(pick) ? (
     <span
       className={`block h-full ${mode === "row" ? "w-[78px] sm:w-[125px]" : "w-full"}`}
@@ -95,7 +105,7 @@ export default function PickTile({
   const showAlways = showMemo && (hasMemo || pick.kind === "link");
   const caption = (
     <span
-      className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-2 pb-1.5 pt-6 text-left text-white transition-opacity duration-150 ${
+      className={`cap ${light ? "cap-light" : ""} pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2 pb-1.5 pt-7 text-left transition-opacity duration-150 ${
         showAlways
           ? "opacity-100"
           : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100"

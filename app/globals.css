@@ -148,3 +148,24 @@ body {
   width: 1.5em;
   text-indent: 0;
 }
+
+/* 📝 그림 위 메모 띠 (사용자): 뒤 그림을 흐리게 비쳐서 색이 저절로 맞아요 · 밝은 그림은 진한 글씨 · 흐림이 안 되는 브라우저는 연한 검정 */
+.cap {
+  color: #fff;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.35) 55%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .cap {
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
+    background: linear-gradient(to top, rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.14) 70%, transparent);
+    -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+    mask-image: linear-gradient(to top, #000 55%, transparent);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+  .cap.cap-light {
+    color: #262626;
+    background: linear-gradient(to top, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.22) 70%, transparent);
+    text-shadow: none;
+  }
+}
