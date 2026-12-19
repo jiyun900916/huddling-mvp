@@ -33,14 +33,14 @@ for (const n of names) {
   await step("찾기 (초성 ㅂㄱ)", async () => { await page.locator("[data-bigbox] input").first().fill("ㅂㄱ"); await page.getByText(/‘ㅂㄱ’ 1개/).waitFor(); await page.locator("[data-bigbox] input").first().fill(""); });
   await step("새 프로젝트 추가하기 · 문서", async () => { await dlg(); await page.locator("[data-addways] input[multiple]").last().setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("견적 12만원") }); await page.getByText("견적서.txt").waitFor(); await page.getByLabel("프로젝트 이름").fill("문서함"); await page.getByRole("button", { name: "만들기", exact: true }).click(); await page.waitForURL(/drawer/); const d = (await db()).length; if (d !== 4) throw Error("n=" + d); await page.goto(SITE); await page.waitForTimeout(2000); });
   await step("프로젝트 하나에서 찾기", async () => { await page.getByLabel("찾을 곳").selectOption({ label: "문서함" }); await page.locator("[data-bigbox] input").first().fill("배경"); await page.getByText("‘문서함’에는 해당하는 자료가 없어요").waitFor(); await page.getByRole("button", { name: /전체에서 찾은 1개 보기/ }).click(); await page.getByText(/‘배경’ 1개/).waitFor(); await page.locator("[data-bigbox] input").first().fill(""); });
-  const bringBox = () => page.getByRole("dialog", { name: /(새|기존) 프로젝트에 담기|필요한 자료 담기/ });
-  const openBring = async (to = "새") => { await page.getByRole("button", { name: /자료 옮기기/ }).first().click(); await page.getByRole("button", { name: `${to} 프로젝트에 담기` }).click(); await bringBox().getByRole("heading", { name: /^(가져올|복제할|옮길) 자료$/ }).waitFor(); await page.waitForTimeout(400); };
-  // 홈 담기 창 (D228): 왼쪽 프로젝트 고르기 칸 · 오른쪽 넣을 프로젝트 목록
-  const srcBox = () => bringBox().getByLabel("자료가 있는 프로젝트");
-  const source = (name) => ({ click: async () => { const v = await srcBox().evaluate((el, n) => [...el.options].find((o) => o.text.startsWith(n + " ("))?.value, name); if (!v) throw Error(`${name}: 가져올 프로젝트에 없어요`); await srcBox().selectOption(v); await page.waitForTimeout(200); }, count: () => srcBox().evaluate((el, n) => [...el.options].filter((o) => o.text.startsWith(n + " (")).length, name) });
+  const bringBox = () => page.getByRole("dialog", { name: /자료 보내기|필요한 자료 담기/ });
+  const openBring = async (to = "새") => { await page.getByRole("button", { name: /자료 보내기/ }).first().click(); await bringBox().getByRole("heading", { name: "보낼 자료 고르기" }).waitFor(); if (to === "새") await bringBox().getByRole("radio", { name: /새 프로젝트 만들기/ }).click(); await page.waitForTimeout(400); };
+  // 홈 보내기 창 (D231): ① 프로젝트 칩 · ② 보낼 곳 목록 · ③ 그대로 두기 | 빼기
+  const chip = (name) => bringBox().getByRole("tablist", { name: "자료가 있는 프로젝트" }).getByRole("tab", { name: new RegExp(`^${name} \\d+개`) });
+  const source = (name) => ({ click: async () => { await chip(name).click(); await page.waitForTimeout(200); }, count: () => chip(name).count() });
   const left = () => bringBox().locator("section").first();
-  const intoOld = async (name) => { await bringBox().getByRole("option", { name: new RegExp(`^${name}`) }).getByRole("button").click(); await page.waitForTimeout(200); };
-  await step("프로젝트에 담기 → 새 프로젝트 · 기존 프로젝트", async () => { await openBring(); await source("사진함").click(); await left().getByRole("checkbox").first().click(); await bringBox().getByLabel("새 프로젝트 이름").fill("모음"); await bringBox().getByRole("button", { name: "만들고 1개 담기" }).click(); await page.getByText("1개를 ‘모음’에 담았어요").waitFor(); await page.waitForURL(/drawer/, { timeout: 30000 }); await page.waitForTimeout(800); await page.goto(SITE); await page.waitForTimeout(2000); await openBring("기존"); await intoOld("모음"); await source("문서함").click(); await bringBox().getByRole("button", { name: "문서함 모두 선택", exact: true }).click(); await bringBox().getByRole("button", { name: /개 (복제해서 )?담기$/ }).click(); await page.getByText(/‘모음’에 담았어요/).waitFor(); await page.waitForTimeout(800); const heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); if (heads.join() !== "이 프로젝트 자료,문서함") throw new Error(`제목 ${heads}`); await page.goto(SITE); await page.waitForTimeout(2000); });
+  const intoOld = async (name) => { await bringBox().getByRole("radio", { name, exact: true }).click(); await page.waitForTimeout(200); };
+  await step("프로젝트에 담기 → 새 프로젝트 · 기존 프로젝트", async () => { await openBring(); await source("사진함").click(); await left().getByRole("checkbox").first().click(); await bringBox().getByLabel("새 프로젝트 이름").fill("모음"); await bringBox().getByRole("button", { name: "만들고 1개 보내기" }).click(); await page.getByText("1개를 ‘모음’에 담았어요").waitFor(); await page.waitForURL(/drawer/, { timeout: 30000 }); await page.waitForTimeout(800); await page.goto(SITE); await page.waitForTimeout(2000); await openBring("기존"); await intoOld("모음"); await source("문서함").click(); await bringBox().getByRole("button", { name: "문서함 모두 선택", exact: true }).click(); await bringBox().getByRole("button", { name: /개 보내기$/ }).click(); await page.getByText(/‘모음’에 담았어요/).waitFor(); await page.waitForTimeout(800); const heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); if (heads.join() !== "이 프로젝트 자료,문서함") throw new Error(`제목 ${heads}`); await page.goto(SITE); await page.waitForTimeout(2000); });
   await step("예시 프로젝트 만들기", async () => { await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
   await page.screenshot({ path: `proj-${n}.png` });
   await step("⋮ 올렸을 때만 · 폰은 꾹", async () => {
@@ -169,7 +169,7 @@ for (const n of names) {
     must(!before.p.some((p) => p.bytes === -2), "저장된 그림이 깨졌어요 (D130)");
     const src = before.d.find((d) => /^예시/.test(d.name)); const inside = (x, id) => x.p.filter((p) => p.in.includes(id));
     await openBring(); await source(src.name).click(); await bringBox().getByRole("button", { name: `${src.name} 모두 선택`, exact: true }).click(); await bringBox().getByRole("checkbox", { name: /보드 · 일정/ }).check();
-    await bringBox().getByRole("button", { name: /개 (복제해서 )?담기$/ }).click();
+    await bringBox().getByRole("button", { name: /개 보내기$/ }).click();
     await page.getByText(`‘${src.name} 복사본’에 담았어요`).waitFor(); await page.waitForTimeout(800);
     let now = await dump(); const twin = now.d.find((d) => d.name === `${src.name} 복사본`); const a = inside(before, src.id), b = inside(now, twin.id);
     must(b.length === a.length && !b.some((p) => a.some((q) => q.id === p.id)), `자료 ${a.length} → ${b.length}`);
@@ -183,7 +183,7 @@ for (const n of names) {
     // 두 프로젝트를 하나로: 하나는 전체, 하나는 시안만
     await page.goto(SITE); await page.waitForTimeout(2500); await openBring();
     await source(src.name).click(); await bringBox().getByRole("button", { name: `${src.name} 모두 선택`, exact: true }).click(); await source(twin.name).click(); await bringBox().getByRole("button", { name: `${twin.name} 시안 모두 선택`, exact: true }).click();
-    await bringBox().getByLabel("새 프로젝트 이름").fill("합친 것"); await bringBox().getByRole("button", { name: /개 (복제해서 )?담기$/ }).click(); await page.getByText(/‘합친 것’에 담았어요/).waitFor(); await page.waitForTimeout(1200);
+    await bringBox().getByLabel("새 프로젝트 이름").fill("합친 것"); await bringBox().getByRole("button", { name: /개 보내기$/ }).click(); await page.getByText(/‘합친 것’에 담았어요/).waitFor(); await page.waitForTimeout(1200);
     now = await dump(); const x = now.d.find((d) => d.name === "합친 것"), mix = inside(now, x.id), plans = a.filter((p) => p.stage === "confirm").length;
     must(now.d.length === before.d.length + 2, "프로젝트가 하나만 생겨야 해요");
     must(mix.length === a.length + plans && mix.filter((p) => p.from === twin.name).length === plans && mix.filter((p) => p.from === src.name).length === a.length, "원래 프로젝트 이름");
@@ -193,7 +193,7 @@ for (const n of names) {
     const boardWas = now.b.find((z) => z.drawerId === twin.id).items.length;
     await page.goto(SITE); await page.waitForTimeout(2500); await openBring("기존"); await intoOld(twin.name); await page.waitForTimeout(300);
     must((await source(src.name).count()) === 0, "이미 가져온 자료는 안 나와야 해요");
-    await source("사진함").click(); await left().getByRole("checkbox").first().click(); await bringBox().getByRole("button", { name: "1개 복제해서 담기" }).click(); await page.getByText(/1개를 .*담았어요/).waitFor(); await page.waitForTimeout(300);
+    await source("사진함").click(); await left().getByRole("checkbox").first().click(); await bringBox().getByRole("button", { name: "1개 보내기" }).click(); await page.getByText(/1개를 .*담았어요/).waitFor(); await page.waitForTimeout(300);
     now = await dump(); must(inside(now, twin.id).length === b.length + 1 && now.b.find((z) => z.drawerId === twin.id).items.length === boardWas + 2, "진행 중인 프로젝트에 더하기");
     await page.getByRole("button", { name: /되돌리기/ }).click(); await page.waitForTimeout(900); now = await dump(); must(inside(now, twin.id).length === b.length, "더한 것 되돌리기");
     return `자료 ${b.length} · 보드 ${bb.items.length}칸 · 일정 ${sb.value.tasks.length}`;
@@ -212,7 +212,7 @@ for (const n of names) {
     // 2) 담기 창: [취소]는 창으로 돌아오고, [넣기]는 진행 중으로 바꾼 뒤 담고, 되돌리면 완료로
     await page.goto(SITE); await page.waitForTimeout(2000); await openBring("기존"); await intoOld(d.name); await page.waitForTimeout(300);
     await left().getByRole("checkbox").first().click();
-    const go = bringBox().getByRole("button", { name: "1개 복제해서 담기" }); await go.click(); await ask.waitFor(); await page.waitForTimeout(300); await page.screenshot({ path: `done-ask-${n}.png` });
+    const go = bringBox().getByRole("button", { name: "1개 보내기" }); await go.click(); await ask.waitFor(); await page.waitForTimeout(300); await page.screenshot({ path: `done-ask-${n}.png` });
     await ask.getByRole("button", { name: "취소" }).click(); if (!(await go.isEnabled())) throw new Error("취소하면 창이 그대로여야 해요");
     await go.click(); await ask.getByRole("button", { name: "진행 중으로 바꾸고 넣기" }).click(); await page.getByText(/1개를 .*담았어요/).waitFor(); await page.waitForTimeout(300);
     now = await dump2(); same(now.n, count + 1, "넣으면 자료 수"); same(now.d.status, "doing", "넣으면 상태");

@@ -198,8 +198,9 @@ function Shelf({
   const empty = picks.length === 0;
   const endCls =
     "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-200/80 text-xs text-neutral-600 hover:bg-neutral-300/80";
-  const arrowCls =
-    "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-lg shadow-md opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden";
+  // ‹ › 점 양옆 (D230): 점과 같은 회색으로 작게, 마우스를 올리면 진하게 · 끝에서는 흐리게 · 폰(마우스 없음)은 밀어서 넘겨서 안 그려요
+  const pageArrow =
+    "flex h-6 w-8 items-center justify-center rounded text-base leading-none text-neutral-400 enabled:hover:text-neutral-900 disabled:opacity-30 [@media(hover:none)]:hidden"
 
   return (
     <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 프로젝트`}>
@@ -309,6 +310,7 @@ function Shelf({
               onTouchStart={touch}
               onKeyDown={touch}
               className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={edgeFade(canLeft, canRight)}
             >
               {pageList.map((rows, i) => (
                 <div key={i} className="flex shrink-0 snap-start flex-col gap-2" style={{ width: pageW }}>
@@ -344,45 +346,20 @@ function Shelf({
               ))}
             </div>
 
-            {/* 옆에 더 있는 쪽 가장자리를 흐리게 */}
-            {canLeft && (
-              <span
-                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-neutral-100 to-transparent"
-                aria-hidden
-              />
-            )}
-            {canRight && (
-              <span
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-neutral-100 to-transparent"
-                aria-hidden
-              />
-            )}
+            {/* 옆에 더 있는 쪽 가장자리는 위 edgeFade로 그림 자체가 서서히 사라져요 (색 띠를 덮지 않아요 — 사용자) */}
 
-            {/* 화살표: 마우스를 올렸을 때만 (폰은 없음). 처음엔 ›만, 끝에선 ‹만 */}
-            {canLeft && (
-              <button type="button" aria-label={`${name} 앞으로`} onClick={() => step(-1)} className={`${arrowCls} left-1`}>
-                ‹
-              </button>
-            )}
-            {canRight && (
-              <button
-                type="button"
-                aria-label={`${name} 옆으로 더 보기`}
-                onClick={() => step(1)}
-                className={`${arrowCls} right-1`}
-              >
-                ›
-              </button>
-            )}
           </div>
           </FilmStrip>
           </div>
 
-          {/* 쪽수: 점(누르면 그 쪽으로), 많으면 숫자 */}
-          {pages > 1 &&
-            (pages <= DOTS_MAX ? (
-              <div className="mt-1 flex justify-center" role="group" aria-label={`${name} 쪽`}>
-                {Array.from({ length: pages }, (_, i) => (
+          {/* 쪽수: ‹ 점 › (D230 · 사용자) — 점을 누르면 그 쪽으로, 많으면 숫자. 화살표는 PC만 (폰은 점만), 끝에서는 흐리게 */}
+          {pages > 1 && (
+            <div className="mt-1 flex items-center justify-center" role="group" aria-label={`${name} 쪽`}>
+              <button type="button" aria-label={`${name} 앞으로`} disabled={!canLeft} onClick={() => step(-1)} className={pageArrow}>
+                ‹
+              </button>
+              {pages <= DOTS_MAX ? (
+                Array.from({ length: pages }, (_, i) => (
                   <button
                     key={i}
                     type="button"
@@ -391,17 +368,19 @@ function Shelf({
                     onClick={() => goPage(i)}
                     className="flex h-6 w-6 items-center justify-center"
                   >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-neutral-800" : "bg-neutral-300"}`}
-                    />
+                    <span className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-neutral-800" : "bg-neutral-300"}`} />
                   </button>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-2 text-center text-xs tabular-nums text-neutral-500">
-                {page + 1} / {pages}
-              </p>
-            ))}
+                ))
+              ) : (
+                <p className="px-1 text-center text-xs tabular-nums text-neutral-500">
+                  {page + 1} / {pages}
+                </p>
+              )}
+              <button type="button" aria-label={`${name} 옆으로 더 보기`} disabled={!canRight} onClick={() => step(1)} className={pageArrow}>
+                ›
+              </button>
+            </div>
+          )}
         </>
       )}
       {drawer && editing && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditing(false)} />}
@@ -637,3 +616,16 @@ export default function DrawerShelves({
   );
 }
 
+// ↔ 옆에 더 있는 쪽 가장자리: 회색 띠를 덮지 않고 그림이 바탕 속으로 서서히 사라져요 (D230 · 사용자: "경계가 도드라져 보여")
+function edgeFade(left: boolean, right: boolean) {
+  if (!left && !right) return undefined;
+  const W = 20; // 얇게 (사용자: "너무 안쪽부터 쭉") · 부드럽게 휘는 곡선으로 사라져요 ("자연스럽게")
+  const ease = [0.06, 0.3, 0.62, 0.86, 0.97, 1]; // 끝 → 안쪽
+  const side = (at: (px: number) => string) => ease.map((a, i) => `rgb(0 0 0 / ${a}) ${at((W * i) / (ease.length - 1))}`).join(", ");
+  const stops = [
+    left ? side((px) => `${px}px`) : "#000 0",
+    right ? side((px) => `calc(100% - ${px}px)`).split(", ").reverse().join(", ") : "#000 100%",
+  ].join(", ");
+  const m = `linear-gradient(to right, ${stops})`;
+  return { WebkitMaskImage: m, maskImage: m };
+}

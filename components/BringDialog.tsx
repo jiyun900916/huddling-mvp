@@ -1,8 +1,8 @@
 "use client";
 
 // 📂 필요한 자료 담기 (D131): 프로젝트를 3개까지 고르고 → 필요한 자료만 눌러 → 새 프로젝트나 진행 중인 프로젝트로
-// - fixed (D228): 홈 [⇄ 자료 옮기기 ⌄] → 새 프로젝트에 담기 · 기존 프로젝트에 담기(복사, 자료가 있던 프로젝트에 남아요) ·
-//   다른 프로젝트로 이동하기(move — 복사하지 않고 자료가 있던 프로젝트에서 빼요). 아래 안내 한 줄이 지금 무엇이 일어날지 말해 줘요
+// - fixed (D231): 홈 [⇄ 자료 보내기] → 메뉴 없이 창 하나에서 ① 보낼 자료 → ② 보낼 곳(＋ 새 프로젝트 만들기 · 있는 프로젝트)
+//   → ③ 원래 프로젝트에는 [그대로 두기(복사) | 빼기(옮기기)]. 아래 안내 한 줄이 지금 무엇이 일어날지 말해 줘요
 // - 홈의 [프로젝트에 담기]와 프로젝트 안의 [추가하기 → 프로젝트에서 가져오기]가 같이 써요 (into = 넣을 프로젝트가 정해져 있을 때)
 // - 복사본이 들어가요. 원본은 그대로이고, 원래 프로젝트 이름이 제목으로 달려요 (D129)
 
@@ -30,9 +30,9 @@ const KINDS: { key: Kind; name: string; icon: IconName }[] = [
 ];
 type Source = { id: string; name: string; color: string; picks: Pick[] };
 
-export default function BringDialog({ into, start = "all", fixed, onClose }: { into?: string; start?: Kind; fixed?: "new" | "old" | "move"; onClose: () => void }) {
-  const title = fixed === "new" ? "새 프로젝트에 담기" : fixed === "old" ? "기존 프로젝트에 담기" : fixed === "move" ? "다른 프로젝트로 이동하기" : "필요한 자료 담기";
-  const move = fixed === "move"; // 이동: 복사하지 않고 자료가 있던 프로젝트에서 빼요
+export default function BringDialog({ into, start = "all", fixed, onClose }: { into?: string; start?: Kind; fixed?: boolean; onClose: () => void }) {
+  const title = fixed ? "자료 보내기" : "필요한 자료 담기";
+  const [move, setMove] = useState(false); // ③ 빼기: 복사하지 않고 자료가 있던 프로젝트에서 빼요 (기본은 그대로 두기 — 사용자 "남기기 기준")
   const router = useRouter();
   const [all, setAll] = useState<Pick[] | null>(null);
   const [drawers, setDrawers] = useState<Drawer[]>([]);
@@ -40,7 +40,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
   const [chosen, setChosen] = useState<Map<string, string>>(() => new Map()); // 자료 → 고른 프로젝트
   const [query, setQuery] = useState("");
   const [more, setMore] = useState<Set<string>>(() => new Set());
-  const [where, setWhere] = useState<"new" | "old">(fixed === "new" ? "new" : fixed === "old" || fixed === "move" || into ? "old" : "new");
+  const [where, setWhere] = useState<"new" | "old">(fixed || into ? "old" : "new");
   const [toId, setToId] = useState(into ?? "");
   const [named, setNamed] = useState<string | null>(null);
   const [papers, setPapers] = useState(false); // 보드 · 일정도 같이
@@ -142,7 +142,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
   const rank = (d: Drawer) => (d.status === "doing" ? 0 : d.status === "done" || d.status === "closed" ? 2 : 1);
   const targets = [...drawers].sort((a, b) => rank(a) - rank(b));
   const target = drawers.find((d) => d.id === toId);
-  const okay = (n > 0 || (fixed === "new" && ups.length > 0)) && (where === "new" ? !!name.trim() : !!target);
+  const okay = (n > 0 || (!!fixed && where === "new" && ups.length > 0)) && (where === "new" ? !!name.trim() : !!target);
   const fromText = used.length ? used.map((s) => `‘${s.name}’`).join(" · ") : "다른 프로젝트";
   const guide = !n
     ? where === "new"
@@ -166,7 +166,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
         setBusy(false);
         return;
       }
-      if (fixed === "new" && !n) {
+      if (fixed && where === "new" && !n) {
         // 고른 자료 없이 새 파일만: 빈 프로젝트를 만들고 올려요
         const made = await createDrawer(name);
         await upload(made.id);
@@ -177,6 +177,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
       if (move) {
         // ⇄ 옮기기: 고른 프로젝트마다 그 프로젝트에서 빼고 넣을 곳에 넣어요 (복사본을 만들지 않아요)
         const to = where === "new" ? await createDrawer(name) : target!;
+        if (where === "new" && ups.length) await upload(to.id);
         const was = new Map<string, string[]>();
         for (const s of used) {
           const ids = ready.filter(([, from]) => from === s.id).map(([id]) => id);
@@ -199,7 +200,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
         ready.map(([id, from]) => ({ id, from: from === "none" ? null : from })),
         where === "new" ? { name, papersOf: papers ? wholes.map((s) => s.id) : [] } : { id: toId },
       );
-      if (fixed === "new" && ups.length) await upload(done.drawer.id);
+      if (fixed && where === "new" && ups.length) await upload(done.drawer.id);
       onClose();
       const here = window.location.pathname === `/drawer/${done.drawer.id}`;
       if (!here) router.push(`/drawer/${done.drawer.id}`);
@@ -218,30 +219,23 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
   if (fixed) {
     const src = sources.find((s) => s.id === cur);
     const seen = src ? src.picks.filter((p) => (!found || found.has(p.id)) && ofKind(p, kind)) : [];
-    const kindText = fixed === "new" ? "가져올 자료" : fixed === "old" ? "복제할 자료" : "옮길 자료";
-    const toText = fixed === "new" ? "새 프로젝트" : fixed === "old" ? "담을 프로젝트" : "이동할 프로젝트";
-    const m = ups.length;
-    const fguide =
-      fixed === "new"
-        ? !n && !m
-          ? "왼쪽에서 가져올 자료를 고르거나, 아래에서 새 파일 · 링크를 올려요. 둘 다 해도 돼요."
-          : `${n && m ? `${fromText}에서 고른 ${n}개(복사)와 새로 올린 ${m}개를` : n ? `${fromText}에서 고른 ${n}개를 복사해서` : `새로 올린 ${m}개를`} 새 프로젝트 ‘${name.trim() || "이름 없음"}’에 담아요.${n ? " 자료가 있던 프로젝트에도 그대로 남아요." : ""}`
-        : fixed === "old"
-          ? !n
-            ? "복제할 자료와 담을 프로젝트를 골라요. 자료가 있던 프로젝트에도 그대로 남아요."
-            : `${fromText}에서 고른 ${n}개를 복제해서 ${target ? `‘${target.name}’에` : "고른 프로젝트에"} 더해요. 자료가 있던 프로젝트에도 그대로 남아요.`
-          : !n
-            ? "옮길 자료와 이동할 프로젝트를 골라요. 자료가 있던 프로젝트에서는 빠져요."
-            : `${fromText}에서 고른 ${n}개를 ${where === "new" ? `새 프로젝트 ‘${name.trim() || "이름 없음"}’로` : target ? `‘${target.name}’(으)로` : "고른 프로젝트로"} 옮겨요. 자료가 있던 프로젝트에서는 빠져요.`;
-    const label =
-      fixed === "new" ? (n + m ? `만들고 ${n + m}개 담기` : "자료를 고르거나 올려요") : !n ? "자료를 선택하세요" : fixed === "old" ? `${n}개 복제해서 담기` : `${where === "new" ? "만들고 " : ""}${n}개 이동하기`;
+    const m = where === "new" ? ups.length : 0;
+    const isNew = where === "new";
+    const toName = isNew ? `새 프로젝트 ‘${name.trim() || "이름 없음"}’` : target ? `‘${target.name}’` : "";
+    const fguide = !n && !m
+      ? "① 보낼 자료를 고르고 ② 보낼 곳을 골라요."
+      : !isNew && !target
+        ? "② 오른쪽에서 보낼 곳을 골라요."
+        : `${n ? `${fromText}에서 고른 ${n}개를 ${move ? "옮겨서" : "복사해서"}` : ""}${n && m ? ", 새로 올린 " + m + "개와 함께" : m ? `새로 올린 ${m}개를` : ""} ${toName}에 넣어요.${n ? (move ? " 원래 프로젝트에서는 빠져요." : " 원래 프로젝트에도 그대로 남아요.") : ""}`;
+    const label = !n && !m ? "자료를 고르세요" : !isNew && !target ? "보낼 곳을 고르세요" : `${isNew ? "만들고 " : ""}${n + m}개 ${move && n ? "옮기기" : "보내기"}`;
     const pick = (id: string) => {
+      setWhere("old");
       setToId(id);
-      setChosen((was) => new Map([...was].filter(([, from]) => from !== id))); // 넣을 프로젝트에서 고른 것은 풀어요
+      setChosen((was) => new Map([...was].filter(([, from]) => from !== id))); // 보낼 곳에서 고른 것은 풀어요
     };
     const words = pq.trim().toLowerCase();
     const list = targets
-      .filter((d) => d.id !== cur && (!words || d.name.toLowerCase().includes(words)))
+      .filter((d) => !words || d.name.toLowerCase().includes(words))
       .sort((a, b) => rank(a) - rank(b) || (b.lastUsedAt ?? b.updatedAt).localeCompare(a.lastUsedAt ?? a.updatedAt));
     const allOf = (picks: Pick[], label: string) => {
       const whole = picks.length > 0 && picks.every((p) => chosen.has(p.id));
@@ -251,51 +245,66 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
         </button>
       );
     };
+    const num = (k: number) => (
+      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">
+        {k}
+      </span>
+    );
+    const row = (on: boolean) => `flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left ${on ? "bg-sky-50 font-medium text-sky-900 ring-1 ring-inset ring-sky-200" : "hover:bg-neutral-100"}`;
+    const check = (
+      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sky-600 text-[11px] text-white">
+        ✓
+      </span>
+    );
     return (
       <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 text-left sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
         <div role="dialog" aria-modal="true" aria-label={title} className="flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-white text-sm text-neutral-900 shadow-xl sm:h-[86dvh] sm:rounded-2xl">
           <div className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4 sm:px-6">
-            <h2 className="mr-auto min-w-0 truncate text-lg font-semibold">{title}</h2>
+            <div className="mr-auto min-w-0">
+              <h2 className="truncate text-lg font-semibold">{title}</h2>
+              <p className="text-neutral-500">고른 자료를 새 프로젝트나 다른 프로젝트로 보내요.</p>
+            </div>
             <button type="button" onClick={onClose} aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100">
               ✕
             </button>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:grid sm:grid-cols-[minmax(0,1fr)_20rem] sm:overflow-hidden">
-            {/* ⬅ 옮길 자료 */}
-            <section aria-labelledby="bring-left" className="flex shrink-0 flex-col gap-3 sm:min-h-0 sm:shrink [&>*]:shrink-0 px-5 pt-4 sm:overflow-y-auto sm:px-6 sm:pb-6">
+            {/* ① 보낼 자료 */}
+            <section aria-labelledby="bring-left" className="flex shrink-0 flex-col gap-3 px-5 pt-4 sm:min-h-0 sm:shrink sm:overflow-y-auto sm:px-6 sm:pb-6 [&>*]:shrink-0">
               <div className="flex items-center gap-2">
+                {num(1)}
                 <h3 id="bring-left" className="text-base font-semibold">
-                  {kindText}
+                  보낼 자료 고르기
                 </h3>
                 {src && src.picks.length > 0 && allOf(src.picks, src.name)}
               </div>
               {!sources.length ? (
-                <p className="py-16 text-center text-neutral-500">{all ? "옮길 수 있는 자료가 없어요" : "불러오는 중…"}</p>
+                <p className="py-16 text-center text-neutral-500">{all ? "보낼 수 있는 자료가 없어요" : "불러오는 중…"}</p>
               ) : (
                 <>
-                  <label className="relative flex h-11 min-w-0 items-center gap-2 rounded-xl border border-neutral-300 px-3 has-[:focus-visible]:border-neutral-900">
-                    {src && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: src.color }} />}
-                    <span aria-hidden className="min-w-0 flex-1 truncate font-medium">
-                      {src?.name}
-                    </span>
-                    <span aria-hidden className="text-neutral-500">
-                      {src?.picks.length}
-                    </span>
-                    <ToolArrow />
-                    <select
-                      aria-label="자료가 있는 프로젝트"
-                      value={cur}
-                      onChange={(e) => showSource(e.target.value)}
-                      className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base opacity-0"
-                    >
-                      {sources.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.picks.length}){ready.some(([, from]) => from === s.id) ? " · 고른 것 있음" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div role="tablist" aria-label="자료가 있는 프로젝트" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+                    {sources.map((s) => {
+                      const on = s.id === cur;
+                      const got = ready.filter(([, from]) => from === s.id).length;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          aria-label={`${s.name} ${s.picks.length}개${got ? `, ${got}개 고름` : ""}`}
+                          onClick={() => showSource(s.id)}
+                          className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"}`}
+                        >
+                          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
+                          {s.name}
+                          {got > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "bg-white text-neutral-900" : "bg-sky-600 text-white"}`}>{got}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="-mt-1 text-xs text-neutral-500">다른 프로젝트를 눌러도 고른 자료는 그대로 남아요. 여러 프로젝트에서 골라 함께 보낼 수 있어요.</p>
                   <div className="flex flex-wrap items-center gap-x-2">
                     <div className="-ml-2">{bar}</div>
                     <input
@@ -333,125 +342,133 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
               )}
             </section>
 
-            {/* ➡ 넣을 프로젝트 */}
-            <section aria-labelledby="bring-right" className="flex shrink-0 flex-col gap-3 sm:min-h-0 sm:shrink border-t border-neutral-200 px-5 py-4 sm:border-t-0 sm:border-l sm:px-6">
-              <h3 id="bring-right" className="text-base font-semibold">
-                {toText}
-              </h3>
-              {move && <div role="radiogroup" aria-label="어디로 옮길까요?" className="grid grid-cols-2 gap-1 rounded-xl border border-neutral-200 p-1">
-                {(
-                  [
-                    ["old", "기존 프로젝트"],
-                    ["new", "＋ 새 프로젝트"],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button key={k} type="button" role="radio" aria-checked={where === k} onClick={() => setWhere(k)} className={`h-9 whitespace-nowrap rounded-lg px-3 ${where === k ? "bg-sky-50 font-medium text-sky-800 ring-1 ring-inset ring-sky-300" : "text-neutral-600 hover:text-neutral-900"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>}
-              {where === "old" ? (
-                <>
-                  <label className="flex h-10 items-center gap-2 rounded-xl border border-neutral-300 px-3 has-[:focus-visible]:border-neutral-900">
-                    <Icon name="search" />
-                    <input aria-label="프로젝트 찾기" value={pq} onChange={(e) => setPq(e.target.value)} placeholder="프로젝트 찾기" className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
-                  </label>
-                  <ul role="listbox" aria-label="넣을 프로젝트" className="-mx-1 flex max-h-72 min-h-0 flex-col gap-0.5 overflow-y-auto p-1 sm:max-h-none sm:flex-1">
-                    {!list.length && <li className="py-6 text-center text-neutral-500">{words ? "찾는 프로젝트가 없어요" : "넣을 수 있는 프로젝트가 없어요"}</li>}
-                    {list.map((d) => {
-                      const on = d.id === toId;
-                      return (
-                        <li key={d.id} role="option" aria-selected={on}>
-                          <button type="button" onClick={() => pick(d.id)} className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left ${on ? "bg-sky-50 font-medium text-sky-900" : "hover:bg-neutral-100"}`}>
-                            <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
-                            <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                            {d.status && <span className="shrink-0 text-xs text-neutral-500">{stateName(d.status)}</span>}
-                            {on && (
-                              <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sky-600 text-[11px] text-white">
-                                ✓
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : (
-                <>
-                  <input
-                    aria-label="새 프로젝트 이름"
-                    value={name}
-                    maxLength={40}
-                    onChange={(e) => setNamed(e.target.value)}
-                    placeholder="새 프로젝트 이름"
-                    className="h-11 min-w-0 rounded-xl border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
-                  />
-                  {fixed === "new" && (
-                    <div className="flex flex-col gap-2">
-                      <p className="font-medium">
-                        새 자료도 올리기 <span className="font-normal text-neutral-500">(안 해도 돼요)</span>
-                      </p>
-                      <AddWays
-                        onUrl={(url) => setUps((was) => [...was, { icon: "link", name: url, url }])}
-                        onImage={(file) => {
-                          const image = file instanceof File ? file : new File([file], "캡처.png", { type: file.type });
-                          setUps((was) => [...was, { icon: "image", name: image.name, image }]);
-                        }}
-                        onDocs={(files) => setUps((was) => [...was, ...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc }))])}
-                      />
-                      {m > 0 && (
-                        <ul aria-label="새로 올릴 자료" className="flex max-h-32 flex-col gap-1 overflow-y-auto text-neutral-700">
-                          {ups.map((it, i) => (
-                            <li key={i} className="flex items-center gap-2 rounded-lg bg-neutral-50 py-1 pl-3 pr-1">
-                              <Icon name={it.icon} />
-                              <span className="min-w-0 flex-1 truncate">{it.name}</span>
-                              <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setUps(ups.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
-                                ✕
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                  {!move && wholes.length > 0 && (
-                    <label className="flex items-center gap-2 text-neutral-600">
-                      <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-sky-600" />
-                      통째로 고른 프로젝트는 보드 · 일정도 같이
-                    </label>
-                  )}
-                  <div className="sm:flex-1" />
-                </>
-              )}
-              {/* ℹ️ 지금 무엇이 일어나는지 */}
-              <p role="status" className="hang rounded-xl bg-sky-50 px-3 py-2 text-xs leading-relaxed text-sky-900">
-                <span className="hang-i" aria-hidden>
-                  <Icon name="info" />
-                </span>
-                {fguide}
-              </p>
+            {/* ② 보낼 곳 */}
+            <section aria-labelledby="bring-right" className="flex shrink-0 flex-col gap-3 border-t border-neutral-200 px-5 py-4 sm:min-h-0 sm:shrink sm:overflow-y-auto sm:border-t-0 sm:border-l sm:px-6">
+              <div className="flex items-center gap-2">
+                {num(2)}
+                <h3 id="bring-right" className="text-base font-semibold">
+                  보낼 곳
+                </h3>
+              </div>
+              <div role="radiogroup" aria-label="보낼 곳" className="flex flex-col gap-1">
+                <button type="button" role="radio" aria-checked={isNew} onClick={() => setWhere("new")} className={row(isNew)}>
+                  <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-dashed border-neutral-400 text-xs">
+                    ＋
+                  </span>
+                  <span className="min-w-0 flex-1">새 프로젝트 만들기</span>
+                  {isNew && check}
+                </button>
+                {isNew && (
+                  <div className="mb-2 flex flex-col gap-2 rounded-xl border border-sky-200 bg-white p-3">
+                    <input
+                      aria-label="새 프로젝트 이름"
+                      value={name}
+                      maxLength={40}
+                      onChange={(e) => setNamed(e.target.value)}
+                      placeholder="새 프로젝트 이름"
+                      className="h-10 min-w-0 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
+                    />
+                    <p className="font-medium">
+                      자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
+                    </p>
+                    <AddWays
+                      onUrl={(url) => setUps((was) => [...was, { icon: "link", name: url, url }])}
+                      onImage={(file) => {
+                        const image = file instanceof File ? file : new File([file], "캡처.png", { type: file.type });
+                        setUps((was) => [...was, { icon: "image", name: image.name, image }]);
+                      }}
+                      onDocs={(files) => setUps((was) => [...was, ...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc }))])}
+                    />
+                    {ups.length > 0 && (
+                      <ul aria-label="새로 올릴 자료" className="flex max-h-32 flex-col gap-1 overflow-y-auto text-neutral-700">
+                        {ups.map((it, i) => (
+                          <li key={i} className="flex items-center gap-2 rounded-lg bg-neutral-50 py-1 pl-3 pr-1">
+                            <Icon name={it.icon} />
+                            <span className="min-w-0 flex-1 truncate">{it.name}</span>
+                            <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setUps(ups.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
+                              ✕
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!move && wholes.length > 0 && (
+                      <label className="flex items-center gap-2 text-neutral-600">
+                        <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-sky-600" />
+                        통째로 고른 프로젝트는 보드 · 일정도 같이
+                      </label>
+                    )}
+                  </div>
+                )}
+                <p className="mt-2 px-1 text-xs font-medium text-neutral-500">있는 프로젝트</p>
+                <label className="flex h-10 items-center gap-2 rounded-xl border border-neutral-300 px-3 has-[:focus-visible]:border-neutral-900">
+                  <Icon name="search" />
+                  <input aria-label="프로젝트 찾기" value={pq} onChange={(e) => setPq(e.target.value)} placeholder="프로젝트 찾기" className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
+                </label>
+                {!list.length && <p className="py-6 text-center text-neutral-500">{words ? "찾는 프로젝트가 없어요" : "있는 프로젝트가 없어요"}</p>}
+                {list.map((d) => {
+                  const on = !isNew && d.id === toId;
+                  return (
+                    <button key={d.id} type="button" role="radio" aria-checked={on} aria-label={d.name} onClick={() => pick(d.id)} className={row(on)}>
+                      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
+                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      {d.status && <span className="shrink-0 text-xs text-neutral-500">{stateName(d.status)}</span>}
+                      {on && check}
+                    </button>
+                  );
+                })}
+              </div>
             </section>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 px-5 py-3 sm:px-6 sm:py-4">
-            <span className="font-semibold">자료 {n}개 선택{m ? ` · 새로 올릴 ${m}개` : ""}</span>
-            <span aria-hidden className="h-4 w-px bg-neutral-300" />
-            <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="rounded px-1 text-neutral-600 enabled:hover:text-neutral-900 disabled:opacity-40">
-              선택 해제
-            </button>
-            {fail && (
-              <p role="alert" className="basis-full text-red-600 sm:order-none sm:basis-auto">
-                {fail}
-              </p>
-            )}
-            <div className="ml-auto flex gap-2 max-sm:w-full">
-              <button type="button" onClick={onClose} className="h-11 rounded-xl border border-neutral-300 px-5 hover:border-neutral-500 max-sm:flex-1">
-                취소
+          {/* ③ 원래 프로젝트에는 · 안내 · 버튼 */}
+          <div className="flex flex-col gap-3 border-t border-neutral-200 px-5 py-3 sm:px-6 sm:py-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex items-center gap-2">
+                {num(3)}
+                <span id="bring-keep" className="font-semibold">
+                  원래 프로젝트에는
+                </span>
+              </div>
+              <div role="radiogroup" aria-labelledby="bring-keep" className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+                {(
+                  [
+                    [false, "그대로 두기", "복사해서 보내요"],
+                    [true, "빼기", "옮겨서 보내요"],
+                  ] as const
+                ).map(([k, label, sub]) => (
+                  <button key={label} type="button" role="radio" aria-checked={move === k} onClick={() => setMove(k)} className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 ${move === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}>
+                    {label}
+                    <span className="text-xs font-normal text-neutral-500 max-sm:hidden">{sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p role="status" className="hang rounded-xl bg-sky-50 px-3 py-2 text-xs leading-relaxed text-sky-900">
+              <span className="hang-i" aria-hidden>
+                <Icon name="info" />
+              </span>
+              {fguide}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">자료 {n}개 선택{m ? ` · 새로 올릴 ${m}개` : ""}</span>
+              <span aria-hidden className="h-4 w-px bg-neutral-300" />
+              <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="rounded px-1 text-neutral-600 enabled:hover:text-neutral-900 disabled:opacity-40">
+                선택 해제
               </button>
-              <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 rounded-xl bg-ink px-5 font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40 max-sm:flex-[2]">
-                {busy ? (move ? "옮기는 중…" : "담는 중…") : label}
-              </button>
+              {fail && (
+                <p role="alert" className="basis-full text-red-600 sm:basis-auto">
+                  {fail}
+                </p>
+              )}
+              <div className="ml-auto flex gap-2 max-sm:w-full">
+                <button type="button" onClick={onClose} className="h-11 rounded-xl border border-neutral-300 px-5 hover:border-neutral-500 max-sm:flex-1">
+                  취소
+                </button>
+                <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 rounded-xl bg-ink px-5 font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40 max-sm:flex-[2]">
+                  {busy ? "보내는 중…" : label}
+                </button>
+              </div>
             </div>
           </div>
         </div>

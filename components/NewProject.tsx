@@ -1,6 +1,6 @@
 "use client";
 
-// [＋ 새 프로젝트 추가하기] (D128): 이름을 적고, 원하면 첫 자료도 같이 넣어요. 만들면 그 프로젝트로 가요
+// [＋ 새 프로젝트 추가하기] (D128): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -99,7 +99,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         />
         <LenHint value={name} kind="title" />
         <p className="mb-2 mt-5 text-sm font-medium">
-          첫 자료 <span className="font-normal text-neutral-500">(나중에 넣어도 돼요)</span>
+          자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
         </p>
         <AddWays
           onUrl={(url) => add({ icon: "link", name: url, url })}
