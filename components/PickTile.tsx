@@ -129,14 +129,17 @@ export default function PickTile({
       <button
         type="button"
         onClick={() => openPick(pick, onView)}
-        aria-label={
-          pick.kind === "file"
-            ? `${pick.fileName} 열기`
-            : `캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`
-        }
+        aria-label={pick.kind === "file" ? undefined : `캡처 크게 보기${pick.memo ? `: ${pick.memo}` : ""}`}
         className={cls}
       >
-        {inner}
+        {pick.kind === "file" ? (
+          <>
+            <span className="sr-only">{pick.fileName} 열기</span>
+            <span aria-hidden className="contents">{inner}</span>
+          </>
+        ) : (
+          inner
+        )}
         {badge}
         {caption}
       </button>

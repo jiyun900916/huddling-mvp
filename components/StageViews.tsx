@@ -26,6 +26,7 @@ import CheckLines from "./CheckLines";
 import { listPicks, renameTopic, setApproved, updatePickAsks, updatePickChanges } from "@/lib/store";
 import { productOf } from "@/lib/product";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
+import More from "./More";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 
@@ -63,7 +64,7 @@ export function StageBar({
             className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-ink font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
           >
             <IconText>{label}</IconText>
-            <span className={`ml-1 text-xs ${stage === k ? "text-white/70" : "text-neutral-500"}`}>{counts[k]}</span>
+            <span className={`ml-1 text-xs ${stage === k ? "text-white/80" : "text-neutral-600"}`}>{counts[k]}</span>
           </button>
         ))}
       </div>
@@ -309,7 +310,7 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
           <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
         {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 바뀐 점 {pick.changes.length}줄</p>}
-        {pick.memo && <p className="line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
+        {pick.memo && <More className="text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</More>}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>
@@ -676,7 +677,7 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
             type="button"
             aria-pressed={mode === k}
             onClick={() => setMode(k)}
-            className={`rounded-full px-3 py-1 ${mode === k ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+            className={`rounded-full px-3 py-1 ${mode === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
           >
             <IconText>{label}</IconText>
           </button>

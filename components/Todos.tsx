@@ -350,7 +350,7 @@ export function TodoBoard({
 
   const chip = (on: boolean) =>
     `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-ink font-medium text-white ring-neutral-900" : "text-neutral-600 ring-neutral-300 hover:ring-neutral-700"}`;
-  const tab = (on: boolean) => `h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm ${on ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`;
+  const tab = (on: boolean) => `h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm ${on ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`;
   const field = "h-9 rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-neutral-900";
   const go = (to: string) => {
     setAt(to);

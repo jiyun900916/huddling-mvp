@@ -3944,7 +3944,7 @@ export default function Board({
             </button>
             <button
               type="button"
-              aria-label="처음 크기로"
+              aria-label={`${Math.round(zoom * 100)}% · 처음 크기로`}
               title="처음 크기로 (Ctrl + 0)"
               onClick={zoomHome}
               className="h-7 min-w-11 rounded-full px-1 tabular-nums hover:bg-neutral-100"

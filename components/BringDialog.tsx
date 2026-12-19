@@ -248,7 +248,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
                     ["old", "기존 프로젝트"],
                   ] as const
                 ).map(([k, label]) => (
-                  <button key={k} type="button" role="radio" aria-checked={where === k} onClick={() => setWhere(k)} className={`h-9 whitespace-nowrap rounded-lg px-3 ${where === k ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>
+                  <button key={k} type="button" role="radio" aria-checked={where === k} onClick={() => setWhere(k)} className={`h-9 whitespace-nowrap rounded-lg px-3 ${where === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}>
                     {label}
                   </button>
                 ))}

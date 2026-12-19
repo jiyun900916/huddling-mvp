@@ -11,6 +11,7 @@ import { getSchedule, listPicks, saveSchedule, setPickProduct, updatePickInfo } 
 import { guessProduct, productOf } from "@/lib/product";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import { OriginLine } from "./UsageGuide";
+import LenHint from "./LenHint";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const stageOf = (p: Pick): PickStage => p.stage ?? "ref";
@@ -120,6 +121,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
               placeholder="예: 포스터 숫자 레이아웃, 보라·주황 색 조합"
               className={field}
             />
+            <LenHint value={topic} kind="title" max={TOPIC_MAX} />
             <datalist id="topic-list">
               {topics.map((t) => (
                 <option key={t} value={t} />
@@ -150,6 +152,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 className={`${field} mt-2`}
               />
             )}
+            {taskId === "__new" && <LenHint value={newTask} kind="label" max={30} />}
             {taskId === "__new" && <p className="mt-1 text-xs text-neutral-500"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
           </section>
         )}
@@ -166,6 +169,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
               placeholder={guess ? `자동: ${guess}` : "예: 세로 현수막, 리플렛, 로고"}
               className={field}
             />
+            <LenHint value={product} kind="label" max={30} />
             <datalist id="product-list">
               {products.map((t) => (
                 <option key={t} value={t} />

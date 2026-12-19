@@ -152,7 +152,7 @@ export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: b
           title={f.label}
           aria-pressed={value === f.id}
           onClick={() => onPick(f.id)}
-          className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
         >
           <svg viewBox="0 0 100 100" className="h-[18px] w-[18px] overflow-visible" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" aria-hidden>
             {f.d ? (

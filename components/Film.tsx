@@ -114,7 +114,7 @@ export function CanLabel({ name, photo, info, sub }: { name: string; photo?: Rea
     return (
       <div className="flex min-h-0 flex-col gap-1 px-1 text-center">
         <p className="line-clamp-4 break-keep text-lg font-bold leading-snug tracking-tight [overflow-wrap:anywhere]">{name}</p>
-        {sub && <p className="text-xs opacity-60">{sub}</p>}
+        {sub && <p className="text-xs opacity-80">{sub}</p>}
       </div>
     );
   return (

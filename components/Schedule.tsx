@@ -317,7 +317,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
 
   const sel = tasks.find((t) => t.id === selTask) ?? null;
   const seg = (on: boolean) =>
-    `rounded-full px-3 py-1 text-sm ${on ? "bg-ink font-medium text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`;
+    `rounded-full px-3 py-1 text-sm ${on ? "bg-ink font-medium text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -596,7 +596,7 @@ function MonthGrid({
     <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       <div className="grid grid-cols-7 border-b border-neutral-200 bg-neutral-50 text-center text-xs text-neutral-500">
         {WEEK.map((w, i) => (
-          <div key={w} className={`py-1.5 ${i === 0 ? "text-rose-400" : i === 6 ? "text-sky-500" : ""}`}>
+          <div key={w} className={`py-1.5 ${i === 0 ? "text-rose-700" : i === 6 ? "text-sky-700" : ""}`}>
             {w}
           </div>
         ))}
@@ -631,7 +631,7 @@ function MonthGrid({
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
-                        d === g.today ? "bg-neutral-800 font-semibold text-white" : out ? "text-neutral-300" : di === 0 ? "text-rose-400" : di === 6 ? "text-sky-500" : "text-neutral-700"
+                        d === g.today ? "bg-neutral-800 font-semibold text-white" : out ? "text-neutral-500" : di === 0 ? "text-rose-700" : di === 6 ? "text-sky-700" : "text-neutral-700"
                       }`}
                     >
                       {Number(d.slice(8))}
@@ -747,7 +747,7 @@ function Gantt({
                   key={d}
                   type="button"
                   onClick={() => onPickDay(d)}
-                  className={`flex shrink-0 flex-col items-center justify-center border-r border-neutral-100 text-[10px] leading-tight ${wd === 0 ? "text-rose-400" : wd === 6 ? "text-sky-500" : "text-neutral-500"} ${
+                  className={`flex shrink-0 flex-col items-center justify-center border-r border-neutral-100 text-[10px] leading-tight ${wd === 0 ? "text-rose-700" : wd === 6 ? "text-sky-700" : "text-neutral-500"} ${
                     g.selDay === d ? "bg-neutral-800 text-white" : d === g.today ? "bg-neutral-200 text-neutral-900" : ""
                   }`}
                   style={{ width: DAY_W }}
@@ -918,7 +918,7 @@ function TaskEditor({
                 <StateIcon state={stateOf(item)} size={16} />
               </button>
               <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-500 line-through" : ""}`}>{item.text}</span>
-              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-600" : due.tone === "soon" ? "text-sky-700" : "text-neutral-500"}`}>{due.text}</span>
+              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-700" : due.tone === "soon" ? "text-sky-700" : "text-neutral-500"}`}>{due.text}</span>
             </li>
             );
           })}

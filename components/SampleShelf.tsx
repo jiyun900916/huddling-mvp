@@ -73,7 +73,6 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                   type="button"
                   disabled={making !== null}
                   onClick={() => onMake(key)}
-                  aria-label={`${spec.label} 예시 만들기`}
                   className="group flex w-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -90,6 +89,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                     <span className="text-xs text-neutral-500">
                       사진 {spec.items.length} · 문서 {spec.docs.length}
                     </span>
+                    <span className="sr-only"> · 예시 만들기</span>
                   </span>
                 </button>
               </li>

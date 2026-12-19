@@ -25,7 +25,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
       <span className={`font-medium text-neutral-800 ${big ? "text-sm" : "text-xs"}`}>
         {name}
         {big && (
-          <span className="mt-0.5 block text-xs font-normal text-neutral-500">
+          <span className="mt-0.5 block text-xs font-normal text-neutral-600">
             {sub}
             <span className="max-sm:hidden">{pc}</span>
           </span>

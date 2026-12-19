@@ -76,7 +76,7 @@ export default function WholeDialog({
                   setFree(key === "free");
                   setRange(make());
                 }}
-                className={`h-9 rounded-lg ${tab === key ? "bg-white font-medium shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+                className={`h-9 rounded-lg ${tab === key ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
               >
                 {label}
               </button>

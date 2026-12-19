@@ -50,7 +50,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <SelectingProvider>
         <PickMenuProvider>
-          <GuestBar />
+          <header>
+            <GuestBar />
+          </header>
           {children}
           {/* 📑 서류 보기 창 (PDF 쪽 넘기기 · 미리보기 장 고르기) — 앱 어디서든 (D61) */}
           <DocViewerHost />

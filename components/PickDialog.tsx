@@ -19,6 +19,7 @@ import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, 
 import { isChosungOnly, toChosung } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX, isDone } from "@/lib/types";
+import LenHint from "./LenHint";
 
 const CHIPS_SHOWN = 8; // 최근에 쓴 순서로 8개만 (D31-2)
 
@@ -426,7 +427,7 @@ export default function PickDialog({
                     {on && "✓ "}
                     {d.name}
                   </span>
-                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/70" : "text-neutral-500"}`}>완료</span>}
+                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/80" : "text-neutral-600"}`}>완료</span>}
                 </button>
               );
             })}
@@ -482,6 +483,7 @@ export default function PickDialog({
               aria-label="새 프로젝트 이름"
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
             />
+            <LenHint value={newName} kind="title" />
             {!noDrawers && filterText && !exact && (
               <button
                 type="button"

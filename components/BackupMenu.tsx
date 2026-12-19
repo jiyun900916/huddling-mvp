@@ -72,7 +72,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         disabled={busy}
         onClick={toggle}
         aria-label="프로젝트 백업"
-        className={`flex h-8 items-center gap-1 rounded-lg max-sm:w-8 max-sm:justify-center max-sm:px-0 border bg-white px-3 font-medium text-neutral-700 shadow-sm hover:border-neutral-400 disabled:opacity-50 ${open ? "border-neutral-500" : "border-neutral-200"}`}
+        className={`flex h-8 items-center gap-1 rounded-lg border px-3 font-medium text-neutral-700 disabled:opacity-50 sm:bg-white sm:shadow-sm sm:hover:border-neutral-400 max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-neutral-100 max-sm:active:bg-neutral-200 ${open ? "sm:border-neutral-500 max-sm:bg-neutral-100" : "sm:border-neutral-200"}`}
       >
         {busy ? (
           "만드는 중…"

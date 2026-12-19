@@ -519,7 +519,7 @@ export default function DrawerShelves({
           }}
           className="ml-1 h-8 shrink-0 rounded-lg bg-neutral-100 px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-200"
         >
-          전체 자료 <span className="text-neutral-500">{picks.length}</span>
+          전체 자료 <span className="text-neutral-600">{picks.length}</span>
         </button>
       )}
       {bringing && <BringDialog onClose={() => setBringing(false)} />}
@@ -540,7 +540,7 @@ export default function DrawerShelves({
                 type="button"
                 aria-pressed={view === v}
                 onClick={() => choose(v)}
-                className={`h-7 rounded-md px-3 text-sm ${view === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+                className={`h-7 rounded-md px-3 text-sm ${view === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
               >
                 <IconText>{label}</IconText>
               </button>

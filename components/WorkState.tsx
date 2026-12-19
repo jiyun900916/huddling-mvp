@@ -10,23 +10,23 @@ import { WORK_STATES, type WorkState } from "@/lib/types";
 type Shown = WorkState | "none" | "urgent"; // none = 상태 없음 · urgent = 우선순위 긴급
 /** 흰 바탕 색 · 검은 바탕 색 · 동그란 칸 색. 뜻이 같은 상태끼리 같은 색 (사용자 수정안) · 단, 하는 중 4개는 각각 다른 색 */
 type Tone = [string, string, string];
-const GRAY: Tone = ["#738093", "#ADB7C6", "bg-neutral-100 text-[#566172]"]; // 준비 · 멈춤
-const AMBER: Tone = ["#AB650C", "#EDB65F", "bg-[#fbf2e3] text-[#84500b]"]; // 기다리는 중
+const GRAY: Tone = ["#616D7E", "#ADB7C6", "bg-neutral-100 text-[#566172]"]; // 준비 · 멈춤
+const AMBER: Tone = ["#9D5D0B", "#EDB65F", "bg-[#fbf2e3] text-[#84500b]"]; // 기다리는 중
 const LOOK: Record<Shown, Tone> = {
   none: [GRAY[0], GRAY[1], "border border-dashed border-neutral-300 text-[#566172] hover:border-neutral-500"],
   todo: GRAY,
   // 하는 중 4개는 가장 자주 써서 하나씩 다른 색 (사용자 요청 2026-12-17). 회색 · 주황 · 초록 · 빨강과 겹치지 않게
   doing: ["#2563EB", "#7FA8FF", "bg-[#e8effd] text-[#1d4fbf]"], // 진행 중: 파랑
   fixing: ["#9333EA", "#C79BFF", "bg-[#f4ebfd] text-[#7425bd]"], // 수정 중: 보라
-  wrap: ["#0A85A0", "#4FD3EC", "bg-[#e3f5f9] text-[#076a80]"], // 마무리 중: 하늘청록
-  review: ["#D6286F", "#FF86B6", "bg-[#fdebf2] text-[#b01c5a]"], // 검토 중: 분홍
+  wrap: ["#09778F", "#4FD3EC", "bg-[#e3f5f9] text-[#076a80]"], // 마무리 중: 하늘청록
+  review: ["#CB2669", "#FF86B6", "bg-[#fdebf2] text-[#b01c5a]"], // 검토 중: 분홍
   reply: AMBER,
-  fix: ["#E2401B", "#FF8A66", "bg-[#fdece7] text-[#b53214]"], // 수정 필요: 빨강에 가까운 주황 (사용자 요청)
+  fix: ["#C73818", "#FF8A66", "bg-[#fdece7] text-[#b53214]"], // 수정 필요: 빨강에 가까운 주황 (사용자 요청)
   hold: AMBER,
-  done: ["#078467", "#50CBA5", "bg-[#e6f5f0] text-[#066650]"],
+  done: ["#067A5F", "#50CBA5", "bg-[#e6f5f0] text-[#066650]"],
   part: GRAY,
   closed: GRAY,
-  urgent: ["#D2374B", "#FF7C89", "bg-[#fdecee] text-[#b02a3c]"],
+  urgent: ["#CC2E42", "#FF7C89", "bg-[#fdecee] text-[#b02a3c]"],
 };
 export const stateName = (s: WorkState) => WORK_STATES.find(([k]) => k === s)?.[1] ?? "";
 export const stateColor = (s: Shown) => (LOOK[s] ?? LOOK.todo)[0];

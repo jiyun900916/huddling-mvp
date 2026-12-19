@@ -16,6 +16,7 @@ import { canLookInside, officeLook, type OfficeLook } from "@/lib/office";
 import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } from "@/lib/pdf";
 import type { Pick } from "@/lib/types";
 import { askSampleOnce } from "./UsageGuide";
+import More from "./More";
 
 export const extOf = (p: Pick) => {
   const n = p.fileName ?? "";
@@ -35,24 +36,24 @@ const kindOfFile = (p: Pick): "image" | "pdf" | "text" | "media" | "other" => {
 
 /** 형식마다 색 (카드 · 배지) */
 function look(e: string): [string, string] {
-  if (e === "pdf") return ["#e5484d", "PDF"];
+  if (e === "pdf") return ["#e1292f", "PDF"];
   // 구글 드라이브 PC 앱이 만드는 바로가기 파일 (D60)
-  if (e === "gdoc") return ["#4285f4", "Google 문서"];
-  if (e === "gsheet") return ["#0f9d58", "Google 시트"];
-  if (e === "gslides") return ["#f4b400", "Google 슬라이드"];
+  if (e === "gdoc") return ["#1b6cf2", "Google 문서"];
+  if (e === "gsheet") return ["#0d864b", "Google 시트"];
+  if (e === "gslides") return ["#966e00", "Google 슬라이드"];
   if (e === "gform") return ["#7248b9", "Google 설문"];
-  if (["hwp", "hwpx", "hwt"].includes(e)) return ["#3b9be8", "한글"];
-  if (["cell", "nxl"].includes(e)) return ["#1f9d55", "한셀"];
-  if (["show", "nxt"].includes(e)) return ["#e8743b", "한쇼"];
+  if (["hwp", "hwpx", "hwt"].includes(e)) return ["#1777c5", "한글"];
+  if (["cell", "nxl"].includes(e)) return ["#1a8648", "한셀"];
+  if (["show", "nxt"].includes(e)) return ["#c55017", "한쇼"];
   if (["doc", "docx", "docm", "dotx", "rtf", "odt"].includes(e)) return ["#2f6fdb", "워드"];
-  if (e === "pages") return ["#f59e0b", "Pages"];
-  if (e === "numbers") return ["#16a34a", "Numbers"];
+  if (e === "pages") return ["#a06707", "Pages"];
+  if (e === "numbers") return ["#12863d", "Numbers"];
   if (e === "key") return ["#2563eb", "Keynote"];
-  if (["xls", "xlsx", "xlsm", "csv", "ods"].includes(e)) return ["#1f9d55", "엑셀"];
-  if (["ppt", "pptx", "pps", "ppsx", "odp"].includes(e)) return ["#e8743b", "PPT"];
+  if (["xls", "xlsx", "xlsm", "csv", "ods"].includes(e)) return ["#1a8648", "엑셀"];
+  if (["ppt", "pptx", "pps", "ppsx", "odp"].includes(e)) return ["#c55017", "PPT"];
   if (["zip", "rar", "7z", "tar", "gz"].includes(e)) return ["#6b7280", "압축"];
-  if (["ai", "psd", "fig", "sketch", "indd", "xd"].includes(e)) return ["#8b5cf6", "디자인"];
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(e)) return ["#0ea5a4", "사진"];
+  if (["ai", "psd", "fig", "sketch", "indd", "xd"].includes(e)) return ["#8452f5", "디자인"];
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(e)) return ["#0b8281", "사진"];
   if (["mp4", "mov", "mp3", "wav"].includes(e)) return ["#db2777", "영상·소리"];
   if (TEXT_EXT.includes(e)) return ["#525252", "글"];
   return ["#737373", "파일"];
@@ -439,7 +440,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
       <button
         type="button"
         onClick={() => (picking ? onPick?.() : pick.kind === "file" ? openFile(pick) : openDocTab(pick))}
-        aria-label={picking ? `${title} ${picked ? "고르기 풀기" : "고르기"}` : `${title} 열기`}
+        aria-label={picking ? `${title} ${picked ? "고르기 풀기" : "고르기"}` : undefined}
         aria-pressed={picking ? !!picked : undefined}
         title={
           isPdf(pick)
@@ -450,8 +451,11 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         }
         className="relative block aspect-[4/5] w-full overflow-hidden border-b border-neutral-100 bg-neutral-50"
       >
-        <DocPreview pick={pick} />
-        <span className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
+        <span aria-hidden className="contents">
+          <DocPreview pick={pick} />
+        </span>
+        {!picking && <span className="sr-only">{title} 열기</span>}
+        <span aria-hidden className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
           {tag}
         </span>
         {picking && (
@@ -479,7 +483,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
           <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
-        {pick.memo && !link && <p className="line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
+        {pick.memo && !link && <More className="text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</More>}
         {!link && (
           <button
             type="button"
@@ -807,14 +811,14 @@ function DocStage({ pick }: { pick: Pick }) {
       <button
         type="button"
         onClick={open}
-        aria-label={`${docName(pick)} 열기`}
         title={isPdf(pick) ? "누르면 리픽 안에서 쪽을 넘기며 봐요" : "누르면 열어요"}
         className="group/stage relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-neutral-100 sm:aspect-auto sm:h-full sm:border-r sm:border-b-0"
       >
-        <span className="absolute inset-3 block overflow-hidden rounded-md bg-white shadow-md">
+        <span className="sr-only">{docName(pick)} 열기</span>
+        <span aria-hidden className="absolute inset-3 block overflow-hidden rounded-md bg-white shadow-md">
           <DocPreview key={pick.id} pick={pick} fit="contain" open={reveal ? "all" : undefined} />
         </span>
-        <span className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
+        <span aria-hidden className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm" style={{ background: color }}>
           {tag}
         </span>
         <span className="absolute right-2 bottom-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs text-white">{openLabel}</span>
@@ -977,7 +981,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
     setPicking(false);
     setChosen([]);
   };
-  const dark = (on: boolean) => (on && !picking ? "text-white/70" : "text-neutral-500");
+  const dark = (on: boolean) => (on && !picking ? "text-white/80" : "text-neutral-600");
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
@@ -990,7 +994,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                 type="button"
                 aria-pressed={view === k}
                 onClick={() => pickView(k)}
-                className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${view === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}
+                className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${view === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
               >
                 <Icon name={icon} /> {name}
               </button>
@@ -1002,7 +1006,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
               aria-pressed={veiled}
               onClick={() => toggleDocVeil(drawerId, !veiled)}
               title={veiled ? "미리보기를 다시 보여요" : "이 프로젝트 문서 미리보기를 아이콘으로 가려요 (마우스를 올리거나 꾹 누르면 잠깐 보여요)"}
-              className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-ink text-white" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}
+              className={`rounded-full px-3 py-1 text-sm whitespace-nowrap ${veiled ? "bg-ink text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`}
             >
               <Icon name="eyeOff" /> {veiled ? "가리는 중" : "가리기"}
             </button>

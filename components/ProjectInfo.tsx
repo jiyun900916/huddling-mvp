@@ -19,6 +19,7 @@ import { showUndo } from "./Undo";
 import LenHint from "./LenHint";
 import { prepareImage } from "@/lib/image";
 import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
+import More from "./More";
 import {
   CAN_DEFAULT,
   CAN_ITEMS,
@@ -178,7 +179,7 @@ export function canLineOf(drawer: Drawer, count: number) {
 
 /** 프로젝트 정보는 어디서나 그림 없이 "이름표  내용" 목록 (D135) */
 function InfoList({ dark, wide, children }: { dark?: boolean; wide?: boolean; children: ReactNode }) {
-  return <dl className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] ${wide ? "gap-x-4 gap-y-1" : "gap-x-2 gap-y-0.5"} ${dark ? "[&_dt]:text-white/55" : "[&_dt]:text-neutral-400"}`}>{children}</dl>;
+  return <dl className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] ${wide ? "gap-x-4 gap-y-1" : "gap-x-2 gap-y-0.5"} ${dark ? "[&_dt]:text-white/75" : "[&_dt]:text-neutral-500"}`}>{children}</dl>;
 }
 function InfoRow({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -261,7 +262,7 @@ export function ProjectInfoLines({
           )}
         </InfoRow>
       )}
-      {drawer.note && <InfoRow name="설명"><span className={`${clamp} whitespace-pre-line`}>{drawer.note}</span></InfoRow>}
+      {drawer.note && <InfoRow name="설명">{chips ? <More lines={noteLines} className="whitespace-pre-line">{drawer.note}</More> : <span className={`${clamp} whitespace-pre-line`}>{drawer.note}</span>}</InfoRow>}
     </InfoList>
   );
 }
@@ -435,7 +436,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
   const cell = field.replace("w-full", "").replace("px-3", "px-2"); // 담당자 줄 칸 (너비는 따로)
   const seg = (on: boolean) =>
-    `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-500 hover:text-neutral-900"}`;
+    `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-600 hover:text-neutral-900"}`;
   const label = "mb-1.5 flex items-center gap-2 text-xs font-medium text-neutral-500";
 
   return (

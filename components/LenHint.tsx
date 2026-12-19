@@ -8,8 +8,9 @@ export const LEN = {
   line: { soft: 30, max: 80 }, // 한 줄 글: 바뀐 점 · 할 일 · 어디서
 } as const;
 
-export default function LenHint({ value, kind }: { value: string; kind: keyof typeof LEN }) {
-  const { soft, max } = LEN[kind];
+export default function LenHint({ value, kind, max: maxOf }: { value: string; kind: keyof typeof LEN; max?: number }) {
+  const { soft } = LEN[kind];
+  const max = maxOf ?? LEN[kind].max;
   const n = [...value].length;
   if (n <= soft) return null;
   const near = n >= max - 5;
