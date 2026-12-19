@@ -15,6 +15,7 @@ import Icon from "./Icon";
 import { pickLabel } from "./PickTile";
 import { showUndo } from "./Undo";
 import { sampleTail } from "./UsageGuide";
+import { TIP_LG } from "./look";
 
 interface Sel {
   on: boolean;
@@ -310,7 +311,7 @@ function SelectBar() {
         </div>
       )}
       {n > 0 && !open && tip && (
-        <p role="tooltip" className="pointer-events-none self-end rounded-xl bg-neutral-900 px-3 py-2 text-sm text-white shadow-lg">
+        <p role="tooltip" className={`pointer-events-none self-end ${TIP_LG}`}>
           {TIPS[tip]}
         </p>
       )}

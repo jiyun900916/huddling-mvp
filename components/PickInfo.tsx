@@ -12,6 +12,7 @@ import { guessProduct, productOf } from "@/lib/product";
 import { PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import { OriginLine } from "./UsageGuide";
 import LenHint from "./LenHint";
+import Lead from "./Lead";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const stageOf = (p: Pick): PickStage => p.stage ?? "ref";
@@ -153,7 +154,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
               />
             )}
             {taskId === "__new" && <LenHint value={newTask} kind="label" max={30} />}
-            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-500"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+            {taskId === "__new" && <p className="hang mt-1 text-xs text-neutral-500"><Lead icon="cal" />일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
           </section>
         )}
 

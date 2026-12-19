@@ -22,7 +22,6 @@ import NoneYet from "./NoneYet";
 import { PinButton, ShelfCount, StageFilter, keepStage, shelfTool, type ShelfData } from "./ShelfParts";
 import { RemoteDrawers } from "./Remote";
 import PickTile from "./PickTile";
-import BringDialog from "./BringDialog";
 import WholeDialog, { PeriodTool } from "./WholeDialog";
 import { picksIn, type Period } from "@/lib/period";
 import { useSelecting } from "./Selecting";
@@ -459,7 +458,6 @@ export default function DrawerShelves({
   }, []);
 
   const selecting = useSelecting();
-  const [bringing, setBringing] = useState(false); // 📂 필요한 자료 담기 (D131)
   const [editingWhole, setEditingWhole] = useState(false);
   const changeWhole = useCallback((p: Period | null, color: string | null) => {
     setPeriod(p);
@@ -522,7 +520,6 @@ export default function DrawerShelves({
           전체 자료 <span className="text-neutral-600">{picks.length}</span>
         </button>
       )}
-      {bringing && <BringDialog onClose={() => setBringing(false)} />}
       {editingWhole && <WholeDialog now={period} nowColor={wholeColor} picks={picks} drawers={drawers} onSave={changeWhole} onClose={() => setEditingWhole(false)} />}
       {/* 오른쪽: 상태 · 보기 | 담기 · 새 프로젝트 (폰은 두 줄로 나눠요) */}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:justify-between">
@@ -551,11 +548,7 @@ export default function DrawerShelves({
         <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
           {drawers.some((d) => !d.deletedAt) && <AddMenu into={drawers.filter((d) => !d.deletedAt)} stage="all" bar />}
-          {picks.length > 0 && (
-            <button type="button" onClick={() => setBringing(true)} className="h-9 shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400 max-sm:px-2.5">
-              <Icon name="select" /> 프로젝트에 담기
-            </button>
-          )}
+          {/* [프로젝트에 담기]는 [＋ 추가하기 ⌄ → 다른 프로젝트에서 가져오기]로 합쳤어요 (D223) */}
           {add}
         </div>
       </div>

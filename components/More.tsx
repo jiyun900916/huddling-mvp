@@ -8,7 +8,8 @@ import Icon from "./Icon";
 
 const CLAMP = { 1: "line-clamp-1", 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" } as const;
 
-export default function More({ lines = 2, className = "", children }: { lines?: keyof typeof CLAMP; className?: string; children: ReactNode }) {
+// box: 안에 목록처럼 여러 상자가 있으면 줄 수만큼의 높이로 잘라요 (line-clamp는 글 한 덩어리에만 맞아요)
+export default function More({ lines = 2, box, className = "", children }: { lines?: keyof typeof CLAMP; box?: boolean; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [over, setOver] = useState(false);
@@ -25,7 +26,7 @@ export default function More({ lines = 2, className = "", children }: { lines?: 
 
   return (
     <div className="min-w-0">
-      <div ref={ref} className={`${className} ${open ? "" : CLAMP[lines]}`}>
+      <div ref={ref} className={`${className} ${open ? "" : box ? "overflow-hidden" : CLAMP[lines]}`} style={box && !open ? { maxHeight: `${lines}lh` } : undefined}>
         {children}
       </div>
       {(over || open) && (

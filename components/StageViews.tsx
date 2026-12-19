@@ -27,6 +27,7 @@ import { listPicks, renameTopic, setApproved, updatePickAsks, updatePickChanges 
 import { productOf } from "@/lib/product";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import More from "./More";
+import Lead from "./Lead";
 
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 
@@ -310,7 +311,7 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
           <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
         {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 바뀐 점 {pick.changes.length}줄</p>}
-        {pick.memo && <More className="text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</More>}
+        {pick.memo && <More className="hang text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</More>}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>

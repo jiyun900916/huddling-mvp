@@ -65,7 +65,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           setToRight(!!r && r.right - 240 < 8);
           setOpen(!open);
         }}
-        className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium shadow-sm ${
+        className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
           open || on.length ? "border-[#F5B91F] bg-[#FFF8E6] text-neutral-900" : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
         }`}
       >

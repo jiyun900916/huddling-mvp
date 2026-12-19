@@ -1,3 +1,4 @@
+import type { Contact, Share } from "./contacts";
 // 리픽 데이터 설계도 (decisions D1 · D21 · D25, slices S1)
 // 시간은 서버(Supabase)로 옮기기 쉽게 ISO 문자열로 저장해요.
 
@@ -90,10 +91,19 @@ export type OwnerKind = (typeof OWNER_KINDS)[number];
 export interface Person {
   role: string; // 디자인 · 회계 · 대표 …
   name: string;
-  confirm?: boolean; // ✅ 최종 컨펌
+  confirm?: boolean; // 👑 결정권자 = 최종 컨펌하는 사람
+  confirmState?: ConfirmState; // 결정권자의 컨펌 상태 (D226). 없으면 "wait"
   email?: string; // ✉️ (D51)
   phone?: string; // 📞 (D51)
+  contacts?: Contact[]; // 💬 다른 연락 수단: 카톡 · 슬랙 · 디스코드 … (D224)
 }
+/** 컨펌 상태 (D226): 컨펌 전 · 컨펌 중 · 컨펌됨 — 프로젝트 상태와 따로예요 */
+export const CONFIRM_STATES = [
+  ["wait", "컨펌 전"],
+  ["doing", "컨펌 중"],
+  ["done", "컨펌됨"],
+] as const;
+export type ConfirmState = (typeof CONFIRM_STATES)[number][0];
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export const PEOPLE_MAX = 12;
 export const ROLE_HINTS = ["대표", "기획", "디자인", "개발", "마케팅", "회계", "운영"];
@@ -186,6 +196,7 @@ export interface Drawer {
   ownerKind?: OwnerKind | "주최" | "클라이언트" | "팀" | null; // 주체 종류 (뒤의 셋은 예전 값)
   withWhom?: string; // 🤝 누구랑 한 줄 (D49, 예전 값 — D50부터 people)
   people?: Person[]; // 🤝 협업 담당자 (D50)
+  shares?: Share[]; // 🔗 공유 공간: 웹하드 · 피그마 · 노션 … 주소만 (D224)
   status?: WorkState | null; // 📌 진행 상태 (D49)
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)

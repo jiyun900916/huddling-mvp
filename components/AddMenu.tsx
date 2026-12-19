@@ -2,7 +2,7 @@
 
 // ＋ 추가 공통 버튼 (D116 · D123 · D211): 앱 어디서나 [＋ 추가하기 ▾]
 // → 이미지 올리기 · 문서 올리기 · 링크 붙여넣기 · 캡처 붙여넣기 · 다른 프로젝트에서 가져오기 (메뉴마다 한 줄 설명)
-// 📂 가져오기를 고르면 [필요한 자료 담기] 창이 떠요 (D131)
+// 📂 가져오기를 고르면 [필요한 자료 담기] 창이 떠요 (D131) · 홈에서는 따로 있던 [프로젝트에 담기]가 여기로 들어왔어요 (D223)
 
 import { useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "./Icon";
@@ -29,7 +29,7 @@ const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
  */
 export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean }) {
   // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
-  const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take">("closed");
+  const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take" | "bring">("closed");
   const [target, setTarget] = useState(drawerId);
   const [addStage, setAddStage] = useState<Stage>(stage); // 전체 · 미지정에서 프로젝트를 고른 뒤 올릴 종류
   const [pasted, setPasted] = useState<Incoming | null>(null); // 붙여 넣은 링크 · 캡처
@@ -112,7 +112,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
             setToRight(at.right < mw + 8 && innerWidth - at.left > at.right);
             setStep(open ? "closed" : "menu");
           }}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-500 text-sm font-medium text-white hover:bg-neutral-600 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-300 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
         >
           ＋ 추가하기
           <ToolArrow up={open} />
@@ -162,7 +162,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
             {pasteAs("link", "링크 붙여넣기", "웹사이트와 참고 자료")}
             {pasteAs("copy", "캡처 붙여넣기", "복사한 이미지와 화면")}
             <div className={touch ? "mx-4 my-1 h-px bg-neutral-200" : "mx-2 my-1 h-px bg-neutral-100"} />
-            <button type="button" aria-label="다른 프로젝트에서 가져오기" onClick={() => (drawerId ? take(drawerId) : setStep("takeTo"))} className={item}>
+            <button type="button" aria-label="다른 프로젝트에서 가져오기" onClick={() => (drawerId ? take(drawerId) : setStep("bring"))} className={item}>
               {line("folder", "다른 프로젝트에서 가져오기", "기존 자료 재사용")}
             </button>
           </div>
@@ -195,6 +195,8 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
       </div>
       {pasted && <PickDialog incoming={pasted} into={drawerId} onClose={() => setPasted(null)} onSaved={() => setPasted(null)} />}
       {step === "take" && target && <BringDialog into={target} start={stage} onClose={() => setStep("closed")} />}
+      {/* 🏠 홈: 예전 [프로젝트에 담기]와 같은 창 — 넣을 곳(새 · 기존 프로젝트)은 창 안에서 골라요 (D223) */}
+      {step === "bring" && <BringDialog onClose={() => setStep("closed")} />}
     </div>
   );
 }

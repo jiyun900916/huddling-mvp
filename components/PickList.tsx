@@ -13,6 +13,7 @@ import { markOpened } from "@/lib/store";
 import type { Drawer, Pick } from "@/lib/types";
 import type { FoundLine } from "@/lib/search";
 import { useObjectUrl } from "./useObjectUrl";
+import Lead from "./Lead";
 
 function Thumb({ pick }: { pick: Pick }) {
   if (isDoc(pick)) return <DocPreview pick={pick} />;
@@ -78,7 +79,7 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
             })}
           </span>
         </div>
-        {pick.memo && <p className="mt-1 line-clamp-2 text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
+        {pick.memo && <p className="hang mt-1 line-clamp-2 text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</p>}
       </div>
     </>
   );

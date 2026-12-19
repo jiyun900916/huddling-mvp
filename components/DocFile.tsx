@@ -17,6 +17,7 @@ import { closePdf, drawPage, openPdf, pagePicture, pdfFirstLook, type PdfDoc } f
 import type { Pick } from "@/lib/types";
 import { askSampleOnce } from "./UsageGuide";
 import More from "./More";
+import Lead from "./Lead";
 
 export const extOf = (p: Pick) => {
   const n = p.fileName ?? "";
@@ -483,7 +484,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-500 tabular-nums">
           <Icon name="clock" /> {stampText(stampOf(pick))}
         </time>
-        {pick.memo && !link && <More className="text-xs text-neutral-700"><Icon name="memo" /> {pick.memo}</More>}
+        {pick.memo && !link && <More className="hang text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</More>}
         {!link && (
           <button
             type="button"
@@ -855,7 +856,7 @@ function DocStage({ pick }: { pick: Pick }) {
           </div>
         ) : (
           <>
-            {pick.memo && !isLink && <p className="text-sm text-neutral-700"><Icon name="memo" /> {pick.memo}</p>}
+            {pick.memo && !isLink && <p className="hang text-sm text-neutral-700"><Lead icon="memo" />{pick.memo}</p>}
             <div className="mt-1">
               <ChangeList key={pick.id} pick={pick} title="설명" hint="예: 12/15까지 회신 필요 · 2쪽 금액 확인 (Enter)" />
             </div>

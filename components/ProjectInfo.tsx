@@ -18,8 +18,13 @@ import { useObjectUrl } from "./useObjectUrl";
 import { showUndo } from "./Undo";
 import LenHint from "./LenHint";
 import { prepareImage } from "@/lib/image";
-import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
+import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setConfirmState, setDrawerInfo, setDrawerStatus } from "@/lib/store";
 import More from "./More";
+import { CONTACT_LEN, CONTACTS_MAX, MESSENGERS, SHARE_NAME_LEN, SHARES_MAX, contactName, linkOf, messengerOf, placeOf, type Contact, type Share } from "@/lib/contacts";
+import NoteText, { isList } from "./NoteText";
+import { canListify, listify, restyle, styleOf } from "@/lib/listify";
+import { ConfirmChip, ConfirmPick, DeciderIcon } from "./Confirm";
+import { HL, TIP } from "./look";
 import {
   CAN_DEFAULT,
   CAN_ITEMS,
@@ -59,6 +64,36 @@ function CopyEmail({ email }: { email: string }) {
       className="text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900"
     >
       {done ? "복사했어요" : "주소 복사"}
+    </button>
+  );
+}
+
+/** 💬 다른 연락 수단 하나 (D224): 주소면 새 탭으로 열고, 아이디면 눌러서 복사 — 메일 · 전화와 같은 작은 글자 */
+function ContactLink({ c, who }: { c: Contact; who: string }) {
+  const [done, setDone] = useState(false);
+  const name = contactName(c);
+  const look = "text-xs text-neutral-500 underline underline-offset-2 hover:text-neutral-900";
+  const url = linkOf(c.value);
+  if (url)
+    return (
+      <a href={url.href} target="_blank" rel="noopener noreferrer" title={`${name} 열기 — ${c.value}`} aria-label={`${name}: ${who}에게 연락 (새 탭)`} className={look}>
+        {name}
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      title={done ? "복사했어요" : `${name} 아이디 ${c.value} 복사`}
+      aria-label={`${name} 아이디 ${c.value} 복사`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(c.value).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        });
+      }}
+      className={look}
+    >
+      {done ? "복사했어요" : name}
     </button>
   );
 }
@@ -239,7 +274,7 @@ export function ProjectInfoLines({
               {people.map((p, i) => (
                 <li key={i} className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span className="min-w-0 truncate">{[p.role, p.name].filter(Boolean).join(" ")}</span>
-                  {p.confirm && <span className="text-xs text-neutral-500">최종 컨펌</span>}
+                  {p.confirm && <ConfirmChip state={p.confirmState} who={p.name} onPick={drawer.people?.[i] ? (st) => void setConfirmState(drawer.id, i, st) : undefined} />}
                   {/* 누르면 내 메일 앱 · 전화 (D51) */}
                   {p.email && (
                     <>
@@ -254,6 +289,7 @@ export function ProjectInfoLines({
                       전화
                     </a>
                   )}
+                  {p.contacts?.map((c, k) => <ContactLink key={k} c={c} who={p.name} />)}
                 </li>
               ))}
             </ul>
@@ -262,7 +298,39 @@ export function ProjectInfoLines({
           )}
         </InfoRow>
       )}
-      {drawer.note && <InfoRow name="설명">{chips ? <More lines={noteLines} className="whitespace-pre-line">{drawer.note}</More> : <span className={`${clamp} whitespace-pre-line`}>{drawer.note}</span>}</InfoRow>}
+      {chips && !!drawer.shares?.length && (
+        <InfoRow name="공유">
+          {/* 🔗 공유 공간 (D224): 이름만 보이고, 누르면 새 탭 · 서비스 이름은 옆에 작게 */}
+          <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5" aria-label="공유 공간">
+            {drawer.shares.map((x, k) => (
+              // 백업에서 들어온 이상한 주소(javascript: 등)는 열지 않아요
+              <li key={k} className="min-w-0 max-w-full">
+                <a href={linkOf(x.url)?.href ?? "#"} target="_blank" rel="noopener noreferrer" title={x.url} className="inline-flex max-w-full items-baseline gap-1 underline-offset-4 hover:underline">
+                  <span className="truncate">{x.name || placeOf(x.url)}</span>
+                  {x.name && <span className="shrink-0 text-xs text-neutral-500">{placeOf(x.url)}</span>}
+                  <span className="sr-only"> (새 탭)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </InfoRow>
+      )}
+      {drawer.note && (
+        <InfoRow name="설명">
+          {/* 📋 "- " 줄은 목록으로 (D225) — 목록이면 높이로 자르고, 아니면 지금처럼 … */}
+          {chips ? (
+            <More lines={noteLines} box={/^\s*(?:[-•·]|\d{1,3}[.)])\s/m.test(drawer.note)}>
+              <NoteText text={drawer.note} />
+            </More>
+          ) : /^\s*(?:[-•·]|\d{1,3}[.)])\s/m.test(drawer.note) ? (
+            <div className="overflow-hidden" style={{ maxHeight: `${noteLines}lh` }}>
+              <NoteText text={drawer.note} />
+            </div>
+          ) : (
+            <span className={`${clamp} whitespace-pre-line`}>{drawer.note}</span>
+          )}
+        </InfoRow>
+      )}
     </InfoList>
   );
 }
@@ -351,8 +419,17 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   // open = 연락처 칸을 펼쳤나요 (창 안에서만 써요, 저장 안 함 · 사용자: 추가할 때만 보이게)
   const [people, setPeople] = useState<(Person & { open?: boolean })[]>(() => (drawer.people?.length ? drawer.people : drawer.withWhom ? [{ role: "", name: drawer.withWhom }] : []));
   const setPerson = (i: number, patch: Partial<Person & { open?: boolean }>) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  // 💬 다른 연락 수단 (D224): 주소를 붙여 넣으면 종류를 알아서 골라요
+  const setContact = (i: number, k: number, patch: Partial<Contact>) =>
+    setPeople((list) => list.map((p, j) => (j === i ? { ...p, contacts: (p.contacts ?? []).map((c, m) => (m === k ? { ...c, ...patch } : c)) } : p)));
+  const addContact = (i: number) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, open: true, contacts: [...(p.contacts ?? []), { kind: "kakao", value: "" }] } : p)));
+  const dropContact = (i: number, k: number) => setPeople((list) => list.map((p, j) => (j === i ? { ...p, contacts: (p.contacts ?? []).filter((_, m) => m !== k) } : p)));
+  // 🔗 공유 공간 (D224)
+  const [shares, setShares] = useState<Share[]>(drawer.shares ?? []);
+  const setShare = (k: number, patch: Partial<Share>) => setShares((list) => list.map((x, m) => (m === k ? { ...x, ...patch } : x)));
   const [status, setStatus] = useState<WorkState | null>(drawer.status ?? null);
   const [note, setNote] = useState(drawer.note ?? "");
+  const [noteWas, setNoteWas] = useState<string | null>(null); // 📋 목록으로 정리하기 전 글 (되돌리기용, D225)
   const [photo, setPhoto] = useState<Blob | null>(drawer.labelPhoto ?? null);
   const [pickId, setPickId] = useState<string | null>(drawer.labelPickId ?? null);
   const [choosing, setChoosing] = useState(false);
@@ -381,6 +458,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
     owner,
     ownerKind: kind,
     people: people.filter((p) => p.name.trim()),
+    shares,
     withWhom: "",
     periodStart: mode === "date" ? start || null : null,
     periodEnd: mode === "date" ? end || null : null,
@@ -414,6 +492,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
       ownerKind: kind,
       owner,
       people,
+      shares,
       status,
       note,
       labelPhoto: photo,
@@ -668,16 +747,20 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     placeholder="이름"
                     className={`${cell} min-w-0 flex-1`}
                   />
+                  {/* 👑 아이콘만 — 글씨 "결정권자"는 마우스를 올리거나 키보드로 갔을 때만 (사용자) */}
                   <button
                     type="button"
                     aria-pressed={!!p.confirm}
-                    title="최종 컨펌하는 사람"
+                    aria-label="결정권자 (최종 컨펌하는 사람)"
                     onClick={() => setPerson(i, { confirm: !p.confirm })}
-                    className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-1.5 text-xs ${
-                      p.confirm ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-500 hover:border-neutral-500"
+                    className={`group/dc relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-base ${
+                      p.confirm ? HL.on : `border-neutral-200 text-neutral-400 ${HL.hover}`
                     }`}
                   >
-                    <Icon name="ok" /> 컨펌
+                    <DeciderIcon />
+                    <span aria-hidden className={`pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap ${TIP} group-hover/dc:block group-focus-visible/dc:block`}>
+                      결정권자
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -688,12 +771,20 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     ✕
                   </button>
                   </div>
+                  {/* 컨펌 상태는 왕관을 켰을 때만 (사용자) */}
+                  {p.confirm && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-neutral-600">
+                      컨펌 상태
+                      <ConfirmPick state={p.confirmState} who={p.name || `${i + 1}번째 사람`} onPick={(st) => setPerson(i, { confirmState: st })} />
+                    </div>
+                  )}
                   {/* ✉️ · 📞 (D51) — 적어 둔 게 있거나 [＋ 연락처]를 눌렀을 때만 */}
-                  {!(p.open || p.email || p.phone) ? (
-                    <button type="button" onClick={() => setPerson(i, { open: true })} className="w-fit px-1 text-xs text-neutral-500 hover:underline">
-                      ＋ 연락처 (<Icon name="mail" /> 이메일 · <Icon name="phone" /> 전화)
+                  {!(p.open || p.email || p.phone || p.contacts?.length) ? (
+                    <button type="button" onClick={() => setPerson(i, { open: true })} className="min-h-6 w-fit px-1 text-xs text-neutral-600 hover:underline">
+                      ＋ 연락처 (<Icon name="mail" /> 이메일 · <Icon name="phone" /> 전화 · <Icon name="chat" /> 메신저)
                     </button>
                   ) : (
+                  <>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="email"
@@ -717,6 +808,45 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                       className={`${cell} min-w-0 flex-[2]`}
                     />
                   </div>
+                  {(p.contacts ?? []).map((c, k) => (
+                    <div key={k} className="flex items-center gap-1.5">
+                      <select
+                        aria-label={`${i + 1}번째 사람의 연락 수단 ${k + 1} 종류`}
+                        value={c.kind}
+                        onChange={(e) => setContact(i, k, { kind: e.target.value })}
+                        className={`${cell} w-[5.5rem] shrink-0 bg-white`}
+                      >
+                        {MESSENGERS.map((m) => (
+                          <option key={m.key} value={m.key}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                      {c.kind === "etc" && (
+                        <input aria-label={`${i + 1}번째 사람의 연락 수단 ${k + 1} 이름`} value={c.label ?? ""} maxLength={12} onChange={(e) => setContact(i, k, { label: e.target.value })} placeholder="이름" className={`${cell} w-20 shrink-0`} />
+                      )}
+                      <input
+                        aria-label={`${i + 1}번째 사람의 연락 수단 ${k + 1}`}
+                        value={c.value}
+                        maxLength={CONTACT_LEN}
+                        onChange={(e) => {
+                          const kind = messengerOf(e.target.value);
+                          setContact(i, k, { value: e.target.value, ...(kind && kind !== c.kind ? { kind } : {}) });
+                        }}
+                        placeholder="주소 또는 아이디"
+                        className={`${cell} min-w-0 flex-1`}
+                      />
+                      <button type="button" aria-label={`연락 수단 ${k + 1} 빼기`} onClick={() => dropContact(i, k)} className="h-8 w-8 shrink-0 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {(p.contacts?.length ?? 0) < CONTACTS_MAX && (
+                    <button type="button" onClick={() => addContact(i)} className="min-h-6 w-fit px-1 text-xs text-neutral-600 hover:underline">
+                      ＋ 다른 연락 수단 <span className="text-neutral-500">카톡 · 슬랙 · 디스코드 …</span>
+                    </button>
+                  )}
+                  </>
                   )}
                 </li>
               ))}
@@ -730,10 +860,59 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 ＋ 사람 더하기
               </button>
             )}
-            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-500">예: 대표 김OO <Icon name="ok" /> 컨펌 · 디자인 민지 · 회계 준호</p>}
-            {people.some((p) => p.email || p.phone) && (
+            {/* 결정권자가 아직 없을 때만 안내 한 줄 — 정하면 사라져요 */}
+            {people.length > 0 && !people.some((p) => p.confirm) && (
+              <p className="hang mt-1.5 text-xs text-neutral-500">
+                <span className="hang-i" aria-hidden><DeciderIcon /></span>왕관을 누르면 결정권자가 되고, 컨펌 상태를 정할 수 있어요
+              </p>
+            )}
+            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-500">예: 대표 김OO <DeciderIcon /> 결정권자 · 디자인 민지 · 회계 준호</p>}
+            {people.some((p) => p.email || p.phone || p.contacts?.length) && (
               <p className="mt-1 text-xs text-neutral-500">연락처는 이 브라우저에만 저장돼요. [백업 내려받기]로 받은 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
             )}
+          </section>
+
+          {/* 🔗 공유 공간 (D224): 웹하드 · 피그마 · 노션 … 주소만, 비밀번호는 안 적어요 */}
+          <section>
+            <p className={label}>
+              <Icon name="link" /> 공유 공간
+              <span className="font-normal text-neutral-500">웹하드 · 피그마 · 노션 등 주소</span>
+            </p>
+            {shares.length > 0 && (
+              <ul className="flex flex-col gap-1.5">
+                {shares.map((x, k) => (
+                  <li key={k} className="flex items-center gap-1.5">
+                    <input
+                      aria-label={`공유 공간 ${k + 1} 주소`}
+                      value={x.url}
+                      maxLength={500}
+                      inputMode="url"
+                      onChange={(e) => setShare(k, { url: e.target.value })}
+                      placeholder="주소 붙여 넣기"
+                      aria-invalid={!!x.url.trim() && !linkOf(x.url)}
+                      className={`${cell} min-w-0 flex-[3] ${x.url.trim() && !linkOf(x.url) ? "border-red-400" : ""}`}
+                    />
+                    <input
+                      aria-label={`공유 공간 ${k + 1} 이름`}
+                      value={x.name ?? ""}
+                      maxLength={SHARE_NAME_LEN}
+                      onChange={(e) => setShare(k, { name: e.target.value })}
+                      placeholder={x.url.trim() ? placeOf(x.url) : "이름 (선택)"}
+                      className={`${cell} min-w-0 flex-[2]`}
+                    />
+                    <button type="button" aria-label={`공유 공간 ${k + 1} 빼기`} onClick={() => setShares((list) => list.filter((_, m) => m !== k))} className="h-8 w-8 shrink-0 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {shares.length < SHARES_MAX && (
+              <button type="button" onClick={() => setShares((list) => [...list, { url: "" }])} className={`${shares.length ? "mt-1.5" : ""} text-sm text-neutral-600 hover:underline`}>
+                ＋ 공유 주소 더하기
+              </button>
+            )}
+            {shares.length > 0 && <p className="mt-1 text-xs text-neutral-500">주소만 적어요. 비밀번호는 적지 마세요 — 백업 파일에 그대로 들어가요.</p>}
           </section>
 
           {/* 설명 (D33) */}
@@ -748,10 +927,45 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               value={note}
               maxLength={NOTE_MAX}
               rows={3}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setNoteWas(null);
+              }}
               placeholder="예: 숫자를 크게 쓰는 포스터, 보라·주황 톤"
               className={`${field} resize-none`}
             />
+            {/* 📋 길게 쓴 설명 → 목록 (D225): 누를 때만 바뀌고, 저장 전엔 되돌릴 수 있어요 · 모양은 - 또는 1. */}
+            {(canListify(note) || isList(note)) && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-600">
+                <span>
+                  <Icon name="list" /> {isList(note) ? "목록 모양" : "목록으로 정리"}
+                </span>
+                <span role="group" aria-label="목록 모양" className="inline-flex rounded-full bg-neutral-100 p-0.5">
+                  {(["-", "1."] as const).map((st) => {
+                    const on = isList(note) && styleOf(note) === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          if (noteWas === null) setNoteWas(note);
+                          setNote(isList(note) ? restyle(note, st) : listify(note, st));
+                        }}
+                        className={`min-h-6 rounded-full px-2.5 tabular-nums ${on ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                      >
+                        {st === "-" ? "- 점" : "1. 번호"}
+                      </button>
+                    );
+                  })}
+                </span>
+                {noteWas !== null && (
+                  <button type="button" onClick={() => { setNote(noteWas); setNoteWas(null); }} className="min-h-6 hover:underline">
+                    <Icon name="retry" /> 원래 글로
+                  </button>
+                )}
+              </div>
+            )}
           </section>
         </div>
         {asking ? (

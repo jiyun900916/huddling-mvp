@@ -2,11 +2,12 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
-import type { Asset, CheckLine, Board, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
+import type { Asset, CheckLine, Board, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
+import { cleanContacts, cleanShares } from "./contacts";
 
 const DB_NAME = "repick";
 const DB_VERSION = 3; // 2: 🗺️ boards 칸 (D38) · 3: 내 스티커 · 글꼴 assets 칸 (D100)
@@ -1628,6 +1629,7 @@ export type DrawerInfo = {
   ownerKind?: Drawer["ownerKind"];
   owner?: string;
   people?: Drawer["people"];
+  shares?: Drawer["shares"];
   status?: Drawer["status"];
   labelPhoto?: Drawer["labelPhoto"];
   labelPickId?: Drawer["labelPickId"];
@@ -1674,17 +1676,38 @@ export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promis
         return {
           role: p.role.trim().slice(0, 12),
           name: p.name.trim().slice(0, 20),
-          ...(p.confirm ? { confirm: true } : {}),
+          ...(p.confirm ? { confirm: true, ...(p.confirmState && p.confirmState !== "wait" ? { confirmState: p.confirmState } : {}) } : {}),
           ...(isEmail(email) ? { email } : {}), // 모양이 틀린 이메일은 빼요 (D51)
           ...(phone ? { phone } : {}),
+          ...(cleanContacts(p.contacts).length ? { contacts: cleanContacts(p.contacts) } : {}), // 💬 (D224)
         };
       })
       .filter((p) => p.name)
       .slice(0, PEOPLE_MAX),
+    shares: cleanShares(info.shares ?? drawer.shares), // 🔗 (D224)
     periodText: (info.periodText ?? "").trim().slice(0, 30),
     hoverShows: first ? "note" : drawer.hoverShows,
     updatedAt: now(),
   } satisfies Drawer));
+  await finished(tx);
+  emitChange();
+}
+
+/** 👑 결정권자의 컨펌 상태만 바꿔요 (D226) — 프로젝트 화면에서 바로 */
+export async function setConfirmState(drawerId: string, index: number, state: ConfirmState): Promise<void> {
+  const safe = await holdFiles("drawers", [drawerId]);
+  const db = await openDb();
+  const tx = db.transaction("drawers", "readwrite");
+  const store = tx.objectStore("drawers");
+  const drawer = (await done(store.get(drawerId))) as Drawer | undefined;
+  if (!drawer?.people?.[index]) return;
+  const people = drawer.people.map((p, i) => {
+    if (i !== index) return p;
+    const { confirmState: _was, ...rest } = p;
+    void _was;
+    return state === "wait" ? rest : { ...rest, confirmState: state };
+  });
+  store.put(safe({ ...drawer, people, updatedAt: now() } satisfies Drawer));
   await finished(tx);
   emitChange();
 }
