@@ -71,7 +71,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         aria-expanded={open}
         disabled={busy}
         onClick={toggle}
-        aria-label="프로젝트 백업 메뉴"
+        aria-label="프로젝트 백업"
         className={`flex h-8 items-center gap-1 rounded-lg max-sm:w-8 max-sm:justify-center max-sm:px-0 border bg-white px-3 font-medium text-neutral-700 shadow-sm hover:border-neutral-400 disabled:opacity-50 ${open ? "border-neutral-500" : "border-neutral-200"}`}
       >
         {busy ? (
