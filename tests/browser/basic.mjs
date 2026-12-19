@@ -238,7 +238,7 @@ for (const n of names) {
   await step("펼친 줄에도 연필 (D137)", async () => {
     const must = (ok, why) => { if (!ok) throw new Error(why); };
     await page.goto(SITE); await page.waitForTimeout(1500);
-    const row = page.getByRole("region", { name: "모음 프로젝트", exact: true }), pen = row.getByRole("button", { name: /프로젝트 정보 (고치기|적기)/ }), dlg = page.getByRole("dialog", { name: /프로젝트 정보/ });
+    const row = page.getByRole("region", { name: "모음 프로젝트", exact: true }), pen = row.getByRole("button", { name: /프로젝트 정보 (수정|고치기|적기)/ }), dlg = page.getByRole("dialog", { name: /프로젝트 정보/ });
     await row.scrollIntoViewIfNeeded(); must((await pen.count()) === (n === "iphone" ? 0 : 1), "접힌 줄은 필름통 연필만");
     await row.getByRole("button", { name: "모음 펼치기", exact: true }).click(); await page.waitForTimeout(300); must((await pen.count()) === 1, "펼친 줄에 연필 하나"); await page.screenshot({ path: `look-${n}.png` });
     await pen.click(); await dlg.waitFor(); await dlg.getByRole("button", { name: "닫기", exact: true }).click(); await dlg.waitFor({ state: "detached" });
