@@ -85,6 +85,7 @@ const PATHS = {
   mail: "M3.5 5.5h17v13h-17zM3.5 6.5l8.5 7 8.5-7",
   // 크게 보기 (D199)
   close: "M6 6l12 12M18 6 6 18",
+  menu: "M4 7h16M4 12h16M4 17h16", // ☰ 폰 맨 위 메뉴
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   layoutSide: "M3.5 5h17v14h-17zM14.5 5v14",

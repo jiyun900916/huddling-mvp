@@ -548,11 +548,11 @@ export default function DrawerShelves({
           </div>
         </div>
         <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
           {drawers.some((d) => !d.deletedAt) && <AddMenu into={drawers.filter((d) => !d.deletedAt)} stage="all" bar />}
           {picks.length > 0 && (
-            <button type="button" onClick={() => setBringing(true)} className="h-9 shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400">
+            <button type="button" onClick={() => setBringing(true)} className="h-9 shrink-0 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm hover:border-neutral-400 max-sm:px-2.5">
               <Icon name="select" /> 프로젝트에 담기
             </button>
           )}

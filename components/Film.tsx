@@ -134,12 +134,13 @@ export function FilmCan({ color, own, size = "sm" }: { color: string; own?: bool
 const holes =
   "pointer-events-none absolute inset-x-2 h-1 [background-image:repeating-linear-gradient(90deg,white_0_5px,transparent_5px_10px)] sm:h-[5px] sm:[background-image:repeating-linear-gradient(90deg,white_0_7px,transparent_7px_14px)]";
 
+// attached: 통(둥근 모서리 12px) 밑으로 12px 들어가 이어져요 — 모서리 뒤에 틈이 안 보이게 (사용자 2026-12-19)
 export function FilmStrip({ children, attached }: { children: ReactNode; attached?: boolean }) {
   return (
-    <div className={`relative min-w-0 flex-1 ${attached ? "-ml-1 rounded-r-lg pl-2.5 sm:pl-3" : "rounded-lg pl-1.5 sm:pl-2"} bg-neutral-100 pr-1.5 py-3 ring-1 ring-neutral-200 sm:pr-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]`}>
-      <span aria-hidden className={`${holes} top-1 sm:top-[5px]`} />
+    <div className={`relative min-w-0 flex-1 ${attached ? "-ml-3 rounded-r-lg pl-[18px] sm:pl-5" : "rounded-lg pl-1.5 sm:pl-2"} bg-neutral-100 pr-1.5 py-3 ring-1 ring-neutral-200 sm:pr-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]`}>
+      <span aria-hidden className={`${holes} top-1 sm:top-[5px] ${attached ? "left-4" : ""}`} />
       {children}
-      <span aria-hidden className={`${holes} bottom-1 sm:bottom-[5px]`} />
+      <span aria-hidden className={`${holes} bottom-1 sm:bottom-[5px] ${attached ? "left-4" : ""}`} />
     </div>
   );
 }

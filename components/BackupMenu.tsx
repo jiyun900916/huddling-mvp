@@ -17,7 +17,8 @@ type Row = { drawer: Drawer; count: number };
 /** 12.3MB · 1.2GB */
 const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)}GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1e3))}KB`);
 
-export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDownload: (ids?: string[]) => void }) {
+// 폰(640px 아래)에서는 맨 위 줄이 좁아서 [☰] 하나로 보이고, 메뉴 안에 [백업 불러오기]도 들어가요 (사용자 2026-12-19: 로고 · 로그인 · ☰)
+export default function BackupMenu({ busy, onDownload, onRestore }: { busy: boolean; onDownload: (ids?: string[]) => void; onRestore?: () => void }) {
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -70,16 +71,18 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
         aria-expanded={open}
         disabled={busy}
         onClick={toggle}
-        className={`flex h-8 items-center gap-1 rounded-lg border bg-white px-3 font-medium text-neutral-700 shadow-sm hover:border-neutral-400 disabled:opacity-50 ${open ? "border-neutral-500" : "border-neutral-200"}`}
+        aria-label="프로젝트 백업 메뉴"
+        className={`flex h-8 items-center gap-1 rounded-lg max-sm:w-8 max-sm:justify-center max-sm:px-0 border bg-white px-3 font-medium text-neutral-700 shadow-sm hover:border-neutral-400 disabled:opacity-50 ${open ? "border-neutral-500" : "border-neutral-200"}`}
       >
         {busy ? (
           "만드는 중…"
         ) : (
           <>
-            <span>
-              <Icon name="box" /> <span className="hidden sm:inline">프로젝트 </span>백업
+            <span className="max-sm:hidden">
+              <Icon name="box" /> 프로젝트 백업
             </span>
-            <ToolArrow up={open} />
+            <span className="max-sm:hidden"><ToolArrow up={open} /></span>
+            <span className="sm:hidden"><Icon name="menu" className="h-[1.35em] w-[1.35em]" /></span>
           </>
         )}
       </button>
@@ -118,6 +121,12 @@ export default function BackupMenu({ busy, onDownload }: { busy: boolean; onDown
                 {on.length ? `${on.length}개 백업` : "프로젝트를 골라 주세요"}
               </button>
             </div>
+          )}
+          {onRestore && (
+            <button type="button" onClick={() => { setOpen(false); onRestore(); }} className={`${line} sm:hidden`}>
+              <Icon name="inbox" />
+              <span className="flex-1">백업 불러오기</span>
+            </button>
           )}
           {space && (() => {
             const pct = Math.min(100, (space.used / space.quota) * 100);

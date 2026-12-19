@@ -79,8 +79,8 @@ export default function GuestBar() {
           {/* 폰은 자리가 좁아 초록 점만 (읽기 프로그램엔 글로 읽혀요) */}
           <span className="max-sm:sr-only">체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span></span>
         </span>
-        <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} />
-        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 ${TOP_PILL}`}>
+        <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} />
+        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 max-sm:hidden ${TOP_PILL}`}>
           <Icon name="inbox" /> 백업 불러오기
         </button>
         <input

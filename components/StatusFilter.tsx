@@ -15,6 +15,8 @@ export const statusOf = (d: Drawer): StatusKey => d.status ?? "none";
 export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawer[]; on: StatusKey[]; onChange: (next: StatusKey[]) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // 메뉴(240px)가 화면 왼쪽 밖으로 나가면 버튼 왼쪽에 맞춰 오른쪽으로 펼쳐요 (창이 좁을 때 잘림 막기)
+  const [toRight, setToRight] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +38,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
   const row = (k: StatusKey) => {
     const n = count(k);
     return (
-      <label key={k} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 hover:bg-neutral-100">
+      <label key={k} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 hover:bg-neutral-100">
         <input
           type="checkbox"
           checked={on.includes(k)}
@@ -58,7 +60,11 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={`상태로 거르기: ${label}`}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          const r = box.current?.getBoundingClientRect();
+          setToRight(!!r && r.right - 240 < 8);
+          setOpen(!open);
+        }}
         className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium shadow-sm ${
           open || on.length ? "border-[#F5B91F] bg-[#FFF8E6] text-neutral-900" : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
         }`}
@@ -69,12 +75,12 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
         <ToolArrow up={open} />
       </button>
       {open && (
-        <div role="group" aria-label="보고 싶은 상태" className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm shadow-xl max-sm:left-0 max-sm:right-auto">
+        <div role="group" aria-label="보고 싶은 상태" className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1rem)] rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm shadow-xl max-sm:left-0 max-sm:right-auto ${toRight ? "left-0" : "right-0"}`}>
           <button
             type="button"
             onClick={() => onChange([])}
             aria-pressed={!on.length}
-            className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left hover:bg-neutral-100 ${!on.length ? "font-semibold" : ""}`}
+            className={`flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left hover:bg-neutral-100 ${!on.length ? "font-semibold" : ""}`}
           >
             <span className="flex-1">모든 상태</span>
             <span className="text-xs text-neutral-400">{drawers.length}</span>
@@ -91,7 +97,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
                   type="button"
                   aria-expanded={more}
                   onClick={() => setMore(!more)}
-                  className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+                  className="flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
                 >
                   <span className="flex-1">프로젝트 없는 상태 보기</span>
                   <ToolArrow up={more} />
