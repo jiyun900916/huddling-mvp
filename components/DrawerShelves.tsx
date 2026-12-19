@@ -9,6 +9,8 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
+import SampleHideDialog from "./SampleHideDialog";
+import { useHiddenSamples } from "./useHiddenSamples";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Icon, { IconText } from "./Icon";
@@ -401,6 +403,8 @@ export default function DrawerShelves({
 }) {
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
+  const [hidden, changeHidden] = useHiddenSamples(); // 🎁 예시 숨기기 · 보이기 (D235)
+  const [hideAsk, setHideAsk] = useState<"hide" | "show" | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [stages, setStages] = useState<Record<string, ShelfStage>>({}); // 🏷️ 드로어마다 종류 (D56)
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
@@ -470,50 +474,85 @@ export default function DrawerShelves({
     void setMemoShelf(id, on);
   }, []);
 
+  // 🎁 예시에만 있는 자료는 [전체]에도 세지도 않아요 (D234) — 예시 묶음에서만 보여요
+  const ownPicks = useMemo(() => {
+    const sampleIds = new Set(allDrawers.filter((d) => d.sample).map((d) => d.id));
+    return picks.filter((p) => !(p.drawerIds.length > 0 && p.drawerIds.every((id) => sampleIds.has(id))));
+  }, [picks, allDrawers]);
+
   // 두 보기가 같은 목록을 그려요 (D122): 📚 전체 · 프로젝트마다 · 📂 어느 프로젝트에도 없는 자료 (D27 · D97)
   const shelves = useMemo<ShelfData[]>(() => {
     const live = new Set(drawers.map((d) => d.id));
     const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
     const filtering = statusOn.length > 0;
     return [
-      ...(filtering ? [] : [{ id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(picks, drawers, period) : picks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } }]),
+      ...(filtering || (!ownPicks.length && drawers.every((d) => d.sample)) ? [] : [{ id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(ownPicks, drawers, period) : ownPicks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } }]),
       ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
       ...(loose.length && !filtering ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
     ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));
-  }, [picks, drawers, stages, changeStage, period, wholeColor, changeWhole, statusOn.length]);
+  }, [picks, ownPicks, drawers, stages, changeStage, period, wholeColor, changeWhole, statusOn.length]);
 
   if (view === null) return <Loading shape="home" />;
 
-  // 🔢 숫자는 내 것만 세고, 예시는 옆에 작게 (D232)
-  const sampleIds = new Set(allDrawers.filter((d) => d.sample).map((d) => d.id));
+  // 🔢 숫자는 내 것만 세요 (D232 · D234 1안 — 예시는 [예시 프로젝트 보기 ›]로만)
   const mineDrawers = drawers.filter((d) => !d.sample).length;
   const sampleDrawers = drawers.length - mineDrawers;
-  const onlySample = (p: Pick) => p.drawerIds.length > 0 && p.drawerIds.every((id) => sampleIds.has(id));
-  const minePicks = picks.filter((p) => !onlySample(p)).length;
-  const samplePicks = picks.length - minePicks;
-  const firstSample = shelves.find((x) => x.drawer?.sample)?.id;
+  const minePicks = ownPicks.length;
+  const sampleList = drawers.filter((d) => d.sample);
+  const isHidden = (d?: Drawer | null) => !!d?.sample && hidden.ids.includes(d.id);
+  const anyHidden = sampleList.some((d) => hidden.ids.includes(d.id)) || hidden.band;
+  const firstSample = shelves.find((x) => x.drawer?.sample && !isHidden(x.drawer))?.id;
   const hasPicks = picks.length > 0; // 자료가 하나도 없으면 상태 · 보기 · 보내기를 숨겨요 (쓸 게 없어서)
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-      <h2 className="flex items-baseline gap-2 text-lg font-bold text-neutral-900">
-        내 프로젝트<span className="text-sm font-medium text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
-        {!statusOn.length && sampleDrawers > 0 && <span className="text-xs font-normal text-neutral-400">+ 예시 {sampleDrawers}</span>}
-      </h2>
-      {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) */}
-      {picks.length > 0 && (
+      {/* 글자 우선순위 (D234 · 사용자): 제목(18 굵게 · 진하게) > 전체 자료(14 중간 · 조금 연하게) > 숫자(14 보통 · 보조) > 예시 보기(13 보통 · 보조) */}
+      <div className="flex min-w-0 flex-wrap items-center">
+        <h2 className="flex items-baseline gap-1.5 text-lg font-bold text-neutral-900">
+          내 프로젝트<span className="text-sm font-normal text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
+        </h2>
+        {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) · 바탕 없이, 마우스를 올리면 연한 회색 */}
+        {(
+          <>
+            <span aria-hidden className="mx-4 h-3.5 w-px bg-neutral-200" />
+            <button
+              type="button"
+              onClick={() => {
+                choose("shelves");
+                setTimeout(() => document.getElementById("shelf-all")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+              }}
+              className="-mx-2 h-8 shrink-0 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+            >
+              전체 자료 <span className="font-normal text-neutral-500">{minePicks}</span>
+            </button>
+          </>
+        )}
+      </div>
+      {/* 🎁 예시 숨기기 · 보이기 (D235): [예시 모두 지우기]와 달리 지우지 않고 홈에서만 안 보이게 · 골라서 또는 모두 */}
+      {sampleDrawers > 0 && (
         <button
           type="button"
-          onClick={() => {
-            choose("shelves");
-            setTimeout(() => document.getElementById("shelf-all")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-          }}
-          className="ml-1 h-8 shrink-0 rounded-lg bg-neutral-100 px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-200"
+          onClick={() => setHideAsk(anyHidden ? "show" : "hide")}
+          className="ml-6 flex shrink-0 items-center gap-1 rounded px-1 text-[13px] text-neutral-500 hover:text-neutral-900"
         >
-          전체 자료 <span className="text-neutral-600">{minePicks}</span>
-          {samplePicks > 0 && <span className="ml-1 text-xs font-normal text-neutral-400">+ 예시 {samplePicks}</span>}
+          <Icon name={anyHidden ? "eye" : "eyeOff"} /> {anyHidden ? "예시 프로젝트 보기" : "예시 프로젝트 숨기기"}
         </button>
+      )}
+      {hideAsk && (
+        <SampleHideDialog
+          mode={hideAsk}
+          samples={sampleList}
+          hidden={hidden}
+          onChange={(h) => {
+            void changeHidden(h);
+            if (hideAsk === "show") {
+              choose("shelves");
+              setTimeout(() => document.getElementById("samples-mine")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+            }
+          }}
+          onClose={() => setHideAsk(null)}
+        />
       )}
       {editingWhole && <WholeDialog now={period} nowColor={wholeColor} picks={picks} drawers={drawers} onSave={changeWhole} onClose={() => setEditingWhole(false)} />}
       {/* 오른쪽: 상태 · 보기 | 담기 · 새 프로젝트 (폰은 두 줄로 나눠요) */}
@@ -578,18 +617,19 @@ export default function DrawerShelves({
     );
   }
 
+  const chipDrawers = drawers.filter((d) => !isHidden(d));
   return (
     <div className="flex w-full max-w-[1104px] flex-col gap-8">
       <div className="-mb-4 flex flex-col gap-3">
         {switcher}
         {noneFound}
         {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
-        {drawers.length >= 2 && (
+        {chipDrawers.length >= 2 && (
           <nav
             aria-label="프로젝트 바로가기"
             className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {drawers.map((d) => (
+            {chipDrawers.map((d) => (
               <button
                 key={d.id}
                 type="button"
@@ -606,11 +646,17 @@ export default function DrawerShelves({
           </nav>
         )}
       </div>
-      {shelves.map((s) => (
+      {/* 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) */}
+      {shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
+        <p className="rounded-xl bg-neutral-50 px-5 py-10 text-center text-sm text-neutral-500">
+          예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 프로젝트 보기]로 다시 볼 수 있어요.
+        </p>
+      )}
+      {shelves.filter((x) => !isHidden(x.drawer)).map((s) => (
         <Fragment key={s.id}>
         {s.id === firstSample && (
-          <div className="-mb-4 flex items-center gap-3 pt-2">
-            <h2 className="text-base font-bold text-neutral-500">예시 프로젝트</h2>
+          <div id="samples-mine" className="-mb-4 flex scroll-mt-20 items-center gap-3 pt-2">
+            <h2 className="text-base font-bold text-neutral-500">열어 본 예시</h2>
             <span className="text-sm text-neutral-400">둘러보기용이에요 · 지워도 괜찮아요</span>
             <span aria-hidden className="h-px flex-1 bg-neutral-200" />
           </div>

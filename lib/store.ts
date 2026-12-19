@@ -1527,6 +1527,16 @@ export async function getFirstVisitDay(): Promise<string> {
   return day;
 }
 
+// ---------- 🎁 홈에서 예시 프로젝트 껐다 켰다 (D235) ----------
+/** 홈에서 안 보이게 한 예시: 열어 본 예시 프로젝트 id들 + 맨 아래 예시 고르는 칸(band). 예시는 지워지지 않아요 */
+export type HiddenSamples = { ids: string[]; band: boolean };
+export async function getHiddenSamples(): Promise<HiddenSamples> {
+  return (await getSetting<HiddenSamples>("hiddenSamples")) ?? { ids: [], band: false };
+}
+export async function setHiddenSamples(h: HiddenSamples): Promise<void> {
+  await setSetting("hiddenSamples", h);
+}
+
 // ---------- 🧹 자동 정리 설정 (D149) ----------
 
 /** 마지막에 고른 트리 방향과 기울기. 다음에 정리할 때 그대로 써요 */

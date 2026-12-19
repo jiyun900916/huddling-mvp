@@ -25,7 +25,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     if (await help.isVisible()) await help.click();
     // 리모컨에서 새 프로젝트 · 담기 (D139)
     const nav = page.getByRole("navigation", { name: "프로젝트 리모컨" });
-    for (const [btn, win] of [["새 프로젝트 만들기", "새 프로젝트 만들기"], ["자료 보내기", "자료 보내기"]]) {
+    for (const [btn, win] of [["새 프로젝트 만들기", "새 프로젝트 만들기"], ["자료 복사·이동", "자료 복사·이동"]]) {
       await page.getByRole("button", { name: "리모컨 · 도움말" }).click();
       await nav.getByRole("button", { name: new RegExp(btn) }).click();
       const win1 = page.getByRole("dialog", { name: win });

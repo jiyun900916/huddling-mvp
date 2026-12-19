@@ -10,6 +10,7 @@ import { askUser } from "./DoneAsk";
 import { StateIcon, stateName, stateTextColor } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import Icon from "./Icon";
+import { useHiddenSamples } from "./useHiddenSamples";
 import { SAMPLES, removeAllSamples, type SampleKey } from "./sampleDrawer";
 import type { Drawer } from "@/lib/types";
 import { UsageLink } from "./UsageGuide";
@@ -17,6 +18,7 @@ import { UsageLink } from "./UsageGuide";
 /** band: 첫 방문 홈에서 아래를 회색 띠로 꽉 채워요 (피그마 시안 A 참고) */
 export default function SampleShelf({ drawers, making, onMake, band }: { drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void; band?: boolean }) {
   const [more, setMore] = useState(false);
+  const [hidden] = useHiddenSamples();
   const [open, setOpen] = useState(false); // 프로젝트가 있는 홈에서 예시 펼치기
   const has = (name: string) => drawers.some((d) => d.sample && d.name === name);
   const missing = SAMPLES.filter((s) => !has(s.spec.name));
@@ -24,6 +26,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
   const extra = missing.filter((s) => !s.spec.basic);
   const anyMade = drawers.some((d) => d.sample);
   if (!missing.length && !anyMade) return null;
+  if (anyMade && hidden.band) return null; // 🎁 숨기기에서 고른 칸 (D235) · 예시가 하나도 없으면 다시 보여요
   const shown = more ? [...basic, ...extra] : basic;
 
   const body = (
@@ -56,9 +59,9 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                   if (!again) break; // 남은 예시는 홈 목록에 그대로 보여요
                 }
               }}
-              className="h-8 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600"
+              className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600"
             >
-              예시 모두 지우기
+              <Icon name="trash" /> 예시 모두 지우기
             </button>
           )}
         </span>

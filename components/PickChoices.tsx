@@ -18,7 +18,7 @@ type View = "grid" | "list";
 export type Kind = PickStage | "doc" | "all";
 const KEY = "bring"; // 정렬 · 보기를 기억하는 자리 (프로젝트마다가 아니라 하나로)
 
-const TOOL = "rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100";
+const TOOL = "rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 max-sm:min-h-11"; // 폰은 손가락으로 누르기 쉽게 44px (D236)
 const VIEWS: [View, string][] = [
   ["grid", "미리보기"],
   ["list", "목록"],
