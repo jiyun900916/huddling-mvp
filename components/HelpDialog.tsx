@@ -991,7 +991,7 @@ function RealChip({ label }: { label: string }) {
   return (
     <span className={CHIP}>
       {ic === "starOff" && (
-        <span className="flex text-neutral-400">
+        <span className="flex text-neutral-500">
           <Icon name="star" />
         </span>
       )}
@@ -1163,7 +1163,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
               {a.path.map((x, i) => (
                 <Fragment key={x}>
                   {i > 0 && (
-                    <span aria-hidden className="text-neutral-400">
+                    <span aria-hidden className="text-neutral-500">
                       <Icon name="next" />
                     </span>
                   )}
@@ -1243,7 +1243,7 @@ function BackupCard({
                   type="button"
                   disabled={!t}
                   onClick={() => t && onTour(t)}
-                  className={`group/tour flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-neutral-50 ${ok ? "text-neutral-400 hover:text-neutral-900" : ""}`}
+                  className={`group/tour flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-neutral-50 ${ok ? "text-neutral-500 hover:text-neutral-900" : ""}`}
                 >
                   <span
                     aria-hidden
@@ -1257,7 +1257,7 @@ function BackupCard({
                   </span>
                   <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#1E2B45]">
                     {ok ? (
-                      <span className="text-neutral-400 group-hover/tour:text-[#1E2B45]">
+                      <span className="text-neutral-500 group-hover/tour:text-[#1E2B45]">
                         다시 하기
                       </span>
                     ) : (
@@ -1533,7 +1533,7 @@ function Contact({
           onBlur={() => setSeen((v) => ({ ...v, kind: true }))}
           aria-invalid={!!show("kind")}
           aria-describedby="ask-kind-err"
-          className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-neutral-400"}`}
+          className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-neutral-500"}`}
         >
           <option value="" disabled>
             문의 유형을 선택해 주세요
@@ -1587,7 +1587,7 @@ function Contact({
           aria-describedby="ask-body-err"
           className={`${field(!!show("body"))} h-28 resize-none py-3 pb-7`}
         />
-        <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-neutral-400">
+        <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-neutral-500">
           {body.length.toLocaleString()} / {ASK_MAX.toLocaleString()}
         </span>
       </div>
@@ -1595,7 +1595,7 @@ function Contact({
       <div className="mt-5 flex items-baseline justify-between">
         <p className="text-sm font-semibold text-neutral-900">
           이미지 첨부{" "}
-          <span className="ml-1 text-xs font-normal text-neutral-400">
+          <span className="ml-1 text-xs font-normal text-neutral-500">
             선택
           </span>
         </p>
@@ -1703,7 +1703,7 @@ function Contact({
       <button
         type="submit"
         disabled={state === "busy"}
-        className={`mt-4 h-11 rounded-[10px] text-sm font-medium ${ready ? "bg-ink text-white hover:bg-ink-soft" : "bg-neutral-100 text-neutral-400 hover:bg-neutral-200"} disabled:opacity-60`}
+        className={`mt-4 h-11 rounded-[10px] text-sm font-medium ${ready ? "bg-ink text-white hover:bg-ink-soft" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200"} disabled:opacity-60`}
       >
         {state === "busy" ? "보내는 중…" : "문의 보내기"}
       </button>
@@ -2003,7 +2003,7 @@ function TourList({
               {t.steps.length}단계
             </span>
           )}
-          <span className="shrink-0 text-neutral-400">
+          <span className="shrink-0 text-neutral-500">
             <Icon name="next" />
           </span>
         </button>
@@ -2017,7 +2017,7 @@ function TourList({
           직접 따라 해 보세요
         </h2>
         <span
-          className={`shrink-0 text-xs font-semibold ${n ? "text-emerald-700" : "text-neutral-400"}`}
+          className={`shrink-0 text-xs font-semibold ${n ? "text-emerald-700" : "text-neutral-500"}`}
         >
           {n} / {ids.length} 완료
         </span>
@@ -2070,7 +2070,7 @@ function TourList({
                 </span>
                 <span className="flex-1">{g.label}</span>
                 <span
-                  className={`text-xs font-medium ${k ? "text-emerald-700" : "text-neutral-400"}`}
+                  className={`text-xs font-medium ${k ? "text-emerald-700" : "text-neutral-500"}`}
                 >
                   {k} / {g.ids.length}
                 </span>
@@ -2195,7 +2195,7 @@ export default function HelpDialog({
                 className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
                   tab === t.tab
                     ? "border-neutral-900 font-medium text-neutral-900"
-                    : "border-transparent text-neutral-400 hover:text-neutral-700"
+                    : "border-transparent text-neutral-500 hover:text-neutral-700"
                 }`}
               >
                 <RepickIcon name={t.icon} size={16} /> {t.label}
@@ -2233,7 +2233,7 @@ export default function HelpDialog({
           {tab === "usage" && (
             <>
               <div className="flex flex-col items-center gap-3 text-center">
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-neutral-500">
                   {step + 1} / {STEPS.length}
                 </p>
                 <RepickIcon name={s.icon} tile accent size={64} />

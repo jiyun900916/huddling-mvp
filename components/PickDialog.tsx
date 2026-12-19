@@ -306,7 +306,7 @@ export default function PickDialog({
             </span>
           </button>
         ) : (
-          <div className="mt-3 flex h-32 items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-400">
+          <div className="mt-3 flex h-32 items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-500">
             {error ? "이미지를 열지 못했어요" : "캡처 준비 중…"}
           </div>
         )}
@@ -377,7 +377,7 @@ export default function PickDialog({
         {similar.length > 0 && (
           <div className="mt-4 rounded-xl bg-neutral-50 px-3 py-2.5" role="status">
             <p className="text-sm text-neutral-700">
-              <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-neutral-400">{similar.length}개</span>
+              <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-neutral-500">{similar.length}개</span>
             </p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {places(similar.slice(0, 3)).slice(0, 3).map(({ pick, drawer }) => (
@@ -406,7 +406,7 @@ export default function PickDialog({
         <p className="mt-5 text-sm font-medium">어느 프로젝트에 담을까요?</p>
 
         {drawers === null ? (
-          <p className="mt-2 text-sm text-neutral-400">불러오는 중…</p>
+          <p className="mt-2 text-sm text-neutral-500">불러오는 중…</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             {visible.map((d) => {
@@ -426,7 +426,7 @@ export default function PickDialog({
                     {on && "✓ "}
                     {d.name}
                   </span>
-                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/70" : "text-neutral-400"}`}>완료</span>}
+                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/70" : "text-neutral-500"}`}>완료</span>}
                 </button>
               );
             })}
@@ -450,7 +450,7 @@ export default function PickDialog({
               </button>
             )}
             {filterText && visible.length === 0 && (
-              <span className="py-1.5 text-sm text-neutral-400">같은 이름의 프로젝트가 없어요</span>
+              <span className="py-1.5 text-sm text-neutral-500">같은 이름의 프로젝트가 없어요</span>
             )}
           </div>
         )}
@@ -495,7 +495,7 @@ export default function PickDialog({
         )}
 
         <label className="mt-5 block text-sm font-medium" htmlFor="pick-memo">
-          <Icon name="memo" /> 한 줄 메모 <span className="font-normal text-neutral-400">(선택)</span>
+          <Icon name="memo" /> 한 줄 메모 <span className="font-normal text-neutral-500">(선택)</span>
         </label>
         <input
           id="pick-memo"

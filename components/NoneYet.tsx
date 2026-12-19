@@ -20,7 +20,7 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
   if (onAllTime)
     return (
       <>
-        <span aria-hidden className="text-4xl leading-none text-neutral-400">
+        <span aria-hidden className="text-4xl leading-none text-neutral-500">
           <Icon name="cal" />
         </span>
         <p>이 기간에는 없어요</p>
@@ -31,13 +31,13 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
     );
   return (
     <>
-      <span aria-hidden data-none-icon className="text-4xl leading-none text-neutral-400">
+      <span aria-hidden data-none-icon className="text-4xl leading-none text-neutral-500">
         <Icon name={iconOf(stage)} />
       </span>
       <p>
         {/* 빈 프로젝트 (D212): 저장이 안 된 게 아니라 아직 담은 게 없다고 */}
         {drawerId && stage === "all" ? "아직 담은 자료가 없어요" : "아직 비어 있어요"}
-        {hint && <span className="block text-xs text-neutral-400"><IconText>{hintOf(stage)}</IconText></span>}
+        {hint && <span className="block text-xs text-neutral-500"><IconText>{hintOf(stage)}</IconText></span>}
       </p>
       {(drawerId || !!into?.length) && <AddMenu key={stage} drawerId={drawerId} into={into} stage={stage} />}
     </>
@@ -58,7 +58,7 @@ export function NoneBox({ stage, drawerId }: { stage: Stage; drawerId?: string }
 export function BoardStart({ drawerId, onBlank }: { drawerId: string; onBlank: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-12 text-center">
-      <span aria-hidden className="text-4xl leading-none text-neutral-400">
+      <span aria-hidden className="text-4xl leading-none text-neutral-500">
         <Icon name="board" />
       </span>
       <p className="text-base font-semibold text-neutral-900">첫 번째 보드를 만들어 보세요</p>

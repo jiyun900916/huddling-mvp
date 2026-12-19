@@ -9,6 +9,7 @@ import AddWays from "./AddWays";
 import Icon, { type IconName } from "./Icon";
 import { addFiles } from "./addFiles";
 import { createDrawer, listDrawers, savePick } from "@/lib/store";
+import LenHint from "./LenHint";
 
 type First = { icon: IconName; name: string } & ({ url: string } | { image: File } | { doc: File });
 
@@ -96,8 +97,9 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           placeholder="예: OO 공모전"
           className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900"
         />
+        <LenHint value={name} kind="title" />
         <p className="mb-2 mt-5 text-sm font-medium">
-          첫 자료 <span className="font-normal text-neutral-400">(나중에 넣어도 돼요)</span>
+          첫 자료 <span className="font-normal text-neutral-500">(나중에 넣어도 돼요)</span>
         </p>
         <AddWays
           onUrl={(url) => add({ icon: "link", name: url, url })}
@@ -113,7 +115,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
               <li key={i} className="flex items-center gap-2 rounded-lg bg-neutral-50 py-1 pl-3 pr-1">
                 <Icon name={it.icon} />
                 <span className="min-w-0 flex-1 truncate">{it.name}</span>
-                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setItems(items.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900">
+                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setItems(items.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
                   ✕
                 </button>
               </li>

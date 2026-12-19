@@ -203,7 +203,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           </>
         ) : finished ? (
           <>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-neutral-500">
               {total} / {total} · {tour.name} 끝
             </p>
             <h2 className="mt-1 text-base font-semibold">{tour.done.title}</h2>
@@ -227,7 +227,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-neutral-500">
                 {tour.name} · {step + 1} / {total}
               </p>
               <button type="button" onClick={onEnd} className="rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100">
@@ -241,7 +241,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             </div>
             <h2 className="mt-2.5 text-base font-semibold">{s.title}</h2>
             {s.sub && <p className="mt-0.5 text-sm text-neutral-600">{s.sub}</p>}
-            <p className="mt-2 text-xs text-neutral-400">{!box ? "화면을 준비하고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
+            <p className="mt-2 text-xs text-neutral-500">{!box ? "화면을 준비하고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
           </>
         )}
       </div>

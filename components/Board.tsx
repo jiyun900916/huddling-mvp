@@ -3845,7 +3845,7 @@ export default function Board({
               className={`flex h-7 items-center gap-1 rounded-full px-3 text-xs shadow ring-1 ring-neutral-200 ${layersOpen ? "bg-ink text-white" : "bg-white/95 text-neutral-700 hover:bg-neutral-100"}`}
             >
               ▤ 레이어
-              {items.some((s) => s.hidden) && <span className={layersOpen ? "text-neutral-300" : "text-neutral-400"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
+              {items.some((s) => s.hidden) && <span className={layersOpen ? "text-neutral-300" : "text-neutral-500"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
             </button>
             {layersOpen && (
               <div role="list" aria-label="레이어 목록" className="flex min-h-0 w-64 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-xl bg-white p-1 text-sm shadow-lg ring-1 ring-neutral-200">
@@ -3887,7 +3887,7 @@ export default function Board({
                             if (a && b) goRegion(boundsOf([a, b]));
                           } else goRegion(it);
                         }}
-                        className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left ${it.hidden ? "cursor-default text-neutral-400" : ""}`}
+                        className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left ${it.hidden ? "cursor-default text-neutral-500" : ""}`}
                       >
                         <span className="w-5 shrink-0 text-center text-xs" aria-hidden>
                           {iconOf(it)}
@@ -3921,7 +3921,7 @@ export default function Board({
                         aria-pressed={!it.hidden}
                         title={it.hidden ? "보이기" : "숨기기"}
                         onClick={() => setHidden(it.id, !it.hidden)}
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.hidden ? "text-neutral-400" : "text-neutral-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.hidden ? "text-neutral-500" : "text-neutral-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
                       >
                         <EyeIcon off={!!it.hidden} />
                       </button>
@@ -4450,7 +4450,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
             <p className="px-2.5 pb-1 pt-1.5 text-xs text-neutral-500">보드 전체 {all}개<span className="max-sm:hidden"> · 먼저 고르면 고른 것만</span></p>
           )}
           <div className="border-t border-neutral-100 px-1 pb-2 pt-2">
-            <p className="px-1.5 pb-1 text-[11px] text-neutral-400">나누는 기준</p>
+            <p className="px-1.5 pb-1 text-[11px] text-neutral-500">나누는 기준</p>
             <div role="group" aria-label="나누는 기준" className="flex rounded-lg bg-neutral-100 p-0.5">
               {BY.map(([k, label, hint]) => (
                 <button key={k} type="button" aria-pressed={by === k} title={hint} onClick={() => onBy(k)} className={`h-7 flex-1 whitespace-nowrap rounded-md text-xs ${by === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-500"}`}>
@@ -4469,7 +4469,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
           </div>
           {TIDY.map(([how, label, hint, icon]) => (
             <div key={how}>
-              {(how === "grid" || how === "gallery") && <p className="border-t border-neutral-100 px-2.5 pb-0.5 pt-2 text-[11px] text-neutral-400">{how === "grid" ? "정리하기" : "보여 주기"}</p>}
+              {(how === "grid" || how === "gallery") && <p className="border-t border-neutral-100 px-2.5 pb-0.5 pt-2 text-[11px] text-neutral-500">{how === "grid" ? "정리하기" : "보여 주기"}</p>}
               <div className="flex items-center rounded-lg hover:bg-neutral-100">
                 <button type="button" role="menuitem" aria-label={`${label} · ${hint}`} onClick={() => go(how === "tree" ? tree : how)} className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-1.5 text-left">
                   <TidyPeek how={icon} />
@@ -4546,7 +4546,7 @@ function TiltBar({ mark, slim, trial, onCancel, one, onTilt, onGap, onWay, onOpe
           <button type="button" title="이 모습으로 두어요" onClick={onClose} className="h-8 whitespace-nowrap rounded-lg bg-sky-600 px-3 font-medium text-white hover:bg-sky-700">적용</button>
         </div>
       ) : (
-        <button type="button" aria-label={tilts ? "기울기 막대 닫기" : "간격 막대 닫기"} onClick={onClose} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">✕</button>
+        <button type="button" aria-label={tilts ? "기울기 막대 닫기" : "간격 막대 닫기"} onClick={onClose} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">✕</button>
       )}
     </div>
   );

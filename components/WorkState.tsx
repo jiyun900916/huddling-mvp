@@ -120,7 +120,7 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
       className={`flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-neutral-100 focus-visible:bg-neutral-100 max-sm:h-9 ${k === state ? "bg-neutral-100 font-medium" : ""}`}
     >
       <StateIcon state={k ?? "none"} size={18} /> <span style={{ color: stateTextColor(k ?? "none") }}>{name}</span>
-      {k && MORE[k] && <span className="ml-auto text-xs font-normal text-neutral-400">{MORE[k]}</span>}
+      {k && MORE[k] && <span className="ml-auto text-xs font-normal text-neutral-500">{MORE[k]}</span>}
     </button>
   );
 
@@ -149,7 +149,7 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
             <div ref={listRef} role="menu" aria-label="진행 상태" className="fixed z-[81] flex max-h-[calc(100dvh-1rem)] w-56 flex-col overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1 text-neutral-800 shadow-lg" style={at}>
               {GROUPS.map(([name, keys], i) => (
                 <div key={name} role="group" aria-label={name} className={i ? "mt-1 border-t border-neutral-100 pt-1" : ""}>
-                  <p aria-hidden className="px-2.5 py-0.5 text-[11px] text-neutral-400">{name}</p>
+                  <p aria-hidden className="px-2.5 py-0.5 text-[11px] text-neutral-500">{name}</p>
                   {!i && onNone && row(null, "상태 없음")}
                   {keys.map((k) => row(k, stateName(k)))}
                 </div>

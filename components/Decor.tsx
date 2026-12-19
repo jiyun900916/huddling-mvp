@@ -111,7 +111,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
                 <div key={g} className="flex flex-col gap-1">
                   <p className="text-xs text-neutral-500">
                     {g}
-                    {g === "회사 생활" && <span className="text-neutral-400"> · 붙이고 글씨를 누르면 고쳐요</span>}
+                    {g === "회사 생활" && <span className="text-neutral-500"> · 붙이고 글씨를 누르면 고쳐요</span>}
                   </p>
                   <div className={`grid ${isBig(g) ? "grid-cols-3 gap-1" : "grid-cols-6 gap-0.5"}`}>
                     {STICKERS.filter((s) => s.group === g).map((s) => (

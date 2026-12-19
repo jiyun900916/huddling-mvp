@@ -81,13 +81,13 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                   <span className="flex flex-col gap-1 px-3.5 py-3">
                     <span className="flex items-center gap-2">
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-900">{making === key ? "만드는 중… (몇 초)" : spec.label}</span>
-                      <span aria-hidden className="flex items-center text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-neutral-900"><Icon name="next" /></span>
+                      <span aria-hidden className="flex items-center text-neutral-500 transition group-hover:translate-x-0.5 group-hover:text-neutral-900"><Icon name="next" /></span>
                     </span>
                     <span className="flex items-center gap-1 text-xs text-neutral-500">
                       <StateIcon state={spec.status} size={12} />
                       <span className="font-medium" style={{ color: stateTextColor(spec.status) }}>{stateName(spec.status)}</span> · {spec.field}
                     </span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                       사진 {spec.items.length} · 문서 {spec.docs.length}
                     </span>
                   </span>

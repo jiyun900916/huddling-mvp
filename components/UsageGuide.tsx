@@ -109,7 +109,7 @@ export default function UsageGuide({ onContact }: { onContact: () => void }) {
       <button type="button" onClick={onContact} className="self-start rounded-full border border-neutral-300 px-3 py-1.5 text-neutral-800 hover:border-neutral-700">
         1:1 문의로 신고하기
       </button>
-      <p className="text-xs text-neutral-400">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>
+      <p className="text-xs text-neutral-500">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>
     </div>
   );
 }

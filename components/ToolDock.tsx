@@ -589,7 +589,7 @@ export default function ToolDock({
             <span>
               <LineIcon name="focus" /> 전체 보기
             </span>{" "}
-            <span className="text-xs font-normal text-neutral-400">
+            <span className="text-xs font-normal text-neutral-500">
               Shift+1
             </span>
           </button>
@@ -609,7 +609,7 @@ export default function ToolDock({
               }}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100"
             >
-              <span className="w-4 shrink-0 text-neutral-400" aria-hidden>
+              <span className="w-4 shrink-0 text-neutral-500" aria-hidden>
                 {r.frame ? "⌗" : "◦"}
               </span>
               <span className="min-w-0 truncate">{r.name}</span>
@@ -855,7 +855,7 @@ export default function ToolDock({
                         {key && (
                           <span
                             aria-hidden
-                            className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden"
+                            className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden"
                           >
                             {key}
                           </span>
@@ -876,7 +876,7 @@ export default function ToolDock({
                   >
                     <Icon name="frame" />
                     {LABEL.frame[0]}
-                    <span aria-hidden className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden">
+                    <span aria-hidden className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden">
                       F
                     </span>
                   </button>
@@ -911,7 +911,7 @@ export default function ToolDock({
                     {key && (
                       <span
                         aria-hidden
-                        className="ml-auto text-xs font-normal text-neutral-400 max-sm:hidden"
+                        className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden"
                       >
                         {key}
                       </span>
@@ -1083,7 +1083,7 @@ export default function ToolDock({
               aria-label={LABEL.hide[1]}
               title={LABEL.hide[1]}
               onClick={() => pick("hide")}
-              className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+              className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
             >
               <Icon name="hide" />
             </button>

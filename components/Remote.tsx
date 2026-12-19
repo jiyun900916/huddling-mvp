@@ -321,7 +321,7 @@ export default function Remote() {
                     </span>
                   )}
                   {onShelves && i < 9 && (
-                    <kbd className="hidden rounded border border-neutral-200 px-1.5 text-[10px] font-normal text-neutral-400 [@media(hover:hover)]:inline">
+                    <kbd className="hidden rounded border border-neutral-200 px-1.5 text-[10px] font-normal text-neutral-500 [@media(hover:hover)]:inline">
                       {i + 1}
                     </kbd>
                   )}

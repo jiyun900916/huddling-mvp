@@ -51,7 +51,7 @@ function Origin({ name, picks, children }: { name: string; picks: Pick[]; childr
       <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-4 py-2.5">
         <Icon name="folder" className="shrink-0 text-neutral-500" />
         <h2 className="min-w-0 truncate font-semibold">{name || "이 프로젝트 자료"}</h2>
-        <span className="text-sm text-neutral-400">{picks.length}</span>
+        <span className="text-sm text-neutral-500">{picks.length}</span>
         <span className="ml-auto" />
         <SelectGroup list={picks} />
       </div>
@@ -240,7 +240,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <section className="flex flex-col gap-3" aria-label="문서">
           <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
             <h2 className="font-semibold"><Icon name="doc" /> 문서</h2>
-            <span className="text-sm text-neutral-400">{of("doc").length}</span>
+            <span className="text-sm text-neutral-500">{of("doc").length}</span>
             <SelectGroup list={of("doc")} />
             <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
               문서만 보기 <Icon name="next" />
@@ -266,12 +266,13 @@ export default function DrawerScreen({ id }: { id: string }) {
           <Icon name="prev" />
         </Link>
         <FilmCan color={drawer.color} own={drawer.colorOwn} size="md" />
-        <h1 className="min-w-0 text-xl font-semibold">
-          <button type="button" onClick={() => setEditInfo(true)} title="이름 바꾸기" className="block w-full truncate rounded-md decoration-neutral-300 underline-offset-4 hover:underline">
+        <h1 className="min-w-0 text-xl font-semibold leading-snug tracking-[-0.02em] max-sm:flex-1 max-sm:text-lg">
+          {/* 제목은 두 줄까지 보여요, 넘으면 … (design.md 글자 길이) */}
+          <button type="button" onClick={() => setEditInfo(true)} title={`${drawer.name} · 이름 바꾸기`} className="line-clamp-2 w-full break-keep text-left rounded-md decoration-neutral-300 underline-offset-4 hover:underline">
             {drawer.name}
           </button>
         </h1>
-        <span className="shrink-0 text-sm text-neutral-400">{picks.length}</span>
+        <span className="shrink-0 text-sm text-neutral-500">{picks.length}</span>
         <StatusSelect drawer={drawer} />
         {details && (
           <button

@@ -101,7 +101,7 @@ export default function BinDialog({
                   ) : (
                     <>
                       <h3 className={`min-w-0 truncate font-semibold ${g.bin ? "" : "text-neutral-500"}`}>{g.bin || NONE}</h3>
-                      <span className="text-neutral-400">{ids.length}</span>
+                      <span className="text-neutral-500">{ids.length}</span>
                       {g.bin && (
                         <>
                           <button type="button" aria-label={`${g.bin} 이름 고치기`} onClick={() => setRenaming({ from: g.bin, to: g.bin })} className={`${SMALL} ml-1 text-neutral-700 ring-neutral-300 hover:bg-neutral-100`}>이름 고치기</button>
@@ -133,7 +133,7 @@ export default function BinDialog({
           }}
         >
           <div className="flex min-h-8 items-center gap-1.5 overflow-x-auto p-px">
-            <span className={`mr-1 shrink-0 font-medium ${n ? "text-sky-700" : "text-neutral-400"}`}>{n ? `${n}개 고름` : "고른 사진 없음"}</span>
+            <span className={`mr-1 shrink-0 font-medium ${n ? "text-sky-700" : "text-neutral-500"}`}>{n ? `${n}개 고름` : "고른 사진 없음"}</span>
             {names.map((name) => (
               <button key={name} type="button" disabled={!n} onClick={() => put(name)} title={`고른 사진을 ${name}으로`} aria-label={`고른 사진을 ${name}에 넣기`} className={`${SMALL} text-neutral-800 ring-neutral-300 enabled:hover:ring-neutral-900 disabled:opacity-40`}>
                 {name}

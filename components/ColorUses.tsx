@@ -183,7 +183,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                   title="색 추가"
                   aria-haspopup="dialog"
                   onClick={(e) => setMaker({ at: e.currentTarget.getBoundingClientRect(), r })}
-                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-neutral-900 bg-neutral-100 text-neutral-900" : "border-neutral-300 text-neutral-400 hover:border-neutral-900 hover:text-neutral-900"}`}
+                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-neutral-900 bg-neutral-100 text-neutral-900" : "border-neutral-300 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"}`}
                 >
                   ＋
                 </button>
@@ -319,7 +319,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
           ＋ 새 팔레트
         </button>
       </div>
-      {sets.length ? sets.map((_, i) => row(uses.length + i)) : <p className="py-1.5 text-xs text-neutral-400">자주 쓰는 색을 모아 이름을 붙여요. 보드에서도 같이 써요</p>}
+      {sets.length ? sets.map((_, i) => row(uses.length + i)) : <p className="py-1.5 text-xs text-neutral-500">자주 쓰는 색을 모아 이름을 붙여요. 보드에서도 같이 써요</p>}
       {drag && <span aria-hidden className="pointer-events-none fixed z-[90] h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-md shadow-lg ring-2 ring-white" style={{ left: drag.x, top: drag.y, background: rows[drag.r].colors[drag.i] }} />}
       {maker && (
         <ColorMaker

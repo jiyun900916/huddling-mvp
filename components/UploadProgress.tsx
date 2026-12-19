@@ -70,7 +70,7 @@ export default function UploadProgress() {
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate">
           {n.cancelled ? "멈추는 중… (지금 파일까지만 담아요)" : `${n.total}개 중 ${Math.min(n.done + 1, n.total)}번째 담는 중`}
-          {n.name && <span className="text-neutral-400"> · {n.name}</span>}
+          {n.name && <span className="text-neutral-500"> · {n.name}</span>}
         </span>
         {!n.cancelled && n.total > 1 && (
           <button

@@ -105,21 +105,21 @@ export default function WholeDialog({
           {range && tab === "free" && (
             <div className="flex items-center gap-2">
               <input type="date" aria-label="시작일" value={range.from} onChange={(e) => e.target.value && setRange({ from: e.target.value, to: range.to > e.target.value ? range.to : e.target.value })} className={field} />
-              <span className="text-neutral-400">–</span>
+              <span className="text-neutral-500">–</span>
               <input type="date" aria-label="마지막 날" value={range.to} onChange={(e) => e.target.value && setRange({ from: range.from < e.target.value ? range.from : e.target.value, to: e.target.value })} className={field} />
             </div>
           )}
           {range && (
             <div>
               <p className="mb-1 text-neutral-500">
-                자료 {inside.length}개 <span className="text-neutral-400">· 하루라도 걸치면 함께 보여요</span>
+                자료 {inside.length}개 <span className="text-neutral-500">· 하루라도 걸치면 함께 보여요</span>
               </p>
               <ul aria-label="이 기간의 프로젝트" className="-mx-2">
                 {rows.map(({ d, n }) => (
                   <li key={d.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
                     <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                    <span className="shrink-0 text-xs text-neutral-400">{drawerIn(d, range) === null ? "기간 없음 · 담은 날로" : periodLabel(d)}</span>
+                    <span className="shrink-0 text-xs text-neutral-500">{drawerIn(d, range) === null ? "기간 없음 · 담은 날로" : periodLabel(d)}</span>
                     <span className="w-7 shrink-0 text-right text-neutral-600">{n}</span>
                   </li>
                 ))}

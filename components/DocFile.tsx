@@ -235,7 +235,7 @@ export function DocBadgeCard({ pick, small }: { pick: Pick; small?: boolean }) {
         <span className={`max-w-full px-0.5 leading-none whitespace-nowrap ${(e || "file").length > 6 ? "text-[8px] @max-[140px]:text-[7px]" : (e || "file").length > 4 ? "text-[9px] @max-[140px]:text-[8px]" : "@max-[140px]:text-[9px]"}`}>{(e || "file").toUpperCase()}</span>
       </span>
       <span className={`line-clamp-2 max-w-full break-all text-neutral-600 @max-[140px]:line-clamp-1 @max-[140px]:text-[9px] ${small ? "text-[10px]" : "text-xs"}`}>{pick.fileName}</span>
-      {!small && <span className="text-[10px] text-neutral-400 @max-[140px]:hidden">{name}</span>}
+      {!small && <span className="text-[10px] text-neutral-500 @max-[140px]:hidden">{name}</span>}
     </span>
   );
 }
@@ -469,7 +469,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
         </p>
         <p className="text-[11px] text-neutral-500">
           {link ? name : e ? `${name} · .${e}` : "확장자 없음"} · {link ? <><Icon name="link" />{" 링크"}</> : `${pick.pageCount ? `${pick.pageCount}쪽 · ` : ""}${fileSize(pick.fileSize)}`}
-          {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-400">· <Icon name="image" /> {pick.thumbPage}쪽</span>}
+          {(pick.thumbPage ?? 1) > 1 && <span className="ml-1 text-neutral-500">· <Icon name="image" /> {pick.thumbPage}쪽</span>}
           {pick.hideLook && (
             <span className="ml-1" title="가린 문서 — [⋮]에서 풀어요">
               · <Icon name="eyeOff" />
@@ -624,7 +624,7 @@ function PdfPages({ pick }: { pick: Pick }) {
         <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
           다음 쪽 ›
         </button>
-        <span className="ml-1 hidden text-xs text-neutral-400 sm:inline"><Icon name="image" /> 미리보기 {thumbPage}쪽</span>
+        <span className="ml-1 hidden text-xs text-neutral-500 sm:inline"><Icon name="image" /> 미리보기 {thumbPage}쪽</span>
       </div>
       {saved && (
         <p role="status" className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white shadow-lg">
@@ -688,10 +688,10 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2">
             <p className="min-w-0 flex-1 truncate text-sm font-medium" title={docName(cur)}>
-              {docName(cur)} <span className="font-normal text-neutral-400">· {isLink ? docLinkKind(cur.url)?.[0] : fileSize(cur.fileSize)}</span>
+              {docName(cur)} <span className="font-normal text-neutral-500">· {isLink ? docLinkKind(cur.url)?.[0] : fileSize(cur.fileSize)}</span>
             </p>
             {picks.length > 1 && (
-              <span className="text-xs text-neutral-400 tabular-nums">
+              <span className="text-xs text-neutral-500 tabular-nums">
                 {i + 1} / {picks.length}
               </span>
             )}
@@ -890,7 +890,7 @@ function QuietNote({ pick }: { pick: Pick }) {
   const kind = docLinkKind(pick.url)?.[0] ?? "";
   const who = kind.startsWith("Google") ? "Google" : kind === "노션" ? "노션" : kind === "MS 오피스" ? "Microsoft" : null;
   if (!who) return null;
-  return <p className="mt-1 text-[11px] text-neutral-400">{who} 계정을 연결하면 여기서도 미리보기가 보여요 · 준비 중</p>;
+  return <p className="mt-1 text-[11px] text-neutral-500">{who} 계정을 연결하면 여기서도 미리보기가 보여요 · 준비 중</p>;
 }
 
 /** 📖 아이콘에 마우스를 올리면 뜨는 작은 미리보기 창 (D66) */

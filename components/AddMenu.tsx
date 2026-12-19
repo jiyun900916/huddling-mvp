@@ -177,7 +177,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
                 <>
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
                   <span className="min-w-0 truncate">{d.name}</span>
-                  {isDone(d) && <span className="shrink-0 text-xs text-neutral-400">완료</span>}
+                  {isDone(d) && <span className="shrink-0 text-xs text-neutral-500">완료</span>}
                 </>
               );
               return step === "addTo" ? (

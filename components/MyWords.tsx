@@ -78,7 +78,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
             {mine.map((w) => (
               <span key={w} className={`${chip} border-neutral-300 bg-white text-neutral-800`}>
                 {w}
-                <button type="button" aria-label={`‘${w}’ 빼기`} title="같은 말에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-400 hover:text-neutral-800">
+                <button type="button" aria-label={`‘${w}’ 빼기`} title="같은 말에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
                   ×
                 </button>
               </span>
@@ -100,7 +100,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
           </button>
         )}
       </div>
-      {known.length > 0 && mine.length === 0 && !adding && <p className="text-xs text-neutral-400">기본으로 아는 말: {known.join(" · ")}</p>}
+      {known.length > 0 && mine.length === 0 && !adding && <p className="text-xs text-neutral-500">기본으로 아는 말: {known.join(" · ")}</p>}
       {adding && (
         <form
           className="flex flex-wrap items-center gap-1.5"
@@ -132,7 +132,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
           {groups.map((g) => (
             <li key={g.join("|")} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-neutral-700">{g.join(" = ")}</span>
-              <button type="button" onClick={() => onChange(groups.filter((x) => x !== g))} className="shrink-0 rounded px-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-800">
+              <button type="button" onClick={() => onChange(groups.filter((x) => x !== g))} className="shrink-0 rounded px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800">
                 지우기
               </button>
             </li>

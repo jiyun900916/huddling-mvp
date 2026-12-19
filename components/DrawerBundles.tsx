@@ -44,7 +44,7 @@ function ago(iso?: string | null): string {
 function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark: boolean }) {
   const memos = picks.filter((p) => p.memo.trim()).slice(0, 3);
   const showNote = drawer.hoverShows === "note";
-  const muted = dark ? "text-white/60" : "text-neutral-400";
+  const muted = dark ? "text-white/60" : "text-neutral-500";
   const last = ago(drawer.lastUsedAt ?? picks[0]?.createdAt);
   return (
     <>
@@ -303,7 +303,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       <div className="border-b border-neutral-100 px-3 pb-2 pt-1.5 text-xs leading-relaxed text-neutral-700 [@media(hover:hover)]:hidden">
         <Preview drawer={drawer} picks={picks} dark={false} />
       </div>
-      <p className="px-3 pb-1 pt-1.5 text-xs text-neutral-400">미리보기에 보일 것</p>
+      <p className="px-3 pb-1 pt-1.5 text-xs text-neutral-500">미리보기에 보일 것</p>
       {(
         [
           ["memos", "[:memo:] 사진 메모"],
@@ -338,7 +338,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       </button>
       {(picks.length >= 2 || chosen) && (
         <>
-          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-400">표지</p>
+          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-500">표지</p>
           {(
             [
               ["single", "▢ 최근 1장"],
@@ -364,7 +364,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
             );
           })}
           {chosen && (
-            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-400"><Icon name="pin" /> 지금은 {card ? "올린 썸네일" : "직접 고른 표지"}예요. 위를 고르면 풀려요.</p>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-500"><Icon name="pin" /> 지금은 {card ? "올린 썸네일" : "직접 고른 표지"}예요. 위를 고르면 풀려요.</p>
           )}
         </>
       )}
@@ -385,7 +385,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       {/* ↕ 보이는 위치 (D172): 사진 한 장 표지일 때 */}
       {single && (
         <>
-          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-400">보이는 위치</p>
+          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-500">보이는 위치</p>
           <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
             {POS_PRESETS.map(([label, p]) => {
               const on = preset?.[0] === label;

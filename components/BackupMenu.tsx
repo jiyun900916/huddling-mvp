@@ -91,7 +91,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
           <button type="button" disabled={!rows} onClick={() => go()} className={line}>
             <Icon name="all" />
             <span className="flex-1">전체 프로젝트 백업</span>
-            <span className="text-xs text-neutral-400">자료 {total}</span>
+            <span className="text-xs text-neutral-500">자료 {total}</span>
           </button>
           <button type="button" aria-expanded={choosing} disabled={!rows?.length} onClick={() => setChoosing(!choosing)} className={line}>
             <Icon name="folder" />
@@ -112,7 +112,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
                       />
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} />
                       <span className="min-w-0 flex-1 truncate">{drawer.name}</span>
-                      <span className="text-xs text-neutral-400">{count}</span>
+                      <span className="text-xs text-neutral-500">{count}</span>
                     </label>
                   </li>
                 ))}

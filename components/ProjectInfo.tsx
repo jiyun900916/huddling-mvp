@@ -16,6 +16,7 @@ import ColorUses from "./ColorUses";
 import { tellUser } from "./DoneAsk";
 import { useObjectUrl } from "./useObjectUrl";
 import { showUndo } from "./Undo";
+import LenHint from "./LenHint";
 import { prepareImage } from "@/lib/image";
 import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setDrawerInfo, setDrawerStatus } from "@/lib/store";
 import {
@@ -237,7 +238,7 @@ export function ProjectInfoLines({
               {people.map((p, i) => (
                 <li key={i} className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span className="min-w-0 truncate">{[p.role, p.name].filter(Boolean).join(" ")}</span>
-                  {p.confirm && <span className="text-xs text-neutral-400">최종 컨펌</span>}
+                  {p.confirm && <span className="text-xs text-neutral-500">최종 컨펌</span>}
                   {/* 누르면 내 메일 앱 · 전화 (D51) */}
                   {p.email && (
                     <>
@@ -295,14 +296,14 @@ export function ProjectInfoSheet({
           <p className={`mb-2 flex items-center gap-2 text-lg font-semibold ${photo ? "" : "pr-8"}`}>
             <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} aria-hidden />
             {drawer.name}
-            <span className="text-sm font-normal text-neutral-400">{picks.length}</span>
+            <span className="text-sm font-normal text-neutral-500">{picks.length}</span>
           </p>
           {hasInfo(drawer) ? (
             <div className="flex flex-col gap-0.5 text-sm text-neutral-800">
               <ProjectInfoLines drawer={drawer} noteLines={4} chips />
             </div>
           ) : (
-            <p className="text-sm text-neutral-400">아직 프로젝트 정보가 없어요</p>
+            <p className="text-sm text-neutral-500">아직 프로젝트 정보가 없어요</p>
           )}
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={onEdit} className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium hover:bg-neutral-200">
@@ -329,7 +330,7 @@ export function PickThumb({ pick, on, onClick }: { pick: Pick; on: boolean; onCl
       className={`aspect-square overflow-hidden rounded-md bg-neutral-100 ring-offset-1 ${on ? "ring-2 ring-neutral-900" : "hover:opacity-80"}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
-      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="text-xs text-neutral-400">{pick.siteName.slice(0, 1)}</span>}
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="text-xs text-neutral-500">{pick.siteName.slice(0, 1)}</span>}
     </button>
   );
 }
@@ -434,7 +435,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
   const cell = field.replace("w-full", "").replace("px-3", "px-2"); // 담당자 줄 칸 (너비는 따로)
   const seg = (on: boolean) =>
-    `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-400 hover:text-neutral-900"}`;
+    `rounded-full px-3 py-1 text-xs ${on ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-500 hover:text-neutral-900"}`;
   const label = "mb-1.5 flex items-center gap-2 text-xs font-medium text-neutral-500";
 
   return (
@@ -453,7 +454,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <p className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
             <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color ?? drawer.color }} aria-hidden />
             프로젝트 정보
-            <span className="truncate text-xs font-normal text-neutral-400">이름 말고는 안 적어도 돼요</span>
+            <span className="truncate text-xs font-normal text-neutral-500">이름 말고는 안 적어도 돼요</span>
           </p>
           <CloseX onClose={onClose} />
         </div>
@@ -478,6 +479,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 {nameFail}
               </p>
             )}
+            {!nameFail && <LenHint value={name} kind="title" />}
           </section>
 
           {/* 📌 진행 상태 (D49) */}
@@ -505,7 +507,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <section>
             <p className={label}>
               필름통에 보일 것
-              <span className="font-normal text-neutral-400">모두 끄면 이름만 크게 보여요</span>
+              <span className="font-normal text-neutral-500">모두 끄면 이름만 크게 보여요</span>
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="필름통에 보일 것">
               {CAN_ITEMS.map(([k, name]) => {
@@ -542,7 +544,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <section>
             <p className={label}>대표 사진</p>
             <div className="flex items-start gap-3">
-              <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 text-center text-xs text-neutral-400">
+              <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 text-center text-xs text-neutral-500">
                 {shown ? <LabelPhoto blob={shown} className="h-full" /> : "사진을 골라 주세요"}
               </div>
               <div className="flex flex-col items-start gap-1">
@@ -601,13 +603,13 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             {mode === "date" ? (
               <div className="flex items-center gap-2">
                 <input type="date" aria-label="시작일" value={start} onChange={(e) => setStart(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
-                <span className="text-neutral-400">–</span>
+                <span className="text-neutral-500">–</span>
                 <input type="date" aria-label="마감일" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
               </div>
             ) : (
               <input value={ptext} maxLength={30} onChange={(e) => setPtext(e.target.value)} placeholder="예: 11월 중, 상반기" className={field} />
             )}
-            {mode === "date" && <p className="mt-1 text-xs text-neutral-400">마감일을 비우면 ‘진행 중’으로 보여요</p>}
+            {mode === "date" && <p className="mt-1 text-xs text-neutral-500">마감일을 비우면 ‘진행 중’으로 보여요</p>}
           </section>
 
           {/* 주체: 종류 + 이름 */}
@@ -637,7 +639,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <section>
             <p className={label}>
               <Icon name="people" /> 담당자
-              <span className="font-normal text-neutral-400">누가 무엇을 맡았나요</span>
+              <span className="font-normal text-neutral-500">누가 무엇을 맡았나요</span>
             </p>
             <datalist id="role-hints">
               {ROLE_HINTS.map((r) => (
@@ -680,7 +682,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     type="button"
                     aria-label={`${p.name || "이 사람"} 빼기`}
                     onClick={() => setPeople((list) => list.filter((_, j) => j !== i))}
-                    className="shrink-0 rounded-full px-1.5 py-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                    className="shrink-0 rounded-full px-1.5 py-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                   >
                     ✕
                   </button>
@@ -727,9 +729,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                 ＋ 사람 더하기
               </button>
             )}
-            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-400">예: 대표 김OO <Icon name="ok" /> 컨펌 · 디자인 민지 · 회계 준호</p>}
+            {people.length === 0 && <p className="mt-0.5 text-xs text-neutral-500">예: 대표 김OO <Icon name="ok" /> 컨펌 · 디자인 민지 · 회계 준호</p>}
             {people.some((p) => p.email || p.phone) && (
-              <p className="mt-1 text-xs text-neutral-400">연락처는 이 브라우저에만 저장돼요. [백업 내려받기]로 받은 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
+              <p className="mt-1 text-xs text-neutral-500">연락처는 이 브라우저에만 저장돼요. [백업 내려받기]로 받은 파일에는 들어가니 남에게 줄 땐 조심해요.</p>
             )}
           </section>
 
@@ -737,7 +739,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           <section>
             <p className={label}>
               설명
-              <span className="ml-auto font-normal text-neutral-400">
+              <span className="ml-auto font-normal text-neutral-500">
                 {note.length}/{NOTE_MAX}
               </span>
             </p>

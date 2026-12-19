@@ -153,7 +153,7 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
               ) : (
                 <button type="button" onClick={() => setNaming(k.id)} title="이름 바꾸기" aria-label={`${k.name} 이름 바꾸기`} className="flex h-7 min-w-0 items-center justify-center gap-1 text-xs text-neutral-700 hover:text-neutral-900">
                   <span className="truncate">{k.name}</span>
-                  <span className="text-neutral-400" aria-hidden>
+                  <span className="text-neutral-500" aria-hidden>
                     ✎
                   </span>
                 </button>

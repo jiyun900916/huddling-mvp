@@ -23,7 +23,7 @@ const RANKS: Record<TodoRank, [string, string]> = {
   urgent: ["긴급", statePill("urgent")],
   high: ["높음", "bg-orange-50 text-orange-800"],
   mid: ["보통", "bg-neutral-100 text-neutral-600"],
-  low: ["낮음", "bg-neutral-50 text-neutral-400"],
+  low: ["낮음", "bg-neutral-50 text-neutral-500"],
 };
 
 /** 달력 칸 아래: 할 일마다 진행 상황 아이콘 하나 */
@@ -37,7 +37,7 @@ export function StateDots({ list }: { list: DayCheck[] }) {
   return (
     <span role="img" aria-label={`할 일: ${said}`} title={said} className="flex items-center gap-px">
       {sorted.slice(0, 3).map((c) => <StateIcon key={c.id} state={stateOf(c)} size={12} />)}
-      {list.length > 3 && <span className="text-[10px] leading-none text-neutral-400">+{list.length - 3}</span>}
+      {list.length > 3 && <span className="text-[10px] leading-none text-neutral-500">+{list.length - 3}</span>}
     </span>
   );
 }
@@ -71,7 +71,7 @@ export function TodoPills({ item, tasks, onPatch, noTask, only }: { item: DayChe
           title="카테고리"
           value={task?.id ?? ""}
           onChange={(e) => onPatch({ ...item, taskId: e.target.value || undefined })}
-          className={`${PILL} w-auto ${task ? "text-neutral-800" : "bg-white text-neutral-400 ring-1 ring-inset ring-neutral-200"}`}
+          className={`${PILL} w-auto ${task ? "text-neutral-800" : "bg-white text-neutral-500 ring-1 ring-inset ring-neutral-200"}`}
           style={tint}
         >
           <option value="">카테고리</option>
@@ -92,7 +92,7 @@ function RowMore({ label, onRemove, onDetail }: { label: string; onRemove: () =>
   const [open, setOpen] = useState(false);
   return (
     <span className="relative flex justify-center max-sm:ml-auto" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <button type="button" aria-label={`${label} 더 보기`} aria-expanded={open} onClick={() => setOpen(!open)} className="h-7 w-7 rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800">
+      <button type="button" aria-label={`${label} 더 보기`} aria-expanded={open} onClick={() => setOpen(!open)} className="h-7 w-7 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">
         ⋯
       </button>
       {open && (
@@ -137,7 +137,7 @@ export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
 
 /** 글 한 칸: 고치면 저장, 비우면 지워요. 자동으로 채운 것은 무엇을 보고 채웠는지 옆에 */
 export function TodoText({ item, hint, src, onPatch, onRemove }: { item: DayCheck; hint?: string; src?: RowSource; onPatch: (c: DayCheck) => void; onRemove: () => void }) {
-  const look = `rounded px-1 py-0.5 text-base sm:text-sm ${isOver(item) ? "text-neutral-400 line-through" : ""}`;
+  const look = `rounded px-1 py-0.5 text-base sm:text-sm ${isOver(item) ? "text-neutral-500 line-through" : ""}`;
   // 📮 자료 노트의 수정 요청 (D204): 누르면 그 시안 노트로
   const askChip = item.ask && (
     <Link
@@ -200,7 +200,7 @@ function Ideas({ ideas, named, onPick }: { ideas: Idea[]; named?: boolean; onPic
   if (!ideas.length) return null;
   return (
     <span role="group" aria-label="추천 할 일" className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-neutral-400">추천</span>
+      <span className="text-xs text-neutral-500">추천</span>
       {ideas.slice(0, 3).map((i) => (
         <button key={(i.task?.id ?? "") + i.text} type="button" onClick={() => onPick(i)} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-dashed border-neutral-300 px-2.5 text-xs text-neutral-600 hover:border-neutral-600 hover:text-neutral-900">
           {named && i.task && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(i.task.color) }} />}
@@ -411,7 +411,7 @@ export function TodoBoard({
           ))}
         </div>
         <div role="group" aria-label="빠르게 보기" className="flex flex-wrap items-center gap-1.5 border-t border-neutral-100 pt-2.5">
-          <span className="mr-0.5 text-xs text-neutral-400">빠르게 보기</span>
+          <span className="mr-0.5 text-xs text-neutral-500">빠르게 보기</span>
           {(Object.keys(QUICKS) as Quick[]).map((k) => {
             const n = inSpan.filter((r) => QUICKS[k][1](r, today)).length;
             return (
@@ -474,7 +474,7 @@ export function TodoBoard({
             {RANK_ORDER.map((k) => <option key={k} value={k}>{RANKS[k][0]}</option>)}
           </select>
           <span className={`${field} flex items-center gap-1 max-sm:order-2`}>
-            <span className="text-xs text-neutral-400">요청자</span>
+            <span className="text-xs text-neutral-500">요청자</span>
             <WhoPick
               label="요청자"
               value={who}
@@ -487,7 +487,7 @@ export function TodoBoard({
             />
           </span>
           <span className={`${field} flex items-center gap-1 max-sm:order-2`}>
-            <span className="text-xs text-neutral-400">담당자</span>
+            <span className="text-xs text-neutral-500">담당자</span>
             <WhoPick label="담당자" value={owner} names={owners} className="text-neutral-700" onPick={setOwner} />
           </span>
           {picks.length > 0 && (
@@ -550,7 +550,7 @@ export function TodoBoard({
         <label title="담아 둔 시안 · 최종본을 보고 할 일과 진행 상황을 채워요" className="flex cursor-pointer items-center gap-1.5 text-xs text-neutral-600">
           <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-ink" /> 프로젝트 자료에서 자동으로 채우기
         </label>
-        <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">
+        <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600">
           {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}
         </button>
       </div>
@@ -668,7 +668,7 @@ export function TodoBoard({
             <div className="flex min-h-11 items-center gap-2 px-3">
               {g.state ? <StateIcon state={g.state} size={16} /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
               <h3 className="min-w-0 truncate text-sm font-semibold">{g.name}</h3>
-              <span className="text-xs text-neutral-400">{g.rows.length}</span>
+              <span className="text-xs text-neutral-500">{g.rows.length}</span>
               {split && g.rows.length > 0 && <span className="ml-2 text-xs text-neutral-500">남은 작업 {openRows.length}개</span>}
               {by !== "state" && g.whole.length > 0 && (
                 <span className="ml-auto">
@@ -686,7 +686,7 @@ export function TodoBoard({
                 <span />
               </div>
             )}
-            {!g.rows.length && <p className="px-3 py-2.5 text-xs text-neutral-400">할 일이 없어요</p>}
+            {!g.rows.length && <p className="px-3 py-2.5 text-xs text-neutral-500">할 일이 없어요</p>}
             <ul className="divide-y divide-neutral-100 px-3">{openRows.map(row)}</ul>
             {doneRows.length > 0 && (
               <>

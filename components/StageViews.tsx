@@ -63,7 +63,7 @@ export function StageBar({
             className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-ink font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
           >
             <IconText>{label}</IconText>
-            <span className={`ml-1 text-xs ${stage === k ? "text-white/70" : "text-neutral-400"}`}>{counts[k]}</span>
+            <span className={`ml-1 text-xs ${stage === k ? "text-white/70" : "text-neutral-500"}`}>{counts[k]}</span>
           </button>
         ))}
       </div>
@@ -205,8 +205,8 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
   return (
     <h2 className="group/title flex items-center gap-2 font-semibold">
       <span aria-hidden><Icon name="pin" /></span>
-      {topic || <span className="font-normal text-neutral-400">주제 없음</span>}
-      <span className="text-sm font-normal text-neutral-400">{count}</span>
+      {topic || <span className="font-normal text-neutral-500">주제 없음</span>}
+      <span className="text-sm font-normal text-neutral-500">{count}</span>
       <button
         type="button"
         onClick={() => {
@@ -215,7 +215,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
         }}
         aria-label={topic ? `${topic} 묶음 이름 바꾸기` : "주제 이름 붙이기"}
         title={topic ? "묶음 이름을 한 번에 바꿔요" : "이 사진들에 주제 이름을 붙여요"}
-        className="rounded-full px-1.5 text-sm text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100"
+        className="rounded-full px-1.5 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100"
       >
         <Icon name="edit" />
       </button>
@@ -246,7 +246,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
       {keys.map((k, i) => (
         <section key={k || "_none"} className={`flex flex-col gap-3 rounded-2xl border border-neutral-200 ${PAPER} p-3 shadow-sm sm:p-4`}>
           <div className="flex items-center gap-2 border-b border-dashed border-neutral-300 pb-2">
-            <span className="font-mono text-xs text-neutral-400 tabular-nums" aria-hidden>
+            <span className="font-mono text-xs text-neutral-500 tabular-nums" aria-hidden>
               {k ? String(i + 1).padStart(2, "0") : "—"}
             </span>
             <TopicTitle drawerId={drawerId} topic={k} count={groups.get(k)!.length} />
@@ -283,7 +283,7 @@ function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
       <span className="truncate">{task.name}</span>
     </span>
   ) : (
-    <span className="text-xs text-neutral-400">작업명 미지정</span>
+    <span className="text-xs text-neutral-500">작업명 미지정</span>
   );
 }
 
@@ -300,7 +300,7 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
           // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
           <img src={src} alt="" className="h-full w-full object-cover transition-transform group-hover/tile:scale-[1.02]" />
         ) : (
-          <span className="flex h-full items-center justify-center text-sm text-neutral-400">{pickLabel(pick)}</span>
+          <span className="flex h-full items-center justify-center text-sm text-neutral-500">{pickLabel(pick)}</span>
         )}
       </button>
       <div className="flex flex-col gap-1 p-2.5">
@@ -364,11 +364,11 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
     setEditing(null);
   };
   const row = "flex min-h-7 items-start gap-2";
-  const num = "w-5 shrink-0 text-right font-mono text-xs leading-7 text-neutral-400 tabular-nums";
+  const num = "w-5 shrink-0 text-right font-mono text-xs leading-7 text-neutral-500 tabular-nums";
   return (
     <section aria-label={title} className="flex flex-col">
       <p className="text-xs leading-7 font-semibold text-neutral-500">
-        <Icon name="write" /> {title} <span className="font-normal text-neutral-400">{lines.length}</span>
+        <Icon name="write" /> {title} <span className="font-normal text-neutral-500">{lines.length}</span>
       </p>
       <div style={RULED}>
         <ol>
@@ -474,7 +474,7 @@ function NoteSpread({
             // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
             <img src={src} alt="" style={{ background: back }} className="max-h-full max-w-full bg-white object-contain shadow-md ring-1 ring-black/5" />
           ) : (
-            <span className="text-sm text-neutral-400">{pickLabel(pick)}</span>
+            <span className="text-sm text-neutral-500">{pickLabel(pick)}</span>
           )}
         </button>
       </div>
@@ -507,7 +507,7 @@ function MemoLine({ pick }: { pick: Pick }) {
       onClick={() => edit(pick)}
       title="눌러서 고치기"
       aria-label={pick.memo ? `메모 고치기: ${pick.memo}` : "메모 쓰기"}
-      className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-400"}`}
+      className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-500"}`}
     >
       {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기 · 작업 중 기억할 내용"}
     </button>
@@ -605,7 +605,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
       <header className="flex items-center gap-2">
         <h2 className="font-semibold"><Icon name="cal" /> {dayLabel(at)}</h2>
-        <span className="text-sm text-neutral-400">시안 {ps.length}장</span>
+        <span className="text-sm text-neutral-500">시안 {ps.length}장</span>
       </header>
       {ps.length > 1 && (
         <ol
@@ -758,7 +758,7 @@ export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: P
       <h2 className="font-semibold">
         <Icon name={icon} /> {name}
       </h2>
-      <span className="text-sm text-neutral-400">{picks.length}</span>
+      <span className="text-sm text-neutral-500">{picks.length}</span>
       <SelectGroup list={picks} />
       <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
         {name}만 보기 <Icon name="next" />
@@ -833,7 +833,7 @@ function VersionTab({ pick, label, latest, selected, onSelect }: { pick: Pick; l
         // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
         <img src={src} alt="" className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full items-center justify-center text-xs text-neutral-400">{pickLabel(pick)}</span>
+        <span className="flex h-full items-center justify-center text-xs text-neutral-500">{pickLabel(pick)}</span>
       )}
       <span className="absolute top-1 left-1 flex gap-1">
         <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[11px] font-bold text-neutral-900 shadow-sm">{label}</span>
@@ -962,7 +962,7 @@ function FinalGroup({
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
         <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업명 미지정</span>}</h2>
         {product && task && <span className="shrink-0 truncate text-sm text-neutral-500">{task.name}</span>}
-        <span className="shrink-0 text-sm text-neutral-400">버전 {ps.length}개</span>
+        <span className="shrink-0 text-sm text-neutral-500">버전 {ps.length}개</span>
         <UploadVersion busy={busy} onFiles={onUpload} />
       </header>
       <ol

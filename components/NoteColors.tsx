@@ -617,7 +617,7 @@ export function ColorMaker({
                     className="group/name flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-neutral-900"
                   >
                     <span className="truncate">{s.name}</span>
-                    <span className="text-neutral-400 group-hover/name:text-neutral-900" aria-hidden>
+                    <span className="text-neutral-500 group-hover/name:text-neutral-900" aria-hidden>
                       ✎
                     </span>
                   </button>

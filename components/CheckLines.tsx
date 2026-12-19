@@ -51,7 +51,7 @@ export const askTag = (by: string): { label: string; who: React.ReactNode } =>
     : by === NONE || by === ME
       ? {
           label: "",
-          who: <span className="font-normal text-neutral-400">없음</span>,
+          who: <span className="font-normal text-neutral-500">없음</span>,
         }
       : by === UNKNOWN
         ? {
@@ -114,7 +114,7 @@ export function Tag({
   label: string;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-1 text-[11px] leading-7 whitespace-nowrap text-neutral-400 tabular-nums">
+    <span className="flex shrink-0 items-center gap-1 text-[11px] leading-7 whitespace-nowrap text-neutral-500 tabular-nums">
       {label && <span>{label}</span>}
       {who && <span className="font-medium text-neutral-500">{who}</span>}
       {who && at ? "· " : ""}
@@ -170,11 +170,11 @@ export function Due({
       className={`relative shrink-0 cursor-pointer rounded px-1 text-[11px] leading-6 whitespace-nowrap tabular-nums hover:bg-black/5 ${
         due
           ? done
-            ? "text-neutral-400"
+            ? "text-neutral-500"
             : late
               ? "bg-red-50 font-semibold text-red-600"
               : "bg-amber-50 font-medium text-amber-700"
-          : `text-neutral-400 ${quiet ? "sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-within:opacity-100" : ""}`
+          : `text-neutral-500 ${quiet ? "sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-within:opacity-100" : ""}`
       }`}
     >
       {due
@@ -495,7 +495,7 @@ export default function CheckLines({
             type="button"
             onClick={() => setHide(!hide)}
             aria-pressed={hide}
-            className="ml-auto rounded px-1.5 text-[11px] text-neutral-400 hover:bg-black/5 hover:text-neutral-600"
+            className="ml-auto rounded px-1.5 text-[11px] text-neutral-500 hover:bg-black/5 hover:text-neutral-600"
           >
             {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}
           </button>
@@ -651,7 +651,7 @@ export default function CheckLines({
                           setEditing({ id: l.id, part: "how" });
                           setEditText(l.done?.how ?? "");
                         }}
-                        className={`min-w-0 flex-1 text-left text-xs leading-6 break-words ${l.done?.how ? "text-emerald-700" : "text-neutral-400"} hover:opacity-70`}
+                        className={`min-w-0 flex-1 text-left text-xs leading-6 break-words ${l.done?.how ? "text-emerald-700" : "text-neutral-500"} hover:opacity-70`}
                       >
                         {l.done?.how || "＋ 처리 내용 적기"}
                       </button>

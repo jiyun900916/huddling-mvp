@@ -125,7 +125,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-neutral-400">같은 제목끼리 모아 보기에서 한 묶음으로 보여요</p>
+            <p className="mt-1 text-xs text-neutral-500">같은 제목끼리 모아 보기에서 한 묶음으로 보여요</p>
           </section>
         ) : (
           <section>
@@ -150,7 +150,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 className={`${field} mt-2`}
               />
             )}
-            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-400"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+            {taskId === "__new" && <p className="mt-1 text-xs text-neutral-500"><Icon name="cal" /> 일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
           </section>
         )}
 
@@ -171,19 +171,19 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-neutral-400">같은 일 · 같은 결과물끼리 v1 · v2 버전으로 묶여요. 비워 두면 메모에서 자동으로 찾아요</p>
+            <p className="mt-1 text-xs text-neutral-500">같은 일 · 같은 결과물끼리 v1 · v2 버전으로 묶여요. 비워 두면 메모에서 자동으로 찾아요</p>
           </section>
         )}
 
         <section>
           <p className={`${label} flex items-center`}>
             <Icon name="clock" /> 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(컨펌 받은 때)"}
-            <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-400 hover:text-neutral-900 hover:underline">
+            <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-500 hover:text-neutral-900 hover:underline">
               ↺ 올린 시간으로
             </button>
           </p>
           <input type="datetime-local" step={1} aria-label="날짜 시간" value={stamp} onChange={(e) => setStamp(e.target.value)} className={field} />
-          <p className="mt-1 text-xs text-neutral-400">올린 시간: {stampText(pick.createdAt)}</p>
+          <p className="mt-1 text-xs text-neutral-500">올린 시간: {stampText(pick.createdAt)}</p>
         </section>
         <OriginLine origin={pick.origin} />
 

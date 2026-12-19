@@ -162,7 +162,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
             </button>
           </div>
           <p id="bring-from" className="text-neutral-600">
-            가져올 프로젝트를 선택하세요 <span className="whitespace-nowrap text-neutral-400">{opened.length ? `${opened.length}/${MAX}` : `${MAX}개까지 고를 수 있어요`}</span>
+            가져올 프로젝트를 선택하세요 <span className="whitespace-nowrap text-neutral-500">{opened.length ? `${opened.length}/${MAX}` : `${MAX}개까지 고를 수 있어요`}</span>
           </p>
           <div role="group" aria-labelledby="bring-from" className="-mx-1 flex max-h-[5.5rem] flex-wrap gap-1.5 overflow-y-auto p-1">
             {sources.map((s) => {
@@ -179,7 +179,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
                 >
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                   <span className="min-w-0 truncate">{s.name}</span>
-                  <span className="text-neutral-400">{s.picks.length}</span>
+                  <span className="text-neutral-500">{s.picks.length}</span>
                   {on && <span aria-hidden>✓</span>}
                 </button>
               );
@@ -206,7 +206,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
               <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-3 py-2">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                 <h3 className="min-w-0 truncate font-semibold">{s.name}</h3>
-                <span className="text-neutral-400">{s.seen.length}</span>
+                <span className="text-neutral-500">{s.seen.length}</span>
                 {s.seen.length > 0 && groupButton(s.seen, s.id, s.name)}
               </div>
               {!s.seen.length && <p className="py-5 text-center text-neutral-500">이 종류의 자료가 없어요</p>}
@@ -220,7 +220,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
                     <div className="mb-2 flex items-center gap-1.5">
                       <Icon name={k.icon} />
                       <h4 className="font-medium">{k.name}</h4>
-                      <span className="text-neutral-400">{ps.length}</span>
+                      <span className="text-neutral-500">{ps.length}</span>
                       {groupButton(ps, s.id, `${s.name} ${k.name}`)}
                     </div>
                     <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], s.id, !chosen.has(id))} />
@@ -265,7 +265,7 @@ export default function BringDialog({ into, start = "all", onClose }: { into?: s
               ) : (
                 <label className="relative flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-neutral-300 px-3 has-[:focus-visible]:border-neutral-900">
                   {target && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: target.color }} />}
-                  <span aria-hidden className={`min-w-0 flex-1 truncate ${target ? "" : "text-neutral-400"}`}>
+                  <span aria-hidden className={`min-w-0 flex-1 truncate ${target ? "" : "text-neutral-500"}`}>
                     {target?.name ?? "어느 프로젝트에 넣을까요?"}
                   </span>
                   <ToolArrow />

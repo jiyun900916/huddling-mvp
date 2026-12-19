@@ -109,7 +109,7 @@ function Row({ pick, on, onClick }: One) {
         </span>
       )}
       <span className="min-w-0 flex-1 truncate text-neutral-800">{pickLabel(pick)}</span>
-      <span className="shrink-0 text-xs tabular-nums text-neutral-400">{stampText(stampOf(pick)).slice(0, 10)}</span>
+      <span className="shrink-0 text-xs tabular-nums text-neutral-500">{stampText(stampOf(pick)).slice(0, 10)}</span>
     </button>
   );
 }

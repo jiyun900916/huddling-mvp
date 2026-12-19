@@ -440,7 +440,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
         <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 넣기">
           <div className="mb-2 flex items-center gap-2">
             <p className="font-semibold"><Icon name="pin" /> {rangeText(pending.range)}</p>
-            <span className="text-xs text-neutral-400">{diff(pending.range.start, pending.range.end) + 1}일</span>
+            <span className="text-xs text-neutral-500">{diff(pending.range.start, pending.range.end) + 1}일</span>
             <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5" role="group" aria-label="계획 또는 실제">
               <button type="button" aria-pressed={pending.which === "plan"} onClick={() => setPending({ ...pending, which: "plan" })} className={seg(pending.which === "plan")}>
                 ◻ 계획
@@ -489,7 +489,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
                     {t.name}
-                    {t[pending.which] && <span className="text-neutral-400">(바꾸기)</span>}
+                    {t[pending.which] && <span className="text-neutral-500">(바꾸기)</span>}
                   </button>
                 ))}
               </div>
@@ -734,7 +734,7 @@ function Gantt({
             <span className="truncate">{t.name}</span>
           </button>
         ))}
-        <div className="flex h-10 items-center px-2 text-xs text-neutral-400">＋ 새 일&nbsp;<Icon name="next" /></div>
+        <div className="flex h-10 items-center px-2 text-xs text-neutral-500">＋ 새 일&nbsp;<Icon name="next" /></div>
       </div>
       {/* 오른쪽: 날짜 */}
       <div className="min-w-0 flex-1 overflow-x-auto">
@@ -821,7 +821,7 @@ function DateRow({
       <p className="mb-1 flex items-center text-xs font-medium text-neutral-500">
         {label}
         {range && (
-          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-neutral-400 hover:text-red-600 hover:underline">
+          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-neutral-500 hover:text-red-600 hover:underline">
             지우기
           </button>
         )}
@@ -829,7 +829,7 @@ function DateRow({
       {range ? (
         <div className="flex items-center gap-1.5">
           <input type="date" aria-label={`${label} 시작`} value={range.start} max={range.end} onChange={(e) => e.target.value && onChange({ ...range, start: e.target.value })} className={field} />
-          <span className="text-neutral-400">–</span>
+          <span className="text-neutral-500">–</span>
           <input type="date" aria-label={`${label} 끝`} value={range.end} min={range.start} onChange={(e) => e.target.value && onChange({ ...range, end: e.target.value })} className={field} />
         </div>
       ) : (
@@ -876,7 +876,7 @@ function TaskEditor({
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
         <p className="text-sm font-semibold">일 고치기</p>
-        <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+        <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
           ✕
         </button>
       </div>
@@ -917,8 +917,8 @@ function TaskEditor({
               <button type="button" aria-label={`${item.text} ${item.done ? "시작 전으로" : "완료로"}`} title={item.done ? "시작 전으로" : "완료로"} onClick={() => onTodo(day, withState(item, item.done ? "todo" : "done"))} className="flex shrink-0">
                 <StateIcon state={stateOf(item)} size={16} />
               </button>
-              <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-400 line-through" : ""}`}>{item.text}</span>
-              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-600" : due.tone === "soon" ? "text-sky-700" : "text-neutral-400"}`}>{due.text}</span>
+              <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-500 line-through" : ""}`}>{item.text}</span>
+              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-600" : due.tone === "soon" ? "text-sky-700" : "text-neutral-500"}`}>{due.text}</span>
             </li>
             );
           })}
@@ -936,7 +936,7 @@ function TaskEditor({
       <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50">
         <Icon name="trash" /> 이 일 지우기
       </button>
-      <p className="text-[11px] text-neutral-400">막대를 고른 채 Delete 키로도 지워요</p>
+      <p className="text-[11px] text-neutral-500">막대를 고른 채 Delete 키로도 지워요</p>
     </div>
   );
 }
@@ -983,7 +983,7 @@ function DayPanel({
       <p className="text-sm font-semibold">
         {dayTitle(day)}
         {checks.length > 0 && (
-          <span className="ml-2 font-normal text-neutral-400">
+          <span className="ml-2 font-normal text-neutral-500">
             <Icon name="select" /> {done}/{checks.length}
           </span>
         )}
@@ -997,7 +997,7 @@ function DayPanel({
                 <button type="button" onClick={() => onPickTask(t.id)} className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-sm hover:bg-neutral-100">
                   <PlanMark which={w} color={colorOf(t.color)} />
                   <span className="truncate">{t.name}</span>
-                  <span className="ml-auto shrink-0 text-xs text-neutral-400">{w === "plan" ? "계획" : "실제"}</span>
+                  <span className="ml-auto shrink-0 text-xs text-neutral-500">{w === "plan" ? "계획" : "실제"}</span>
                 </button>
               </li>
             ))}

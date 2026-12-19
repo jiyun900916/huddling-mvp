@@ -27,7 +27,7 @@ export const keepStage = (picks: Pick[], stage: ShelfStage) => (stage === "all" 
 
 /** "17" · "17 · 문서 0" */
 export const ShelfCount = ({ total, kept, stage }: { total: number; kept: number; stage: ShelfStage }) => (
-  <span className="shrink-0 text-sm text-neutral-400">
+  <span className="shrink-0 text-sm text-neutral-500">
     {total}
     {stage !== "all" && (
       <span className="text-neutral-600">
@@ -61,7 +61,7 @@ export const shelfTool = (on = false) =>
   `tool flex h-8 shrink-0 items-center rounded-full px-2 text-sm transition-colors disabled:opacity-40 has-[:disabled]:opacity-40 ${
     on
       ? "bg-neutral-100 font-medium text-neutral-900"
-      : "text-neutral-400 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
+      : "text-neutral-500 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
   }`;
 
 /** 평소엔 그림만, 올리면 "필터", 고르면 그 종류의 그림 + 이름이 늘 (D124 · D125). 빈 프로젝트에서도 무엇을 추가할지 고를 수 있게 켜 둬요 (D116) */

@@ -28,6 +28,9 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
+  /* 줄바꿈 (design.md 글자 길이): 한글 낱말은 중간에서 안 끊고, 띄어쓰기 없는 긴 영어 · 주소는 칸 끝에서 끊어요 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* ⏳ 불러오는 중 (D119) — 회색 칸 위로 빛이 지나가요. 사진은 다 읽으면 부드럽게 나타나요 */

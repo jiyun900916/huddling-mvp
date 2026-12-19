@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { OPEN_MINE, goHomeCard } from "./goThere";
 
 /** 메뉴 오른쪽 회색 글: 누르면 어디에 생기는지 (D181) */
-const WHERE = "ml-auto shrink-0 pl-3 text-xs text-neutral-400";
+const WHERE = "ml-auto shrink-0 pl-3 text-xs text-neutral-500";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
@@ -268,7 +268,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             };
             return (
               <div role="group" aria-label="검토" className="mb-1 border-b border-neutral-100 pb-1">
-                <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-neutral-400">검토</p>
+                <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-neutral-500">검토</p>
                 <button type="button" role="menuitem" className={itemCls} onClick={() => go(false)}>
                   <Icon name="read" /> 버전 노트로 보기 <span className={WHERE}>{final ? "최종본" : "시안"} 노트</span>
                 </button>
@@ -348,7 +348,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 setMenu(null);
               }}
             >
-              {menu.pick.hideLook ? <><Icon name="eye" />{" 가리기 풀기"}</> : <><Icon name="eyeOff" />{" 이 문서 가리기"}</>} <span className="text-xs text-neutral-400">미리보기</span>
+              {menu.pick.hideLook ? <><Icon name="eye" />{" 가리기 풀기"}</> : <><Icon name="eyeOff" />{" 이 문서 가리기"}</>} <span className="text-xs text-neutral-500">미리보기</span>
             </button>
           )}
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}

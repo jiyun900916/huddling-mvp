@@ -334,7 +334,7 @@ function Shelf({
                             className={endCls}
                             style={{ width }}
                           >
-                            <span className="text-neutral-400">＋{more}장</span>
+                            <span className="text-neutral-500">＋{more}장</span>
                             펼치기 ▾
                           </button>
                         ),
@@ -399,7 +399,7 @@ function Shelf({
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-center text-xs tabular-nums text-neutral-400">
+              <p className="mt-2 text-center text-xs tabular-nums text-neutral-500">
                 {page + 1} / {pages}
               </p>
             ))}
@@ -507,7 +507,7 @@ export default function DrawerShelves({
   const switcher = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       <h2 className="flex items-baseline gap-2 text-lg font-bold text-neutral-900">
-        내 프로젝트<span className="text-sm font-medium text-neutral-400">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : drawers.length}</span>
+        내 프로젝트<span className="text-sm font-medium text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : drawers.length}</span>
       </h2>
       {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) */}
       {picks.length > 0 && (

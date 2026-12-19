@@ -49,7 +49,7 @@ export function EraserBar({ by, onBy, count, tabIndex, onAsk, onWipe }: { by: Er
       </div>
       {(["ink", "all"] as const).map((k) => (
         <button key={k} type="button" tabIndex={tabIndex} disabled={!count[k]} onClick={() => { onAsk(); setAsk(k); }} className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
-          {WHAT[k]} 모두 지우기 <span className="tabular-nums text-neutral-400">{count[k]}</span>
+          {WHAT[k]} 모두 지우기 <span className="tabular-nums text-neutral-500">{count[k]}</span>
         </button>
       ))}
     </div>

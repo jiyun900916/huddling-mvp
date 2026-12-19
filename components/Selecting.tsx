@@ -282,7 +282,7 @@ function SelectBar() {
                 <button type="button" disabled={busy} onClick={() => sendTo({ id: d.id })} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-neutral-100">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">{d.name}</span>
-                  {isDone(d) && <span className="ml-auto shrink-0 text-xs text-neutral-400">완료</span>}
+                  {isDone(d) && <span className="ml-auto shrink-0 text-xs text-neutral-500">완료</span>}
                 </button>
               </li>
             ))}

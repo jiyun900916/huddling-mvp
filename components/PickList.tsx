@@ -39,7 +39,7 @@ function ImageThumb({ pick }: { pick: Pick }) {
       <span className="text-3xl font-semibold text-neutral-300" aria-hidden>
         {pick.siteName.slice(0, 1).toUpperCase()}
       </span>
-      <span className="line-clamp-1 text-xs text-neutral-400">
+      <span className="line-clamp-1 text-xs text-neutral-500">
         {loading ? "이미지 불러오는 중…" : pick.siteName}
       </span>
     </div>

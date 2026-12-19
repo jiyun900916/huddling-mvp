@@ -288,7 +288,7 @@ export default function HomeScreen() {
             <button
               type="button"
               onClick={() => document.getElementById("samples")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-semibold text-neutral-800 shadow-sm hover:border-neutral-400"
+              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-normal text-neutral-600 shadow-sm hover:border-neutral-400 hover:text-neutral-900"
             >
               예시로 체험하기
             </button>
@@ -350,7 +350,7 @@ export default function HomeScreen() {
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none />
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
-                <span className="text-xs leading-7 text-neutral-400">최근 찾기</span>
+                <span className="text-xs leading-7 text-neutral-500">최근 찾기</span>
                 {recentDigs.map((q) => (
                   <button
                     key={q}

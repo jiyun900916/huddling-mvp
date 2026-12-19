@@ -83,13 +83,13 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
             className={`flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left hover:bg-neutral-100 ${!on.length ? "font-semibold" : ""}`}
           >
             <span className="flex-1">모든 상태</span>
-            <span className="text-xs text-neutral-400">{drawers.length}</span>
+            <span className="text-xs text-neutral-500">{drawers.length}</span>
           </button>
           <div className="my-1 h-px bg-neutral-100" />
           {/* 지금 프로젝트가 있는 상태만 먼저 (보드의 상태 순서 · 색 그대로) */}
           <div className="max-h-[min(26rem,calc(100dvh-12rem))] overflow-y-auto">
             {used.map(row)}
-            {!used.length && <p className="px-2.5 py-2 text-xs text-neutral-400">아직 상태를 정한 프로젝트가 없어요</p>}
+            {!used.length && <p className="px-2.5 py-2 text-xs text-neutral-500">아직 상태를 정한 프로젝트가 없어요</p>}
             {rest.length > 0 && (
               <>
                 <div className="my-1 h-px bg-neutral-100" />
