@@ -19,6 +19,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     ok("예시만으로는 백업 권유 없음", (await page.getByText("백업해 둘까요?").count()) === 0);
     // 아래 검사는 문서가 없는 데서 시작해요
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => p.kind !== "image").forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
+    // D234: 예시만 있으면 [전체] 줄이 없어요 → 아래 [전체] 기간 검사를 위해 예시를 내 프로젝트로 바꿔요
+    await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("drawers", "readwrite"); const s = t.objectStore("drawers"); s.getAll().onsuccess = (e) => e.target.result.forEach((d) => s.put({ ...d, sample: undefined })); t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.goto(site);
     await page.waitForTimeout(2500);
     const help = page.getByRole("button", { name: "도움말 닫기" });
