@@ -9,7 +9,7 @@
 // - 드로어 순서: 📌 고정 먼저, 나머지는 최근에 픽한 순 (homeDrawerOrder). 바로가기 칩·📔 묶음 보기도 같은 순서
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Icon, { IconText } from "./Icon";
 import ImageViewer from "./ImageViewer";
@@ -394,7 +394,7 @@ export default function DrawerShelves({
   highlightId,
   add,
 }: {
-  add?: ReactNode; // ＋ 새 프로젝트 추가하기 (홈)
+  add?: ReactNode; // ＋ 새 프로젝트 만들기 (홈)
   picks: Pick[];
   drawers: Drawer[];
   highlightId?: string | null;
@@ -404,7 +404,11 @@ export default function DrawerShelves({
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [stages, setStages] = useState<Record<string, ShelfStage>>({}); // 🏷️ 드로어마다 종류 (D56)
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
-  const allDrawers = useMemo(() => homeDrawerOrder(rawDrawers), [rawDrawers]);
+  // 🎁 예시 프로젝트는 내 것 뒤에 모아요 (D232 · 사용자 검토표: "처음 왔는데 이미 내 자료가 있는 것처럼 보여")
+  const allDrawers = useMemo(() => {
+    const all = homeDrawerOrder(rawDrawers);
+    return [...all.filter((d) => !d.sample), ...all.filter((d) => d.sample)];
+  }, [rawDrawers]);
   // ➜ [표지로 정하기 › 홈에서 보기] (D181): ?card=프로젝트 → 묶음 보기에서 그 카드로 가서 잠깐 표시
   useEffect(() => {
     if (view !== "bundles" || !allDrawers.length) return;
@@ -480,11 +484,22 @@ export default function DrawerShelves({
 
   if (view === null) return <Loading shape="home" />;
 
+  // 🔢 숫자는 내 것만 세고, 예시는 옆에 작게 (D232)
+  const sampleIds = new Set(allDrawers.filter((d) => d.sample).map((d) => d.id));
+  const mineDrawers = drawers.filter((d) => !d.sample).length;
+  const sampleDrawers = drawers.length - mineDrawers;
+  const onlySample = (p: Pick) => p.drawerIds.length > 0 && p.drawerIds.every((id) => sampleIds.has(id));
+  const minePicks = picks.filter((p) => !onlySample(p)).length;
+  const samplePicks = picks.length - minePicks;
+  const firstSample = shelves.find((x) => x.drawer?.sample)?.id;
+  const hasPicks = picks.length > 0; // 자료가 하나도 없으면 상태 · 보기 · 보내기를 숨겨요 (쓸 게 없어서)
+
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       <h2 className="flex items-baseline gap-2 text-lg font-bold text-neutral-900">
-        내 프로젝트<span className="text-sm font-medium text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : drawers.length}</span>
+        내 프로젝트<span className="text-sm font-medium text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
+        {!statusOn.length && sampleDrawers > 0 && <span className="text-xs font-normal text-neutral-400">+ 예시 {sampleDrawers}</span>}
       </h2>
       {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) */}
       {picks.length > 0 && (
@@ -496,15 +511,16 @@ export default function DrawerShelves({
           }}
           className="ml-1 h-8 shrink-0 rounded-lg bg-neutral-100 px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-200"
         >
-          전체 자료 <span className="text-neutral-600">{picks.length}</span>
+          전체 자료 <span className="text-neutral-600">{minePicks}</span>
+          {samplePicks > 0 && <span className="ml-1 text-xs font-normal text-neutral-400">+ 예시 {samplePicks}</span>}
         </button>
       )}
       {editingWhole && <WholeDialog now={period} nowColor={wholeColor} picks={picks} drawers={drawers} onSave={changeWhole} onClose={() => setEditingWhole(false)} />}
       {/* 오른쪽: 상태 · 보기 | 담기 · 새 프로젝트 (폰은 두 줄로 나눠요) */}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:justify-between">
         <div className="flex items-center gap-2">
-          {allDrawers.length > 0 && <StatusFilter drawers={allDrawers} on={statusOn} onChange={setStatusOn} />}
-          <div className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-1" role="group" aria-label="보기 바꾸기">
+          {hasPicks && allDrawers.length > 0 && <StatusFilter drawers={allDrawers} on={statusOn} onChange={setStatusOn} />}
+          {hasPicks && <div className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-1" role="group" aria-label="보기 바꾸기">
             {(
               [
                 ["shelves", "[:rows:] 줄 보기"],
@@ -521,12 +537,12 @@ export default function DrawerShelves({
                 <IconText>{label}</IconText>
               </button>
             ))}
-          </div>
+          </div>}
         </div>
-        <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />
+        {hasPicks && <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />}
         <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
-          {drawers.some((d) => !d.deletedAt) && <MoveMenu />}
+          {hasPicks && drawers.some((d) => !d.deletedAt) && <MoveMenu />}
           {/* [프로젝트에 담기]는 [＋ 추가하기 ⌄ → 다른 프로젝트에서 가져오기]로 합쳤어요 (D223) */}
           {add}
         </div>
@@ -591,6 +607,14 @@ export default function DrawerShelves({
         )}
       </div>
       {shelves.map((s) => (
+        <Fragment key={s.id}>
+        {s.id === firstSample && (
+          <div className="-mb-4 flex items-center gap-3 pt-2">
+            <h2 className="text-base font-bold text-neutral-500">예시 프로젝트</h2>
+            <span className="text-sm text-neutral-400">둘러보기용이에요 · 지워도 괜찮아요</span>
+            <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+          </div>
+        )}
         <Shelf
           key={`${s.id}-${s.stage}${s.whole?.period ? `-${s.whole.period.from}-${s.whole.period.to}` : ""}`} // 종류를 바꾸면 새로 그려서 첫 쪽부터
           {...s}
@@ -601,6 +625,7 @@ export default function DrawerShelves({
           highlightId={highlightId}
           onView={setViewing}
         />
+        </Fragment>
       ))}
       <RemoteDrawers drawers={drawers} />
       {viewing?.image && (

@@ -1,6 +1,6 @@
 "use client";
 
-// [＋ 새 프로젝트 추가하기] (D128): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
+// [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ export default function NewProject() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="h-9 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft max-sm:px-3">
-        ＋ 새 프로젝트<span className="sr-only"> 추가하기</span>
+        ＋ 새 프로젝트<span className="sr-only"> 만들기</span>
       </button>
       {open && <NewProjectDialog onClose={() => setOpen(false)} />}
     </>
@@ -74,7 +74,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="새 프로젝트 추가하기"
+        aria-label="새 프로젝트 만들기"
         onSubmit={(e) => {
           e.preventDefault();
           void make();
@@ -82,7 +82,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">새 프로젝트 추가하기</h2>
+          <h2 className="text-lg font-semibold">새 프로젝트 만들기</h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
         <label className="mt-4 block text-sm font-medium" htmlFor="new-project-name">
@@ -94,7 +94,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           value={name}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
-          placeholder="예: OO 공모전"
+          placeholder="예: 브랜드 리뉴얼"
           className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900"
         />
         <LenHint value={name} kind="title" />
@@ -127,7 +127,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         </p>
         <div className="mt-2 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
-            닫기
+            취소
           </button>
           <button type="submit" disabled={!name.trim() || busy} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">
             {busy ? "만드는 중…" : "만들기"}

@@ -8,7 +8,7 @@
 // - 누르면 어느 화면에서든 드로어 목록도 함께 (사용자 요청 — 맨 위에서도)
 //   🧱 줄 보기(<RemoteDrawers>)에선 그 드로어로 미끄러져 가고, 다른 화면에선 드로어 화면으로 이동
 //   + 줄 보기 PC 숫자 1~9 → 그 순서의 드로어로 (글 쓰는 중 · 창이 열려 있으면 안 움직여요)
-// - 목록 아래에 늘 [＋ 새 프로젝트 추가하기] · [프로젝트에 담기] (D139). 홈의 버튼과 같은 창이에요
+// - 목록 아래에 늘 [＋ 새 프로젝트 만들기] · [⇄ 자료 보내기] (D139 · D232). 홈의 버튼과 같은 창이에요
 // - 저장 알림([data-toast])이 떠 있는 동안 위로 비켜요
 // - 📖 사용 방법은 처음 온 사람에게 한 번만 자동으로 (이 브라우저에 기억)
 
@@ -332,8 +332,8 @@ export default function Remote() {
             <div className={`flex shrink-0 flex-col text-neutral-900 ${drawers.length ? "mt-1 border-t border-neutral-100 pt-1" : ""}`}>
               {(
                 [
-                  ["new", null, "새 프로젝트 추가하기"],
-                  ["bring", "select", "프로젝트에 담기"],
+                  ["new", null, "새 프로젝트 만들기"],
+                  ["bring", "move", "자료 보내기"],
                 ] as const
               ).map(([key, icon, label]) =>
                 key === "bring" && !drawers.length ? null : (
@@ -443,7 +443,7 @@ export default function Remote() {
       </div>
 
       {ask === "new" && <NewProjectDialog onClose={() => setAsk(null)} />}
-      {ask === "bring" && <BringDialog onClose={() => setAsk(null)} />}
+      {ask === "bring" && <BringDialog fixed onClose={() => setAsk(null)} />}
       {help && (
         <HelpDialog
           tab={help}
