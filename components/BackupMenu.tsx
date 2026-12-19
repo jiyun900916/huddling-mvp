@@ -131,7 +131,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
             </button>
           )}
           {/* 🧨 맨 아래 빨간 글씨: 실수로 누르지 않게 메뉴 안에만 (D237) */}
-          <button type="button" disabled={!rows} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-neutral-100 text-red-600 hover:bg-red-50`}>
+          <button type="button" disabled={!rows} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-neutral-100`}>
             <Icon name="trash" />
             <span className="flex-1">처음 상태로 초기화</span>
           </button>
