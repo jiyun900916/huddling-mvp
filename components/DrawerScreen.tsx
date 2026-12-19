@@ -294,7 +294,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => setEditInfo(true)}
-          aria-label="프로젝트 정보 고치기"
+          aria-label="프로젝트 정보 수정"
           className={`${details ? "-ml-2" : "ml-auto"} shrink-0 rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 max-sm:px-2`}
         >
           <Icon name="info" /><span className="max-sm:hidden"> {hasInfo(drawer) ? "정보" : "정보 적기"}</span>
@@ -341,7 +341,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-neutral-200">
         {(
           [
-            ["grid", "[:grid:] 모아 보기", `/drawer/${id}`],
+            ["grid", "[:grid:] 자료", `/drawer/${id}`],
             ["board", "[:board:] 보드", `/drawer/${id}?view=board`],
             ["plan", "[:cal:] 일정", `/drawer/${id}?view=plan`],
           ] as const

@@ -25,8 +25,8 @@ import { ToolGlyph } from "./ToolDock";
 
 export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저작권 및 이용 안내 (D174)
 
-/** 💬 1:1 문의 Tally 폼 주소 — 폼을 만들면 여기만 바꿔요. 비어 있으면 "준비 중" */
-export const CONTACT_FORM_URL = "";
+/** 💬 의견 보내기 Tally 폼 주소 (D238) — 바꾸면 여기만. 비어 있으면 "준비 중" */
+export const CONTACT_FORM_URL = "https://tally.so/r/ArJRLk";
 /** 💬 1:1 문의를 리픽 안에서 바로 보내는 곳 (D189). 받는 곳(로그인 · 서버)이 생기면 여기만 채워요. 비어 있으면 J1 '준비하고 있어요' */
 const CONTACT_SEND_URL = "";
 const ASK_KINDS = [
@@ -655,7 +655,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "Delete를 눌러요.",
           ],
           paras: [
-            "편집 중에는 도형과 사진 오른쪽 위 ×로도 지워요. 사진은 보드에서만 빠지고 모아 보기에는 남아요.",
+            "편집 중에는 도형과 사진 오른쪽 위 ×로도 지워요. 사진은 보드에서만 빠지고 자료 탭에는 남아요.",
             "[지우개]는 누르거나 문지른 글 · 도형 · 펜 선을 지우고, 사진은 지우지 않아요. [한 변만]을 고르면 누른 변만 지워요.",
           ],
         },
@@ -725,10 +725,10 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           type: "steps",
           intro: "지우지 않고 숨길 수 있어요. 숨긴 예시는 언제든 다시 보이게 할 수 있어요.",
           steps: [
-            "홈 제목 줄의 [예시 프로젝트 숨기기]를 눌러요.",
-            "숨길 예시를 골라 [고른 것 숨기기]를 누르거나, [모두 숨기기]로 한 번에 숨겨요.",
-            "다시 보려면 [예시 프로젝트 보기]를 누르고 [고른 것 보이기] 또는 [모두 보이기]를 눌러요.",
-            "아예 지우려면 홈 맨 아래 예시 프로젝트 칸을 펼쳐 [예시 모두 지우기]를 눌러요.",
+            "홈 제목 줄의 [예시 표시 설정]을 눌러요.",
+            "숨길 예시의 체크를 끄고 [저장]을 눌러요. [모두 숨기기]로 한 번에 끌 수도 있어요.",
+            "다시 보려면 같은 창에서 체크를 켜거나 [모두 보이기]를 누르고 [저장]해요.",
+            "아예 지우려면 홈 맨 아래 예시 프로젝트 칸을 펼쳐 [예시 프로젝트 모두 삭제]를 눌러요.",
           ],
         },
       },
@@ -776,7 +776,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           lead: "프로젝트 이름 줄 오른쪽 [상세] 화살표를 누르면 펼쳐져요.",
           paras: [
             "보드와 일정에서는 화면을 넓게 쓰려고 접어 두었어요.",
-            "펼침 상태는 모아 보기 · 보드 · 일정마다 따로 기억해요.",
+            "펼침 상태는 자료 · 보드 · 일정 탭마다 따로 기억해요.",
           ],
         },
       },
@@ -857,7 +857,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         a: {
           type: "steps",
           steps: [
-            "보드 위쪽의 [이미지 저장]를 눌러요.",
+            "보드 위쪽의 [이미지로 내보내기]를 눌러요.",
             "보드 전체나 지금 화면 중에서 골라 그림 파일로 받아요.",
           ],
         },
@@ -907,7 +907,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         q: "프로젝트를 지웠는데 다시 나타나요",
         a: {
           type: "fix",
-          lead: "[사용 방법 따라 하기]나 소개 페이지의 예시 링크를 누르면 연습용 예시가 다시 만들어져요.",
+          lead: "[따라 해보기]나 소개 페이지의 예시 링크를 누르면 연습용 예시가 다시 만들어져요.",
           paras: [
             "내가 만든 프로젝트는 지우면 다시 생기지 않아요. 지운 뒤 5초 안에 [되돌리기]를 눌렀는지 확인해 보세요.",
             "예시를 만드는 중에 지우면 그 자리에서 멈추고 남은 것까지 치워요.",
@@ -919,7 +919,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         q: "수정 요청이 일정에 표시되지 않아요",
         a: {
           type: "fix",
-          lead: "일정 탭 › 오른쪽 위 [할 일]에서 보여요. 한 달 · 타임라인 화면에는 나오지 않아요.",
+          lead: "일정 탭 › 오른쪽 위 [할 일]에서 보여요. 달력 · 타임라인 화면에는 나오지 않아요.",
           paras: [
             "시안 · 최종본 노트에 적은 수정 요청이 그 자료의 작업(카테고리) 아래에 나와요. 날짜는 기한, 기한이 없으면 받은 날이에요.",
             "자료에 작업이 정해져 있지 않으면 '카테고리 없음' 묶음에 나와요.",
@@ -937,7 +937,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "맨 위 [리픽 소개]를 눌러요.",
           ],
           paras: [
-            "소개 페이지에서 사용 방법이나 활용 예시를 누르면 리픽에서 바로 따라 해 봐요.",
+            "소개 페이지에서 따라 해보기나 활용 예시를 누르면 리픽에서 바로 따라 해 봐요.",
             "왼쪽 아래 [리픽 소개로 돌아가기]로 누르던 자리로 돌아와요.",
           ],
         },
@@ -947,12 +947,12 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
         a: {
           type: "where",
           intro:
-            "네. [사용 방법]의 ‘직접 따라 해 보세요’에서 해 보고 싶은 것만 골라요.",
+            "네. [따라 해보기]의 ‘직접 따라 해 보세요’에서 해 보고 싶은 것만 골라요.",
           paras: [
             "화면이 어두워지고 누를 곳만 밝게 보여요. 예시 프로젝트에서 하니 내 자료는 그대로예요.",
             "그만하려면 [건너뛰기]를 누르세요.",
           ],
-          path: ["R 버튼", "사용 방법"],
+          path: ["R 버튼", "따라 해보기"],
         },
       },
       {
@@ -1038,7 +1038,7 @@ const CHIP_ICON: Record<
 > = {
   "프로젝트 백업": "box",
   "백업 불러오기": "inbox",
-  "이미지 저장": "image",
+  "이미지로 내보내기": "image",
   "자동 정리": "tidy",
   정보: "info",
   보드: "board",
@@ -1052,7 +1052,7 @@ const CHIP_ICON: Record<
   제외: "out",
   삭제: "trash",
   "프로젝트 선택해서 백업": "folder",
-  "사용 방법": "read",
+  "따라 해보기": "read",
   선택: { tool: "select" },
   펜: { tool: "pen" },
   지우개: { tool: "eraser" },
@@ -1265,9 +1265,9 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
 
 const TABS: { tab: HelpTab; label: string; icon: RepickIconName }[] = [
   { tab: "usage", label: "이용 안내", icon: "info" }, // 이용 안내를 맨 앞에 (사용자 요청)
-  { tab: "guide", label: "사용 방법", icon: "guide" },
+  { tab: "guide", label: "따라 해보기", icon: "guide" },
   { tab: "faq", label: "자주 묻는 질문", icon: "faq" },
-  { tab: "contact", label: "1:1 문의", icon: "contact" },
+  { tab: "contact", label: "의견 보내기", icon: "contact" },
 ];
 
 /** 💾 자료는 이 브라우저에만 저장돼요 — 백업 · 보관 · 불러오기 따라 하기 (사용 방법 · 자주 묻는 질문) */
@@ -1516,7 +1516,7 @@ function Contact({
       <div className="flex flex-col items-center px-2 pt-6 text-center">
         <RepickIcon name="contact" tile size={56} />
         <h3 className="mt-5 text-lg font-bold text-neutral-900">
-          1:1 문의를 준비하고 있어요
+          의견 보내기를 준비하고 있어요
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-neutral-500">
           지금은 문의를 보낼 수 없어요.
@@ -1537,9 +1537,11 @@ function Contact({
     return (
       <div className="flex flex-col items-center px-2 pt-6 text-center">
         <RepickIcon name="contact" tile size={56} />
-        <h3 className="mt-5 text-lg font-bold text-neutral-900">문의 남기기</h3>
-        <p className="mt-2 text-sm text-neutral-500">
-          접수 순서대로 확인한 뒤 이메일로 답변드려요.
+        <h3 className="mt-5 text-lg font-bold text-neutral-900">의견 보내기</h3>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+          불편한 점, 오류, 바라는 기능을 알려 주세요.
+          <br />
+          답장이 필요하면 이메일을 함께 남겨 주세요.
         </p>
         <a
           href={CONTACT_FORM_URL}
@@ -1547,7 +1549,7 @@ function Contact({
           rel="noopener noreferrer"
           className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-medium text-white hover:bg-ink-soft"
         >
-          문의 폼 열기 ↗
+          의견 폼 열기 ↗
         </a>
       </div>
     );
@@ -1865,7 +1867,7 @@ function FaqView({
             </div>
           ) : (
             <p className="mt-3 text-sm text-neutral-500">
-              ‘{q.trim()}’에 맞는 질문이 없어요. 아래 1:1 문의로 남겨 주세요.
+              ‘{q.trim()}’에 맞는 질문이 없어요. 아래 의견 보내기로 남겨 주세요.
             </p>
           )}
         </section>
@@ -1950,7 +1952,7 @@ function FaqView({
           onClick={onContact}
           className="flex items-center gap-1 font-semibold text-ink hover:underline"
         >
-          1:1 문의하기 <Icon name="next" />
+          의견 보내기 <Icon name="next" />
         </button>
       </div>
     </div>
@@ -2261,7 +2263,7 @@ export default function HelpDialog({
           <div
             role="tablist"
             aria-label="도움말 종류"
-            className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {TABS.map((t) => (
               <button
@@ -2270,7 +2272,7 @@ export default function HelpDialog({
                 role="tab"
                 aria-selected={tab === t.tab}
                 onClick={() => onTab(t.tab)}
-                className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-2.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
+                className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-1.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
                   tab === t.tab
                     ? "border-neutral-900 font-medium text-neutral-900"
                     : "border-transparent text-neutral-500 hover:text-neutral-700"

@@ -308,7 +308,7 @@ export default function HomeScreen() {
               </p>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
                 <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
-                <SelectButton label="프로젝트에 담기" bring />
+                <SelectButton label="프로젝트로 복사" bring />
               </div>
             </div>
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} />

@@ -169,7 +169,7 @@ export const TOURS: Tour[] = [
   {
     id: "add-link",
     cat: "add",
-    name: "링크 · 캡처 담기",
+    name: "링크·캡처 붙여넣기",
     basic: true,
     start: "drawer",
     steps: [
@@ -400,7 +400,7 @@ export const TOURS: Tour[] = [
   {
     id: "stage-kind",
     cat: "stage",
-    name: "자료 종류 변경하고 모아 보기",
+    name: "자료 종류 변경하고 자료 탭에서 보기",
     basic: true,
     start: "drawer",
     steps: [
@@ -496,8 +496,8 @@ export const TOURS: Tour[] = [
     start: "board",
     steps: [
       {
-        t: /^이미지 저장$|^보드를 이미지\(PNG\)로 저장$/,
-        title: "이미지 저장을 눌러요",
+        t: /^이미지로 내보내기$|^보드를 이미지\(PNG\)로 저장$/,
+        title: "이미지로 내보내기를 눌러요",
         sub: "보드를 그림 파일로 만들어요.",
       },
       {
@@ -506,9 +506,9 @@ export const TOURS: Tour[] = [
         sub: "지금 화면만 담을 수도 있어요.",
       },
       {
-        t: /^(복사|이미지 저장)$/,
+        t: /^(복사|이미지로 내보내기)$/,
         all: true,
-        title: "복사나 이미지 저장을 눌러요",
+        title: "복사나 이미지로 내보내기를 눌러요",
         sub: "복사하면 메신저에 바로 붙여 넣을 수 있어요.",
       },
     ],

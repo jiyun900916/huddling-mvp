@@ -78,7 +78,7 @@ export function SelectButton({ className = "", label = "선택", bring = false }
       onClick={() => (on ? stop() : start(undefined, bring))}
       className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-sky-600 font-medium text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"} ${className}`}
     >
-      {on ? "✓ 고르는 중" : <><Icon name="select" />{` ${label}`}</>}
+      {on ? "✓ 선택 중" : <><Icon name="select" />{` ${label}`}</>}
     </button>
   );
 }

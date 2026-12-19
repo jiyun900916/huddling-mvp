@@ -221,7 +221,7 @@ function Shelf({
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  aria-label={`${name} 프로젝트 정보 고치기`}
+                  aria-label={`${name} 프로젝트 정보 수정`}
                   title="정보 고치기"
                   className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                 >
@@ -404,7 +404,7 @@ export default function DrawerShelves({
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const [hidden, changeHidden] = useHiddenSamples(); // 🎁 예시 숨기기 · 보이기 (D235)
-  const [hideAsk, setHideAsk] = useState<"hide" | "show" | null>(null);
+  const [hideAsk, setHideAsk] = useState<"show" | null>(null);
   const [view, setView] = useState<HomeView | null>(null); // null = 아직 불러오는 중 (깜빡임 방지)
   const [stages, setStages] = useState<Record<string, ShelfStage>>({}); // 🏷️ 드로어마다 종류 (D56)
   const [memoIds, setMemoIds] = useState<string[]>([]); // 📝 메모를 켜 둔 드로어
@@ -494,7 +494,7 @@ export default function DrawerShelves({
 
   if (view === null) return <Loading shape="home" />;
 
-  // 🔢 숫자는 내 것만 세요 (D232 · D234 1안 — 예시는 [예시 프로젝트 보기 ›]로만)
+  // 🔢 숫자는 내 것만 세요 (D232 · D234 1안 — 예시는 [예시 표시 설정]으로만)
   const mineDrawers = drawers.filter((d) => !d.sample).length;
   const sampleDrawers = drawers.length - mineDrawers;
   const minePicks = ownPicks.length;
@@ -524,7 +524,7 @@ export default function DrawerShelves({
               }}
               className="-mx-2 h-8 shrink-0 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
             >
-              전체 자료 <span className="font-normal text-neutral-500">{minePicks}</span>
+              내 자료 <span className="font-normal text-neutral-500">{minePicks}</span>
             </button>
           </>
         )}
@@ -533,20 +533,20 @@ export default function DrawerShelves({
       {sampleDrawers > 0 && (
         <button
           type="button"
-          onClick={() => setHideAsk(anyHidden ? "show" : "hide")}
+          onClick={() => setHideAsk("show")}
           className="ml-6 flex shrink-0 items-center gap-1 rounded px-1 text-[13px] text-neutral-500 hover:text-neutral-900"
         >
-          <Icon name={anyHidden ? "eye" : "eyeOff"} /> {anyHidden ? "예시 프로젝트 보기" : "예시 프로젝트 숨기기"}
+          <Icon name={anyHidden ? "eyeOff" : "eye"} /> 예시 표시 설정
         </button>
       )}
       {hideAsk && (
         <SampleHideDialog
-          mode={hideAsk}
           samples={sampleList}
           hidden={hidden}
           onChange={(h) => {
+            const more = h.ids.length < hidden.ids.length || (hidden.band && !h.band);
             void changeHidden(h);
-            if (hideAsk === "show") {
+            if (more) {
               choose("shelves");
               setTimeout(() => document.getElementById("samples-mine")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
             }
@@ -649,14 +649,14 @@ export default function DrawerShelves({
       {/* 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) */}
       {shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
         <p className="rounded-xl bg-neutral-50 px-5 py-10 text-center text-sm text-neutral-500">
-          예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 프로젝트 보기]로 다시 볼 수 있어요.
+          예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 표시 설정]에서 다시 보이게 할 수 있어요.
         </p>
       )}
       {shelves.filter((x) => !isHidden(x.drawer)).map((s) => (
         <Fragment key={s.id}>
         {s.id === firstSample && (
           <div id="samples-mine" className="-mb-4 flex scroll-mt-20 items-center gap-3 pt-2">
-            <h2 className="text-base font-bold text-neutral-500">열어 본 예시</h2>
+            <h2 className="text-base font-bold text-neutral-500">체험 중인 예시</h2>
             <span className="text-sm text-neutral-400">둘러보기용이에요 · 지워도 괜찮아요</span>
             <span aria-hidden className="h-px flex-1 bg-neutral-200" />
           </div>

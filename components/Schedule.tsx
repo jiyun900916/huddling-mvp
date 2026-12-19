@@ -148,7 +148,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
     if (!sched) return;
     const t: PlanTask = {
       id: crypto.randomUUID(),
-      name: name.trim() || "새 일",
+      name: name.trim() || "새 일정",
       color: TASK_COLORS[tasks.length % TASK_COLORS.length],
       plan: which === "plan" ? range : null,
       actual: which === "actual" ? range : null,
@@ -348,7 +348,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
         </>)}
         <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
           <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")} className={seg(view === "month")}>
-            <Icon name="cal" /> 한 달
+            <Icon name="cal" /> 달력
           </button>
           <button type="button" aria-pressed={view === "gantt"} onClick={() => setView("gantt")} className={seg(view === "gantt")}>
             <Icon name="chart" /> 타임라인
@@ -377,7 +377,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
         />
       ) : (<>
       <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
-        {view === "month" ? "날짜를 끌어 일 만들기" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 새 일"}
+        {view === "month" ? "날짜를 끌어 일 만들기" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 일정 추가"}
         <span className="ml-2 inline-flex items-center gap-1">
           <PlanMark which="plan" color="#737373" /> 계획
           <span className="ml-1 inline-flex"><PlanMark which="actual" color="#737373" /></span> 실제
@@ -461,7 +461,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
           >
             <input
               autoFocus
-              aria-label="새 일 이름"
+              aria-label="새 일정 이름"
               value={newName}
               maxLength={30}
               onChange={(e) => setNewName(e.target.value)}
@@ -469,7 +469,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
               className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
             />
             <button type="submit" className="shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink-soft">
-              ＋ 새 일
+              ＋ 일정 추가
             </button>
           </form>
           {tasks.length > 0 && (
@@ -734,7 +734,7 @@ function Gantt({
             <span className="truncate">{t.name}</span>
           </button>
         ))}
-        <div className="flex h-10 items-center px-2 text-xs text-neutral-500">＋ 새 일&nbsp;<Icon name="next" /></div>
+        <div className="flex h-10 items-center px-2 text-xs text-neutral-500">＋ 일정 추가&nbsp;<Icon name="next" /></div>
       </div>
       {/* 오른쪽: 날짜 */}
       <div className="min-w-0 flex-1 overflow-x-auto">

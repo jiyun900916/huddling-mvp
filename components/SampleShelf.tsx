@@ -47,7 +47,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
             <button
               type="button"
               onClick={async () => {
-                if (!(await askUser({ title: "예시 프로젝트를 모두 지울까요?", more: "예시만 지워요. 내가 만든 프로젝트와 자료는 그대로예요. 지운 예시는 여기서 다시 만들 수 있어요.", no: "취소", yes: "예시 모두 지우기", danger: true }))) return;
+                if (!(await askUser({ title: "예시 프로젝트를 모두 지울까요?", more: "예시만 지워요. 내가 만든 프로젝트와 자료는 그대로예요. 지운 예시는 여기서 다시 만들 수 있어요.", no: "취소", yes: "예시 프로젝트 모두 삭제", danger: true }))) return;
                 // D212: 실패해도 나머지는 지우고, 남은 프로젝트를 이름까지 알려요
                 for (let left = await removeAllSamples().catch(() => ["?"]); left.length; left = await removeAllSamples().catch(() => left)) {
                   const again = await askUser({
@@ -61,7 +61,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
               }}
               className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600"
             >
-              <Icon name="trash" /> 예시 모두 지우기
+              <Icon name="trash" /> 예시 프로젝트 모두 삭제
             </button>
           )}
         </span>
@@ -92,7 +92,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                     <span className="text-xs text-neutral-500">
                       사진 {spec.items.length} · 문서 {spec.docs.length}
                     </span>
-                    <span className="sr-only"> · 예시 만들기</span>
+                    <span className="sr-only"> · 이 예시 사용하기</span>
                   </span>
                 </button>
               </li>

@@ -101,7 +101,7 @@ box.innerHTML=`<nav class="rr-panel" aria-label="프로젝트 리모컨" hidden>
  <p class="rr-note"><span class="rr-i">${I.lock}</span><span>프로젝트는 리픽을 시작하면 쓸 수 있어요</span></p>
  <div class="rr-list">
   <button type="button" class="rr-row" disabled aria-disabled="true"><span class="rr-i">＋</span>새 프로젝트 추가하기</button>
-  <button type="button" class="rr-row" disabled aria-disabled="true"><span class="rr-i">${ic('<path d="M4 7.5 10 4l6 3.5v5L10 16l-6-3.5z"/><path d="M4 7.5 10 11l6-3.5M10 11v5"/>')}</span>프로젝트에 담기</button>
+  <button type="button" class="rr-row" disabled aria-disabled="true"><span class="rr-i">${ic('<path d="M4 7.5 10 4l6 3.5v5L10 16l-6-3.5z"/><path d="M4 7.5 10 11l6-3.5M10 11v5"/>')}</span>자료 복사·이동</button>
  </div>
  <a class="rr-row rr-go" href="/">리픽 시작하기 <span aria-hidden="true">›</span></a>
  <button type="button" class="rr-row rr-top"><span class="rr-i">↑</span>맨 위로</button>
@@ -109,9 +109,9 @@ box.innerHTML=`<nav class="rr-panel" aria-label="프로젝트 리모컨" hidden>
 <div class="rr-col">
  <div class="rr-pills" inert aria-hidden="true">
   <div class="rr-cell"><span class="rr-pill rr-here" aria-label="리픽 소개 (지금 보는 페이지)" aria-disabled="true"><span class="rr-t">리픽 소개 · 지금 페이지</span><span class="rr-s">소개</span></span><span class="rr-ico rr-m">${mark}</span></div>
-  <div class="rr-cell"><a class="rr-pill" href="/?help=guide&from=top" aria-label="사용 방법"><span class="rr-t">사용 방법</span><span class="rr-s">사용법</span></a><span class="rr-ico">${I.guide}</span></div>
+  <div class="rr-cell"><a class="rr-pill" href="/?help=guide&from=top" aria-label="따라 해보기"><span class="rr-t">따라 해보기</span><span class="rr-s">사용법</span></a><span class="rr-ico">${I.guide}</span></div>
   <div class="rr-cell"><a class="rr-pill" href="/?help=faq&from=top" aria-label="자주 묻는 질문"><span class="rr-t">자주 묻는 질문</span><span class="rr-s">질문</span></a><span class="rr-ico">${I.faq}</span></div>
-  <div class="rr-cell"><a class="rr-pill" href="/?help=contact&from=top" aria-label="1:1 문의"><span class="rr-t">1:1 문의</span><span class="rr-s">문의</span></a><span class="rr-ico">${I.contact}</span></div>
+  <div class="rr-cell"><a class="rr-pill" href="/?help=contact&from=top" aria-label="의견 보내기"><span class="rr-t">의견 보내기</span><span class="rr-s">의견</span></a><span class="rr-ico">${I.contact}</span></div>
  </div>
  <button type="button" class="rr-btn" aria-label="리모컨 · 도움말" aria-expanded="false"><span class="rr-m">${mark}</span></button>
 </div>`;

@@ -111,9 +111,9 @@ const ICON = {
 };
 
 const HELP: { tab: HelpTab; label: string; short: string }[] = [
-  { tab: "contact", label: "1:1 문의", short: "문의" },
+  { tab: "contact", label: "의견 보내기", short: "의견" },
   { tab: "faq", label: "자주 묻는 질문", short: "질문" },
-  { tab: "guide", label: "사용 방법", short: "사용법" },
+  { tab: "guide", label: "따라 해보기", short: "따라 하기" },
 ];
 
 let linkTaken = false; // 🔗 소개 페이지 링크는 페이지를 열 때 한 번만

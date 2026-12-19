@@ -128,7 +128,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-neutral-500">같은 제목끼리 모아 보기에서 한 묶음으로 보여요</p>
+            <p className="mt-1 text-xs text-neutral-500">같은 제목끼리 자료 탭에서 한 묶음으로 보여요</p>
           </section>
         ) : (
           <section>

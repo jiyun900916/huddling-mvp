@@ -621,13 +621,13 @@ function PdfPages({ pick }: { pick: Pick }) {
       )}
       <div className="flex items-center justify-center gap-2 border-t border-neutral-200 bg-white px-3 py-2 text-sm">
         <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
-          ‹ 이전 쪽
+          ‹ 이전 페이지
         </button>
         <span className="tabular-nums text-neutral-600" aria-live="polite">
           {page} / {total}쪽
         </span>
         <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
-          다음 쪽 ›
+          다음 페이지 ›
         </button>
         <span className="ml-1 hidden text-xs text-neutral-500 sm:inline"><Icon name="image" /> 미리보기 {thumbPage}쪽</span>
       </div>

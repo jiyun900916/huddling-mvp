@@ -67,10 +67,10 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
   };
   const chip = "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs";
   return (
-    <div className={`flex w-full flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ${none ? "max-w-md" : ""}`} role="group" aria-label="내 사전">
+    <div className={`flex w-full flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ${none ? "max-w-md" : ""}`} role="group" aria-label="검색어 관리">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 font-medium text-neutral-700">
-          <Icon name="tag" /> 내 사전
+          <Icon name="tag" /> 검색어 관리
         </span>
         {mine.length > 0 ? (
           <>
@@ -78,7 +78,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
             {mine.map((w) => (
               <span key={w} className={`${chip} border-neutral-300 bg-white text-neutral-800`}>
                 {w}
-                <button type="button" aria-label={`‘${w}’ 빼기`} title="같은 말에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
+                <button type="button" aria-label={`‘${w}’ 빼기`} title="비슷한 검색어에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
                   ×
                 </button>
               </span>
@@ -91,12 +91,12 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
         )}
         {!adding && (
           <button type="button" onClick={() => setAdding(true)} className={`${chip} border-dashed border-neutral-400 text-neutral-700 hover:border-neutral-800`}>
-            ＋ 같은 말
+            ＋ 비슷한 검색어
           </button>
         )}
         {groups.length > 0 && (
           <button type="button" aria-expanded={list} onClick={() => setList(!list)} className="ml-auto text-xs text-neutral-500 underline-offset-2 hover:underline">
-            내 사전 {groups.length}묶음 {list ? "접기" : "보기"}
+            검색어 관리 {groups.length}묶음 {list ? "접기" : "보기"}
           </button>
         )}
       </div>
@@ -116,7 +116,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="예: 리플렛 (여러 개는 쉼표로)"
-            aria-label={`‘${word}’와 같은 말`}
+            aria-label={`‘${word}’와 비슷한 검색어`}
             className="h-8 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-neutral-700"
           />
           <button type="submit" disabled={!text.trim()} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-40">
@@ -128,7 +128,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
         </form>
       )}
       {list && (
-        <ul className="flex flex-col gap-1 border-t border-neutral-200 pt-2 text-xs" aria-label="내 사전 목록">
+        <ul className="flex flex-col gap-1 border-t border-neutral-200 pt-2 text-xs" aria-label="검색어 관리 목록">
           {groups.map((g) => (
             <li key={g.join("|")} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-neutral-700">{g.join(" = ")}</span>

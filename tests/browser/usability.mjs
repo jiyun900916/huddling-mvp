@@ -36,7 +36,7 @@ const SCREENS = [
   ["홈 (처음 방문)", "/"],
   ["예시 프로젝트 · 모아 보기", "/?sample=moru", async (page) => { await page.waitForURL(/drawer\//, { timeout: 15000 }).catch(() => {}); drawer = new URL(page.url()).pathname; }],
   ["상태 메뉴 열림", () => drawer, async (page) => { await page.getByRole("button", { name: /^진행 상태:/ }).first().click(); await page.waitForTimeout(400); }],
-  ["프로젝트 정보 창", () => drawer, async (page) => { await page.getByRole("button", { name: "프로젝트 정보 고치기" }).first().click(); await page.waitForTimeout(500); }],
+  ["프로젝트 정보 창", () => drawer, async (page) => { await page.getByRole("button", { name: "프로젝트 정보 수정" }).first().click(); await page.waitForTimeout(500); }],
   ["보드", () => drawer + "?view=board"],
   ["일정", () => drawer + "?view=plan"],
   ["홈 (예시 있음)", "/"],

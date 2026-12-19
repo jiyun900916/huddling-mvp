@@ -75,7 +75,7 @@ const PARTS: { title: string; lines?: string[]; list?: string[] }[] = [
   {
     title: "7. 권리 침해 신고",
     lines: [
-      "리픽이 제공한 콘텐츠가 권리를 침해한다고 생각되면 도움말의 [1:1 문의]로 알려 주세요.",
+      "리픽이 제공한 콘텐츠가 권리를 침해한다고 생각되면 도움말의 [의견 보내기]로 알려 주세요.",
       "살펴본 뒤 필요하면 그 자료를 고치거나, 바꾸거나, 더 이상 제공하지 않을게요.",
     ],
   },
@@ -107,7 +107,7 @@ export default function UsageGuide({ onContact }: { onContact: () => void }) {
         </section>
       ))}
       <button type="button" onClick={onContact} className="self-start rounded-full border border-neutral-300 px-3 py-1.5 text-neutral-800 hover:border-neutral-700">
-        1:1 문의로 신고하기
+        의견 보내기로 신고하기
       </button>
       <p className="text-xs text-neutral-500">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>
     </div>

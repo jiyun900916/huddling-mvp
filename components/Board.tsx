@@ -1086,7 +1086,7 @@ export default function Board({
     setMulti([]);
     setHoverLink(null);
     if (kept) {
-      showHint("보드에서 뺐어요 · 자료는 모아 보기에 그대로 있어요", {
+      showHint("보드에서 뺐어요 · 자료는 자료 탭에 그대로 있어요", {
         label: "되돌리기",
         run: () => {
           commit(was, latest.current);
@@ -3290,7 +3290,7 @@ export default function Board({
           {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
           {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
           <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
-            <Icon name="image" /> 이미지 저장
+            <Icon name="image" /> 이미지로 내보내기
           </button>
         </div>
         {phone && tiltBar}
@@ -4778,7 +4778,7 @@ function ItemFrame({
         <button
           type="button"
           aria-label={`${label} ${item.type === "pick" ? "보드에서 빼기" : "지우기"}`}
-          title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 모아 보기에 남아요" : "지우기 (Delete)"}
+          title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 자료 탭에 남아요" : "지우기 (Delete)"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onRemove}
           className={`absolute -right-3.5 -top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white shadow ring-2 ring-white hover:bg-red-600 focus-visible:opacity-100 ${show} ${hit}`}

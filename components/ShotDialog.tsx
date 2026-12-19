@@ -84,7 +84,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
       await navigator.clipboard.write([new ClipboardItem({ "image/png": shot.blob })]);
       setNote("복사했어요 · 붙여 넣으면 돼요");
     } catch {
-      setNote("복사가 막혀 있어요 · [이미지 저장]을 눌러 주세요");
+      setNote("복사가 막혀 있어요 · [이미지로 내보내기]를 눌러 주세요");
     }
   };
   const share = async () => {
@@ -93,7 +93,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
     try {
       await navigator.share({ files: [fileOf(shot)] });
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setNote("공유하지 못했어요 · [이미지 저장]을 눌러 주세요");
+      if (!(e instanceof DOMException && e.name === "AbortError")) setNote("공유하지 못했어요 · [이미지로 내보내기]를 눌러 주세요");
     }
   };
 
@@ -108,7 +108,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
         className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold"><Icon name="image" /> 이미지 저장</h2>
+          <h2 className="text-lg font-semibold"><Icon name="image" /> 이미지로 내보내기</h2>
           <button type="button" aria-label="닫기" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100">
             ✕
           </button>

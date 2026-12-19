@@ -39,7 +39,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
   return (
     <div data-addways className={`grid w-full gap-2 ${big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
       <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} pointer-coarse:order-last`} helpClass={big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
-        {face("clip", big ? "링크 · 캡처 붙여 넣기" : "링크 · 캡처", "복사한 것 그대로", " · Ctrl+V")}
+        {face("clip", "링크·캡처 붙여넣기", "복사한 것 그대로", " · Ctrl+V")}
       </PasteItem>
       <button type="button" aria-expanded={touch ? photoWay : undefined} onClick={() => (touch ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-neutral-900" : ""}`}>
         {face(

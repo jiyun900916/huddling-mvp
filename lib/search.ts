@@ -159,7 +159,7 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
       : fields[0].startsWith("chosung")
         ? `${where} ‘${term}’`
         : like.has(t) || [...like].some((w) => t.startsWith(w))
-          ? `${isMyWord(term) ? "내 사전" : "비슷한 말"} ‘${term}’ · ${where}`
+          ? `${isMyWord(term) ? "검색어 관리" : "비슷한 말"} ‘${term}’ · ${where}`
           : `비슷한 글자 ‘${term}’ · ${where}`; // 오타 봐주기
     if (!out.includes(say)) out.push(say);
     if (out.length >= 2) break;
