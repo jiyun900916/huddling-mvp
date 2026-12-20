@@ -4,7 +4,8 @@
 // 홈 검색 결과 위에 한 줄. 이어 둔 말은 바로 검색에 쓰여요 (비슷한 말처럼 '넓혀 찾은 자료'에 나와요)
 
 import { useEffect, useState } from "react";
-import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
+import Icon from "./Icon";
 import { getMyWords, saveMyWords } from "@/lib/store";
 import { NOT, builtInWords, setMyWords } from "@/lib/similar";
 import { ieyo, ro } from "./FixNote";
@@ -121,9 +122,10 @@ export default function MyWordsLine({
     setText("");
     setAdding(false);
   };
-  const chip = "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs max-sm:h-11";
+  const chip = "relative inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden";
+  const hit = "relative after:absolute after:inset-x-0 after:-inset-y-3 sm:after:hidden"; // 글자 버튼: 폰에서 누르는 영역만 44
   return (
-    <div className={`flex w-full flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ${none ? "max-w-md text-left" : ""}`} role="group" aria-label="검색어 관리">
+    <div className={`flex w-full flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-sm ${none ? "max-w-md text-left" : ""}`} role="group" aria-label="검색어 관리">
       {(top || syn.length > 0) && (
         <div className="flex items-start gap-2">
           {top && (
@@ -131,7 +133,7 @@ export default function MyWordsLine({
               검색하신 말의 유사어는{" "}
               <b className="font-semibold text-ink">‘{top.word}’</b>
               {ieyo(top.word)}.{" "}
-              <button type="button" onClick={() => onPick(top.word)} className="text-neutral-600 underline underline-offset-2 hover:text-neutral-900 max-sm:min-h-11">
+              <button type="button" onClick={() => onPick(top.word)} className={`${hit} text-neutral-600 underline underline-offset-2 hover:text-neutral-900`}>
                 ‘{top.word}’{ro(top.word)} 검색할까요?
               </button>
             </p>
@@ -143,19 +145,19 @@ export default function MyWordsLine({
             aria-pressed={editing}
             aria-label={editing ? "유사어 빼기 끝내기" : "유사어 빼기"}
             title={editing ? "완료" : "유사어 빼기"}
-            className={`${editing ? BTN_MAIN : BTN_SUB} ml-auto w-11 shrink-0 !px-0 pointer-fine:hidden ${editing ? "w-auto !px-4" : "text-base"}`}
+            className={`ml-auto shrink-0 pointer-fine:hidden ${editing ? BTN_MAIN : "-my-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-neutral-600 hover:bg-neutral-100 active:bg-neutral-200"}`}
           >
-            {editing ? "완료" : "−"}
+            {editing ? "완료" : <Icon name="minus" />}
           </button>}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {picks.length > 0 && <span className="mr-0.5 text-neutral-500">추천검색어</span>}
         {picks.map((x) => (
-          <span key={x.word} className={`group relative ${chip} border-neutral-300 bg-white text-neutral-800 hover:border-neutral-700`}>
-            <button type="button" onClick={() => onPick(x.word)} className="inline-flex items-center gap-1">
+          <span key={x.word} className="group relative inline-flex">
+            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-neutral-200 bg-white text-neutral-800 hover:border-neutral-700`}>
               {x.word}
-              <span className="text-neutral-400">{x.n}</span>
+              <span className="text-neutral-500">{x.n}</span>
             </button>
             {synSet.has(x.word) && xBtn(x.word)}
           </span>
@@ -164,12 +166,12 @@ export default function MyWordsLine({
           <span className="text-neutral-500">{none ? `‘${word}’를 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
         )}
         {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className={`${chip} border-dashed border-neutral-400 text-neutral-700 hover:border-neutral-800`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${chip} border-dashed border-neutral-300 text-neutral-700 hover:border-neutral-800`}>
             ＋ 검색어 등록하기
           </button>
         )}
         {groups.length > 0 && (
-          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className="ml-auto text-xs text-neutral-500 underline-offset-2 hover:underline max-sm:min-h-11">
+          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className={`${hit} ml-auto text-[13px] text-neutral-500 underline-offset-2 hover:underline`}>
             등록한 검색어 {groups.length}개 {list ? "접기" : "보기"}
           </button>
         )}
@@ -189,7 +191,7 @@ export default function MyWordsLine({
       )}
       {adding && (
         <form
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             save();
@@ -203,7 +205,7 @@ export default function MyWordsLine({
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="같이 찾을 단어를 넣어 주세요"
             aria-label={`‘${word}’의 유사어`}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-700 sm:h-10"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-base outline-none placeholder:text-neutral-400 focus:border-neutral-700 sm:h-10 sm:text-sm"
           />
           <span aria-hidden className="h-0 basis-full sm:hidden" />{/* 폰: 버튼은 다음 줄로 → 입력칸 넓게 */}
           <button type="submit" disabled={!text.trim()} className={BTN_MAIN}>
@@ -213,7 +215,7 @@ export default function MyWordsLine({
             취소
           </button>
           {/* 안내 한 줄 (사용자 문구): 쉼표로 여러 개 + 예) 모양 */}
-          <p className="w-full text-xs text-neutral-500">쉼표로 구분하면 여러 개를 한 번에 등록할 수 있어요. 예) {exampleOf(word)}</p>
+          <p className="w-full text-[13px] text-neutral-500">쉼표로 구분하면 여러 개를 한 번에 등록할 수 있어요. 예) {exampleOf(word)}</p>
         </form>
       )}
       {list && (
