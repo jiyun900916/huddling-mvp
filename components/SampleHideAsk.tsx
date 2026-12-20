@@ -23,7 +23,11 @@ export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; p
   void picks;
   const touched = hidden.ids.length > 0 || hidden.band; // 이미 숨겨 본 사람은 알아요
   if (!mine || !samples.length || touched || hidden.asked || tourShown.size) return null;
-  const answer = (hide: boolean) => void change(hide ? { ids: samples, band: true, asked: true } : { ...hidden, asked: true });
+  const answer = (hide: boolean) => {
+    void change(hide ? { ids: samples, band: true, asked: true } : { ...hidden, asked: true });
+    // 숨기기는 껐다 켤 수 있어요 — 다시 켜는 곳을 알려요 (사용자: "숨기기를 눌렀을때 다시 켜는 방법 안내가 필요해")
+    if (hide) showUndo("예시를 숨겼어요. 위의 [예시 표시 설정]에서 다시 켤 수 있어요.", () => change({ ...hidden, asked: true }));
+  };
   // 지우기: 예시는 중요하지 않으니 바로 지워요. 예시 안에 내가 직접 넣은 자료가 있을 때만 한 번 물어요 (사용자)
   const remove = async () => {
     const gone = sampleSet;
