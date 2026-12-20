@@ -254,3 +254,11 @@ html{scroll-padding-top:84px}
 
 /* 화면 읽기 프로그램만 읽는 글 (D222) */
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* 🎨 디자인 기준 맞추기 (D256 · 사용자: "어바웃에도 우리 디자인시스템 적용") — 앱 docs/design.md 6-1
+   버튼 모서리 8 · 묶음은 회색 면 대신 흰 바탕 + 1px 선(모서리 12) · 버튼 그림자 없음.
+   칩 · R 리모컨 · 떠 있는 맨 위로 버튼 · 브랜드 띠(#s5)는 그대로 */
+.cta,nav .go,#bar .go{border-radius:8px}
+.tile,.card,.sample,.track{border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.sample.light,.paper{border-radius:12px}
+.stage>.prev,.stage>.next{box-shadow:none}
