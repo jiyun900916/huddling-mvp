@@ -21,7 +21,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     // 아래 검사는 문서가 없는 데서 시작해요
     await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("picks", "readwrite"); const s = t.objectStore("picks"); s.getAll().onsuccess = (e) => e.target.result.filter((p) => p.kind !== "image").forEach((p) => s.delete(p.id)); t.oncomplete = () => { r.result.close(); done(); }; }; }));
     // D234: 예시만 있으면 [전체] 줄이 없어요 → 아래 [전체] 기간 검사를 위해 예시를 내 프로젝트로 바꿔요
-    await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("drawers", "readwrite"); const s = t.objectStore("drawers"); s.getAll().onsuccess = (e) => e.target.result.forEach((d) => s.put({ ...d, sample: undefined })); t.oncomplete = () => { r.result.close(); done(); }; }; }));
+    // D245: 내 프로젝트가 하나뿐이면 [전체] 줄도 없어요 → 빈 프로젝트를 하나 더 둬요
+    await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const t = r.result.transaction("drawers", "readwrite"); const s = t.objectStore("drawers"); s.getAll().onsuccess = (e) => { const all = e.target.result; all.forEach((d) => s.put({ ...d, sample: undefined })); if (all[0]) s.put({ ...all[0], sample: undefined, id: crypto.randomUUID(), name: "검사용 빈 프로젝트", order: 999, cover: undefined }); }; t.oncomplete = () => { r.result.close(); done(); }; }; }));
     await page.goto(site);
     await page.waitForTimeout(2500);
     const help = page.getByRole("button", { name: "도움말 닫기" });

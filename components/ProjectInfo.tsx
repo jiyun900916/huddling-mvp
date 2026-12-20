@@ -26,6 +26,7 @@ import { CONTACT_LEN, CONTACTS_MAX, MESSENGERS, SHARE_NAME_LEN, SHARES_MAX, cont
 import NoteText, { isList } from "./NoteText";
 import { canListify, listify, restyle, styleOf } from "@/lib/listify";
 import { ConfirmChip, ConfirmPick, DeciderIcon } from "./Confirm";
+import { markScheduleDone } from "./Schedule";
 import { HL, TIP } from "./look";
 import {
   CAN_DEFAULT,
@@ -109,7 +110,14 @@ export function StatusSelect({ drawer }: { drawer: Drawer }) {
     <StateMenu
       state={st}
       label={`진행 상태: ${st ? stateName(st) : "상태 없음"}`}
-      onPick={(s) => void setDrawerStatus(drawer.id, s)}
+      onPick={(s) => {
+        void setDrawerStatus(drawer.id, s);
+        if (s === "done") {
+          void markScheduleDone(drawer); // 🔗 할 일도 모두 완료 (D246)
+          const who = drawer.people?.findIndex((p) => p.confirm) ?? -1;
+          if (who >= 0 && drawer.people![who].confirmState !== "done") void setConfirmState(drawer.id, who, "done"); // 결정권자도 컨펌됨
+        }
+      }}
       onNone={() => void setDrawerStatus(drawer.id, null)}
       className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statePill(st ?? "none")}`}
     >

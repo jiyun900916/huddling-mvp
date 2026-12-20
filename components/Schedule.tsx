@@ -13,8 +13,9 @@ import Loading from "./Loading";
 import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from "./Todos";
 import { StateIcon } from "./WorkState";
 import { putAt, showUndo } from "./Undo";
-import { getSchedule, saveSchedule, updatePickAsks } from "@/lib/store";
-import { byRank, dueLabel, ideasFor, isNoDue, isOver, stateOf, todoRows, withState, type Idea, type Row } from "@/lib/todos";
+import { getSchedule, saveSchedule, setConfirmState, setDrawerStatus, updatePickAsks } from "@/lib/store";
+import { autoDoneItems, byRank, deciderAt, dueLabel, ideasFor, isNoDue, isOver, projectFromTodos, stateOf, todoRows, todoToConfirm, withState, type Idea, type Row } from "@/lib/todos";
+import { StatusSelect } from "./ProjectInfo";
 import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
@@ -119,8 +120,12 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
   }, [drawer.id]);
 
   const save = (next: Sched) => {
+    const before = sched ? todoRows(sched, picks, drawer, today) : [];
     setSched(next);
     void saveSchedule(drawer.id, next);
+    // 🔗 할 일 상태를 바꾸면 프로젝트 상태도 (D246): 최근에 바꾼 것 · '완료'는 모두 끝났을 때만
+    const want = projectFromTodos(before, todoRows(next, picks, drawer, today), drawer.status ?? null);
+    if (want) void setDrawerStatus(drawer.id, want);
   };
   const tasks = useMemo(() => sched?.tasks ?? [], [sched]);
   // 내가 적은 할 일 + 담아 둔 자료에서 채운 할 일 (D156)
@@ -186,6 +191,14 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
         ...(isOver(item) ? { done: { by: item.doneBy ?? l.done?.by ?? "나", at: item.doneAt ?? l.done?.at ?? new Date().toISOString(), how: item.how ?? l.done?.how ?? "" } } : { done: undefined }),
       }));
     const was = days[day]?.find((c) => c.id === item.id);
+    // 🔗 "컨펌 받기"를 바꾸면 결정권자 컨펌도 (D246)
+    const who = deciderAt(drawer);
+    if (item.auto?.endsWith(":check") && who >= 0 && was && stateOf(was) !== stateOf(item)) {
+      void setConfirmState(drawer.id, who, todoToConfirm(stateOf(item)));
+      // 컨펌으로 저장돼서 아래 save에선 안 보여요 → 프로젝트 상태는 여기서 (최근 것)
+      const want = projectFromTodos(rows, rows.map((r) => (r.item.id === item.id ? { ...r, item } : r)), drawer.status ?? null);
+      if (want) void setDrawerStatus(drawer.id, want);
+    }
     const next = item.auto && was && stateOf(was) !== stateOf(item) ? { ...item, own: true } : item;
     setChecks(day, kept(day).some((c) => c.id === item.id) ? kept(day).map((c) => (c.id === item.id ? next : c)) : [...kept(day), next]);
   };
@@ -322,6 +335,10 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
 
   return (
     <div className="flex flex-col gap-3">
+      {/* 🔗 프로젝트 상태를 여기서도 보고 바꿔요 (D246) — 위 프로젝트 정보와 같은 값 */}
+      <p className="flex items-center gap-2 text-sm text-neutral-600">
+        프로젝트 상태 <StatusSelect drawer={drawer} />
+      </p>
       {/* 머리: 달 넘기기 · 보기 바꾸기 */}
       <div className="flex flex-wrap items-center gap-2">
         {view === "todo" ? (
@@ -378,7 +395,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
         />
       ) : (<>
       <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
-        {view === "month" ? "날짜를 끌어 일 만들기" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 일정 추가"}
+        {view === "month" ? "날짜를 끌어서 할 일 추가" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 일정 추가"}
         <span className="ml-2 inline-flex items-center gap-1">
           <PlanMark which="plan" color="#737373" /> 계획
           <span className="ml-1 inline-flex"><PlanMark which="actual" color="#737373" /></span> 실제
@@ -1027,4 +1044,18 @@ function DayPanel({
       </div>
     </div>
   );
+}
+/** 🔗 프로젝트를 '완료'로 바꾸면 적어 둔 할 일도 모두 완료로 (D246). 열려 있는 일정 화면도 바로 */
+export async function markScheduleDone(drawer: Drawer): Promise<void> {
+  const drawerId = drawer.id;
+  const s = await getSchedule(drawerId);
+  const days: Sched["days"] = Object.fromEntries(
+    Object.entries(s.days).map(([d, list]) => [d, list.map((c) => (stateOf(c) === "done" ? c : { ...withState(c, "done"), ...(c.auto ? { own: true } : {}) }))]),
+  );
+  // 아직 저장 안 된 자동 단계도 '완료'로 저장 (나중에 상태를 바꿔도 되돌아가지 않게)
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [d, c] of autoDoneItems(s, drawer, today)) (days[d] ??= []).push(c);
+  const next = { ...s, days };
+  await saveSchedule(drawerId, next);
+  opened.get(drawerId)?.(next);
 }

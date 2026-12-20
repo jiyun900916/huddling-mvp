@@ -79,10 +79,12 @@ export default function HomeScreen() {
   const digging = query.trim().length > 0;
   // 낱말이 여럿이면 모두 맞는 것 먼저, 하나만 맞는 것은 아래 따로 (D202)
   const [myWords, setMyWordsList] = useMyWords(); // 📖 내 사전 (D210): 바뀌면 다시 찾아요
+  // 🔤 오타를 고쳐 찾았을 때 [친 말 그대로 찾기]를 누르면 이 검색어에서만 고치지 않아요 (D247)
+  const [asTyped, setAsTyped] = useState("");
   const found = useMemo(
-    () => (digging && picks ? index.searchParts(query) : null),
+    () => (digging && picks ? index.searchParts(query, { asTyped: asTyped !== "" && asTyped === query.trim() }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- myWords가 바뀌면 같은 말이 달라져요
-    [digging, index, picks, query, myWords],
+    [digging, index, picks, query, myWords, asTyped],
   );
   const someIds = useMemo(() => new Set(found?.some ?? []), [found]);
   const wideIds = useMemo(() => new Set(found?.wide ?? []), [found]);
@@ -124,7 +126,8 @@ export default function HomeScreen() {
     unNarrow();
     setWithHidden("");
   };
-  const exactIds = useMemo(() => new Set(found?.all ?? []), [found]);
+  // 오타를 고쳐 찾은 건 '정확히 일치'가 아니에요 (D247)
+  const exactIds = useMemo(() => new Set(found?.fix ? [] : (found?.all ?? [])), [found]);
   const results = useMemo(
     () => scoped?.filter((p) => KINDS.find(([k]) => k === kind)![2](p) && (!strict || exactIds.has(p.id))) ?? null,
     [scoped, kind, strict, exactIds],
@@ -394,7 +397,7 @@ export default function HomeScreen() {
           <div className="flex w-full max-w-4xl flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
-                <Icon name="search" /> {where && `${where}에서 `}‘{query.trim()}’ {total}개
+                <Icon name="search" /> {where && `${where}에서 `}‘{found?.fix?.to ?? query.trim()}’ {total}개
               </p>
               {hiddenBtn}
               {pickCount > 0 && (
@@ -404,6 +407,16 @@ export default function HomeScreen() {
                 </div>
               )}
             </div>
+            {found?.fix && (
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-neutral-600" role="status">
+                <span>
+                  ‘{found.fix.from}’에 맞는 자료가 없어서 <b className="font-semibold text-ink">‘{found.fix.to}’</b> 검색 결과를 보여 드려요
+                </span>
+                <button type="button" onClick={() => setAsTyped(query.trim())} className="min-h-6 rounded px-1 text-neutral-500 underline underline-offset-2 hover:text-neutral-900 max-sm:min-h-11">
+                  ‘{found.fix.from}’ 그대로 찾기
+                </button>
+              </p>
+            )}
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} />
             {showPicks && results.length > 0 && (() => {
                 // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
@@ -426,7 +439,7 @@ export default function HomeScreen() {
                     {part(`정확히 일치하는 자료 ${named.length}개 · 파일 이름 · 제목`, named, true)}
                     {part(`메모에서 찾은 자료 ${memo.length}개 · 메모 · 설명 · 문서 속`, memo, named.length === 0)}
                     {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 비슷한 말 · 사진 속 · 색`, [...near, ...wide], named.length === 0 && memo.length === 0)}
-                    {part(`하나만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
+                    {part(`일부 검색어만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
                   </>
                 );
               })()}

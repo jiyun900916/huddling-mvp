@@ -532,7 +532,8 @@ export default function DrawerShelves({
     const loose = picks.filter((p) => !p.drawerIds.some((d) => live.has(d)));
     const filtering = statusOn.length > 0;
     return [
-      ...(filtering || (!ownPicks.length && drawers.every((d) => d.sample)) ? [] : [{ id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(ownPicks, drawers, period) : ownPicks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } }]),
+      // D245 (사용자 점검): 내 프로젝트가 하나뿐이고 미지정 자료도 없으면 [전체]는 그 프로젝트와 똑같아서 빼요
+      ...(filtering || (!ownPicks.length && drawers.every((d) => d.sample)) || (drawers.filter((d) => !d.sample).length === 1 && !loose.length) ? [] : [{ id: "all", name: "전체", icon: "all" as const, into: drawers, picks: period ? picksIn(ownPicks, drawers, period) : ownPicks, whole: { period, color: wholeColor, onEdit: () => setEditingWhole(true), onClear: () => changeWhole(null, wholeColor) } }]),
       ...drawers.map((d) => ({ id: d.id, name: d.name, drawer: d, picks: picks.filter((p) => p.drawerIds.includes(d.id)) })),
       ...(loose.length && !filtering ? [{ id: "none", name: "미지정", icon: "folder" as const, into: drawers, picks: loose }] : []),
     ].map((s) => ({ ...s, stage: stages[s.id] ?? "all", onStage: changeStage }));

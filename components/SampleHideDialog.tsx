@@ -23,7 +23,7 @@ export default function SampleHideDialog({
 }) {
   const rows: [string, string][] = [
     ...samples.map((d): [string, string] => [d.id, d.name.replace(/^예시 · /, "")]),
-    [BAND, "아래 예시 고르는 칸"],
+    [BAND, "홈 맨 아래 예시 칸"], // D245: 예시가 아니라 화면 칸이라 개수에서 빼고 아래 따로
   ];
   const all = rows.map(([k]) => k);
   // ✓ = 홈에 보여요
@@ -53,7 +53,8 @@ export default function SampleHideDialog({
           <p className="text-neutral-500">체크한 예시만 홈에 보여요. 숨겨도 지워지지 않아요.</p>
           <div className="flex items-center justify-between">
             <span className="text-xs text-neutral-500">
-              {shown.length}개 보임 · {all.length - shown.length}개 숨김
+              {/* D245 (사용자 점검): 예시만 세요 */}
+              {shown.filter((k) => k !== BAND).length}개 보임 · {samples.length - shown.filter((k) => k !== BAND).length}개 숨김
             </span>
             <button type="button" onClick={() => setShown(allOn ? [] : all)} className="h-11 rounded-xl px-3 font-medium text-neutral-700 hover:bg-neutral-100 sm:h-9">
               {allOn ? "모두 숨기기" : "모두 보이기"}
@@ -63,7 +64,7 @@ export default function SampleHideDialog({
             {rows.map(([k, name]) => {
               const on = shown.includes(k);
               return (
-                <li key={k}>
+                <li key={k} className={k === BAND ? "mt-2 border-t border-neutral-100 pt-2" : undefined}>
                   <label className="flex h-11 cursor-pointer items-center gap-3 rounded-xl px-3 hover:bg-neutral-50">
                     <input
                       type="checkbox"

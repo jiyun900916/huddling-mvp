@@ -349,7 +349,7 @@ const YEOBAEK: SampleSpec = {
     owner: "여백 편집실",
     note: "독립 잡지 03호 겨울 도예 특집 「흙이 그릇이 되기까지」 — 표지 · 목차 · 인터뷰 · 화보 · 작업 노트 8쪽. 웹 열람본 납품 완료." + NOTE,
     people: [
-      { role: "편집장", name: "윤소담", confirm: true },
+      { role: "편집장", name: "윤소담", confirm: true, confirmState: "done" }, // 완료 예시라 컨펌됨 (D245)
       { role: "디자인", name: "나" },
       { role: "사진", name: "백마루" },
     ],

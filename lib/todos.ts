@@ -1,7 +1,26 @@
 // 📅 일정의 할 일 계산 (D155 · D156): 진행 상황, 자료에서 자동으로 채우기, 추천 문구, 기간
 // 화면 없이 계산만 해요. 그리는 곳은 components/Todos.tsx · Schedule.tsx
 
-import type { DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, TodoRank, TodoState } from "./types";
+import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, TodoRank, TodoState } from "./types";
+
+// 🔗 프로젝트 정보 ↔ 일정 (D246 · 사용자: "시간대별로 … 최근걸로 반영해주는거지 그래야 여기 고치고 저기 고치고 하지 않지")
+/** 결정권자(최종 컨펌하는 사람) 자리. 없으면 -1 */
+export const deciderAt = (d: Drawer) => d.people?.findIndex((p) => p.confirm) ?? -1;
+/** "컨펌 받기" 단계 ← 결정권자 컨펌: 됨 = 완료 · 중 = 피드백 대기 · 전 = 시안이 있으면 피드백 대기, 없으면 시작 전 */
+const confirmToTodo = (c: ConfirmState | undefined, sent: boolean): TodoState => (c === "done" ? "done" : c === "doing" || sent ? "reply" : "todo");
+/** "컨펌 받기" 단계 → 결정권자 컨펌 */
+export const todoToConfirm = (s: TodoState): ConfirmState => (s === "done" ? "done" : s === "todo" || s === "hold" ? "wait" : "doing");
+/** 할 일 상태가 바뀌었을 때 프로젝트 상태를 어떻게 할지. 바꿀 게 없으면 null
+ *  최근에 바꾼 것을 따라가요. 단 '완료'는 할 일이 모두 완료일 때만 */
+export function projectFromTodos(before: Row[], after: Row[], now: Drawer["status"]): TodoState | null {
+  const mine = after.filter((r) => !r.item.ask);
+  const was = new Map(before.map((r) => [r.item.id, stateOf(r.item)]));
+  const changed = mine.filter((r) => was.has(r.item.id) && was.get(r.item.id) !== stateOf(r.item));
+  if (!changed.length) return null;
+  const last = stateOf(changed[changed.length - 1].item);
+  const want = mine.every((r) => stateOf(r.item) === "done") ? "done" : last === "done" ? null : last;
+  return want && want !== now ? want : null;
+}
 
 // ---------- 날짜 ("YYYY-MM-DD", 내 시간대) ----------
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -54,6 +73,23 @@ const STEPS: [Step, string][] = [
   ["final", "최종본 확정하기"],
 ];
 
+/** 🔗 프로젝트를 완료했을 때 자동 단계도 '완료'로 저장해 둘 것 (D246). 나중에 상태를 바꿔도 다시 '시작 전'으로 돌아가지 않게.
+ *  이미 저장된 단계 · 결정권자가 있는 "컨펌 받기"(컨펌 상태를 따라가요)는 빼요 */
+export function autoDoneItems(s: Schedule, drawer: Drawer, today: string): [string, DayCheck][] {
+  const have = new Set(Object.values(s.days).flat().map((c) => c.auto).filter(Boolean));
+  const skip = new Set(s.skip);
+  const decider = deciderAt(drawer) >= 0;
+  return s.noAuto
+    ? []
+    : s.tasks.flatMap((t) =>
+        STEPS.filter(([step]) => !(step === "check" && decider)).flatMap(([step, text]): [string, DayCheck][] => {
+          const auto = `${t.id}:${step}`;
+          if (have.has(auto) || skip.has(auto)) return [];
+          return [[(t.actual ?? t.plan)?.end ?? today, { id: `auto:${auto}`, text, done: true, state: "done", taskId: t.id, auto, own: true }]];
+        }),
+      );
+}
+
 /** 일마다 세 단계. 이미 담은 시안 · 최종본을 보고 진행 상황과 날짜를 정해요 */
 function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: string): Row[] {
   return tasks.flatMap((t) => {
@@ -78,13 +114,22 @@ function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: strin
       check: fromFinal(finals[0], "최종본") ?? fromDraft ?? plan,
       final: fromFinal(fixed, "확정본") ?? fromFinal(lastFinal, `최종본 ${finals.length}개`) ?? plan,
     };
+    const decider = drawer.people?.find((p) => p.confirm);
     const made: Record<Step, [TodoState, string, string]> = {
       draft: [drafts.length || finals.length ? "done" : "todo", drafts[0] ?? finalDays[0] ?? from.start, drafts.length ? `시안 ${drafts.length}개` : ""],
-      check: [finals.length ? "done" : drafts.length ? "reply" : "todo", finalDays[0] ?? mid, finals.length ? "최종본 있음" : ""],
+      // 결정권자가 있으면 그 사람의 컨펌 상태 하나만 따라가요 (D246)
+      check: decider
+        ? [confirmToTodo(decider.confirmState, drafts.length + finals.length > 0), finalDays[0] ?? mid, `${decider.name} 컨펌`]
+        : [finals.length ? "done" : drafts.length ? "reply" : "todo", finalDays[0] ?? mid, finals.length ? "최종본 있음" : ""],
       final: [fixed ? "done" : finals.length ? "wrap" : "todo", fixed ? dayOf(fixed) : from.end, fixed ? "확정본 있음" : finals.length ? `최종본 ${finals.length}개` : ""],
     };
+    // ✅ 완료한 프로젝트는 자동 단계도 모두 완료 (D245 · 사용자 점검: 완료인데 '시작 전' · '기한 지남'이 남았어요)
+    const over = drawer.status === "done";
     return STEPS.map(([step, text]) => {
-      const [state, day, hint] = made[step];
+      const [made0, day, hint0] = made[step];
+      // 결정권자가 있는 "컨펌 받기"는 컨펌 상태만 따라가요 (완료하면 컨펌됨으로 같이 바뀌어요)
+      const state: TodoState = over && !(step === "check" && decider) ? "done" : made0;
+      const hint = over && made0 !== "done" ? "프로젝트 완료" : hint0;
       const auto = `${t.id}:${step}`;
       return { day, hint, src: srcOf[step], item: { id: `auto:${auto}`, text, done: state === "done", state, taskId: t.id, auto } };
     });
@@ -105,7 +150,9 @@ export function todoRows(s: Schedule, picks: Pick[], drawer: Drawer, today: stri
       if (!a) continue; // 자동을 껐거나 일을 지웠어요
       autos.delete(item.auto);
       // 진행 상황을 직접 고르지 않았으면 계속 자료를 따라가요
-      rows.push({ day, hint: a.hint, src: a.src, item: item.own ? item : withState(item, stateOf(a.item)) });
+      // 결정권자가 있는 "컨펌 받기"는 저장해 둔 것보다 컨펌 상태가 먼저예요 (D246)
+      const follow = !item.own || (item.auto.endsWith(":check") && deciderAt(drawer) >= 0);
+      rows.push({ day, hint: a.hint, src: a.src, item: follow ? withState(item, stateOf(a.item)) : item });
     }
   const skip = new Set(s.skip);
   return [...rows, ...[...autos.values()].filter((r) => !skip.has(r.item.auto!)), ...askRows(picks, drawer)];

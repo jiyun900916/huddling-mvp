@@ -86,7 +86,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
           </>
         ) : (
           <span className="text-neutral-500">
-            {none ? `‘${word}’를 다른 말로도 부르나요? 아는 말과 이어 두면 다음부터 같이 찾아요` : `‘${word}’와 같은 말을 이어 둘 수 있어요`}
+            {none ? `‘${word}’를 다른 말로도 부르나요? 아는 말과 이어 두면 다음부터 같이 찾아요` : `비슷한 검색어를 등록하면 ‘${word}’와 같이 찾아요`}
           </span>
         )}
         {!adding && (

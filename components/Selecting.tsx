@@ -242,7 +242,7 @@ function SelectBar() {
   const remove = () =>
     run(async () => {
       const list = [...ids];
-      if (!(await askUser({ title: `자료 ${n}개를 삭제할까요?`, more: "모든 프로젝트와 [전체]에서 삭제돼요. 삭제한 뒤 5초 안에는 되돌릴 수 있어요.", no: "취소", yes: "삭제", danger: true }))) return false;
+      if (!(await askUser({ title: `자료 ${n}개를 삭제할까요?`, more: `모든 프로젝트와 [전체]에서 삭제돼요. ${here ? "이 프로젝트에서만 빼려면 [제외]를 누르세요. " : ""}삭제한 뒤 5초 안에는 되돌릴 수 있어요.`, no: "취소", yes: "삭제", danger: true }))) return false;
       await deletePicks(list);
       showUndo(`${n}개를 삭제했어요`, () => restorePicks(list));
     });

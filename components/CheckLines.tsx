@@ -40,9 +40,9 @@ const whoOption = (n: string) =>
   n === BLANK
     ? "— (선택 안 함)"
     : n === NONE
-      ? "없음 (내가 챙길 것)"
+      ? "요청자 없음 · 직접 관리" // D245 사용자 점검
       : n === UNKNOWN
-        ? "모름 (있는지 확실치 않음)"
+        ? "모름"
         : n;
 /** 꼬리표: 지시한 사람이 있으면 이름만, 없음(나)이면 시간만, 모름이면 ? 하나 — 글자는 최소로 */
 export const askTag = (by: string): { label: string; who: React.ReactNode } =>

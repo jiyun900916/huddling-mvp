@@ -37,6 +37,13 @@ const GROUPS: string[][] = [
   // 디자인 결과물
   ["리플렛", "리플릿", "리플랫", "브로슈어", "브로셔", "팜플렛", "팸플릿", "팜플릿", "전단", "전단지", "leaflet", "brochure", "pamphlet", "flyer"],
   ["포스터", "벽보", "poster"],
+  // 파일 이름에 자주 붙는 말 (D247)
+  ["카톡", "카카오톡", "kakaotalk", "kakao"],
+  ["스크린샷", "캡처", "화면캡처", "screenshot", "capture"],
+  ["가이드라인", "가이드", "브랜드북", "guideline", "guide"],
+  ["최종", "최종본", "최종안", "final"],
+  ["견적", "견적서", "quote", "estimate"],
+  ["회의록", "미팅", "meeting", "minutes"],
   ["배너", "광고", "현수막", "banner", "ad"],
   ["로고", "심볼", "엠블럼", "워드마크", "logo", "symbol", "emblem"],
   ["명함", "카드", "티켓", "쿠폰", "card", "ticket", "coupon"],
