@@ -392,7 +392,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       </StageBar>}
 
       {onPlan ? (
-        <Schedule drawer={drawer} picks={picks} focusDay={search.get("day") ?? undefined} focusTask={search.get("task") ?? undefined} />
+        <Schedule drawer={drawer} picks={picks} focusDay={search.get("day") ?? undefined} focusTask={search.get("task") ?? undefined} focusTodo={search.get("todo") ?? undefined} />
       ) : !onBoard && stage !== "all" ? (
         origins && counts[stage] ? (
           <div className="flex flex-col gap-10">

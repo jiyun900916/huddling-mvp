@@ -14,7 +14,7 @@ import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
 import { PickMenuButton, menuHandlers, useEditMemo, usePickInfo, usePickMenu } from "./PickMenu";
-import { stageOf, stampOf, stampText } from "./PickInfo";
+import { stageOf, stampOf, stampShort, stampText } from "./PickInfo";
 import { colorOf } from "./Schedule";
 import { SelectGroup, josa } from "./Selecting";
 import { putAt, showUndo } from "./Undo";
@@ -307,10 +307,10 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
       </button>
       <div className="flex flex-col gap-1 p-2.5">
         <TaskChip task={task} />
-        <time dateTime={stampOf(pick)} className="text-[11px] whitespace-nowrap text-neutral-600 tabular-nums sm:text-xs">
-          <Icon name="clock" /> {stampText(stampOf(pick))}
+        <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-[11px] whitespace-nowrap text-neutral-600 tabular-nums sm:text-xs">
+          <Icon name="clock" /> {stampShort(stampOf(pick))}
         </time>
-        {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 바뀐 점 {pick.changes.length}줄</p>}
+        {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 변경 사항 {pick.changes.length}개</p>}
         {pick.memo && <More className="hang text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</More>}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
@@ -380,7 +380,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
               {editing === i ? (
                 <input
                   autoFocus
-                  aria-label={`${i + 1}번째 바뀐 점`}
+                  aria-label={`${i + 1}번째 변경 사항`}
                   value={editText}
                   maxLength={CHANGE_LEN}
                   onChange={(e) => setEditText(e.target.value)}
@@ -406,7 +406,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
               )}
               <button
                 type="button"
-                aria-label={`${i + 1}번째 바뀐 점 삭제`}
+                aria-label={`${i + 1}번째 변경 사항 삭제`}
                 onClick={() => drop(i)}
                 className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-neutral-900 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
               >
@@ -427,7 +427,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
           >
             <span className={`${num} text-neutral-300`}>{lines.length + 1}.</span>
             <input
-              aria-label="바뀐 점 한 줄 추가"
+              aria-label="변경 사항 한 줄 추가"
               value={draft}
               maxLength={CHANGE_LEN}
               onChange={(e) => setDraft(e.target.value)}
@@ -488,8 +488,8 @@ function NoteSpread({
         <ChangeList pick={pick} title={changesTitle} hint="이전 시안과 달라진 점 (Enter)" />
         <MemoLine pick={pick} />
         <InfoButton pick={pick} label={`시간 수정: ${stampText(stampOf(pick))}`} className="-ml-1 mt-1 w-fit px-1 py-0.5 text-left">
-          <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
-            <Icon name="clock" /> {stampText(stampOf(pick))}
+          <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
+            <Icon name="clock" /> {stampShort(stampOf(pick))}
             {pick.width && pick.height ? ` · ${pick.width} × ${pick.height}` : pick.fileName ? ` · ${pick.fileName}` : ""}
           </time>
         </InfoButton>
@@ -607,7 +607,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
       <header className="flex items-center gap-2">
         <h2 className="font-semibold"><Icon name="cal" /> {dayLabel(at)}</h2>
-        <span className="text-sm text-neutral-500">시안 {ps.length}장</span>
+        <span className="text-sm text-neutral-500">시안 {ps.length}개</span>
       </header>
       {ps.length > 1 && (
         <ol
@@ -636,7 +636,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
         <NoteSpread
           pick={cur}
           onView={onView}
-          changesTitle="바뀐 점"
+          changesTitle="변경 사항"
           heading={
             <>
               <TaskChip task={tasks.find((t) => t.id === cur.taskId)} pick={cur} />
@@ -973,7 +973,7 @@ function FinalGroup({
       <NoteSpread
         pick={cur}
         onView={onView}
-        changesTitle={n > 1 ? `v${n - 1}에서 바뀐 점` : "처음 버전 — 담은 것"}
+        changesTitle={n > 1 ? `v${n - 1}에서 변경 사항` : "처음 버전 — 담은 것"}
         heading={
           <>
             <span className="text-lg font-bold">{cur.verName ? `${cur.verName} ` : ""}v{n}</span>

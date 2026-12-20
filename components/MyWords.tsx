@@ -8,7 +8,7 @@ import { BTN_MAIN, BTN_TEXT } from "./ui";
 import Icon from "./Icon";
 import { getMyWords, saveMyWords } from "@/lib/store";
 import { NOT, builtInWords, setMyWords } from "@/lib/similar";
-import { ieyo, ro } from "./FixNote";
+import { eul, ieyo, ro } from "./FixNote";
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -130,7 +130,7 @@ export default function MyWordsLine({
         <div className="flex items-start gap-2">
           {top && (
             <p className="min-w-0 flex-1 text-neutral-700">
-              검색하신 말의 유사어는{" "}
+              비슷한 검색어는{" "}
               <b className="font-semibold text-ink">‘{top.word}’</b>
               {ieyo(top.word)}.{" "}
               <button type="button" onClick={() => onPick(top.word)} className={`${hit} text-neutral-600 underline underline-offset-2 hover:text-neutral-900`}>
@@ -163,10 +163,10 @@ export default function MyWordsLine({
           </span>
         ))}
         {!top && !picks.length && !adding && (
-          <span className="text-neutral-500">{none ? `‘${word}’를 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
+          <span className="text-neutral-500">{none ? `‘${word}’${eul(word)} 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
         )}
         {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className={`${chip} border-dashed border-neutral-300 text-neutral-700 hover:border-neutral-800`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${hit} inline-flex h-8 items-center rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-700 hover:bg-neutral-50`}>
             ＋ 검색어 등록하기
           </button>
         )}

@@ -95,11 +95,12 @@ const undoable = (drawerId: string, said: string, fix: (s: Sched) => Sched) =>
   });
 
 /** focusDay · focusTask: 🔎 찾기에서 눌러 왔을 때 그 날 · 그 일을 골라 둬요 (D240) */
-export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawer: Drawer; picks: Pick[]; focusDay?: string; focusTask?: string }) {
+/** focusTodo: 🔎 찾기에서 할 일을 눌러 왔어요 → 할 일 목록에서 그 줄로 (5-2) */
+export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo }: { drawer: Drawer; picks: Pick[]; focusDay?: string; focusTask?: string; focusTodo?: string }) {
   const today = iso(new Date());
   const [sched, setSched] = useState<Sched | null>(null);
   const [month, setMonth] = useState(() => (focusDay ?? today).slice(0, 7) + "-01");
-  const [view, setView] = useState<"month" | "gantt" | "todo">("month");
+  const [view, setView] = useState<"month" | "gantt" | "todo">(focusTodo ? "todo" : "month");
   const [selTask, setSelTask] = useState<string | null>(focusTask ?? null);
   const [selDay, setSelDay] = useState<string>(focusDay ?? today);
   const [live, setLive] = useState<Drag | null>(null);
@@ -392,10 +393,11 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
           onRemove={removeCheck}
           picks={picks}
           drawerId={drawer.id}
+          focus={focusTodo}
         />
       ) : (<>
       <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
-        {view === "month" ? "날짜를 끌어서 할 일 추가" : "위 반쪽 = 계획 · 아래 반쪽 = 실제 · 맨 아래 줄 = 일정 추가"}
+        {view === "month" ? "날짜를 끌어서 할 일 추가" : "날짜 칸을 끌어서 일정 추가"}
         <span className="ml-2 inline-flex items-center gap-1">
           <PlanMark which="plan" color="#737373" /> 계획
           <span className="ml-1 inline-flex"><PlanMark which="actual" color="#737373" /></span> 실제
@@ -434,6 +436,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
               onNewDown={(e, d) => startDrag(e, { kind: "new", anchor: d })}
               onBarDown={barDown}
               onPickTask={setSelTask}
+              onAddNew={() => setPending({ range: { start: today, end: today }, which: "plan" })}
               onPickDay={(d) => {
                 setSelDay(d);
                 setSelTask(null);
@@ -703,6 +706,7 @@ function Gantt({
   onNewDown,
   onPickTask,
   onPickDay,
+  onAddNew,
   ...g
 }: GridProps & {
   month: string;
@@ -711,6 +715,7 @@ function Gantt({
   onNewDown: (e: React.PointerEvent, d: string) => void;
   onPickTask: (id: string) => void;
   onPickDay: (d: string) => void;
+  onAddNew: () => void;
 }) {
   const dates = Array.from({ length: monthDays }, (_, i) => addDays(month, i));
   const last = dates[dates.length - 1];
@@ -750,9 +755,19 @@ function Gantt({
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
             <span className="truncate">{t.name}</span>
+            {/* 줄 위 반쪽 = 계획 · 아래 반쪽 = 실제 (7-2) */}
+            <span aria-hidden className="ml-auto flex shrink-0 flex-col text-right text-[10px] leading-[16px] text-neutral-500">
+              <span>계획</span>
+              <span>실제</span>
+            </span>
           </button>
         ))}
-        <div className="flex h-10 items-center px-2 text-xs text-neutral-500">＋ 일정 추가&nbsp;<Icon name="next" /></div>
+        {/* 오늘 하루짜리 계획으로 시작해서 이름을 적어요. 기간은 막대를 끌어 바꿔요 (7-2) */}
+        <div className="flex h-10 items-center px-1">
+          <button type="button" onClick={onAddNew} className="relative h-8 rounded-lg px-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
+            ＋ 일정 추가
+          </button>
+        </div>
       </div>
       {/* 오른쪽: 날짜 */}
       <div className="min-w-0 flex-1 overflow-x-auto">
@@ -846,9 +861,9 @@ function DateRow({
       </p>
       {range ? (
         <div className="flex items-center gap-1.5">
-          <input type="date" aria-label={`${label} 시작`} value={range.start} max={range.end} onChange={(e) => e.target.value && onChange({ ...range, start: e.target.value })} className={field} />
+          <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 시작일`} value={range.start} max={range.end} onChange={(e) => e.target.value && onChange({ ...range, start: e.target.value })} className={field} />
           <span className="text-neutral-500">–</span>
-          <input type="date" aria-label={`${label} 끝`} value={range.end} min={range.start} onChange={(e) => e.target.value && onChange({ ...range, end: e.target.value })} className={field} />
+          <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 종료일`} value={range.end} min={range.start} onChange={(e) => e.target.value && onChange({ ...range, end: e.target.value })} className={field} />
         </div>
       ) : (
         <button type="button" onClick={onAdd} className="text-sm text-neutral-600 hover:underline">
@@ -893,13 +908,13 @@ function TaskEditor({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
-        <p className="text-sm font-semibold">일 수정</p>
+        <p className="text-sm font-semibold">일정 수정</p>
         <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
           ✕
         </button>
       </div>
       <input
-        aria-label="일 이름"
+        aria-label="일정 이름"
         value={name}
         maxLength={30}
         onChange={(e) => setName(e.target.value)}
@@ -952,7 +967,7 @@ function TaskEditor({
         </p>
       )}
       <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100">
-        <Icon name="trash" /> 이 일 삭제
+        <Icon name="trash" /> 일정 삭제
       </button>
       <p className="text-[11px] text-neutral-500">막대를 고른 채 Delete 키로도 삭제해요</p>
     </div>

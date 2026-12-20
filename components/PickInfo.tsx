@@ -23,6 +23,12 @@ export function stampText(iso: string) {
   const d = new Date(iso);
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
+/** "12.18 15:30" — 목록 · 노트에서 보는 짧은 시간 (6-6). 올해가 아니면 연도도. 초까지는 자료 정보에서 */
+export function stampShort(iso: string) {
+  const d = new Date(iso);
+  const day = `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.getFullYear() === new Date().getFullYear() ? day : `${d.getFullYear()}.${day}`;
+}
 /** <input type="datetime-local" step="1"> 값 */
 const toLocal = (iso: string) => {
   const d = new Date(iso);
@@ -133,7 +139,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
           </section>
         ) : (
           <section>
-            <p className={label}><Icon name="select" /> 어떤 작업인가요? (<Icon name="cal" /> 일정의 일)</p>
+            <p className={label}><Icon name="cal" /> 연결할 일정</p>
             <select aria-label="작업" value={taskId} onChange={(e) => setTaskId(e.target.value)} className={field}>
               <option value="">작업명 미지정</option>
               {tasks.map((t) => (
@@ -161,7 +167,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
 
         {stage === "final" && (
           <section>
-            <p className={label}><Icon name="final" /> 어떤 결과물인가요? (결과물 이름)</p>
+            <p className={label}><Icon name="final" /> 결과물 이름</p>
             <input
               aria-label="결과물 이름"
               list="product-list"
@@ -183,9 +189,9 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
 
         <section>
           <p className={`${label} flex items-center`}>
-            <Icon name="clock" /> 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(컨펌 받은 때)"}
+            <Icon name="clock" /> 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(확정함)"}
             <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-500 hover:text-neutral-900 hover:underline">
-              ↺ 올린 시간으로
+              ↺ 올린 시간으로 되돌리기
             </button>
           </p>
           <input type="datetime-local" step={1} aria-label="날짜 시간" value={stamp} onChange={(e) => setStamp(e.target.value)} className={field} />

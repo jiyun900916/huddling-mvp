@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MyId } from "@/lib/myThings";
 import type { DecorPreset, Kit, PenStyle, ShapeStyle } from "@/lib/types";
 import LineIcon from "./Icon";
+import { TIP } from "./look";
 import { DecorPanel, PaperPick } from "./Decor";
 import NoteColors from "./NoteColors";
 import { MOUSE_ONLY, TOUCH_ONLY, shootInto } from "./camera";
@@ -277,6 +278,7 @@ const isTyping = (el: Element | null) =>
 
 export default function ToolDock({
   regions,
+  here = null,
   onRegion,
   onOverview,
   open,
@@ -322,6 +324,8 @@ export default function ToolDock({
   onUndo: (() => void) | null; // null = 되돌릴 게 없어요
   onRedo: (() => void) | null;
   regions: RegionLink[];
+  /** 지금 보는 구역 id · 전체 보기 중이면 "all" (7-1) */
+  here?: string | null;
   onRegion: (r: RegionLink) => void;
   onOverview: () => void;
   open: boolean;
@@ -574,7 +578,7 @@ export default function ToolDock({
         <div
           data-dock-panel
           role="menu"
-          aria-label="구역 목록"
+          aria-label="전체 보기 · 구역 이동"
           className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
         >
           <button
@@ -588,6 +592,7 @@ export default function ToolDock({
           >
             <span>
               <LineIcon name="focus" /> 전체 보기
+              {here === "all" && <span className="sr-only"> (지금 보는 곳)</span>}
             </span>{" "}
             <span className="text-xs font-normal text-neutral-500">
               Shift+1
@@ -607,12 +612,15 @@ export default function ToolDock({
                 setListOpen(false);
                 onRegion(r);
               }}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100"
+              aria-current={here === r.id ? "location" : undefined}
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100 ${here === r.id ? "bg-neutral-100 font-medium" : ""}`}
             >
               <span className="w-4 shrink-0 text-neutral-500" aria-hidden>
                 {r.frame ? "⌗" : "◦"}
               </span>
               <span className="min-w-0 truncate">{r.name}</span>
+              {/* 지금 보는 구역 (7-1) */}
+              {here === r.id && <span className="ml-auto shrink-0 text-xs text-neutral-500">✓ 보는 중</span>}
             </button>
           ))}
           {regions.length === 0 && (
@@ -1091,13 +1099,18 @@ export default function ToolDock({
         </div>
         <button
           type="button"
-          aria-label="구역 목록 · 전체 보기"
-          title="구역 목록 · 전체 보기 (Shift+1)"
+          aria-label="전체 보기 · 구역 이동"
           aria-expanded={listOpen}
           onClick={() => setListOpen(!listOpen)}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+          className={`group/rg relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
         >
           <Icon name="regions" />
+          {/* 마우스를 올리면 무엇인지 이름표 (7-1) */}
+          {!listOpen && (
+            <span aria-hidden className={`pointer-events-none absolute bottom-full right-0 mb-2 hidden whitespace-nowrap ${TIP} [@media(hover:hover)]:group-hover/rg:block`}>
+              전체 보기 · 구역 이동 <span className="text-neutral-500">Shift+1</span>
+            </span>
+          )}
         </button>
       </div>
     </div>

@@ -58,7 +58,7 @@ type Kind = "all" | "image" | "doc" | "link" | "confirm" | "final";
 /** 검색창 아래 종류 고르기 (D211) */
 // 🔎 찾은 것 종류 (D211 · D240: 아이콘 + 개수, 지금 고른 것만 이름까지 · PC는 마우스를 올리면 이름)
 const KINDS: [Kind, string, (p: Pick) => boolean, "all" | "image" | "doc" | "link" | "confirm" | "final"][] = [
-  ["all", "전체", () => true, "all"],
+  ["all", "전체 자료", () => true, "all"], // 위 탭 "전체 결과"와 구분 (6-1)
   ["image", "이미지", (p) => p.kind === "image", "image"],
   ["doc", "문서", isDoc, "doc"],
   ["link", "링크", (p) => p.kind === "link" && !isDoc(p), "link"],
@@ -134,8 +134,13 @@ export default function HomeScreen() {
   /** 🔎 검색창 ✕: 찾기를 끝내고 원래 목록으로 (검색어 · 좁히기 · 숨긴 예시 보기를 같이 풀어요) */
   const clearSearch = () => {
     setQuery("");
+    setScope("all"); // 검색어를 지우면 찾을 곳도 전체로 (5-4 · 사용자)
     unNarrow();
     setWithHidden("");
+  };
+  const typeQuery = (q: string) => {
+    setQuery(q);
+    if (!q.trim()) setScope("all"); // 글자를 다 지워도 같아요 (5-4)
   };
   // 오타를 고쳐 찾은 건 '정확히 일치'가 아니에요 (D247)
   const exactIds = useMemo(() => new Set(found?.fix ? [] : (found?.all ?? [])), [found]);
@@ -366,14 +371,14 @@ export default function HomeScreen() {
       {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
       <h1 className="sr-only">리픽</h1>
 
-      {!blank && <BigBox query={query} onQuery={setQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {!blank && <BigBox query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && (
         // A안 (D244 · 사용자): 네이버 · 구글처럼 왼쪽 글자 탭 + 밑줄, 개수는 흐린 숫자
         <div className="-mt-2 flex w-full gap-6 border-b border-neutral-200 max-sm:gap-5" role="group" aria-label="어디서 찾을지">
           {(
             [
-              ["all", "모두", (results?.length ?? 0) + boardHits.length + planHits.length],
+              ["all", "전체 결과", (results?.length ?? 0) + boardHits.length + planHits.length],
               ["pick", "자료", results?.length ?? 0],
               ["board", "보드", boardHits.length],
               ["plan", "일정", planHits.length],
@@ -404,6 +409,15 @@ export default function HomeScreen() {
             <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-ink" /> 정확히 일치만
           </label>
         </div>
+      )}
+      {/* 종류를 골라 둔 채 [전체 결과]를 보면 왜 일부만 보이는지 알려요 (6-2) */}
+      {digging && scoped && area === "all" && kind !== "all" && (
+        <p className="-mt-2 flex w-full items-center gap-2 text-sm text-neutral-600" role="status">
+          {KINDS.find(([k]) => k === kind)?.[1]}만 보고 있어요
+          <button type="button" onClick={() => setKind("all")} className="relative rounded-lg px-2 py-1 text-sm font-medium text-ink hover:bg-neutral-100 after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
+            필터 풀기
+          </button>
+        </p>
       )}
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}

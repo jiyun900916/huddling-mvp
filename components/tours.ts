@@ -329,7 +329,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /썸네일 바꾸기$/,
-        title: "모루 커피 카드 오른쪽 위 ⋮을 눌러요",
+        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -369,7 +369,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /^위$/,
-        title: "모루 커피 카드 오른쪽 위 ⋮을 눌러요",
+        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -387,7 +387,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /직접 끌어서 맞추기$/,
-        title: "⋮을 한 번 더 눌러요",
+        title: "⋮(더보기)를 한 번 더 눌러요",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -415,14 +415,14 @@ export const TOURS: Tour[] = [
   {
     id: "stage-kind",
     cat: "stage",
-    name: "자료 종류 변경하고 자료 탭에서 보기",
+    name: "자료 종류 나누기",
     basic: true,
     start: "drawer",
     steps: [
       {
         t: /^자료 메뉴$/,
         grow: /^자료 정보/,
-        title: "자료 오른쪽 위 ⋮을 눌러요",
+        title: "자료 오른쪽 위 ⋮(더보기)를 눌러요",
         sub: "자료마다 할 수 있는 일이 모여 있어요.",
         touch: {
           t: /^캡처 크게 보기/,
@@ -539,16 +539,16 @@ export const TOURS: Tour[] = [
     start: "board",
     steps: [
       {
-        t: /^구역 목록 · 전체 보기$/,
+        t: /^전체 보기 · 구역 이동$/,
         title: "오른쪽 아래 둥근 버튼을 눌러요",
-        sub: "보드의 구역 목록이 열려요.",
+        sub: "전체 보기와 구역 목록이 열려요.",
       },
       {
-        t: /^전체 보기/,
+        t: /^전체 보기(?! · 구역)/, // 아래 [전체 보기 · 구역 이동] 버튼 말고 목록 안의 것
         title: "전체 보기를 눌러요",
         sub: "놓인 자료가 한눈에 들어와요. (Shift + 1)",
       },
-      { t: /^구역 목록 · 전체 보기$/, title: "목록을 다시 열어요" },
+      { t: /^전체 보기 · 구역 이동$/, title: "목록을 다시 열어요" },
       {
         t: /^◦/,
         all: true,

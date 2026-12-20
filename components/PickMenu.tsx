@@ -275,7 +275,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   <Icon name="read" /> 버전 노트로 보기 <span className={WHERE}>{final ? "최종본" : "시안"} 노트</span>
                 </button>
                 <button type="button" role="menuitem" className={itemCls} onClick={() => go(true)}>
-                  <Icon name="write" /> 바뀐 점 적기 <span className={WHERE}>노트 목록</span>
+                  <Icon name="write" /> 변경 사항 적기 <span className={WHERE}>노트 목록</span>
                 </button>
                 {final && (
                   <button

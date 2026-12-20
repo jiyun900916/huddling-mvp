@@ -75,18 +75,22 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
       )}
       {plans.length > 0 && (
         <>
-          <h3 className={`text-sm font-semibold text-neutral-700 ${first && boards.length === 0 ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>일정에서 찾은 일 {plans.length}개 · 일 · 할 일</h3>
+          <h3 className={`text-sm font-semibold text-neutral-700 ${first && boards.length === 0 ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>일정 · 할 일 {plans.length}개</h3>
           <ul className="grid gap-2 sm:grid-cols-2">
             {plans.map((h) => (
               <li key={h.drawerId + h.key}>
-                <Link href={`/drawer/${h.drawerId}?view=plan${h.day ? `&day=${h.day}` : ""}${h.taskId ? `&task=${encodeURIComponent(h.taskId)}` : ""}`} className={row}>
+                <Link
+                  // 할 일은 수정 창 대신 할 일 목록의 그 줄로 (5-2) · 일정은 그 일정을 골라 둬요
+                  href={h.what === "할 일" ? `/drawer/${h.drawerId}?view=plan&todo=${encodeURIComponent(h.key)}` : `/drawer/${h.drawerId}?view=plan${h.day ? `&day=${h.day}` : ""}${h.taskId ? `&task=${encodeURIComponent(h.taskId)}` : ""}`}
+                  className={row}
+                >
                   <span className="mt-0.5 text-lg leading-none text-neutral-500">
                     <Icon name="cal" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-sm text-neutral-900">{h.text}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500">
-                      <span>{h.when}</span>· <span className="truncate">{h.drawerName}</span>· {h.what}
+                      <span>{h.when}</span>· <span className="truncate">{h.drawerName}</span>· {h.what === "일" ? "일정" : "할 일"}
                       <State state={h.state} />
                     </span>
                   </span>

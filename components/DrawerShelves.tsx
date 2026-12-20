@@ -182,7 +182,7 @@ function Shelf({
             color={drawer?.color ?? data.whole?.color ?? CAN_GRAY}
             own={drawer?.colorOwn || !!data.whole?.color}
             href={drawer ? `/drawer/${id}` : undefined}
-            sub={drawer ? undefined : `${kept.length}장`}
+            sub={drawer ? undefined : `자료 ${kept.length}개`}
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
             info={drawer ? canInfoOf(drawer, picks.length) : undefined}
             onEdit={drawer ? () => setEditing(true) : data.whole?.onEdit}

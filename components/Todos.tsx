@@ -4,7 +4,7 @@
 // - 예전 할 일에는 ✓만 있어요: 했으면 완료, 아니면 시작 전으로 보여요
 // - 프로젝트에 담은 시안 · 최종본에서 채운 할 일은 "자동" 표시가 있어요 (계산은 lib/todos.ts)
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
 import { colorOf } from "./Schedule";
@@ -123,14 +123,14 @@ function RowMore({ label, onRemove, onDetail }: { label: string; onRemove: () =>
 export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
   const done = list.filter(isOver).length;
   return (
-    <span className={`flex items-center gap-2 text-xs text-neutral-500 ${wide ? "w-full" : "w-36 shrink-0"}`}>
+    <span className={`flex items-center gap-2 text-xs text-neutral-500 ${wide ? "w-full" : "w-full sm:w-52 sm:shrink-0"}`}>
       <span role="img" aria-label={`${list.length}개 중 ${done}개 완료`} className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-neutral-200">
         {BAR.map((k) => {
           const n = list.filter((c) => stateOf(c) === k).length;
           return n ? <span key={k} style={{ width: `${(n / list.length) * 100}%`, background: stateColor(k) }} /> : null;
         })}
       </span>
-      <span className="font-medium whitespace-nowrap text-emerald-700 tabular-nums">{done}/{list.length} 완료</span>
+      <span className="font-medium whitespace-nowrap text-emerald-700 tabular-nums">전체 {list.length}개 중 {done}개 완료</span>
     </span>
   );
 }
@@ -259,18 +259,22 @@ export function QuickAdd({ ideas, tasks, taskId, onAdd }: { ideas: Idea[]; tasks
 }
 
 type By = "task" | "rank" | "state" | "day";
-/** 빠르게 보기 (D207): 오늘 할 일 · 기한 지남 · 피드백 대기 · 기한 없음 · 수정 요청에서 온 일 */
-type Quick = "today" | "late" | "reply" | "nodue" | "ask";
+/** 빠르게 보기 (D207): 오늘 할 일 · 기한 초과 · 기한 없음 · 수정 요청에서 온 일. 피드백 대기는 진행 상황에만 (6-4) */
+type Quick = "today" | "late" | "nodue" | "ask";
 const QUICKS: Record<Quick, [string, (r: Row, today: string) => boolean]> = {
   today: ["오늘 할 일", (r, t) => r.day === t && !isOver(r.item) && !isNoDue(r)],
-  late: ["기한 지남", (r, t) => r.day < t && !isOver(r.item) && !isNoDue(r)],
-  reply: ["피드백 대기", (r) => stateOf(r.item) === "reply"],
+  late: ["기한 초과", (r, t) => r.day < t && !isOver(r.item) && !isNoDue(r)],
   nodue: ["기한 없음", (r) => !!r.item.ask?.noDue && !isOver(r.item)],
   ask: ["수정 요청에서 온 일", (r) => !!r.item.ask],
 };
 const BYS: [By, string][] = [["task", "카테고리"], ["rank", "우선순위"], ["state", "진행 상황"], ["day", "날짜"]];
 const SPANS: [Span, string][] = [["all", "전체"], ["day", "하루"], ["week", "주"], ["month", "달"], ["year", "년"]];
 type Group = { key: string; name: string; color?: string; state?: TodoState | "urgent"; has: (r: Row) => boolean };
+
+/** 달력 · 다른 화면에 갔다 와도 필터 · 묶음 기준은 그대로 (5-1). 프로젝트마다 · 같은 방문 동안만 */
+const keptView = new Map<string, { by: By; only: TodoState | null; quick: Quick | null }>();
+/** 🔎 찾아온 할 일은 한 번만 (주소에 남아 있어도 다시 거르기를 풀거나 내려가지 않게) */
+const focusSeen = new Set<string>();
 
 /** 모아 보기: 할 일을 기간별로 한 곳에 */
 export function TodoBoard({
@@ -288,9 +292,12 @@ export function TodoBoard({
   onRemove,
   picks = [],
   drawerId,
+  focus,
 }: {
   picks?: Pick[]; // 🔗 연결할 수 있는 자료 (이 프로젝트) (D210)
   drawerId?: string;
+  /** 🔎 찾기에서 눌러 온 할 일 id: 거르기를 풀고 그 줄로 가서 잠깐 강조 (5-2) */
+  focus?: string;
   rows: Row[];
   tasks: PlanTask[];
   today: string;
@@ -304,9 +311,14 @@ export function TodoBoard({
   onMove: (from: string, to: string, item: DayCheck) => void;
   onRemove: (day: string, item: DayCheck) => void;
 }) {
-  const [by, setBy] = useState<By>("task");
-  const [only, setOnly] = useState<TodoState | null>(null);
-  const [quick, setQuick] = useState<Quick | null>(null); // 빠르게 보기 (D207)
+  const [fresh] = useState(() => !!focus && !focusSeen.has(focus));
+  const kept = fresh ? undefined : keptView.get(drawerId ?? ""); // 찾아온 할 일이 거르기에 가리지 않게
+  const [by, setBy] = useState<By>(kept?.by ?? "task");
+  const [only, setOnly] = useState<TodoState | null>(kept?.only ?? null);
+  const [quick, setQuick] = useState<Quick | null>(kept?.quick ?? null); // 빠르게 보기 (D207)
+  useEffect(() => {
+    keptView.set(drawerId ?? "", { by, only, quick });
+  }, [drawerId, by, only, quick]);
   const [more, setMore] = useState(false); // 할 일 더하기: 세부 설정 펼침 (D207)
   const [owner, setOwner] = useState(""); // 👤 담당자 (D210)
   const [link, setLink] = useState(""); // 🔗 연결된 자료 (D210)
@@ -347,6 +359,25 @@ export function TodoBoard({
   const groups = kinds
     .map((g) => ({ ...g, rows: sorted.filter(g.has), whole: inSpan.filter(g.has).map((r) => r.item) }))
     .filter((g) => g.rows.length || (by === "task" && g.key !== "none" && !only && !quick && span === "all")); // 카테고리는 비어 있어도 보여요
+
+  // 🔎 찾아온 할 일 (5-2): 완료라서 접혀 있으면 펼치고, 그 줄로 내려가 잠깐 강조
+  const focusGroup = fresh && focus ? groups.find((g) => g.rows.some((r) => r.item.id === focus))?.key : undefined;
+  useEffect(() => {
+    if (!fresh || !focus) return;
+    focusSeen.add(focus);
+    let off: ReturnType<typeof setTimeout> | undefined;
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-todo-id="${CSS.escape(focus)}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-4", "ring-amber-300", "rounded-lg");
+      off = setTimeout(() => el.classList.remove("ring-4", "ring-amber-300", "rounded-lg"), 2600);
+    }, 450);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(off);
+    };
+  }, [fresh, focus]);
 
   const chip = (on: boolean) =>
     `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-ink font-medium text-white ring-neutral-900" : "text-neutral-600 ring-neutral-300 hover:ring-neutral-700"}`;
@@ -551,7 +582,7 @@ export function TodoBoard({
           <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-ink" /> 프로젝트 자료에서 자동으로 채우기
         </label>
         <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600">
-          {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}
+          {hide ? "태그 보이기" : "태그 숨기기"}
         </button>
       </div>
 
@@ -560,12 +591,12 @@ export function TodoBoard({
         const split = by !== "state"; // 상태별로 묶으면 완료 묶음이 따로 있어요
         const openRows = split ? g.rows.filter((r) => !isOver(r.item)) : g.rows;
         const doneRows = split ? g.rows.filter((r) => isOver(r.item)) : [];
-        const showDone = openDone.includes(g.key);
+        const showDone = openDone.includes(g.key) || (focusGroup === g.key && !openDone.includes(`-${g.key}`));
         const row = (r: Row) => {
           const { day: d, item, hint, src } = r;
           const due = dueLabel(r, today);
           return (
-          <li key={item.id} className="group/row flex flex-col py-1.5">
+          <li key={item.id} data-todo-id={item.id} className="group/row flex flex-col py-1.5">
             <div className={GRID}>
               <span className="flex min-w-0 items-center gap-2.5 max-sm:basis-full">
                 <input type="checkbox" checked={item.done} aria-label={`${item.text} 완료`} onChange={() => patch(d, item, withState(item, item.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-emerald-700" />
@@ -665,13 +696,13 @@ export function TodoBoard({
         };
         return (
           <section key={g.key} aria-label={g.name} className="flex flex-col overflow-hidden rounded-xl border border-neutral-200">
-            <div className="flex min-h-11 items-center gap-2 px-3">
+            <div className="flex min-h-11 flex-wrap items-center gap-x-2 px-3 max-sm:py-2">
               {g.state ? <StateIcon state={g.state} size={16} /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
               <h3 className="min-w-0 truncate text-sm font-semibold">{g.name}</h3>
               <span className="text-xs text-neutral-500">{g.rows.length}</span>
-              {split && g.rows.length > 0 && <span className="ml-2 text-xs text-neutral-500">남은 작업 {openRows.length}개</span>}
+              {split && g.rows.length > 0 && <span className="ml-2 whitespace-nowrap text-xs text-neutral-500">남은 작업 {openRows.length}개</span>}
               {by !== "state" && g.whole.length > 0 && (
-                <span className="ml-auto">
+                <span className="ml-auto max-sm:mt-1 max-sm:ml-0 max-sm:basis-full">
                   <Progress list={g.whole} />
                 </span>
               )}
@@ -693,7 +724,7 @@ export function TodoBoard({
                 <button
                   type="button"
                   aria-expanded={showDone}
-                  onClick={() => setOpenDone((o) => (showDone ? o.filter((k) => k !== g.key) : [...o, g.key]))}
+                  onClick={() => setOpenDone((o) => (showDone ? [...o.filter((k) => k !== g.key), `-${g.key}`] : [...o.filter((k) => k !== `-${g.key}`), g.key]))}
                   className="flex h-9 items-center bg-neutral-50 px-3 text-left text-xs text-neutral-600"
                 >
                   완료한 작업 <span className="ml-1 font-semibold">{doneRows.length}</span>

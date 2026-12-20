@@ -65,7 +65,7 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
       )}
       {picks.length > 0 && (
         <p className={`mt-1 ${muted}`}>
-          {picks.length}장{last && ` · 마지막 ${last}`}
+          자료 {picks.length}개{last && ` · 마지막 ${last}`}
         </p>
       )}
     </>

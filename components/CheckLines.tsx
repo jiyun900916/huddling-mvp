@@ -179,7 +179,7 @@ export function Due({
     >
       {due
         ? late
-          ? `${Number(m)}.${Number(d)} 기한 지남`
+          ? `${Number(m)}.${Number(d)} 기한 초과`
           : `${Number(m)}.${Number(d)}까지`
         : "＋ 기한 설정"}
       <input
@@ -497,7 +497,7 @@ export default function CheckLines({
             aria-pressed={hide}
             className="ml-auto rounded px-1.5 text-[11px] text-neutral-500 hover:bg-black/5 hover:text-neutral-600"
           >
-            {hide ? "꼬리표 보이기" : "꼬리표 숨기기"}
+            {hide ? "태그 보이기" : "태그 숨기기"}
           </button>
         )}
         {lines.length < CHANGES_MAX && (

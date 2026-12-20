@@ -11,6 +11,12 @@ export function ieyo(word: string): string {
   return c >= 0 && c <= 11171 && c % 28 ? "이에요" : "예요";
 }
 
+/** 말 끝 받침을 보고 '을' · '를' (우주선을 · 커피를). 한글이 아니면 '를' */
+export function eul(word: string): string {
+  const c = (word.trim().slice(-1).codePointAt(0) ?? 0) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 ? "을" : "를";
+}
+
 /** 말 끝 받침을 보고 '로' · '으로' (받침 없음 · ㄹ받침 → 로) */
 export function ro(word: string): string {
   const c = (word.trim().slice(-1).codePointAt(0) ?? 0) - 0xac00;

@@ -672,6 +672,15 @@ export default function Board({
   // 막대가 커져 보드 창이 내려간 만큼 판을 올려, 보던 게 제자리에 있게 해요. 고른 것이 위로 가려지진 않게 (D75)
   const held = barMore && active ? items.find((it) => it.id === active) : undefined;
   const lift = held && held.type !== "link" ? Math.max(0, Math.min(barMore, hullOf(held).y * scale + oy - 40)) : barMore;
+  // 🔭 지금 보는 구역 (7-1): 화면 가운데를 품은 가장 작은 구역. 전체 보기 중이면 "all"
+  const here = (() => {
+    if (overview) return "all";
+    if (!scale) return null;
+    const cx = (width / 2 - ox) / scale;
+    const cy = (viewH / 2 + lift - oy) / scale;
+    const hit = regions.filter((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    return hit?.id ?? null;
+  })();
   // 바탕 점: 멀리서 보면 빽빽하지 않게 사이를 벌려요 (D143)
   let gap = 40 * scale;
   while (gap > 0 && gap < 16) gap *= 2;
@@ -3811,7 +3820,7 @@ export default function Board({
         )}
         {glow && scale > 0 && (
           // 🔎 찾기에서 온 칸 (D240)
-          <div aria-hidden className="pointer-events-none absolute animate-pulse rounded-xl ring-4 ring-amber-400" style={{ zIndex: 100001, left: (glow.x - 10) * scale, top: (glow.y - 10) * scale, width: (glow.w + 20) * scale, height: (glow.h + 20) * scale }} />
+          <div aria-hidden className="pointer-events-none absolute animate-pulse rounded-xl bg-amber-200/30 ring-4 ring-amber-400" style={{ zIndex: 100001, left: (glow.x - 10) * scale, top: (glow.y - 10) * scale, width: (glow.w + 20) * scale, height: (glow.h + 20) * scale }} />
         )}
         {overview &&
           scale > 0 &&
@@ -3987,6 +3996,7 @@ export default function Board({
 
       {!(inPhoto && width < 700) && !facing && <ToolDock
         regions={regions}
+        here={here}
         onRegion={goRegion}
         onOverview={showAll}
         open={dockOpen}
