@@ -44,6 +44,46 @@ const GROUPS: string[][] = [
   ["최종", "최종본", "최종안", "final"],
   ["견적", "견적서", "quote", "estimate"],
   ["회의록", "미팅", "meeting", "minutes"],
+  // 디자인 용어 · 줄임말 (D248) [가정] 디자이너가 자주 쓰는 말 위주
+  ["목업", "모크업", "mockup", "mock-up", "mock"],
+  ["무드보드", "moodboard", "mood board"],
+  ["키비주얼", "키비", "kv", "keyvisual", "key visual"],
+  ["썸네일", "썸네", "썸넬", "thumbnail", "thumb"],
+  ["누끼", "누끼컷", "배경제거", "cutout", "cut-out", "removebg"],
+  ["레퍼런스", "레퍼", "참고자료", "ref", "refs", "reference"],
+  ["와이어프레임", "wireframe", "wf"],
+  ["프로토타입", "프로토", "prototype", "proto"],
+  ["상세페이지", "상페", "detail page", "detailpage"],
+  ["그라데이션", "그라디언트", "gradient"],
+  ["배경", "백그라운드", "background", "bg"],
+  ["레이아웃", "layout"],
+  ["그리드", "grid"],
+  ["템플릿", "template"],
+  ["텍스처", "질감", "texture"],
+  ["패턴", "pattern"],
+  ["인포그래픽", "infographic"],
+  ["픽토그램", "pictogram", "picto"],
+  ["캘리그라피", "캘리", "calligraphy"],
+  ["브랜딩", "브랜드", "branding", "brand"],
+  ["bi", "브랜드아이덴티티", "brand identity"],
+  ["ci", "기업아이덴티티", "corporate identity"],
+  ["ui", "유아이", "인터페이스", "interface"],
+  ["ux", "사용자경험", "user experience"],
+  ["ppt", "pptx", "발표자료", "프레젠테이션", "presentation", "keynote", "키노트"],
+  ["굿즈", "goods", "merch"],
+  ["타이포그래피", "타이포", "typography", "typo"],
+  ["시안", "draft"],
+  ["카드뉴스", "card news", "cardnews"],
+  ["인스타", "인스타그램", "instagram", "insta", "피드", "feed", "sns"],
+  ["피그마", "figma", "fig"],
+  ["포토샵", "photoshop", "psd"],
+  ["일러스트레이터", "illustrator"],
+  ["영상", "동영상", "모션", "video", "motion", "mov", "mp4"],
+  ["움짤", "gif"],
+  ["반응형", "responsive"],
+  ["로고타입", "logotype", "wordmark"],
+  ["심볼마크", "symbol mark", "symbolmark"],
+  ["컬러칩", "color chip", "colorchip", "swatch"],
   ["배너", "광고", "현수막", "banner", "ad"],
   ["로고", "심볼", "엠블럼", "워드마크", "logo", "symbol", "emblem"],
   ["명함", "카드", "티켓", "쿠폰", "card", "ticket", "coupon"],
@@ -78,16 +118,28 @@ for (const g of GROUPS) for (const w of g) BY_WORD.set(norm(w), [...(BY_WORD.get
 
 // 📖 내 사전 (D210): 사용자가 이어 둔 같은 말 묶음. 기본 묶음에 더해져요
 let MY_BY = new Map<string, string[]>();
+// ➖ 뺀 유사어 (D250): ["≠", "바다", "beach"] — 두 말의 연결만 끊어요 (따로 찾는 건 그대로)
+export const NOT = "≠";
+let BLOCK = new Set<string>();
+const pairKey = (a: string, b: string) => [norm(a), norm(b)].sort().join("|");
+export const isBlocked = (a: string, b: string) => BLOCK.has(pairKey(a, b));
 export function setMyWords(groups: string[][]) {
   MY_BY = new Map();
-  for (const g of groups) for (const w of g) MY_BY.set(norm(w), [...(MY_BY.get(norm(w)) ?? []), ...g]);
+  BLOCK = new Set();
+  for (const g of groups) {
+    if (g[0] === NOT) {
+      if (g.length === 3) BLOCK.add(pairKey(g[1], g[2]));
+      continue;
+    }
+    for (const w of g) MY_BY.set(norm(w), [...(MY_BY.get(norm(w)) ?? []), ...g]);
+  }
 }
 
 /** 낱말 하나 → 같은 뜻 말들 (자기 자신은 빼요). 없으면 [] */
 export function similarWords(term: string): string[] {
   const t = norm(term);
   const all = [...(BY_WORD.get(t) ?? []), ...(MY_BY.get(t) ?? [])];
-  return [...new Set(all.filter((w) => norm(w) !== t))];
+  return [...new Set(all.filter((w) => norm(w) !== t && !isBlocked(t, w)))];
 }
 
 /** 내 사전에만 든 말인가요? (왜 걸렸는지 한 줄에 "내 사전"으로) */
@@ -96,7 +148,7 @@ export const isMyWord = (w: string) => MY_BY.has(norm(w)) && !BY_WORD.has(norm(w
 /** 기본 사전에 든 같은 말만 (내 사전 줄에서 "원래 아는 말"로 보여 줘요) */
 export function builtInWords(term: string): string[] {
   const t = norm(term);
-  return [...new Set((BY_WORD.get(t) ?? []).filter((w) => norm(w) !== t))];
+  return [...new Set((BY_WORD.get(t) ?? []).filter((w) => norm(w) !== t && !isBlocked(t, w)))];
 }
 
 // ---------- 🎨 사진 색 이름 ----------

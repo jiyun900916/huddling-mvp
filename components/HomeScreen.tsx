@@ -34,6 +34,7 @@ import { loadStep } from "./progress";
 import { SelectButton, SelectGroup } from "./Selecting";
 import { FilesBlockedError, StorageFullError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
+import FixNote from "./FixNote";
 import { fillMissingDocText } from "@/lib/office";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
@@ -85,6 +86,15 @@ export default function HomeScreen() {
     () => (digging && picks ? index.searchParts(query, { asTyped: asTyped !== "" && asTyped === query.trim() }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- myWords가 바뀌면 같은 말이 달라져요
     [digging, index, picks, query, myWords, asTyped],
+  );
+  // 🔤 추천검색어 옆 숫자: 그 말로 찾으면 나오는 자료 수 (D249)
+  const countOf = useCallback(
+    (w: string) => {
+      const r = index.searchParts(w, { asTyped: true });
+      return r.all.length; // 그 말이 실제로 적힌 자료만 (유사어로 넓힌 건 빼요 — 다 같은 숫자가 돼서)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- myWords가 바뀌면 유사어가 달라져요
+    [index, myWords],
   );
   const someIds = useMemo(() => new Set(found?.some ?? []), [found]);
   const wideIds = useMemo(() => new Set(found?.wide ?? []), [found]);
@@ -366,7 +376,7 @@ export default function HomeScreen() {
               </button>
             );
           })}
-          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="비슷한 말 · 사진 속 · 색 · 오타로 넓혀 찾은 것은 빼요">
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="유사어 · 사진 속 · 색상 · 오타 교정으로 넓혀 찾은 것은 빼요">
             <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-ink" /> 정확히 일치만
           </label>
         </div>
@@ -407,17 +417,8 @@ export default function HomeScreen() {
                 </div>
               )}
             </div>
-            {found?.fix && (
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-neutral-600" role="status">
-                <span>
-                  ‘{found.fix.from}’에 맞는 자료가 없어서 <b className="font-semibold text-ink">‘{found.fix.to}’</b> 검색 결과를 보여 드려요
-                </span>
-                <button type="button" onClick={() => setAsTyped(query.trim())} className="min-h-6 rounded px-1 text-neutral-500 underline underline-offset-2 hover:text-neutral-900 max-sm:min-h-11">
-                  ‘{found.fix.from}’ 그대로 찾기
-                </button>
-              </p>
-            )}
-            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} />
+            {found?.fix && <FixNote from={found.fix.from} to={found.fix.to} onAsTyped={() => setAsTyped(query.trim())} />}
+            <MyWordsLine query={found?.fix?.to ?? query} groups={myWords} onChange={setMyWordsList} count={countOf} also={found?.also} onPick={setQuery} />
             {showPicks && results.length > 0 && (() => {
                 // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
                 const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));
@@ -438,7 +439,7 @@ export default function HomeScreen() {
                     {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-neutral-500">모든 말이 다 맞는 자료는 없어요</p>}
                     {part(`정확히 일치하는 자료 ${named.length}개 · 파일 이름 · 제목`, named, true)}
                     {part(`메모에서 찾은 자료 ${memo.length}개 · 메모 · 설명 · 문서 속`, memo, named.length === 0)}
-                    {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 비슷한 말 · 사진 속 · 색`, [...near, ...wide], named.length === 0 && memo.length === 0)}
+                    {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 사진 속 · 색상`, [...near, ...wide], named.length === 0 && memo.length === 0)}
                     {part(`일부 검색어만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
                   </>
                 );
@@ -463,7 +464,7 @@ export default function HomeScreen() {
             )}
             {hiddenBtn}
             <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
-            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none />
+            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none count={countOf} also={found?.also} onPick={setQuery} />
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 <span className="text-xs leading-7 text-neutral-500">최근 찾기</span>

@@ -89,7 +89,7 @@ const KEY: Record<string, string> = {
 };
 const VOWEL_PAIR: Record<string, string> = { ㅗㅏ: "ㅘ", ㅗㅐ: "ㅙ", ㅗㅣ: "ㅚ", ㅜㅓ: "ㅝ", ㅜㅔ: "ㅞ", ㅜㅣ: "ㅟ", ㅡㅣ: "ㅢ" };
 const FINAL_PAIR: Record<string, string> = { ㄱㅅ: "ㄳ", ㄴㅈ: "ㄵ", ㄴㅎ: "ㄶ", ㄹㄱ: "ㄺ", ㄹㅁ: "ㄻ", ㄹㅂ: "ㄼ", ㄹㅅ: "ㄽ", ㄹㅌ: "ㄾ", ㄹㅍ: "ㄿ", ㄹㅎ: "ㅀ", ㅂㅅ: "ㅄ" };
-const isV = (j: string) => JUNG.includes(j);
+const isV = (j: string) => j.length === 1 && JUNG.includes(j); // 빈 글자는 모음이 아니에요
 
 /** 영문 자판으로 친 말을 한글로 ("fhrh" → "로고"). 한글 글자가 제대로 안 만들어지면 null */
 export function engToKor(s: string): string | null {
@@ -100,7 +100,7 @@ export function engToKor(s: string): string | null {
   let i = 0;
   while (i < js.length) {
     const c = js[i];
-    if (isV(c) || !CHO.includes(c) || !isV(js[i + 1] ?? "")) return null; // 첫소리 + 모음으로 시작해야 해요
+    if (isV(c) || c.length !== 1 || !CHO.includes(c) || !isV(js[i + 1] ?? "")) return null; // 첫소리 + 모음으로 시작해야 해요
     let v = js[i + 1];
     i += 2;
     if (VOWEL_PAIR[v + (js[i] ?? "")]) v = VOWEL_PAIR[v + js[i++]];
@@ -116,40 +116,105 @@ export function engToKor(s: string): string | null {
   return out;
 }
 
+// ---------- 한글 자판인 채로 영어를 쳤을 때 (D248) ----------
+
+const KEY_OF: Record<string, string> = Object.fromEntries(Object.entries(KEY).map(([k, j]) => [j, k]));
+const VOWEL_SPLIT: Record<string, string> = Object.fromEntries(Object.entries(VOWEL_PAIR).map(([k, v]) => [v, k]));
+const FINAL_SPLIT: Record<string, string> = Object.fromEntries(Object.entries(FINAL_PAIR).map(([k, v]) => [v, k]));
+/** 한글로 찍힌 말을 영문 자판 글자로 ("ㅣㅐ해" → "logo"). 한글이 하나도 없으면 null */
+export function korToEng(s: string): string | null {
+  if (!/[ㄱ-ㅣ가-힣]/.test(s) || /[^ㄱ-ㅣ가-힣]/.test(s)) return null;
+  const keys = (j: string) => [...(VOWEL_SPLIT[j] ?? FINAL_SPLIT[j] ?? j)].map((x) => KEY_OF[x] ?? "").join("");
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0)! - 0xac00;
+    if (c < 0 || c > 11171) out += keys(ch);
+    else out += keys(CHO[Math.floor(c / 588)]) + keys(JUNG[Math.floor((c % 588) / 28)]) + (c % 28 ? keys(JONG[c % 28]) : "");
+  }
+  return out.toLowerCase();
+}
+
+/** 영어 글자 단위 거리 (바뀐 순서도 1로) */
+export function letterDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
 // ---------- 혹시 이걸 찾으세요? ----------
 
 /**
- * 자료에 실제로 있는 말 중에서 친 말과 가장 가까운 것.
- * - 한/영 전환을 깜빡한 말 (fhrh → 로고)
- * - 자음 · 모음 하나 틀린 말 (롷고 → 로고, 리뉴럴 → 리뉴얼). 다섯 글자 넘으면 두 개까지
- * 낱말 중간도 봐요 (브랜드리뉴얼 속 리뉴얼). 없으면 null
+ * 친 말과 가까운 말 후보 (가까운 순 · 자료에 많이 나오는 순). 찾아서 결과가 있는지는 부르는 쪽에서 봐요.
+ * - 한/영 전환을 깜빡한 말 (fhrh → 로고 · ㅣㅐ해 → logo)
+ * - 자음 · 모음 하나 틀린 한글 (롷고 → 로고). 다섯 글자 넘으면 두 개까지. 낱말 중간도 봐요 (브랜드리뉴얼 속 리뉴얼)
+ * - 글자 하나 틀린 영어 (logp → logo · posetr → poster). 일곱 글자 넘으면 두 개까지, 세 글자 이하는 안 봐요
+ * words = 자료에 있는 말(나온 횟수), dict = 용어 사전 말(자료에 없어도 같은 뜻 자료를 찾아 줘요)
  */
-export function closestWord(term: string, words: Map<string, number>): string | null {
+export function closestWords(term: string, words: Map<string, number>, dict: string[] = []): string[] {
   const t = term.toLowerCase();
+  const out: [string, number, number][] = []; // 말 · 거리 · 횟수
+  const push = (w: string, d: number, n: number) => {
+    if (w !== t && !out.some((x) => x[0] === w)) out.push([w, d, n]);
+  };
   const has = (w: string) => [...words.keys()].some((k) => k.includes(w));
+  const dictSet = new Set(dict.map((w) => w.toLowerCase()));
+  // ⌨ 영문 자판으로 친 한글 (tldks → 시안). 치는 중이라 끝 자음이 받침으로 붙었으면 (fhr → 록) 다음 글자 첫소리로도 (→ 로고)
   const kor = engToKor(term);
-  if (kor && has(kor)) return kor;
-  if (!/^[가-힣]{2,}$/.test(t)) return null;
-  const limit = t.length >= 5 ? 2 : 1;
-  let best: string | null = null;
-  let bestD = limit + 1;
-  let bestN = 0;
-  for (const [w, n] of words) {
-    if (!/[가-힣]/.test(w)) continue;
-    // 같은 길이 조각 (한 글자 많거나 적은 것도)
-    for (let len = t.length - 1; len <= t.length + 1; len++) {
-      if (len < 2) continue;
-      for (let i = 0; i + len <= w.length; i++) {
-        const piece = w.slice(i, i + len);
-        if (!/^[가-힣]+$/.test(piece) || piece === t) continue;
-        const d = jamoDistance(t, piece);
-        if (d < bestD || (d === bestD && n > bestN)) {
-          best = piece;
-          bestD = d;
-          bestN = n;
-        }
+  if (kor) {
+    if ([...words.keys()].some((k) => k.startsWith(kor)) || dictSet.has(kor)) push(kor, -1, 0);
+    const c = kor.codePointAt(kor.length - 1)! - 0xac00;
+    const fin = c % 28;
+    if (fin && CHO.includes(JONG[fin])) {
+      const base = kor.slice(0, -1) + String.fromCharCode(0xac00 + c - fin);
+      const cho = CHO.indexOf(JONG[fin]);
+      for (const [w, n] of words) {
+        const at = w.indexOf(base);
+        if (at < 0) continue;
+        const next = w.codePointAt(at + base.length)! - 0xac00;
+        if (next >= 0 && next <= 11171 && Math.floor(next / 588) === cho) push(w.slice(at, at + base.length + 1), -0.5, n);
       }
     }
+    if (has(kor)) push(kor, -0.2, 0);
   }
-  return bestD <= limit ? best : null;
+  // ⌨ 한글 자판인 채로 친 영어 (ㅣㅐ해 → logo)
+  const eng = korToEng(term);
+  if (eng && eng.length >= 2) {
+    if ([...words.keys()].some((k) => k.startsWith(eng)) || dictSet.has(eng)) push(eng, -1, 0);
+  }
+  // 한글 오타 (자음 · 모음)
+  if (/^[가-힣]{2,}$/.test(t)) {
+    const limit = t.length >= 5 ? 2 : 1;
+    const look = (w: string, n: number) => {
+      for (let len = Math.max(2, t.length - 1); len <= t.length + 1; len++)
+        for (let i = 0; i + len <= w.length; i++) {
+          const piece = w.slice(i, i + len);
+          if (!/^[가-힣]+$/.test(piece)) continue;
+          const d = jamoDistance(t, piece);
+          if (d <= limit) push(piece, d, n);
+        }
+    };
+    for (const [w, n] of words) if (/[가-힣]/.test(w)) look(w, n);
+    for (const w of dictSet) if (/^[가-힣]+$/.test(w)) look(w, 0);
+  }
+  // 영어 오타 (글자)
+  if (/^[a-z]{4,}$/.test(t)) {
+    const limit = t.length >= 7 ? 2 : 1;
+    const look = (w: string, n: number) => {
+      if (/^[a-z]+$/.test(w) && Math.abs(w.length - t.length) <= limit) {
+        const d = letterDistance(t, w);
+        if (d <= limit) push(w, d, n);
+      }
+    };
+    for (const [w, n] of words) look(w, n);
+    for (const w of dictSet) look(w, 0);
+  }
+  return out.sort((a, b) => a[1] - b[1] || b[2] - a[2]).map((x) => x[0]);
 }
+
+/** 가장 가까운 말 하나 (없으면 null) */
+export const closestWord = (term: string, words: Map<string, number>, dict: string[] = []) => closestWords(term, words, dict)[0] ?? null;

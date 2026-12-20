@@ -8,7 +8,7 @@ import MiniSearch, { type Query } from "minisearch";
 import type { Drawer, Pick } from "./types";
 import { KNOWN_WORDS, colorWordsOf, isMyWord, similarWords } from "./similar";
 import { SEE_WORDS } from "./seeWords";
-import { closestWord, dateWords, grams, squash, tidyText } from "./searchText";
+import { closestWords, dateWords, grams, squash, tidyText } from "./searchText";
 
 type Doc = {
   id: string;
@@ -39,7 +39,7 @@ export interface DigIndex {
   searchParts: (query: string, opt?: { asTyped?: boolean }) => Found;
 }
 /** fix = 친 말로는 아무것도 없어서 가까운 말로 찾았을 때 (롷고 → 로고) (D247) */
-export type Found = { all: string[]; named: Set<string>; memoed: Set<string>; wide: string[]; some: string[]; why: Map<string, string>; fix?: { from: string; to: string } };
+export type Found = { all: string[]; named: Set<string>; memoed: Set<string>; wide: string[]; some: string[]; why: Map<string, string>; fix?: { from: string; to: string }; also?: { word: string; n: number }[] };
 
 // ---------- 붙여 쓴 말 나누기 (D202): 파랑색의자 → 파랑색 + 의자 ----------
 const KNOWN = new Set([...KNOWN_WORDS, ...SEE_WORDS.map((w) => w[0])].map((w) => w.toLowerCase()).filter((w) => [...w].length >= 1));
@@ -145,7 +145,7 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 
 const FIELD_NAME: Record<string, string> = {
   title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
-  topic: "작업 이름", colors: "색", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
+  topic: "작업 이름", colors: "색상", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
   when: "파일 이름 속 날짜", gName: "파일 이름", gMemo: "메모", gProj: "프로젝트 이름",
 };
 const GRAM_FIELDS = ["gName", "gMemo", "gProj"];
@@ -168,8 +168,8 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
       : fields[0].startsWith("chosung")
         ? `${where} ‘${term}’`
         : like.has(t) || [...like].some((w) => t.startsWith(w))
-          ? `${isMyWord(term) ? "검색어 관리" : "비슷한 말"} ‘${term}’ · ${where}`
-          : `비슷한 글자 ‘${term}’ · ${where}`; // 오타 봐주기
+          ? `${isMyWord(term) ? "검색어 관리" : "유사어"} ‘${term}’ · ${where}`
+          : `오타 교정 ‘${term}’ · ${where}`; // 오타 봐주기
     if (!out.includes(say)) out.push(say);
     if (out.length >= 2) break;
   }
@@ -178,9 +178,11 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
 
 // ---------- 장부 ----------
 
-const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen"];
+const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen", "ext"]; // ext: ppt · 발표자료로 .pptx도 (D248)
 const HANGUL3 = /^[가-힣]{3,}$/;
 /** 정확히 찾을 때 보는 곳: 자료에 직접 적힌 글자만 */
+/** 비슷한 말은 앞부분만 맞아도 찾되, 짧은 영어 줄임말(kv · ui · bg)은 그 말 그대로만 (build · circle에 안 걸리게) (D248) */
+const likePrefix = (w: string) => (/[가-힣]/.test(w) ? [...w].length >= 2 : w.length >= 4);
 const CORE_FIELDS = ["title", "description", "siteName", "memo", "drawers", "fileName", "docText", "when"];
 /** 🧩 두 글자 조각으로 찾기 (D247): 조각이 모두 있어야 해요. 붙여 치든 띄워 치든, 낱말 중간이든 */
 const gramQ = (t: string): Query | null => {
@@ -191,7 +193,7 @@ const gramQ = (t: string): Query | null => {
 export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
   const mini = new MiniSearch<Doc>({
-    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "ext", "when", ...GRAM_FIELDS],
+    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "when", ...GRAM_FIELDS],
     processTerm: (term) => tidyText(term).toLowerCase(),
     searchOptions: {
       boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
@@ -293,7 +295,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     };
     const exact = note(mini.search(anyOf(strictQs)), true);
     // ② 넓혀서: 비슷한 말 · 사진 속 낱말 · 색 · 일 이름 · (정확히 맞는 게 하나도 없을 때만) 한 글자 오타
-    const typo = exact.length === 0;
+
     const wideOne = (t: string): Query => {
       if (extOf(t)) return extQ(extOf(t)!);
       if (isChosungOnly(t)) return chosungQ(t, true);
@@ -301,15 +303,19 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
       const like = [...new Set(own.flatMap(similarWords))].filter((w) => !own.includes(w));
       for (const w of like) weak.set(w.toLowerCase(), 0.5);
       // 점 · 밑줄로 이어진 말(qa.pdf)은 조각이 모두 맞아야 해요 (D211)
-      const mine: Query = { queries: own.map((q): Query => ({ queries: [q], combineWith: "AND" })), combineWith: "OR", fields: TEXT_FIELDS, ...(typo ? {} : { fuzzy: false }) };
+      const mine: Query = { queries: own.map((q): Query => ({ queries: [q], combineWith: "AND" })), combineWith: "OR", fields: TEXT_FIELDS, fuzzy: false }; // 오타는 아래 withFix가 고쳐 찾고 안내해요 (D248)
       if (!like.length) return mine;
       // 한 글자 말(개 · 눈 · 잔)은 앞부분 찾기 · 오타 봐주기 없이 그 말 그대로만
-      return { combineWith: "OR", queries: [mine, { queries: like, combineWith: "OR", fields: TEXT_FIELDS, prefix: (w) => [...w].length >= 2, fuzzy: false }] };
+      return { combineWith: "OR", queries: [mine, { queries: like, combineWith: "OR", fields: TEXT_FIELDS, prefix: likePrefix, fuzzy: false }] };
     };
     const wideQs = terms.map((t) => withGram(t, wideOne));
     const opts = { boostTerm: (term: string) => weak.get(term) ?? 1 };
     const got = new Set(exact);
-    const wide = note(mini.search(anyOf(wideQs), opts)).filter((id) => !got.has(id));
+    // 두 낱말로 된 용어 (key visual → 키비주얼 · KV) (D248)
+    const phrase = terms.length > 1 ? [...new Set([...similarWords(terms.join(" ")), ...similarWords(terms.join(""))])] : [];
+    for (const w of phrase) weak.set(w.toLowerCase(), 0.5);
+    const wideAll: Query = phrase.length ? { combineWith: "OR", queries: [anyOf(wideQs), { queries: phrase, combineWith: "OR", fields: TEXT_FIELDS, prefix: likePrefix, fuzzy: false }] } : anyOf(wideQs);
+    const wide = note(mini.search(wideAll, opts)).filter((id) => !got.has(id));
     // ③ 낱말이 여럿이면 하나만 맞는 것 (D202). 하나도 없으면 빈 칸 → "해당하는 자료가 없어요"
     // 한 글자씩 띄워 친 말(모 루 커 피)은 '일부만 맞는 것'을 안 보여요 — 한 글자로는 너무 많이 걸려요 (D247)
     if (terms.length === 1 || terms.every((t) => [...t].length === 1)) return { all: exact, named, memoed, wide, some: [], why };
@@ -318,21 +324,41 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     return { all: exact, named, memoed, wide, some, why };
   };
   /** 친 말로 아무것도 없으면, 자료에 있는 가까운 말로 고쳐서 찾아요 (롷고 → 로고 · fhrh → 로고) (D247) */
+  const hits = (q: string) => {
+    const r = parts(q);
+    return r.all.length + r.wide.length;
+  };
+  /** 친 말로 아무것도 없으면, 가까운 말로 고쳐서 찾아요 (롷고 → 로고 · fhrh → 로고 · ㅣㅐ해 → logo · logp → logo) (D247 · D248)
+   *  also = '혹시 이 말을 찾으세요?' 후보 (찾으면 결과가 있는 말만, 세 개까지) */
   const withFix = (query: string, opt?: { asTyped?: boolean }): Found => {
     const r = parts(query);
-    if (opt?.asTyped || r.all.length || r.wide.length || r.some.length) return r;
+    if (r.all.length || r.wide.length || r.some.length) return r;
     const terms = tidyText(query).trim().split(/\s+/).filter(Boolean);
+    if (!terms.length) return r;
+    // 가까운 순으로 앞에서 몇 개만 찾아봐요 (치는 동안 느려지지 않게)
+    const pick = (t: string) => {
+      const ok: string[] = [];
+      for (const w of closestWords(t, wordsOf(), KNOWN_WORDS).slice(0, 12)) if (hits(w) > 0 && ok.push(w) >= 4) break;
+      return ok;
+    };
+    if (terms.length === 1) {
+      const cands = pick(terms[0]).slice(0, 4);
+      if (!cands.length) return r;
+      if (opt?.asTyped) return { ...r, also: cands.slice(0, 3).map((w) => ({ word: w, n: hits(w) })) };
+      const to = cands[0];
+      return { ...parts(to), fix: { from: query.trim(), to }, also: cands.slice(1, 4).map((w) => ({ word: w, n: hits(w) })) };
+    }
+    if (opt?.asTyped) return r;
     let changed = false;
     const fixed = terms.map((t) => {
-      if (parts(t).all.length + parts(t).wide.length) return t;
-      const c = closestWord(t, wordsOf());
+      if (hits(t)) return t;
+      const c = pick(t)[0];
       if (c) changed = true;
       return c ?? t;
     });
     if (!changed) return r;
     const to = fixed.join(" ");
-    const f = parts(to);
-    return { ...f, fix: { from: query.trim(), to } };
+    return { ...parts(to), fix: { from: query.trim(), to } };
   };
   return {
     searchParts: withFix,

@@ -4,9 +4,9 @@
 // 홈 검색 결과 위에 한 줄. 이어 둔 말은 바로 검색에 쓰여요 (비슷한 말처럼 '넓혀 찾은 자료'에 나와요)
 
 import { useEffect, useState } from "react";
-import Icon from "./Icon";
 import { getMyWords, saveMyWords } from "@/lib/store";
-import { builtInWords, setMyWords } from "@/lib/similar";
+import { NOT, builtInWords, setMyWords } from "@/lib/similar";
+import { ieyo, ro } from "./FixNote";
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -37,7 +37,9 @@ export function useMyWords(): [string[][], (g: string[][]) => void] {
 /** 같은 말을 넣어요: 이미 묶음이 있으면 거기에, 다른 묶음에 든 말이면 두 묶음을 합쳐요 */
 export function addSame(groups: string[][], word: string, same: string): string[][] {
   const words = [word, ...same.split(/[,·\s]+/)].map((w) => w.trim()).filter(Boolean);
-  const touch = groups.filter((g) => g.some((w) => words.some((x) => norm(x) === norm(w))));
+  // 다시 등록하면 전에 뺀 연결은 풀어요
+  groups = groups.filter((g) => !(g[0] === NOT && words.some((x) => norm(x) === norm(g[1])) && words.some((x) => norm(x) === norm(g[2]))));
+  const touch = groups.filter((g) => g[0] !== NOT && g.some((w) => words.some((x) => norm(x) === norm(w))));
   const merged = [...new Set([...touch.flat(), ...words].map((w) => w.trim()))];
   const uniq = merged.filter((w, i) => merged.findIndex((x) => norm(x) === norm(w)) === i);
   return [...groups.filter((g) => !touch.includes(g)), uniq];
@@ -46,61 +48,144 @@ export function addSame(groups: string[][], word: string, same: string): string[
 /** 묶음에서 낱말 하나 빼기 (하나만 남으면 묶음도 없어져요) */
 export function dropSame(groups: string[][], word: string, drop: string): string[][] {
   return groups
-    .map((g) => (g.some((w) => norm(w) === norm(word)) ? g.filter((w) => norm(w) !== norm(drop)) : g))
+    .map((g) => (g[0] !== NOT && g.some((w) => norm(w) === norm(word)) ? g.filter((w) => norm(w) !== norm(drop)) : g))
     .filter((g) => g.length > 1);
 }
 
-export default function MyWordsLine({ query, groups, onChange, none }: { query: string; groups: string[][]; onChange: (g: string[][]) => void; none?: boolean }) {
+/** ➖ 유사어 빼기 (D250): 내가 이어 둔 말이면 묶음에서 빼고, 기본 사전 말이면 "≠" 표시를 남겨요 */
+export function blockSame(groups: string[][], word: string, drop: string): string[][] {
+  const next = dropSame(groups, word, drop);
+  return [...next, [NOT, word, drop]];
+}
+
+/**
+ * 🔤 검색어 안내 한 칸 (D249 · 사용자 "검색하신 말과 비슷한 유사어는 … 추천검색어 … + 검색어 등록하기", 말투 B)
+ * - 첫 줄: 유사어 중 내 자료에 가장 많이 나오는 말 → "‘리플렛’으로 검색할까요?"
+ * - 둘째 줄: 추천검색어 (나머지 유사어 · 오타 교정 후보 중 결과가 있는 말, 네 개까지) · [+ 검색어 등록하기]
+ * count(w) = 그 말로 찾으면 나오는 자료 수, also = 오타 교정 후보
+ */
+export default function MyWordsLine({
+  query,
+  groups,
+  onChange,
+  none,
+  count,
+  also,
+  onPick,
+}: {
+  query: string;
+  groups: string[][];
+  onChange: (g: string[][]) => void;
+  none?: boolean;
+  count: (w: string) => number;
+  also?: { word: string; n: number }[];
+  onPick: (w: string) => void;
+}) {
   const word = query.trim();
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [list, setList] = useState(false);
+  const [editing, setEditing] = useState(false); // ➖ 빼기 모드
   // 한 낱말일 때만 (여러 낱말 · 초성은 어느 말에 이을지 애매해요)
   if (!word || /\s/.test(word) || /^[ㄱ-ㅎ]+$/.test(word)) return null;
-  const mine = (groups.find((g) => g.some((w) => norm(w) === norm(word))) ?? []).filter((w) => norm(w) !== norm(word));
-  const known = builtInWords(word).slice(0, 4);
+  const mine = (groups.find((g) => g[0] !== NOT && g.some((w) => norm(w) === norm(word))) ?? []).filter((w) => norm(w) !== norm(word));
+  const drop = (w: string) => onChange(blockSame(groups, word, w));
+  // ➖ 단어 오른쪽 위 모서리 '−' (D250): 평소엔 안 보이고, PC는 마우스를 올리면 · 폰은 칸 오른쪽 위 [−]를 누르면 보여요
+  const x = (w: string) => (
+    <button
+      type="button"
+      aria-label={`‘${w}’ 유사어에서 빼기`}
+      title="유사어에서 빼기"
+      onClick={(e) => (e.stopPropagation(), drop(w))}
+      className={`absolute -right-1.5 -top-1.5 z-10 h-4 w-4 items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white after:absolute after:-inset-3 hover:bg-ink ${editing ? "flex pointer-fine:hidden" : "hidden"} pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex`}
+    >
+      −
+    </button>
+  );
+  // 유사어 (내가 등록한 말 먼저 · 기본 사전) 중 결과가 있는 말, 많이 나오는 순
+  const seen = new Set([norm(word)]);
+  const syn = [...mine, ...builtInWords(word)]
+    .filter((w) => !seen.has(norm(w)) && seen.add(norm(w)))
+    .slice(0, 12)
+    .map((w) => ({ word: w, n: count(w) }))
+    .filter((x) => x.n > 0)
+    .sort((x, y) => y.n - x.n);
+  const top = syn[0];
+  const synSet = new Set(syn.map((s) => s.word));
+  const xBtn = x;
+  const picks = [...syn.slice(1), ...(also ?? []).filter((x) => !seen.has(norm(x.word)) && seen.add(norm(x.word)))].slice(0, 4);
   const save = () => {
     if (!text.trim()) return;
     onChange(addSame(groups, word, text));
     setText("");
     setAdding(false);
   };
-  const chip = "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs";
+  const chip = "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs max-sm:h-11";
   return (
-    <div className={`flex w-full flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ${none ? "max-w-md" : ""}`} role="group" aria-label="검색어 관리">
+    <div className={`flex w-full flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ${none ? "max-w-md text-left" : ""}`} role="group" aria-label="검색어 관리">
+      {(top || syn.length > 0) && (
+        <div className="flex items-start gap-2">
+          {top && (
+            <p className="min-w-0 flex-1 text-neutral-700">
+              검색하신 말의 유사어는{" "}
+              <b className="font-semibold text-ink">‘{top.word}’</b>
+              {ieyo(top.word)}.{" "}
+              <button type="button" onClick={() => onPick(top.word)} className="text-neutral-600 underline underline-offset-2 hover:text-neutral-900 max-sm:min-h-11">
+                ‘{top.word}’{ro(top.word)} 검색할까요?
+              </button>
+            </p>
+          )}
+          {/* ➖ 오른쪽 위: 유사어 빼기 (D250) */}
+          <button
+            type="button"
+            onClick={() => setEditing((v) => !v)}
+            aria-pressed={editing}
+            aria-label={editing ? "유사어 빼기 끝내기" : "유사어 빼기"}
+            title={editing ? "완료" : "유사어 빼기"}
+            className={`ml-auto inline-flex h-7 min-w-7 shrink-0 pointer-fine:hidden items-center justify-center rounded-full border px-2 text-sm max-sm:h-11 max-sm:min-w-11 ${editing ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-700"}`}
+          >
+            {editing ? "완료" : "−"}
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 font-medium text-neutral-700">
-          <Icon name="tag" /> 검색어 관리
-        </span>
-        {mine.length > 0 ? (
-          <>
-            <span className="text-neutral-500">‘{word}’ =</span>
-            {mine.map((w) => (
-              <span key={w} className={`${chip} border-neutral-300 bg-white text-neutral-800`}>
-                {w}
-                <button type="button" aria-label={`‘${w}’ 빼기`} title="비슷한 검색어에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
-                  ×
-                </button>
-              </span>
-            ))}
-          </>
-        ) : (
-          <span className="text-neutral-500">
-            {none ? `‘${word}’를 다른 말로도 부르나요? 아는 말과 이어 두면 다음부터 같이 찾아요` : `비슷한 검색어를 등록하면 ‘${word}’와 같이 찾아요`}
+        {picks.length > 0 && <span className="mr-0.5 text-neutral-500">추천검색어</span>}
+        {picks.map((x) => (
+          <span key={x.word} className={`group relative ${chip} border-neutral-300 bg-white text-neutral-800 hover:border-neutral-700`}>
+            <button type="button" onClick={() => onPick(x.word)} className="inline-flex items-center gap-1">
+              {x.word}
+              <span className="text-neutral-400">{x.n}</span>
+            </button>
+            {synSet.has(x.word) && xBtn(x.word)}
           </span>
+        ))}
+        {!top && !picks.length && !adding && (
+          <span className="text-neutral-500">{none ? `‘${word}’를 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
         )}
         {!adding && (
           <button type="button" onClick={() => setAdding(true)} className={`${chip} border-dashed border-neutral-400 text-neutral-700 hover:border-neutral-800`}>
-            ＋ 비슷한 검색어
+            ＋ 검색어 등록하기
           </button>
         )}
         {groups.length > 0 && (
-          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className="ml-auto text-xs text-neutral-500 underline-offset-2 hover:underline">
-            검색어 관리 {groups.length}묶음 {list ? "접기" : "보기"}
+          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className="ml-auto text-xs text-neutral-500 underline-offset-2 hover:underline max-sm:min-h-11">
+            등록한 검색어 {groups.length}개 {list ? "접기" : "보기"}
           </button>
         )}
       </div>
-      {known.length > 0 && mine.length === 0 && !adding && <p className="text-xs text-neutral-500">기본으로 아는 말: {known.join(" · ")}</p>}
+      {mine.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+          내가 등록한 유사어 ‘{word}’ =
+          {mine.map((w) => (
+            <span key={w} className="inline-flex h-6 items-center gap-1 rounded-full border border-neutral-300 bg-white px-2 text-neutral-800">
+              {w}
+              <button type="button" aria-label={`‘${w}’ 빼기`} title="유사어에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       {adding && (
         <form
           className="flex flex-wrap items-center gap-1.5"
@@ -116,11 +201,11 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="예: 리플렛 (여러 개는 쉼표로)"
-            aria-label={`‘${word}’와 비슷한 검색어`}
+            aria-label={`‘${word}’의 유사어`}
             className="h-8 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-neutral-700"
           />
           <button type="submit" disabled={!text.trim()} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-40">
-            이어 두기
+            등록
           </button>
           <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-lg px-2 text-xs text-neutral-500 hover:bg-neutral-100">
             취소
@@ -131,9 +216,9 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
         <ul className="flex flex-col gap-1 border-t border-neutral-200 pt-2 text-xs" aria-label="검색어 관리 목록">
           {groups.map((g) => (
             <li key={g.join("|")} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-neutral-700">{g.join(" = ")}</span>
-              <button type="button" onClick={() => onChange(groups.filter((x) => x !== g))} className="shrink-0 rounded px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800">
-                삭제
+              <span className="min-w-0 flex-1 truncate text-neutral-700">{g[0] === NOT ? `${g[1]} ≠ ${g[2]} (뺀 유사어)` : g.join(" = ")}</span>
+              <button type="button" onClick={() => onChange(groups.filter((y) => y !== g))} className="shrink-0 rounded px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 max-sm:min-h-11">
+                {g[0] === NOT ? "되돌리기" : "삭제"}
               </button>
             </li>
           ))}
