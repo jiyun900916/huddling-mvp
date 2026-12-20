@@ -1,5 +1,6 @@
 "use client";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
+import { showUndo } from "./Undo";
 
 // [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
 // D241 (사용자): 내 프로젝트가 없을 때(첫 방문 · 예시만 · 모두 삭제)는 창 없이 홈에서 바로 만들어요 — NewProjectInline.
@@ -57,6 +58,7 @@ function useMaker(onMade?: () => void) {
       if (images.length) await addFiles(images, { drawerId: id, stage: "ref" });
       if (docs.length) await addFiles(docs, { drawerId: id, stage: "doc" });
       router.push(`/drawer/${id}`);
+      showUndo(`‘${want}’ 프로젝트를 만들었어요`, () => {}, ""); // ④ 완료 알림 (D243 · 사용자 검토표)
       onMade?.(); // 리모컨에서 열면 화면이 바뀌어도 창이 남아서 직접 닫아요 (D139)
     } catch {
       setFail(failNote("new-project", "만들지 못했어요. 다시 눌러 주세요."));

@@ -7,7 +7,7 @@ import { failNote } from "./failNote";
 import MyWordsLine, { useMyWords } from "./MyWords";
 import { isDoc } from "./DocFile";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isRepickFile, openRepickFile } from "./backupFile";
 import Icon from "./Icon";
 import { scopeIds, scopeName } from "./StatusFilter";
@@ -17,6 +17,15 @@ import BigBox from "./BigBox";
 import Loading from "./Loading";
 import NewProject, { NewProjectInline } from "./NewProject";
 import SampleTray from "./SampleTray";
+import { MADE_KEY } from "./ResetDialog";
+const noSub = () => () => {};
+const madeBefore = () => {
+  try {
+    return localStorage.getItem(MADE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 import PickDialog, { type Incoming } from "./PickDialog";
 import { tellUser } from "./DoneAsk";
 import DrawerShelves from "./DrawerShelves";
@@ -244,6 +253,16 @@ export default function HomeScreen() {
   const blank = picks !== null && picks.length === 0 && drawers.length === 0;
   // 예시만 있고 내 프로젝트는 아직 없어요 → 기존 사용자 홈 위에 시작 안내 (D240)
   const noMine = picks !== null && !blank && !drawers.some((d) => !d.sample);
+  // ⑦ (D243): 내 프로젝트를 만들어 본 적이 있으면 처음 안내 대신 "새 프로젝트 만들기" · 둘러보기는 접어서 (초기화하면 지워요)
+  const hasMine = drawers.some((d) => !d.sample);
+  useEffect(() => {
+    try {
+      if (hasMine) localStorage.setItem(MADE_KEY, "1");
+    } catch {}
+  }, [hasMine]);
+  const madeOnce = useSyncExternalStore(noSub, madeBefore, () => false) || hasMine;
+  const [trayOpened, setTrayOpened] = useState(false);
+  const trayFolded = madeOnce && !trayOpened; // 접혀 있으면 오른쪽 칸 없이 아래 한 줄
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
   const makeSample = async (key: SampleKey, go = true) => {
     setMaking(key);
@@ -313,7 +332,8 @@ export default function HomeScreen() {
       {!blank && <BigBox query={query} onQuery={setQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && (
-        <div className="-mt-2 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5" role="group" aria-label="어디서 찾을지">
+        // A안 (D244 · 사용자): 네이버 · 구글처럼 왼쪽 글자 탭 + 밑줄, 개수는 흐린 숫자
+        <div className="-mt-2 flex w-full gap-6 border-b border-neutral-200 max-sm:gap-5" role="group" aria-label="어디서 찾을지">
           {(
             [
               ["all", "모두", (results?.length ?? 0) + boardHits.length + planHits.length],
@@ -322,27 +342,28 @@ export default function HomeScreen() {
               ["plan", "일정", planHits.length],
             ] as const
           ).map(([k, name, n]) => (
-            <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`flex h-8 items-center gap-1 rounded-lg px-3 text-sm ${area === k ? "bg-ink text-white" : `bg-neutral-100 text-neutral-700 hover:bg-neutral-200 ${n ? "" : "opacity-50"}`}`}>
+            <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`-mb-px flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-0.5 text-[15px] ${area === k ? "border-ink font-semibold text-ink" : `border-transparent text-neutral-600 hover:text-neutral-900 ${n ? "" : "text-neutral-400"}`}`}>
               {name}
-              <span className={area === k ? "" : "text-neutral-500"}>{n}</span>
+              <span className="text-xs font-normal text-neutral-400">{n}</span>
             </button>
           ))}
         </div>
       )}
       {digging && scoped && showPicks && (
-        <div className="-mt-2 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5" role="group" aria-label="찾은 자료 종류">
-          {KINDS.map(([k, name, is, icon]) => {
+        // A안 (D244): 아이콘 칩 대신 글자 · 고른 것만 진하게 · 0개는 숨겨요
+        <div className="-mt-3 flex w-full flex-wrap items-center gap-x-4 gap-y-0" role="group" aria-label="찾은 자료 종류">
+          {KINDS.map(([k, name, is]) => {
             const n = scoped.filter((p) => is(p) && (!strict || exactIds.has(p.id))).length;
             const on = kind === k;
+            if (!n && !on && k !== "all") return null;
             return (
-              <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} title={name} onClick={() => setKind(k)} className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-sm ${on ? "bg-ink text-white" : `border border-neutral-200 text-neutral-700 hover:border-neutral-500 ${n ? "" : "opacity-50"}`}`}>
-                <Icon name={icon} />
-                {on && <span>{name}</span>}
-                <span className={on ? "" : "text-neutral-500"}>{n}</span>
+              <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} onClick={() => setKind(k)} className={`flex min-h-9 items-center gap-1 text-sm max-sm:min-h-11 ${on ? "font-semibold text-ink" : "text-neutral-500 hover:text-neutral-900"}`}>
+                {name}
+                <span className="font-normal text-neutral-400">{n}</span>
               </button>
             );
           })}
-          <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="비슷한 말 · 사진 속 · 색 · 오타로 넓혀 찾은 것은 빼요">
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="비슷한 말 · 사진 속 · 색 · 오타로 넓혀 찾은 것은 빼요">
             <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-ink" /> 정확히 일치만
           </label>
         </div>
@@ -363,7 +384,10 @@ export default function HomeScreen() {
             이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
           </p>
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
-          <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={<SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+          <>
+            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={trayFolded ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+            {trayFolded && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+          </>
         </section>
       ) : results ? (
         total > 0 ? (
@@ -448,7 +472,10 @@ export default function HomeScreen() {
         <>
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
-            <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={<SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+            <>
+            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={trayFolded ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+            {trayFolded && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+          </>
           )}
           {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}
           {/* D242: 보고 있는 예시는 여기 실제 목록처럼 보여요 (둘러보기 칸에서 고른 것만 · 숨긴 예시는 안 보여요) */}

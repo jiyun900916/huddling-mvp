@@ -11,14 +11,15 @@ import { showUndo } from "./Undo";
 import { tourShown } from "./tourReset";
 import { useHiddenSamples } from "./useHiddenSamples";
 
-const ENOUGH = 3; // 내 자료가 이만큼 쌓이면 리픽을 쓰기 시작한 거예요 (사용자: 3개쯤)
 
 export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; picks: Pick[] }) {
   const [hidden, change] = useHiddenSamples();
   const samples = drawers.filter((d) => d.sample).map((d) => d.id);
   const sampleSet = new Set(samples);
   // 내가 담은 자료: 예시에서 온 것이 아니고, 예시에만 들어 있지도 않은 것
-  const mine = picks.filter((p) => !p.origin && !(p.drawerIds.length > 0 && p.drawerIds.every((id) => sampleSet.has(id)))).length >= ENOUGH;
+  // ⑥ (D243 · 사용자 검토표): "내 자료 3개"는 언제 뜰지 짐작하기 어려워서 → 첫 내 프로젝트를 만들고 홈에 오면, 보이는 예시가 있을 때 한 번
+  const mine = drawers.some((d) => !d.sample) && samples.some((id) => !hidden.ids.includes(id)) && !hidden.band;
+  void picks;
   const touched = hidden.ids.length > 0 || hidden.band; // 이미 숨겨 본 사람은 알아요
   if (!mine || !samples.length || touched || hidden.asked || tourShown.size) return null;
   const answer = (hide: boolean) => void change(hide ? { ids: samples, band: true, asked: true } : { ...hidden, asked: true });
@@ -39,7 +40,7 @@ export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; p
       className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
     >
       <span className="min-w-0">
-        리픽에 꽤 익숙해졌네요. <b className="font-semibold">예시는 이제 정리할까요?</b>
+        첫 프로젝트를 만들었어요. <b className="font-semibold">예시는 이제 정리할까요?</b>
       </span>
       <span className="flex shrink-0 gap-1.5">
         <button type="button" onClick={() => answer(false)} className="rounded-lg px-3 py-1.5 font-medium text-white/80 hover:bg-white/10 hover:text-white">

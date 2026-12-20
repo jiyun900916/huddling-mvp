@@ -45,13 +45,34 @@ export async function openKeep(name, url = URL0) {
   return { ctx, page, errs };
 }
 export async function sampleBoard(page, edit = true) {
-  await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(4000);
+  await openMoru(page); await page.waitForTimeout(4000);
   await page.getByRole("tab", { name: /보드/ }).click(); await page.locator("[data-board-item]").first().waitFor(); await page.waitForTimeout(1000);
   const b = page.getByRole("button", { name: "편집하기" }).first(); if (edit && (await b.isVisible())) await b.click();
 }
 
 /** 🎁 예시 자료가 든 파일을 내려받을 때 뜨는 안내에서 [확인 후 내려받기] (D174). 안 뜨면 그냥 지나가요 */
 /** 홈 예시가 접혀 있으면 펼쳐요 (D177: 프로젝트가 있으면 예시는 맨 아래 한 줄로 접혀요) */
+/** 모루 커피 예시 열기 (D242): 내 프로젝트가 있으면 맨 아래 예시 칸 버튼 · 없으면 아래 '예시 프로젝트 미리보기' 카드 */
+export async function openMoru(page) {
+  await openSamples(page);
+  const b = page.locator("section#samples").getByRole("button", { name: "모루 커피 리뉴얼" }).first();
+  if (await b.isVisible().catch(() => false)) await b.click();
+  else {
+    // 처음엔 예시가 없어요: 둘러보기 칸에서 눌러 만들면 아래로 내려와요
+    const make = page.getByRole("button", { name: "모루 커피 리뉴얼 예시 보기" });
+    if (await make.isVisible().catch(() => false)) {
+      await make.click();
+      await page.getByRole("button", { name: "모루 커피 리뉴얼 아래에서 보기" }).waitFor({ timeout: 60000 });
+    }
+    const card = page.getByRole("link", { name: /모루 커피 리뉴얼 프로젝트 열기$/ }).first();
+    if (await card.waitFor({ timeout: 15000 }).then(() => true, () => false)) await card.click();
+    else {
+      const id = await page.locator("section[id^=shelf-]", { hasText: "모루 커피 리뉴얼" }).first().getAttribute("id");
+      await page.goto(new URL(`/drawer/${id.replace("shelf-", "")}`, page.url()).href);
+    }
+  }
+  await page.waitForURL(/drawer/, { timeout: 60000 });
+}
 export async function openSamples(page) {
   const bar = page.locator("section#samples > button[aria-expanded='false']");
   if (await bar.isVisible().catch(() => false)) await bar.click();

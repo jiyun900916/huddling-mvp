@@ -16,6 +16,7 @@ import { useHiddenSamples } from "./useHiddenSamples";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Icon, { IconText } from "./Icon";
+import { TIP_LG } from "./look";
 import ImageViewer from "./ImageViewer";
 import Loading from "./Loading";
 import { ToolIcon, ToolWord } from "./ToolSelect";
@@ -392,6 +393,42 @@ function Shelf({
   );
 }
 
+/** 🎁 예시 미리보기 자료 수 ⓘ (D242 · 사용자: "물으면 보여주고" · "호버가 아니라 클릭했을 때"): 누르면 말풍선 · 다시 누르거나 바깥을 누르면 닫혀요 */
+function CountTip({ n }: { n: number }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  return (
+    <span ref={ref} className="inline-flex sm:relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-describedby="sample-count-tip"
+        className="-my-2 flex h-10 items-center gap-1 rounded px-1 text-sm text-neutral-500 hover:text-neutral-800"
+      >
+        자료 {n}개 <Icon name="info" className="text-neutral-400" />
+      </button>
+      <span
+        id="sample-count-tip"
+        role="tooltip"
+        className={`${TIP_LG} absolute top-full z-30 mt-1 max-sm:inset-x-0 sm:left-0 sm:w-max sm:max-w-[18rem] text-[13px] leading-relaxed ${open ? "block" : "hidden"}`}
+      >
+        지금 보이는 예시에 든 이미지 · 링크 · 문서 수예요.
+        <br />
+        숨긴 예시와 메모 · 보드 · 일정은 세지 않아요.
+      </span>
+    </span>
+  );
+}
+
 export default function DrawerShelves({
   picks,
   drawers: rawDrawers,
@@ -526,11 +563,11 @@ export default function DrawerShelves({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       {/* 글자 우선순위 (D234 · 사용자): 제목(18 굵게 · 진하게) > 전체 자료(14 중간 · 조금 연하게) > 숫자(14 보통 · 보조) > 예시 보기(13 보통 · 보조) */}
       {preview ? (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="relative flex min-w-0 flex-col gap-1">{/* relative: 폰에선 ⓘ 말풍선이 이 칸 폭에 맞춰 펼쳐져요 */}
           <div className="flex flex-wrap items-center">
             <h2 className="text-lg font-bold text-neutral-900">예시 프로젝트 미리보기</h2>
             <span aria-hidden className="mx-4 h-3.5 w-px bg-neutral-200" />
-            <span className="text-sm text-neutral-500">자료 {shownSamplePicks}개</span>
+            <CountTip n={shownSamplePicks} />
           </div>
           <p className="text-[13px] text-neutral-500">예시는 내 프로젝트 수에 들어가지 않아요. 마음껏 눌러 보세요.</p>
         </div>

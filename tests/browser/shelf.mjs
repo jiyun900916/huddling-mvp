@@ -1,12 +1,13 @@
 // 🎞️ 무채색 필름통 · ＋ 문서 추가 (D113 · D114)
-import { openKeep, openSamples } from "./lib.mjs";
+import { openKeep, openMoru, openSamples } from "./lib.mjs";
 const site = process.env.SITE || "http://localhost:3000";
 for (const n of (process.argv[2] || "chrome").split(",")) {
   const { ctx, page, errs } = await openKeep(n, site);
   const ok = (name, v, x = "") => console.log(v ? "OK  " : "FAIL", name, x);
+  // 💾 자료가 20개를 넘으면 '백업해 둘까요?'가 가운데에 떠서 버튼을 가릴 수 있어요 (D240) → 뜨면 [나중에]
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "백업 권유" }), async (d) => { await d.getByRole("button", { name: "나중에" }).click(); });
   try {
-    await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click();
-    await page.waitForURL(/drawer/, { timeout: 60000 });
+    await openMoru(page);
     await page.waitForTimeout(3000);
     const project = page.url();
     // 예시에 문서 다섯 가지 (D169) · 엑셀 안의 표도 보여요

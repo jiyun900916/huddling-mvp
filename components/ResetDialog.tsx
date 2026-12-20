@@ -8,6 +8,9 @@ import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { resetEverything } from "@/lib/store";
 
+/** ⑦ 내 프로젝트를 만들어 본 적이 있어요 (D243) */
+export const MADE_KEY = "repick:madeOnce";
+
 const WORD = "초기화";
 
 export default function ResetDialog({ projects, picks, onBackup, onClose }: { projects: number; picks: number; onBackup: () => void; onClose: () => void }) {
@@ -26,6 +29,9 @@ export default function ResetDialog({ projects, picks, onBackup, onClose }: { pr
     setFail("");
     try {
       await resetEverything();
+      try {
+        localStorage.removeItem(MADE_KEY); // ⑦ 완전히 처음 상태로 (D237 · D243)
+      } catch {}
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 메모리에 남은 것까지 비우려고 일부러 새로 열어요
       window.location.assign("/"); // 새로 열어서 처음 들어온 화면으로
     } catch {

@@ -1,4 +1,4 @@
-import { openKeep, buttons, okSample, openSamples } from "./lib.mjs";
+import { openKeep, buttons, okSample, openMoru, openSamples } from "./lib.mjs";
 const SITE = process.env.SITE || "http://localhost:3000";
 import fs from "fs";
 const PDF = (() => { // 작은 2쪽 PDF
@@ -43,7 +43,7 @@ for (const n of names) {
   const left = () => bringBox().locator("section").first();
   const intoOld = async (name) => { await bringBox().getByRole("radio", { name, exact: true }).click(); await page.waitForTimeout(200); };
   await step("프로젝트에 담기 → 새 프로젝트 · 기존 프로젝트", async () => { await openBring(); await source("사진함").click(); await left().getByRole("checkbox").first().click(); await bringBox().getByLabel("새 프로젝트 이름").fill("모음"); await bringBox().getByRole("button", { name: "만들고 복사하기" }).click(); await page.getByText("1개를 ‘모음’에 담았어요").waitFor(); await page.waitForURL(/drawer/, { timeout: 30000 }); await page.waitForTimeout(800); await page.goto(SITE); await page.waitForTimeout(2000); await openBring("기존"); await intoOld("모음"); await source("문서함").click(); await bringBox().getByRole("button", { name: "문서함 모두 선택", exact: true }).click(); await bringBox().getByRole("button", { name: /개 복사하기$|만들고 복사하기$/ }).click(); await page.getByText(/‘모음’에 담았어요/).waitFor(); await page.waitForTimeout(800); const heads = await page.locator("[data-origin] > div > h2").allInnerTexts(); if (heads.join() !== "이 프로젝트 자료,문서함") throw new Error(`제목 ${heads}`); await page.goto(SITE); await page.waitForTimeout(2000); });
-  await step("예시 프로젝트 만들기", async () => { await openSamples(page); await page.getByRole("button", { name: "모루 커피 리뉴얼" }).first().click(); await page.waitForURL(/drawer/, { timeout: 60000 }); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
+  await step("예시 프로젝트 만들기", async () => { await openMoru(page); await page.waitForTimeout(2500); const imgs = await page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length).map((i) => i.naturalWidth)); return "그림 " + imgs.length + " 빈 것 " + imgs.filter((w) => !w).length; });
   await page.screenshot({ path: `proj-${n}.png` });
   await step("⋮ 올렸을 때만 · 폰은 꾹", async () => {
     const card = page.locator("[data-pick-id]").filter({ has: page.locator("img") }).first(); await card.scrollIntoViewIfNeeded(); await page.mouse.move(2, 2); await page.waitForTimeout(400);

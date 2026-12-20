@@ -9,6 +9,7 @@
 // - 자리: PC는 만들기 칸 오른쪽(점선) · 폰은 만들기 칸 아래 (D241 배치 그대로)
 
 import Icon from "./Icon";
+import { BTN_TEXT } from "./ui";
 import { StateIcon, stateName, stateTextColor } from "./WorkState";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { SAMPLES, type SampleKey } from "./sampleDrawer";
@@ -45,7 +46,9 @@ function Mini({ s }: { s: Spec }) {
   return <img src={`/samples/${s.key}/${s.spec.card ?? cover.f}`} alt="" loading="lazy" className="h-8 w-8 shrink-0 rounded bg-neutral-100 object-cover" />;
 }
 
-export default function SampleTray({ drawers, making, onMake }: { drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void }) {
+/** folded: 프로젝트를 만들어 본 사람은 접힌 한 줄로 (⑦ D243). 접혀 있으면 오른쪽 칸을 차지하지 않고 만들기 칸 아래 한 줄 (사용자) · onOpen으로 펼쳐요 */
+export default function SampleTray({ drawers, making, onMake, folded, onOpen }: { drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void; folded?: boolean; onOpen?: () => void }) {
+  const open = !folded || !onOpen;
   const [hidden, change] = useHiddenSamples();
   const made = (s: Spec) => drawers.find((d) => d.sample && d.name === s.spec.name);
   const isOn = (s: Spec) => {
@@ -67,10 +70,20 @@ export default function SampleTray({ drawers, making, onMake }: { drawers: Drawe
   const row = "-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 pt-2 [scrollbar-width:thin]";
   const card = "w-32 shrink-0 snap-start";
 
+  if (!open)
+    return (
+      <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 py-2 pl-4 pr-2 text-left">
+        <h2 className="text-sm font-semibold text-neutral-900">예시 둘러보기</h2>
+        <span className="text-[13px] text-neutral-500">예시 {SAMPLES.length}개 · 보고 있는 예시 {on.length}개</span>
+        <button type="button" onClick={onOpen} aria-expanded={false} className={`${BTN_TEXT} ml-auto`}>
+          펼치기 <Icon name="down" />
+        </button>
+      </section>
+    );
   return (
     <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4 text-left sm:p-5">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-base font-semibold text-neutral-900">먼저 둘러보기</h2>
+        <h2 className="text-base font-semibold text-neutral-900">{folded ? "예시 둘러보기" : "먼저 둘러보기"}</h2>
         <p className="text-[13px] text-neutral-500">만들지 않아도 돼요. 예시를 누르면 &lsquo;보고 있는 예시&rsquo;로 내려가고, 화면 아래 목록에 실제 모습 그대로 보여요.</p>
       </div>
 
