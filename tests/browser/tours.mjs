@@ -1,0 +1,54 @@
+// 🧭 따라 해보기를 모두 끝까지 해 봐요 (D239): node tests/browser/tours.mjs chrome|iphone [id,id]
+import { openKeep, URL0 } from "./lib.mjs";
+import fs from "node:fs";
+const dev = process.argv[2] || "chrome";
+const only = process.argv[3];
+const src = fs.readFileSync("C:/dev/huddling-mvp/components/tours.ts", "utf8");
+const ids = [...src.matchAll(/^    id: "([a-z-]+)",/gm)].map((m) => m[1]).filter((id) => !["sort", "project", "board"].includes(id) && (!only || only.split(",").includes(id)));
+const { ctx, page, errs } = await openKeep(dev);
+page.on("filechooser", () => {});
+const out = [];
+const touchy = ["iphone", "android"].includes(dev);
+// 꾹 누르기: 손가락을 대고 0.8초 기다렸다 떼요
+const hold = (x, y) => page.evaluate(async ([x, y]) => {
+  const el = document.elementFromPoint(x, y); if (!el) return;
+  const t = { identifier: 1, target: el, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
+  const fire = (type, list) => { const e = new Event(type, { bubbles: true, cancelable: true }); for (const [k, v] of Object.entries({ touches: list, targetTouches: list, changedTouches: [t] })) Object.defineProperty(e, k, { value: v }); el.dispatchEvent(e); };
+  const p = (type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "touch", isPrimary: true, pointerId: 1 }));
+  p("pointerdown"); fire("touchstart", [t]); await new Promise((r) => setTimeout(r, 800)); p("pointerup"); fire("touchend", []);
+}, [x, y]);
+for (const id of ids) {
+  await page.goto(URL0 + "/?tour=" + id, { waitUntil: "domcontentloaded" });
+  const dlg = page.locator('[data-tour-ui][role="dialog"]');
+  let last = "", same = 0, res = "멈춤"; const t0 = Date.now(); let readyAt = 0;
+  for (let k = 0; k < 400; k++) {
+    await page.waitForTimeout(600);
+    const txt = (await dlg.innerText().catch(() => "")) || "";
+    if (/ 끝\n/.test(txt) || / 끝$/.test(txt.split("\n")[0])) { res = "완료"; break; }
+    if (/열지 못했어요|저장 공간/.test(txt) && !/\d+ \/ \d+/.test(txt)) { res = "오류: " + txt.slice(0, 60); break; }
+    const title = await dlg.locator("h2").innerText().catch(() => "");
+    const stepNo = (txt.match(/(\d+) \/ (\d+)/) || [])[0] || "";
+    const key = stepNo + title;
+    const prep = /준비하고 있어요|만들고 있어요/.test(txt);
+    if (prep) { if (Date.now() - t0 > 150000) { res = "준비가 2분 30초 넘게 안 끝남"; break; } continue; }
+    if (!readyAt) readyAt = Date.now();
+    if (key === last) { if (++same > 14) { res = "멈춤 @ " + stepNo + " " + title; break; } } else { same = 0; last = key; }
+    if (same === 0) { await page.waitForTimeout(1200); }
+    else if (same % 5 !== 0) continue; // 같은 단계면 3초마다 다시 눌러 봐요
+    const hole = await page.evaluate(() => { const d = [...document.querySelectorAll("div")].find((e) => (e.style.boxShadow || "").includes("9999px")); if (!d) return null; const r = d.getBoundingClientRect(); return { x: r.left + Math.min(70, r.width / 2), y: r.top + Math.min(30, r.height / 2) }; });
+    if (!hole) continue;
+    if (/꾹/.test(title) && touchy) await hold(hole.x, hole.y);
+    else if (touchy) await page.touchscreen.tap(hole.x, hole.y);
+    else await page.mouse.click(hole.x, hole.y);
+    const said = title.match(/‘(.+)’(?:이)?라고 써/);
+    if (said) await page.keyboard.type(said[1], { delay: 40 });
+    else if (/메모.*써|써 보세요/.test(title)) await page.keyboard.type("좋아요", { delay: 40 });
+    else if (/할 일을 쓰고/.test(title)) { await page.keyboard.type("시안 정리", { delay: 40 }); await page.keyboard.press("Enter"); }
+    else if (/붙여 넣어요/.test(title)) await page.keyboard.type("https://www.behance.net", { delay: 10 });
+  }
+  if (res !== "완료") await page.screenshot({ path: `C:/dev/huddling-mvp/submit/_t-${id}.png` });
+  out.push(`${res === "완료" ? "✅" : "❌"} ${id}: ${res} (준비 ${readyAt ? Math.round((readyAt - t0) / 1000) : "?"}초)`);
+  console.log(out.at(-1));
+}
+console.log("오류 기록:", errs.slice(-5));
+await ctx.close();

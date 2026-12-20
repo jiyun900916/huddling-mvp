@@ -4,6 +4,7 @@
 // 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
 // 이미 있는 픽이면 (S8 · D3 · D4 · D5): "이미 리픽에 있어요 (N곳)" + 📍 위치 [바로 가기 →] + [그래도 새로 담기] [닫기]
 
+import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
@@ -257,7 +258,7 @@ export default function PickDialog({
           ? e.message
           : e instanceof StorageFullError
           ? "저장 공간이 부족해요. 맨 위 [백업 내려받기]로 파일을 받아 두고, 안 쓰는 자료를 지워 주세요."
-          : "저장하지 못했어요. 다시 눌러 주세요.",
+          : failNote("pick-add", "저장하지 못했어요. 다시 눌러 주세요."),
       );
     } finally {
       setSaving(false);

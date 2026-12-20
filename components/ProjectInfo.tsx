@@ -5,6 +5,7 @@
 // - ProjectInfoEditor: 적는 창 하나 (줄 보기 필름통 · 묶음 [⋮] · 드로어 화면에서 같이 써요)
 // - ProjectInfoLines / ProjectInfoSheet: 보여 주기
 
+import { failNote } from "./failNote";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -507,7 +508,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const remove = async () => {
     onClose();
     if (window.location.pathname === `/drawer/${drawer.id}`) router.push("/");
-    if (drawer.sample) return removeSampleDrawer(drawer.id).catch(() => tellUser("예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요.")); // D205
+    if (drawer.sample) return removeSampleDrawer(drawer.id).catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
     await deleteDrawer(drawer.id);
     showUndo(`‘${drawer.name}’ 프로젝트를 지웠어요`, () => restoreDrawer(drawer.id));
   };

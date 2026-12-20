@@ -15,6 +15,8 @@ import {
   markSampleDocsAdded,
   markSampleDrawer,
   removeSampleDrawer,
+  finishSampleRemovals,
+  removeSampleDrawers,
   peekDrawer,
   purgeBuildingSample,
   saveBoard,
@@ -232,7 +234,7 @@ async function findOrMakeSample(key: SampleKey): Promise<string> {
 /** 예시만 모두 지워요 (D169). 내가 만든 프로젝트 · 자료는 그대로 — 예시 사진을 내 프로젝트에도 담았으면 그 사진도 남아요 */
 /** 하나가 안 지워져도 나머지는 끝까지 지우고, 지운 뒤 정말 없어졌는지 다시 봐요 (D212). 남은 예시 이름을 돌려줘요 */
 export async function removeAllSamples(): Promise<string[]> {
-  for (const d of await listDrawers()) if (d.sample) await removeSampleDrawer(d.id).catch(() => {});
+  await removeSampleDrawers((await listDrawers()).filter((d) => d.sample).map((d) => d.id)).catch(() => {}); // 한꺼번에 (D239)
   return (await listDrawers()).filter((d) => d.sample).map((d) => d.name);
 }
 
@@ -244,6 +246,7 @@ export async function removeOldSamples(): Promise<void> {
   if (cleaning) return;
   cleaning = true;
   try {
+    await finishSampleRemovals().catch(() => {}); // 지우다 끊긴 예시 마저 (D239)
     for (const d of await listDrawers()) if (d.sample && /^예시 · (카페 브랜딩|그린핏 앱 런칭)/.test(d.name)) await removeSampleDrawer(d.id);
   } finally {
     cleaning = false;

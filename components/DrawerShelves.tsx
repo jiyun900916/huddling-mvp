@@ -10,6 +10,7 @@
 // - 썸네일 한 번 누르면 열기 (S3 · D26): 링크는 새 탭, 캡처는 크게 보기
 
 import SampleHideDialog from "./SampleHideDialog";
+import { tourJustStarted, useTourReset } from "./tourReset";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -429,6 +430,11 @@ export default function DrawerShelves({
     return () => clearTimeout(t);
   }, [view, allDrawers.length]);
   const [statusOn, setStatusOn] = useState<StatusKey[]>([]); // 🔎 [상태 ▾] 거르기 (비면 모든 상태)
+  // 🧭 따라 하기 시작: 상태 거르기를 풀고 줄 보기로 (고른 보기는 그대로 기억해요, D239)
+  useTourReset(() => {
+    setStatusOn([]);
+    setView("shelves");
+  });
   const drawers = useMemo(() => (statusOn.length ? allDrawers.filter((d) => statusOn.includes(statusOf(d))) : allDrawers), [allDrawers, statusOn]);
 
   const [period, setPeriod] = useState<Period | null>(null); // 🗓️ 전체에서 볼 기간 (D140)
@@ -440,7 +446,7 @@ export default function DrawerShelves({
     getWholePeriod().then(setPeriod);
     getWholeColor().then(setWholeColor);
     getHomeView()
-      .then(setView)
+      .then((v) => setView(tourJustStarted() ? "shelves" : v))
       .catch(() => setView("shelves"));
   }, []);
 
@@ -599,14 +605,21 @@ export default function DrawerShelves({
     </div>
   );
 
+  // 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) — 줄 보기 · 묶음 보기 같게 (D239)
+  const allHiddenNote = shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
+    <p className="rounded-xl bg-neutral-50 px-5 py-10 text-center text-sm text-neutral-500">
+      예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 표시 설정]에서 다시 보이게 할 수 있어요.
+    </p>
+  );
   if (view === "bundles") {
     return (
       <div className="flex w-full max-w-[1104px] flex-col gap-10">
         {/* 제목 줄과 카드 사이: 뒷종이가 위로 10px쯤 올라와서 40px을 둬요 (보이는 틈 약 30px) */}
         {switcher}
         {noneFound}
+        {allHiddenNote}
         <DrawerBundles
-          shelves={shelves.filter((x) => x.id !== "all")} // [전체]는 제목 줄 [전체 자료] 버튼으로
+          shelves={shelves.filter((x) => x.id !== "all" && !isHidden(x.drawer))} // [전체]는 제목 줄 [내 자료] 버튼으로 · 숨긴 예시는 빼요 (D239)
           onOpen={(id) => {
             // 전체 · 미지정은 프로젝트 화면이 없어서 줄 보기의 그 자리로 가요
             choose("shelves");
@@ -646,12 +659,7 @@ export default function DrawerShelves({
           </nav>
         )}
       </div>
-      {/* 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) */}
-      {shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
-        <p className="rounded-xl bg-neutral-50 px-5 py-10 text-center text-sm text-neutral-500">
-          예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 표시 설정]에서 다시 보이게 할 수 있어요.
-        </p>
-      )}
+      {allHiddenNote}
       {shelves.filter((x) => !isHidden(x.drawer)).map((s) => (
         <Fragment key={s.id}>
         {s.id === firstSample && (

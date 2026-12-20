@@ -6,6 +6,7 @@
 // - 홈의 [프로젝트에 담기]와 프로젝트 안의 [추가하기 → 프로젝트에서 가져오기]가 같이 써요 (into = 넣을 프로젝트가 정해져 있을 때)
 // - 복사본이 들어가요. 원본은 그대로이고, 원래 프로젝트 이름이 제목으로 달려요 (D129)
 
+import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askIfDone } from "./DoneAsk";
@@ -218,7 +219,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
         if (done.isNew) router.push("/");
       });
     } catch (e) {
-      setFail(e instanceof Error && /공간/.test(e.message) ? e.message : "저장하지 못했어요. 다시 눌러 주세요.");
+      setFail(e instanceof Error && /공간/.test(e.message) ? e.message : failNote("bring", "저장하지 못했어요. 다시 눌러 주세요."));
       setBusy(false);
     }
   };

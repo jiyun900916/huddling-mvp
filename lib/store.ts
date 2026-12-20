@@ -900,25 +900,58 @@ export async function setPickOrigins(list: { id: string; origin: SampleOrigin }[
 
 /** 🎁 예시 드로어 지우기: 드로어 + 그 드로어에만 있는 사진 + 일정 (D55) */
 export async function removeSampleDrawer(drawerId: string): Promise<void> {
-  const safeDrawer = await holdFiles("drawers", [drawerId]);
-  const safe = await holdFiles("picks", (await listPicks()).filter((p) => p.drawerIds.includes(drawerId)).map((p) => p.id));
+  await removeSampleDrawers([drawerId]);
+}
+
+/** 🎁 예시 프로젝트 여럿을 한 번에 지워요 (D239). 프로젝트부터 한꺼번에 바로 지우고, 그 안의 자료 정리는 뒤에서.
+ * 사파리는 사진 정리가 몇 초 걸려서, 그사이 새로 고침하면 다 취소되거나 뒤의 것이 남았어요 */
+export async function removeSampleDrawers(drawerIds: string[]): Promise<void> {
+  if (!drawerIds.length) return;
+  const safeDrawer = await holdFiles("drawers", drawerIds);
   const db = await openDb();
-  const tx = db.transaction(["drawers", "picks", "settings"], "readwrite");
+  const tx = db.transaction(["drawers", "settings"], "readwrite");
   const drawers = tx.objectStore("drawers");
-  const d = (await done(drawers.get(drawerId))) as Drawer | undefined;
-  if (!d?.sample) return; // 예시 드로어만 지워요
   const t = now();
-  drawers.put(safeDrawer({ ...d, deletedAt: t, updatedAt: t } satisfies Drawer));
+  const gone: string[] = [];
+  for (const id of drawerIds) {
+    const d = (await done(drawers.get(id))) as Drawer | undefined;
+    if (!d?.sample) continue; // 예시 드로어만 지워요
+    drawers.put(safeDrawer({ ...d, deletedAt: t, updatedAt: t } satisfies Drawer));
+    tx.objectStore("settings").delete(`schedule:${id}`);
+    gone.push(id);
+  }
+  await finished(tx);
+  if (!gone.length) return;
+  emitChange();
+  // 끊겨도 다음에 열 때 마저 해요 (finishSampleRemovals)
+  await clearSamplePicks(gone, t);
+}
+
+/** 지운 예시 프로젝트에 남은 자료를 빼요. 다른 프로젝트에도 있으면 그 자료는 남아요 */
+async function clearSamplePicks(drawerIds: string[], t = now()): Promise<void> {
+  const gone = new Set(drawerIds);
+  const left = (await listPicks()).filter((p) => p.drawerIds.some((id) => gone.has(id))).map((p) => p.id);
+  if (!left.length) return;
+  const safe = await holdFiles("picks", left);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
   const picks = tx.objectStore("picks");
-  const all = (await done(picks.getAll())) as Pick[];
-  for (const p of all) {
-    if (!p.drawerIds.includes(drawerId)) continue;
-    const rest = p.drawerIds.filter((x) => x !== drawerId);
+  for (const id of left) {
+    const p = (await done(picks.get(id))) as Pick | undefined;
+    if (!p) continue;
+    const rest = p.drawerIds.filter((x) => !gone.has(x));
     picks.put(safe({ ...p, drawerIds: rest, ...(rest.length ? {} : { deletedAt: t }), updatedAt: t } satisfies Pick));
   }
-  tx.objectStore("settings").delete(`schedule:${drawerId}`);
   await finished(tx);
   emitChange();
+}
+
+/** 🎁 지우다 끊긴 예시 마저 정리 (D239): 지운 예시 프로젝트에 아직 들어 있는 자료를 빼요 */
+export async function finishSampleRemovals(): Promise<void> {
+  const db = await openDb();
+  const all = (await done(db.transaction("drawers").objectStore("drawers").getAll())) as Drawer[];
+  const ids = all.filter((d) => d.sample && d.deletedAt).map((d) => d.id);
+  if (ids.length) await clearSamplePicks(ids);
 }
 
 /** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */

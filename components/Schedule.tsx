@@ -990,7 +990,7 @@ function DayPanel({
       </p>
       {on.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-neutral-500">이날 걸친 일</p>
+          <p className="mb-1 text-xs text-neutral-500">진행 중인 일정</p>
           <ul className="flex flex-col gap-1">
             {on.map(({ t, w }) => (
               <li key={t.id + w}>

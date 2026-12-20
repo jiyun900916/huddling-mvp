@@ -3,6 +3,7 @@
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
 
+import { failNote } from "./failNote";
 import MyWordsLine, { useMyWords } from "./MyWords";
 import { isDoc } from "./DocFile";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,8 @@ import { isImageFile } from "@/lib/image";
 import { toPickableUrl } from "@/lib/url";
 import { SampleDownloadError, SampleGone, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 import SampleShelf from "./SampleShelf";
+import { useHiddenSamples } from "./useHiddenSamples";
+import { useTourReset } from "./tourReset";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -74,7 +77,22 @@ export default function HomeScreen() {
     const byId = new Map(picks.map((p) => [p.id, p]));
     return [...found.all, ...found.wide, ...found.some].flatMap((id) => byId.get(id) ?? []);
   }, [found, picks]);
-  const scoped = useMemo(() => (scope === "all" ? allResults : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)), [allResults, scope]);
+  // 🙈 전체에서 찾을 땐 숨긴 예시에만 든 자료는 빼요 (D239) — 그 예시를 찾을 곳으로 고르면 보여요
+  const [hiddenSamples] = useHiddenSamples();
+  const [withHidden, setWithHidden] = useState(""); // 이 검색어에서만 숨긴 예시도 함께 보기
+  const showHidden = withHidden === query.trim() && withHidden !== "";
+  const hiddenSet = useMemo(() => new Set(drawers.filter((d) => d.sample && hiddenSamples.ids.includes(d.id)).map((d) => d.id)), [drawers, hiddenSamples]);
+  const onlyHidden = useCallback((p: Pick) => p.drawerIds.length > 0 && p.drawerIds.every((id) => hiddenSet.has(id)), [hiddenSet]);
+  const scoped = useMemo(
+    () => (scope === "all" ? (allResults?.filter((p) => showHidden || !onlyHidden(p)) ?? null) : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)),
+    [allResults, scope, onlyHidden, showHidden],
+  );
+  const hiddenFound = scope === "all" && !showHidden ? (allResults?.filter(onlyHidden).length ?? 0) : 0;
+  const hiddenBtn = hiddenFound > 0 && (
+    <button type="button" onClick={() => setWithHidden(query.trim())} className="inline-flex min-h-6 items-center gap-1 rounded px-1 text-sm text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline max-sm:min-h-11">
+      <Icon name="eye" /> 숨긴 예시 {hiddenFound}개도 보기
+    </button>
+  );
   // 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만
   const [kind, setKind] = useState<Kind>("all");
   const [strict, setStrict] = useState(false);
@@ -84,6 +102,14 @@ export default function HomeScreen() {
     [scoped, kind, strict, exactIds],
   );
   const where = drawers.find((d) => d.id === scope)?.name;
+  // 🧭 따라 하기 시작: 검색어 · 찾을 곳 · 좁히기를 처음으로 (D239)
+  useTourReset(() => {
+    setQuery("");
+    setScope("all");
+    setKind("all");
+    setStrict(false);
+    setWithHidden("");
+  });
   // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
   const foundLines = useMemo(() => {
     const m = new Map<string, FoundLine>();
@@ -196,7 +222,7 @@ export default function HomeScreen() {
           ? e.message
           : e instanceof StorageFullError
             ? "브라우저 저장 공간이 부족해서 예시를 만들지 못했어요. 만들던 예시는 지웠어요. 백업 후 안 쓰는 자료를 지우고 다시 눌러 주세요."
-            : "예시 프로젝트를 만들지 못했어요. 만들던 예시는 지웠어요. 잠시 뒤 다시 눌러 주세요.",
+            : failNote("sample-make", "예시 프로젝트를 만들지 못했어요. 만들던 예시는 지웠어요. 잠시 뒤 다시 눌러 주세요."),
       );
     } finally {
       setMaking(null); // 홈 화면이 그대로 남아 있어도 다시 누를 수 있게 (D169)
@@ -306,7 +332,8 @@ export default function HomeScreen() {
               <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
                 <Icon name="search" /> {where && `${where}에서 `}‘{query.trim()}’ {results.length}개
               </p>
-              <div className="flex shrink-0 flex-wrap justify-end gap-1">
+              {hiddenBtn}
+              <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
                 <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
                 <SelectButton label="프로젝트로 복사" bring />
               </div>
@@ -346,6 +373,7 @@ export default function HomeScreen() {
                 전체에서 찾은 {allResults.length}개 보기
               </button>
             )}
+            {hiddenBtn}
             <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none />
             {recentDigs.length > 0 && (

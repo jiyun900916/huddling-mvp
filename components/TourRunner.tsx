@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { sampleForTour } from "./sampleDrawer";
 import { FilesBlockedError, markTourDone } from "@/lib/store";
 import type { Tour, TourStep } from "./tours";
+import { endTourShow, resetForTour } from "./tourReset";
 
 const PICK = "button,[role=tab],[role=menuitem],[role=menuitemradio],[role=application],a,input,textarea,label";
 const PAD = 6;
@@ -48,6 +49,8 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
   const [error, setError] = useState("");
   const [finished, setFinished] = useState(false);
   const targets = useRef<HTMLElement[]>([]);
+  const [inMenu, setInMenu] = useState(false);
+  const viaOn = useRef(false); // 지금 비춘 곳이 메뉴 버튼(via)이면 눌러도 다음으로 안 가요
   const lost = useRef(0);
   const fired = useRef(false); // 한 번 누르면 한 단계만 (글자 칸을 감싼 이름표는 두 번 눌려요)
 
@@ -56,10 +59,16 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
     let alive = true;
     // 열려 있던 창 · 메뉴는 닫고 시작해요
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    let extra = "";
     (tour.needs ? sampleForTour(tour.needs) : Promise.resolve(""))
-      .then(() => sampleForTour())
+      .then((x) => {
+        extra = x;
+        return sampleForTour();
+      })
       .then((id) => {
         if (!alive) return;
+        // 검색어 · 찾을 곳 · 거르기 · 보기를 처음 상태로, 숨긴 연습 예시도 보이게 (D239)
+        resetForTour([id, extra]);
         router.push(tour.start === "home" ? "/" : `/drawer/${id}${tour.start === "board" ? "?view=board" : ""}`);
         window.scrollTo(0, 0); // 같은 화면이면 아래로 내려가 있을 수 있어요 (D169)
         setReady(true);
@@ -67,6 +76,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
       .catch((e) => alive && setError(e instanceof FilesBlockedError ? e.message : "예시 프로젝트를 열지 못했어요. 브라우저 저장 공간을 확인해 주세요."));
     return () => {
       alive = false;
+      endTourShow();
     };
   }, [tour, router]);
 
@@ -99,8 +109,16 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
     const base = count(s.grow);
     let wrote = false;
     const look = () => {
-      const els = findAll(s);
+      // 벌써 된 단계면 넘어가요 (D239)
+      if (s.skip && findAll({ ...s.skip, title: "" }).length) return nextRef.current();
+      let els = findAll(s);
+      viaOn.current = false;
+      if (!els.length && s.via) {
+        els = findAll({ t: s.via, title: "" });
+        viaOn.current = els.length > 0;
+      }
       targets.current = els;
+      setInMenu(viaOn.current);
       const b = boxOf(els);
       setBox(b);
       // 화면 밖에 있으면 굴려서 보여 줘요 (자리가 늦게 잡힐 수 있어 몇 번까지)
@@ -153,7 +171,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           e.stopPropagation();
           return;
         }
-        if (!s.type && !s.grow && !s.sent && !fired.current) {
+        if (!s.type && !s.grow && !s.sent && !fired.current && !viaOn.current) {
           fired.current = true;
           setTimeout(() => nextRef.current(), 60);
         }
@@ -241,7 +259,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             </div>
             <h2 className="mt-2.5 text-base font-semibold">{s.title}</h2>
             {s.sub && <p className="mt-0.5 text-sm text-neutral-600">{s.sub}</p>}
-            <p className="mt-2 text-xs text-neutral-500">{!box ? "화면을 준비하고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
+            <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "화면을 준비하고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
           </>
         )}
       </div>

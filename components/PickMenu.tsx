@@ -6,6 +6,7 @@
 // - 삭제 (D145): "이 자료를 삭제할까요?" [삭제] [취소] → 아래에 "삭제했어요 [되돌리기]" 5초
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
+import { failNote } from "./failNote";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { deletePicks, listDrawers, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
 import Icon from "./Icon";
@@ -202,7 +203,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
       keepDraft(editing.id, null);
       closeAll();
     } catch {
-      setError("저장하지 못했어요. 다시 눌러 주세요.");
+      setError(failNote("pick-save", "저장하지 못했어요. 다시 눌러 주세요."));
     }
   }
 
@@ -214,7 +215,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
       closeAll();
       showUndo("삭제했어요", () => restorePicks(ids));
     } catch {
-      setError("삭제하지 못했어요. 다시 눌러 주세요.");
+      setError(failNote("pick-del", "삭제하지 못했어요. 다시 눌러 주세요."));
     }
   }
 

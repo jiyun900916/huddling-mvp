@@ -8,6 +8,8 @@
 // - 저장 알림 [보러 가기]는 ?pick=<id>로 와서 그 픽을 잠깐 반짝여요 (S1b)
 // - 탭 [🧱 모아 보기] [🗺️ 보드] (D28 · D38): ?view=board면 보드
 
+import { failNote } from "./failNote";
+import { useTourReset } from "./tourReset";
 import justifiedLayout from "justified-layout";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -89,6 +91,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
+  useTourReset(() => setStage("all")); // 🧭 따라 하기 시작: 종류 거르기를 풀어요 (D239)
   // ➜ [⋮] › 검토 (D184): ?note=자료 → 시안 · 최종본 노트로 가서 그 버전을 펼쳐요 (&write=1 이면 바뀐 점 칸에 바로 쓰기)
   const noteParam = search.get("note");
   const [seenNote, setSeenNote] = useState<string | null>(null);
@@ -327,7 +330,7 @@ export default function DrawerScreen({ id }: { id: string }) {
               if (!(await askUser({ title: "예시 프로젝트를 지울까요?", more: "그 안의 사진도 같이 지워져요.", no: "취소", yes: "지우기", danger: true }))) return;
               removeSampleDrawer(id)
                 .then(() => router.push("/"))
-                .catch(() => tellUser("예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요.")); // D205
+                .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
             }}
             className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
           >

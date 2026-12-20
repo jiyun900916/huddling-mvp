@@ -12,7 +12,7 @@
 //   폰은 마우스가 없어서 이름 아래 "N장 · ○일 전" + 꾹 눌러 여는 메뉴 맨 위에 같은 내용
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { CAN_GRAY, CAN_NONE, spotColor } from "./Film";
 import Icon, { IconText } from "./Icon";
 import { holdHandlers } from "./hold";
@@ -279,6 +279,15 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
   const menuRef = useRef<HTMLDivElement>(null);
   const close = useEffectEvent(onClose);
 
+  // 폰에서는 카드보다 메뉴가 넓어서 화면 왼쪽 밖으로 나가요 → 화면 안으로 밀어 넣어요 (D239)
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const r = menuRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const room = 8;
+    const by = r.left < room ? room - r.left : r.right > innerWidth - room ? innerWidth - room - r.right : 0;
+    if (by) setShift(by);
+  }, []);
   useEffect(() => {
     menuRef.current?.querySelector("button")?.focus();
     const onAway = (e: Event) => {
@@ -297,7 +306,8 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       ref={menuRef}
       role="menu"
       aria-label="묶음 메뉴"
-      className="absolute right-2 top-11 z-30 w-60 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+      style={shift ? { transform: `translateX(${shift}px)` } : undefined}
+      className="absolute right-2 top-11 z-30 w-60 max-w-[calc(100vw-1rem)] rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
     >
       {/* 폰: 마우스 올림 대신 여기 맨 위에 */}
       <div className="border-b border-neutral-100 px-3 pb-2 pt-1.5 text-xs leading-relaxed text-neutral-700 [@media(hover:hover)]:hidden">

@@ -6,6 +6,7 @@
 // - 이동 · 복사는 같은 프로젝트 고르기 창을 써요. 새 프로젝트도 거기서 바로 만들어요
 // - 큰 창으로 찾아 가며 골라도 고른 것은 남아요. Esc나 화면을 옮기면 끝나요
 
+import { failNote } from "./failNote";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bringPicks, createDrawer, deleteDrawer, deletePicks, listDrawers, listPicks, movePicks, putBackDrawers, restorePicks, setDrawerStatus, undoBring, type BringTo } from "@/lib/store";
@@ -189,7 +190,7 @@ function SelectBar() {
       if ((await job()) === false) return setBusy(false); // 안 하기로 했어요
       stop();
     } catch (e) {
-      setFail(e instanceof Error && /공간/.test(e.message) ? e.message : "저장하지 못했어요. 다시 눌러 주세요.");
+      setFail(e instanceof Error && /공간/.test(e.message) ? e.message : failNote("copy", "저장하지 못했어요. 다시 눌러 주세요."));
       setBusy(false);
     }
   };

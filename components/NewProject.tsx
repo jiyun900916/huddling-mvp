@@ -2,6 +2,7 @@
 
 // [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
 
+import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import CloseX from "./CloseX";
@@ -59,7 +60,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       router.push(`/drawer/${id}`);
       onClose(); // 리모컨에서 열면 화면이 바뀌어도 창이 남아서 직접 닫아요 (D139)
     } catch {
-      setFail("만들지 못했어요. 다시 눌러 주세요.");
+      setFail(failNote("new-project", "만들지 못했어요. 다시 눌러 주세요."));
       setBusy(false);
     }
   }

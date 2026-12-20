@@ -18,6 +18,10 @@ export type TourStep = {
   sent?: boolean;
   /** 살짝 누르기는 막고 꾹 누르기만 (메뉴가 뜨면 grow로 넘어가요) */
   hold?: boolean;
+  /** 누를 곳이 메뉴 안에 숨어 있으면 이것(메뉴 버튼)을 먼저 비춰요. 눌러도 단계는 그대로 (D239) */
+  via?: RegExp;
+  /** 이것이 이미 보이면 (벌써 된 단계) 누르지 않고 넘어가요 */
+  skip?: { t: RegExp; sel?: string };
   /** 폰(손가락)에서 바꿀 것 */
   touch?: Partial<Omit<TourStep, "touch">>;
 };
@@ -99,7 +103,9 @@ export const TOUR_CATS: { cat: TourCat; label: string }[] = [
 
 const EDIT = /^(편집하기|옮기기 · 꾸미기)$/;
 const ADD = /^＋ 추가하기$/;
-const OBJET = /^예시 · 오브제 리빙 스토어\d*$/;
+const OBJET = /^예시 · 오브제 리빙 스토어\s*\d*\s*✓?$/;
+/** 크게 보기 창 닫기 (D199부터 ✕ 그림만, 이름표 '닫기') */
+const CLOSE = /^닫기( ✕)?$/;
 const BACKUP = /^(프로젝트\s*)?백업$/;
 const RADIO = "[role=menuitemradio]";
 const MORU_MENU = /^예시 · 모루 커피 리뉴얼 묶음 메뉴$/;
@@ -130,7 +136,7 @@ export const TOURS: Tour[] = [
         title: "찾은 캡처를 눌러 보세요",
         sub: "크게 보면서 메모도 볼 수 있어요.",
       },
-      { t: /^닫기 ✕$/, title: "닫기를 눌러요", sub: "찾은 목록으로 돌아가요." },
+      { t: CLOSE, title: "닫기를 눌러요", sub: "찾은 목록으로 돌아가요." },
     ],
     done: {
       title: "기억나는 말로 찾았어요!",
@@ -159,7 +165,7 @@ export const TOURS: Tour[] = [
         title: "찾은 캡처를 눌러 보세요",
         sub: "정확한 말이 기억나지 않아도 돼요.",
       },
-      { t: /^닫기 ✕$/, title: "닫기를 눌러요" },
+      { t: CLOSE, title: "닫기를 눌러요" },
     ],
     done: {
       title: "초성으로도 찾았어요!",
@@ -209,7 +215,8 @@ export const TOURS: Tour[] = [
         title: "다른 프로젝트에서 가져오기를 골라요",
         sub: "다른 프로젝트에 담아 둔 자료를 불러와요.",
       },
-      { t: OBJET, title: "오브제 예시를 펼쳐요" },
+      // 가져올 프로젝트가 하나뿐이면 이미 펼쳐져 있어요 → 건너뛰어요 (D239)
+      { t: OBJET, sel: "[role=checkbox]", skip: { t: OBJET, sel: "[aria-checked=true]" }, title: "오브제 예시를 펼쳐요" },
       {
         t: /^(?!.*모두).+ 고르기$/,
         title: "가져올 자료를 하나 골라요",
@@ -231,9 +238,9 @@ export const TOURS: Tour[] = [
     steps: [
       { t: /^캡처 크게 보기/, title: "캡처 하나를 눌러 크게 봐요" },
       {
-        t: /^(메모 남기기|고치기)$/,
+        t: /^(메모 남기기|메모 수정|고치기)$/,
         title: "메모 남기기를 눌러요",
-        sub: "메모가 있으면 고치기로 보여요.",
+        sub: "메모가 있으면 메모 수정으로 보여요.",
       },
       {
         t: /^한 줄 메모$/,
@@ -242,7 +249,7 @@ export const TOURS: Tour[] = [
         sub: "‘따뜻한 색’처럼 나중에 찾을 말이 좋아요.",
       },
       { t: /^저장$/, title: "저장을 눌러요" },
-      { t: /^닫기 ✕$/, title: "닫기를 눌러요" },
+      { t: CLOSE, title: "닫기를 눌러요" },
     ],
     done: {
       title: "메모를 남겼어요!",
@@ -660,6 +667,7 @@ export const TOURS: Tour[] = [
     steps: [
       {
         t: /^백업 불러오기$/,
+        via: BACKUP, // 폰에서는 맨 위 ☰ 안에 있어요
         title: "백업 불러오기를 눌러요",
         sub: "받아 둔 백업 파일을 고르는 창이 열려요.",
       },

@@ -18,6 +18,7 @@
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import { failNote } from "./failNote";
 import { OPEN_MINE } from "./goThere";
 import BinDialog from "./BinDialog";
 import CloseX from "./CloseX";
@@ -2188,7 +2189,7 @@ export default function Board({
       flyTo(z, width / 2 - (made.box.x + made.box.w / 2) * fit * z, top + rest - made.box.y * fit * z + barMore);
       if (made.stayed) showHint(`자료 ${made.moved}개를 정리했어요 · 내 구역과 묶음의 ${made.stayed}개는 그대로`, { label: "확인", run: () => setHint("") });
     } catch {
-      showHint("정리하지 못했어요. 다시 눌러 주세요", { label: "확인", run: () => setHint("") });
+      showHint(failNote("board-tidy", "정리하지 못했어요. 다시 눌러 주세요"), { label: "확인", run: () => setHint("") });
     } finally {
       setTidying(false);
     }
