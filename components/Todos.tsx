@@ -271,8 +271,8 @@ const BYS: [By, string][] = [["task", "카테고리"], ["rank", "우선순위"],
 const SPANS: [Span, string][] = [["all", "전체"], ["day", "하루"], ["week", "주"], ["month", "달"], ["year", "년"]];
 type Group = { key: string; name: string; color?: string; state?: TodoState | "urgent"; has: (r: Row) => boolean };
 
-/** 달력 · 다른 화면에 갔다 와도 필터 · 묶음 기준은 그대로 (5-1). 프로젝트마다 · 같은 방문 동안만 */
-const keptView = new Map<string, { by: By; only: TodoState | null; quick: Quick | null }>();
+/** 달력 · 다른 화면에 갔다 와도 필터 · 묶음 기준 · 기간 · 고른 날짜 · 스크롤 위치는 그대로 (5-1, D273). 프로젝트마다 · 같은 방문 동안만 */
+const keptView = new Map<string, { by: By; only: TodoState | null; quick: Quick | null; span: Span; at: string; y?: number }>();
 /** 🔎 찾아온 할 일은 한 번만 (주소에 남아 있어도 다시 거르기를 풀거나 내려가지 않게) */
 const focusSeen = new Set<string>();
 
@@ -316,15 +316,34 @@ export function TodoBoard({
   const [by, setBy] = useState<By>(kept?.by ?? "task");
   const [only, setOnly] = useState<TodoState | null>(kept?.only ?? null);
   const [quick, setQuick] = useState<Quick | null>(kept?.quick ?? null); // 빠르게 보기 (D207)
-  useEffect(() => {
-    keptView.set(drawerId ?? "", { by, only, quick });
-  }, [drawerId, by, only, quick]);
+
   const [more, setMore] = useState(false); // 할 일 더하기: 세부 설정 펼침 (D207)
   const [owner, setOwner] = useState(""); // 👤 담당자 (D210)
   const [link, setLink] = useState(""); // 🔗 연결된 자료 (D210)
   const [detail, setDetail] = useState<string[]>([]); // 등록한 뒤 [상세 설정]을 연 할 일
-  const [span, setSpan] = useState<Span>("all");
-  const [at, setAt] = useState(today);
+  const [span, setSpan] = useState<Span>(kept?.span ?? "all");
+  const [at, setAt] = useState(kept?.at ?? today);
+  useEffect(() => {
+    const key = drawerId ?? "";
+    keptView.set(key, { by, only, quick, span, at, y: keptView.get(key)?.y });
+  }, [drawerId, by, only, quick, span, at]);
+  // 📍 스크롤 위치: 보는 동안 적어 두고, 돌아오면 그 자리로 (찾아온 할 일이 있으면 그쪽이 먼저)
+  useEffect(() => {
+    const key = drawerId ?? "";
+    const y = fresh ? undefined : keptView.get(key)?.y;
+    const go = y != null ? requestAnimationFrame(() => window.scrollTo({ top: y })) : 0;
+    let alive = true;
+    const mark = () => {
+      const was = keptView.get(key);
+      if (alive && was) keptView.set(key, { ...was, y: window.scrollY });
+    };
+    window.addEventListener("scroll", mark, { passive: true });
+    return () => {
+      alive = false; // 화면이 바뀌며 생기는 스크롤은 적지 않아요
+      cancelAnimationFrame(go);
+      window.removeEventListener("scroll", mark);
+    };
+  }, [drawerId, fresh]);
   const [text, setText] = useState("");
   const [day, setDay] = useState(today);
   const [taskId, setTaskId] = useState("");

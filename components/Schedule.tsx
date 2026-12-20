@@ -70,6 +70,16 @@ const diff = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a)
 const order = (a: string, b: string): DateRange => (a <= b ? { start: a, end: b } : { start: b, end: a });
 const short = (s: string) => `${Number(s.slice(5, 7))}.${Number(s.slice(8))}`;
 const rangeText = (r: DateRange) => (r.start === r.end ? short(r.start) : `${short(r.start)} – ${short(r.end)}`);
+/** 끄는 동안 막대 위에 뜨는 기간: "12.07 – 12.11 · 5일" (7-2, D274) */
+function GhostSpan({ range }: { range: DateRange }) {
+  const mmdd = (s: string) => `${s.slice(5, 7)}.${s.slice(8)}`;
+  const text = range.start === range.end ? mmdd(range.start) : `${mmdd(range.start)} – ${mmdd(range.end)}`;
+  return (
+    <span role="status" className="absolute bottom-full left-0 mb-1 rounded-md bg-white px-1.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-neutral-800 tabular-nums shadow-sm ring-1 ring-neutral-300">
+      {text} · {diff(range.start, range.end) + 1}일
+    </span>
+  );
+}
 const dayTitle = (s: string) => {
   const d = parse(s);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`;
@@ -689,7 +699,9 @@ function MonthGrid({
               <div
                 className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
                 style={{ ...pos(ghost), top: 26 + lanes.length * LANE, height: 16 }}
-              />
+              >
+                {g.live!.cur.end <= w6 && <GhostSpan range={g.live!.cur} />}
+              </div>
             )}
           </div>
         );
@@ -815,7 +827,9 @@ function Gantt({
                   <div
                     className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
                     style={{ left: pos(gh.cur).left, width: pos(gh.cur).width, top: gh.row.which === "plan" ? 5 : 23, height: gh.row.which === "plan" ? 14 : 12 }}
-                  />
+                  >
+                    <GhostSpan range={gh.cur} />
+                  </div>
                 )}
               </div>
             );
@@ -827,7 +841,9 @@ function Gantt({
               <div
                 className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
                 style={{ left: pos(ghost.cur).left, width: pos(ghost.cur).width, top: 10, height: 18 }}
-              />
+              >
+                <GhostSpan range={ghost.cur} />
+              </div>
             )}
           </div>
         </div>

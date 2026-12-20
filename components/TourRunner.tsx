@@ -303,7 +303,10 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
                 </div>
               </>
             ) : (
-              <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
+              // 그냥 누르는 단계의 "밝게 표시된 곳을 눌러 주세요"는 뺐어요 (검토 · 사용자, D275). 무엇을 할지 다를 때만 한 줄
+              (inMenu || !ready || !box || s.type || s.sent || s.hold) && (
+                <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : "밝게 표시된 자료를 꾹 눌러 주세요."}</p>
+              )
             )}
           </>
         )}

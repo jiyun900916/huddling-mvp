@@ -239,7 +239,15 @@ export default function StyleGuideFace({
                 <div className="grid gap-x-2 gap-y-2.5" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${CHIP}px, 1fr))` }}>
                   {colors.map((c, i) => (
                     <div key={`${c}-${i}`} className="group/sw relative min-w-0">
-                      <button type="button" onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block h-9 w-full rounded-md border border-neutral-200" style={{ background: c }} />
+                      <div className="relative h-9 overflow-hidden rounded-md">
+                        <button type="button" onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block h-9 w-full rounded-md border border-neutral-200" style={{ background: c }} />
+                        {/* ✓ 복사됨: 칩 아래쪽 띠로 1.2초 (HEX 글자는 그대로, 위쪽 색은 보이게) (D276) */}
+                        {copied === c && (
+                          <span role="status" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-4 items-center justify-center gap-0.5 bg-white/85 text-[11px] leading-none text-neutral-700">
+                            <Icon name="ok" className="h-3 w-3" /> 복사됨
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onPointerDown={stop}
@@ -247,7 +255,7 @@ export default function StyleGuideFace({
                         title="눌러서 복사"
                         className="group/hx relative mt-1 block w-full whitespace-nowrap text-left font-mono text-[12px] leading-4 text-neutral-700 hover:text-neutral-950"
                       >
-                        {copied === c ? <span className="font-sans text-emerald-600">복사됨</span> : c}
+                        {c}
                         {/* 복사 표시는 컬러칩 안 모서리에 (HEX 자리를 줄이지 않게) */}
                         <span aria-hidden className="pointer-events-none absolute -top-6 right-1 flex h-4 w-4 items-center justify-center rounded bg-white/90 text-neutral-700 opacity-0 shadow-sm group-hover/hx:opacity-100">
                           <Icon name="copy" className="h-3 w-3" />
