@@ -4,6 +4,7 @@
 // 홈 검색 결과 위에 한 줄. 이어 둔 말은 바로 검색에 쓰여요 (비슷한 말처럼 '넓혀 찾은 자료'에 나와요)
 
 import { useEffect, useState } from "react";
+import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
 import { getMyWords, saveMyWords } from "@/lib/store";
 import { NOT, builtInWords, setMyWords } from "@/lib/similar";
 import { ieyo, ro } from "./FixNote";
@@ -97,7 +98,7 @@ export default function MyWordsLine({
       aria-label={`‘${w}’ 유사어에서 빼기`}
       title="유사어에서 빼기"
       onClick={(e) => (e.stopPropagation(), drop(w))}
-      className={`absolute -right-1.5 -top-1.5 z-10 h-4 w-4 items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white after:absolute after:-inset-3 hover:bg-ink ${editing ? "flex pointer-fine:hidden" : "hidden"} pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex`}
+      className={`absolute -right-1.5 -top-1.5 z-10 h-4 w-4 items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white after:absolute after:-inset-[14px] hover:bg-ink ${editing ? "flex pointer-fine:hidden" : "hidden"} pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex`}
     >
       −
     </button>
@@ -142,7 +143,7 @@ export default function MyWordsLine({
             aria-pressed={editing}
             aria-label={editing ? "유사어 빼기 끝내기" : "유사어 빼기"}
             title={editing ? "완료" : "유사어 빼기"}
-            className={`ml-auto inline-flex h-7 min-w-7 shrink-0 pointer-fine:hidden items-center justify-center rounded-full border px-2 text-sm max-sm:h-11 max-sm:min-w-11 ${editing ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-700"}`}
+            className={`${editing ? BTN_MAIN : BTN_SUB} ml-auto w-11 shrink-0 !px-0 pointer-fine:hidden ${editing ? "w-auto !px-4" : "text-base"}`}
           >
             {editing ? "완료" : "−"}
           </button>}
@@ -202,12 +203,12 @@ export default function MyWordsLine({
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="예: 리플렛 (여러 개는 쉼표로)"
             aria-label={`‘${word}’의 유사어`}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-neutral-700"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-700 sm:h-10"
           />
-          <button type="submit" disabled={!text.trim()} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-40">
+          <button type="submit" disabled={!text.trim()} className={BTN_MAIN}>
             등록
           </button>
-          <button type="button" onClick={() => setAdding(false)} className="h-8 rounded-lg px-2 text-xs text-neutral-500 hover:bg-neutral-100">
+          <button type="button" onClick={() => setAdding(false)} className={BTN_TEXT}>
             취소
           </button>
         </form>
@@ -217,7 +218,7 @@ export default function MyWordsLine({
           {groups.map((g) => (
             <li key={g.join("|")} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-neutral-700">{g[0] === NOT ? `${g[1]} ≠ ${g[2]} (뺀 유사어)` : g.join(" = ")}</span>
-              <button type="button" onClick={() => onChange(groups.filter((y) => y !== g))} className="shrink-0 rounded px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 max-sm:min-h-11">
+              <button type="button" onClick={() => onChange(groups.filter((y) => y !== g))} className="min-h-6 shrink-0 rounded-lg px-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 max-sm:min-h-11">
                 {g[0] === NOT ? "되돌리기" : "삭제"}
               </button>
             </li>
