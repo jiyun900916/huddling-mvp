@@ -262,3 +262,6 @@ html{scroll-padding-top:84px}
 .tile,.card,.sample,.track{border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
 .sample.light,.paper{border-radius:12px}
 .stage>.prev,.stage>.next{box-shadow:none}
+/* 컬러칩 (사용자: "라운드 끝나는 자리 색상코드 글자 시작자리로"): 이름 · 쓰임 글자를 칩 안 HEX 글자 시작점에 맞춰요 (칩 안쪽 12 + 선 1) */
+.chips button{padding:0 0 10px 13px}
+.chips span{margin-left:-13px}
