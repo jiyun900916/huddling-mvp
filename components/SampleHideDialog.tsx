@@ -58,7 +58,7 @@ export default function SampleHideDialog({
               {/* D245 (사용자 점검): 예시만 세요 */}
               {shown.filter((k) => k !== BAND).length}개 보임 · {samples.length - shown.filter((k) => k !== BAND).length}개 숨김
             </span>
-            <button type="button" onClick={() => setShown(allOn ? [] : all)} className="h-11 rounded-xl px-3 font-medium text-neutral-700 hover:bg-neutral-100 sm:h-9">
+            <button type="button" onClick={() => setShown(allOn ? [] : all)} className="relative -mr-1 px-1 text-[13px] font-medium text-neutral-700 underline decoration-neutral-400 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-900 after:absolute after:-inset-x-1 after:-inset-y-3.5 sm:after:-inset-y-1">
               {allOn ? "모두 숨기기" : "모두 보이기"}
             </button>
           </div>
