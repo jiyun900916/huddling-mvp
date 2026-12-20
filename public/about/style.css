@@ -265,3 +265,6 @@ html{scroll-padding-top:84px}
 /* 컬러칩 (사용자: "라운드 끝나는 자리 색상코드 글자 시작자리로"): 이름 · 쓰임 글자를 칩 안 HEX 글자 시작점에 맞춰요 (칩 안쪽 12 + 선 1) */
 .chips button{padding:0 0 10px 13px}
 .chips span{margin-left:-13px}
+/* 컬러칩 · 카드에 마우스를 올렸을 때 파란 바탕을 더 옅게 (사용자) — #dce8f8 → #f3f6fa (--soft) */
+.chips button:hover{background:var(--soft)}
+a.go-card:hover{background:var(--soft)}
