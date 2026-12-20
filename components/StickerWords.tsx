@@ -79,7 +79,7 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
       >
         <div className="flex shrink-0 items-center justify-between">
           <span className="px-1 text-sm font-medium">스티커 글</span>
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-full bg-ink px-4 py-1.5 text-sm text-white">
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-lg bg-ink px-4 py-1.5 text-sm text-white">
             완료
           </button>
           <CloseX keep onClose={() => end(false)} className="ml-1" />

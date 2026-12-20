@@ -38,7 +38,7 @@ export default function FixNote({ from, to, onAsTyped }: { from: string; to: str
         aria-expanded={open}
         aria-label="왜 다른 말로 찾았나요?"
         aria-describedby="fix-note-tip"
-        className="-ml-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 max-sm:h-11 max-sm:w-11 max-sm:-mt-3"
+        className="-ml-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 max-sm:h-11 max-sm:w-11 max-sm:-mt-3"
       >
         <Icon name="help" />
       </button>

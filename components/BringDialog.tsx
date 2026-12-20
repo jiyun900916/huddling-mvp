@@ -340,7 +340,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                         </div>
                         <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], cur!, !chosen.has(id))} />
                         {ps.length > max && (
-                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-full border border-neutral-300 px-4 py-1.5 hover:border-neutral-700">
+                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-neutral-200 px-4 py-1.5 hover:border-neutral-700">
                             더 보기 ({ps.length - max}개)
                           </button>
                         )}
@@ -564,7 +564,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     </div>
                     <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], s.id, !chosen.has(id))} />
                     {ps.length > max && (
-                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-full border border-neutral-300 px-4 py-1.5 hover:border-neutral-700">
+                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-neutral-200 px-4 py-1.5 hover:border-neutral-700">
                         더 보기 ({ps.length - max}개)
                       </button>
                     )}

@@ -414,7 +414,7 @@ function CountTip({ n }: { n: number }) {
         aria-describedby="sample-count-tip"
         className="-my-2 flex h-10 items-center gap-1 rounded px-1 text-sm text-neutral-500 hover:text-neutral-800"
       >
-        자료 {n}개 <Icon name="info" className="text-neutral-400" />
+        자료 {n}개 <Icon name="info" className="text-neutral-500" />
       </button>
       <span
         id="sample-count-tip"
@@ -657,7 +657,7 @@ export default function DrawerShelves({
 
   // 🔎 고른 상태의 프로젝트가 하나도 없을 때
   const noneFound = statusOn.length > 0 && drawers.length === 0 && (
-    <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-neutral-50 px-4 py-12 text-center">
+    <div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-4 py-12 text-center">
       <p className="font-medium text-neutral-800">고른 상태의 프로젝트가 없어요</p>
       <button type="button" onClick={() => setStatusOn([])} className={BTN_SUB}>
         모든 상태 보기
@@ -667,7 +667,7 @@ export default function DrawerShelves({
 
   // 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) — 줄 보기 · 묶음 보기 같게 (D239)
   const allHiddenNote = shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
-    <p className="rounded-xl bg-neutral-50 px-5 py-10 text-center text-sm text-neutral-500">
+    <p className="rounded-xl border border-dashed border-neutral-300 px-5 py-10 text-center text-sm text-neutral-500">
       예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 표시 설정]에서 다시 보이게 할 수 있어요.
     </p>
   );
@@ -725,7 +725,7 @@ export default function DrawerShelves({
         {s.id === firstSample && (
           <div id="samples-mine" className="-mb-4 flex scroll-mt-20 items-center gap-3 pt-2">
             <h2 className="text-base font-bold text-neutral-500">체험 중인 예시</h2>
-            <span className="text-sm text-neutral-400">둘러보기용이에요 · 지워도 괜찮아요</span>
+            <span className="text-sm text-neutral-500">둘러보기용이에요 · 지워도 괜찮아요</span>
             <span aria-hidden className="h-px flex-1 bg-neutral-200" />
           </div>
         )}

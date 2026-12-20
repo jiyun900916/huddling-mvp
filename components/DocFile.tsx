@@ -489,7 +489,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
           <button
             type="button"
             onClick={() => downloadFile(pick)}
-            className="mt-0.5 w-fit rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600 hover:border-neutral-600"
+            className="mt-0.5 w-fit rounded-lg border border-neutral-200 px-2 py-0.5 text-xs text-neutral-600 hover:border-neutral-600"
           >
             <Icon name="down" /> 내려받기
           </button>
@@ -604,7 +604,7 @@ function PdfPages({ pick }: { pick: Pick }) {
       {ask && (
         <div role="group" aria-label="미리보기 장 선택" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm">
           <span className="w-full text-center text-amber-900 sm:w-auto"><Icon name="image" /> 미리보기를 어떤 장으로 할까요?</span>
-          <button type="button" disabled={saving} onClick={() => void choose(1)} className="rounded-full border border-amber-300 bg-white px-3 py-1 hover:border-amber-600 disabled:opacity-50">
+          <button type="button" disabled={saving} onClick={() => void choose(1)} className="rounded-lg border border-amber-300 bg-white px-3 py-1 hover:border-amber-600 disabled:opacity-50">
             {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
           </button>
           {page !== 1 && (
@@ -700,11 +700,11 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 {i + 1} / {picks.length}
               </span>
             )}
-            <button type="button" onClick={() => openDocTab(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
+            <button type="button" onClick={() => openDocTab(cur)} className="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs hover:border-neutral-700">
               ↗ 새 탭
             </button>
             {!isLink && k !== "other" && ( // 못 여는 형식은 아래 [원본 열기] 하나만
-              <button type="button" onClick={() => downloadFile(cur)} className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-700">
+              <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs hover:border-neutral-700">
                 <Icon name="down" /> 내려받기
               </button>
             )}
@@ -878,7 +878,7 @@ function DocStage({ pick }: { pick: Pick }) {
             </button>
           )}
           {!isLink && (
-            <button type="button" onClick={() => downloadFile(pick)} className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700">
+            <button type="button" onClick={() => downloadFile(pick)} className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:border-neutral-700">
               <Icon name="down" /> 내려받기
             </button>
           )}

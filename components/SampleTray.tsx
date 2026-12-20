@@ -154,7 +154,7 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
                   >
                     <Mini s={s} />
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-neutral-900">{s.spec.label}</span>
-                    <span aria-hidden className="shrink-0 text-xs text-neutral-400">↓</span>
+                    <span aria-hidden className="shrink-0 text-xs text-neutral-500">↓</span>
                   </button>
                   <button type="button" onClick={() => hide(s)} aria-label={`${s.spec.label} 보기 취소`} className="grid h-11 w-10 shrink-0 place-items-center rounded-md text-xs text-neutral-600 hover:bg-neutral-100">
                     ✕

@@ -60,13 +60,13 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
           ))}
           {pages > 1 && (
             <nav aria-label="보드 결과 쪽" className="flex items-center justify-center gap-2 text-sm">
-              <button type="button" disabled={at === 0} onClick={() => setPage(at - 1)} className="rounded-full border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
+              <button type="button" disabled={at === 0} onClick={() => setPage(at - 1)} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
                 이전
               </button>
               <span className="text-neutral-500">
                 {at + 1} / {pages}
               </span>
-              <button type="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)} className="rounded-full border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
+              <button type="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
                 다음
               </button>
             </nav>

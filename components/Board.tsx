@@ -4040,7 +4040,7 @@ export default function Board({
           <p className="min-w-0 flex-1">
             <b className="font-medium text-red-700">보드를 저장하지 못했어요.</b> 이 창을 닫으면 방금 바꾼 것이 사라져요.
           </p>
-          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-white hover:bg-ink-soft">
+          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-3.5 py-1.5 text-sm font-medium text-white hover:bg-ink-soft">
             다시 시도
           </button>
         </div>
@@ -4052,12 +4052,12 @@ export default function Board({
           <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-neutral-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg">
             <span className="pr-2"><IconText>{hint}</IconText></span>
             {hintDo && (
-              <button type="button" onClick={hintDo.run} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
+              <button type="button" onClick={hintDo.run} className="whitespace-nowrap rounded-lg bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
                 {hintDo.label}
               </button>
             )}
             {!edit && !hintDo && (
-              <button type="button" onClick={() => toggleEdit(true)} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
+              <button type="button" onClick={() => toggleEdit(true)} className="whitespace-nowrap rounded-lg bg-white px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-200">
                 편집하기
               </button>
             )}
@@ -5164,7 +5164,7 @@ function TextFace({
                   </button>
                 ))}
               </div>
-              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-full bg-ink px-4 py-1.5 text-sm text-white">
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-lg bg-ink px-4 py-1.5 text-sm text-white">
                 완료
               </button>
             </div>

@@ -357,7 +357,7 @@ export default function HomeScreen() {
           ).map(([k, name, n]) => (
             <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`-mb-px flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-0.5 text-[15px] ${area === k ? "border-ink font-semibold text-ink" : `border-transparent text-neutral-600 hover:text-neutral-900 ${n ? "" : "text-neutral-400"}`}`}>
               {name}
-              <span className="text-xs font-normal text-neutral-400">{n}</span>
+              <span className="text-xs font-normal text-neutral-500">{n}</span>
             </button>
           ))}
         </div>
@@ -372,7 +372,7 @@ export default function HomeScreen() {
             return (
               <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} onClick={() => setKind(k)} className={`flex min-h-9 items-center gap-1 text-sm max-sm:min-h-11 ${on ? "font-semibold text-ink" : "text-neutral-500 hover:text-neutral-900"}`}>
                 {name}
-                <span className="font-normal text-neutral-400">{n}</span>
+                <span className="font-normal text-neutral-500">{n}</span>
               </button>
             );
           })}

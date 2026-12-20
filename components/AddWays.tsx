@@ -34,7 +34,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
             <span className="max-sm:hidden">{pc}</span>
           </span>
         </span>
-        <span aria-hidden className="shrink-0 pr-1 text-lg leading-none text-neutral-400 group-hover:text-neutral-900">＋</span>
+        <span aria-hidden className="shrink-0 pr-1 text-lg leading-none text-neutral-500 group-hover:text-neutral-900">＋</span>
       </>
     ) : (
     <>

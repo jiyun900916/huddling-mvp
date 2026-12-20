@@ -67,7 +67,7 @@ export function BoardStart({ drawerId, onBlank }: { drawerId: string; onBlank: (
         <div className="w-auto [&>div]:w-auto">
           <AddMenu drawerId={drawerId} stage="all" />
         </div>
-        <button type="button" onClick={onBlank} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:border-neutral-600">
+        <button type="button" onClick={onBlank} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-800 hover:border-neutral-600">
           <Icon name="board" /> 빈 보드 시작하기
         </button>
       </div>

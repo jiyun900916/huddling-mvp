@@ -490,7 +490,7 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={() => void addDrawer()}
-                className="self-start rounded-full border border-dashed border-neutral-500 px-3 py-1.5 text-sm text-neutral-800 hover:border-neutral-900"
+                className="self-start rounded-lg border border-dashed border-neutral-500 px-3 py-1.5 text-sm text-neutral-800 hover:border-neutral-900"
               >
                 ＋ 새 프로젝트 ‘{filterText}’ 만들기
               </button>

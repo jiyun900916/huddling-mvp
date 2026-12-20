@@ -392,7 +392,7 @@ export function TodoBoard({
             <button type="button" aria-label="이전" onClick={() => go(stepSpan(span, at, -1))} className="h-8 w-8 rounded-full hover:bg-neutral-100">◀</button>
             <p aria-live="polite" className="min-w-28 text-center text-sm font-semibold">{spanName(span, at)}</p>
             <button type="button" aria-label="다음" onClick={() => go(stepSpan(span, at, 1))} className="h-8 w-8 rounded-full hover:bg-neutral-100">▶</button>
-            <button type="button" onClick={() => go(today)} className="h-8 rounded-full border border-neutral-300 px-3 text-xs text-neutral-600 hover:bg-neutral-100">오늘</button>
+            <button type="button" onClick={() => go(today)} className="h-8 rounded-lg border border-neutral-200 px-3 text-xs text-neutral-600 hover:bg-neutral-100">오늘</button>
           </div>
         )}
       </div>
