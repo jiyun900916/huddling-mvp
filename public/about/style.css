@@ -268,3 +268,22 @@ html{scroll-padding-top:84px}
 /* 컬러칩 · 카드에 마우스를 올렸을 때 파란 바탕을 더 옅게 (사용자) — #dce8f8 → #f3f6fa (--soft) */
 .chips button:hover{background:var(--soft)}
 a.go-card:hover{background:var(--soft)}
+
+/* 🖼️ 첫 화면 슬라이드 = 기능 5장 + 백업 안내 (D272 · 외부 검토 ③). 그림은 실제 앱 화면 캡처(PC 2배) */
+.slide.feat{align-content:start;padding:52px 30px 24px;gap:14px}
+.slide.feat>small{color:var(--ink)}
+.slide.feat .shot{display:block;width:auto;max-width:100%;height:250px;aspect-ratio:1.6;object-fit:cover;object-position:top left;border-radius:8px;box-shadow:0 0 0 1px var(--line);background:#fff}
+.slide.feat>p{max-width:420px;font-size:15px}
+.slide .try{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink);background:var(--bg)}
+.slide .try:hover{background:var(--soft)}
+@media(max-width:800px){.slide.feat{padding:46px 28px 20px;gap:12px}.slide.feat .shot{height:190px}.slide.feat>p{font-size:14px}.slide .try{min-height:44px}}
+
+/* 🏷️ 브랜드 칸: 첫 화면에 있던 브랜드 슬라이드 3장을 옮겨 왔어요 (D272) */
+.brandcard{display:grid;align-content:start;gap:12px}
+.brandcard .vis{height:230px;display:grid;place-items:center;border-radius:8px;background:var(--soft);overflow:hidden}
+.brandcard h3{margin-top:8px}
+.brandcard p{margin:0}
+.brandcard .trio{gap:6px}.brandcard .trio span{width:70px;font-size:12px}.brandcard .trio .sym{width:44px;height:44px;margin-bottom:6px}.brandcard .trio b{font-size:16px}
+.brandcard .grid{width:180px;margin:0;max-width:none}.brandcard .grid .sym{color:var(--ink)}
+.brandcard .duo{width:min(90%,300px)}.brandcard .duo span{height:88px}.brandcard .duo img{width:150px;height:auto;margin:0}
+@media(max-width:1000px) and (min-width:801px){.brands{grid-template-columns:1fr 1fr}}
