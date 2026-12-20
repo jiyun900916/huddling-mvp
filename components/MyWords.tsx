@@ -201,16 +201,19 @@ export default function MyWordsLine({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
-            placeholder="예: 리플렛 (여러 개는 쉼표로)"
+            placeholder="같이 찾을 단어를 넣어 주세요"
             aria-label={`‘${word}’의 유사어`}
             className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-700 sm:h-10"
           />
+          <span aria-hidden className="h-0 basis-full sm:hidden" />{/* 폰: 버튼은 다음 줄로 → 입력칸 넓게 */}
           <button type="submit" disabled={!text.trim()} className={BTN_MAIN}>
             등록
           </button>
           <button type="button" onClick={() => setAdding(false)} className={BTN_TEXT}>
             취소
           </button>
+          {/* 안내 한 줄 (사용자 문구): 쉼표로 여러 개 + 예) 모양 */}
+          <p className="w-full text-xs text-neutral-500">쉼표로 구분하면 여러 개를 한 번에 등록할 수 있어요. 예) {exampleOf(word)}</p>
         </form>
       )}
       {list && (
@@ -227,4 +230,10 @@ export default function MyWordsLine({
       )}
     </div>
   );
+}
+
+/** 등록 칸 예시: 리픽이 아는 말이면 그 유사어 셋, 모르는 말이면 모양만 (D251) */
+function exampleOf(word: string): string {
+  const near = builtInWords(word).slice(0, 3);
+  return near.length >= 2 ? near.join(", ") : "다른 이름, 영어 이름, 줄임말";
 }
