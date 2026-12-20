@@ -62,6 +62,8 @@ body {
 /* ⋮ 그림 위 점 세 개 (D120): 카드([data-hold])에 마우스를 올리거나 Tab으로 골랐을 때만 보여요 */
 .hover-dots { opacity: 0; transition: opacity 0.15s; }
 [data-hold]:has(:focus-visible) .hover-dots { opacity: 1; }
+/* 따라 하기가 비추는 ⋮은 늘 보여요 (1-4 · TourRunner data-tour-on) */
+.hover-dots[data-tour-on], .hover-dots:has([data-tour-on]) { opacity: 1; }
 @media (hover: hover) {
   [data-hold]:hover .hover-dots { opacity: 1; }
 }

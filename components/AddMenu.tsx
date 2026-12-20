@@ -86,6 +86,8 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
   useEffect(() => {
     if (!inMenu) return;
     const away = (e: Event) => {
+      // 따라 하기 안내창([예시 링크 넣기] 등)을 눌러도 메뉴는 그대로 (1-5)
+      if (!(e instanceof KeyboardEvent) && (e.target as Element | null)?.closest?.("[data-tour-ui]")) return;
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !boxRef.current?.contains(e.target as Node)) setStep("closed");
     };
     window.addEventListener("mousedown", away);

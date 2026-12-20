@@ -693,29 +693,9 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
   );
 }
 
-/** ✅ 차수: 작업마다 날짜가 바뀌면 다음 차수, 같은 날 여러 장이면 A안 · B안 (D58) → "2차 컨펌 · B안" */
-export function confirmRounds(picks: Pick[]): Map<string, string> {
-  const asc = picks.filter((p) => stageOf(p) === "confirm").sort((a, b) => stampOf(a).localeCompare(stampOf(b)));
-  const round = new Map<string, number>();
-  const runs = new Map<string, string[]>(); // "작업|차수" → 픽 id들
-  const last = new Map<string, string>();
-  for (const p of asc) {
-    const k = p.taskId ?? "";
-    const d = dayKey(stampOf(p));
-    if (last.get(k) !== d) {
-      round.set(k, (round.get(k) ?? 0) + 1);
-      last.set(k, d);
-    }
-    const rk = `${k}|${round.get(k)}`;
-    runs.set(rk, [...(runs.get(rk) ?? []), p.id]);
-  }
-  const labels = new Map<string, string>();
-  for (const [rk, ids] of runs) {
-    const n = rk.split("|")[1];
-    ids.forEach((id, i) => labels.set(id, ids.length > 1 ? `${n}차 시안 · ${String.fromCharCode(65 + i)}안` : `${n}차 시안`));
-  }
-  return labels;
-}
+// ✅ 차수 계산은 할 일(lib/todos)과 같이 써요 (4-2) → lib/rounds.ts
+import { confirmRounds } from "@/lib/rounds";
+export { confirmRounds };
 
 /** 🏁 최종본 묶음 열쇠: 같은 일 + 같은 결과물 (D201). 결과물은 직접 적은 이름 → 메모 · 파일 이름에서 자동 */
 export function finalKey(p: Pick, tasks: PlanTask[]): string {

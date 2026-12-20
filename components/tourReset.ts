@@ -23,6 +23,23 @@ export function endTourShow() {
   window.dispatchEvent(new Event("repick:hidden-samples"));
 }
 
+/** 따라 하기 하는 중인지 (1-6): 처음 온 사람의 기본 예시 3개는 연습이 끝난 뒤에 만들어요 */
+let running = false;
+let afterTour: (() => void) | null = null;
+export function setTourRunning(on: boolean) {
+  running = on;
+  if (on || !afterTour) return;
+  const fn = afterTour;
+  afterTour = null;
+  fn();
+}
+/** 연습 중이면 끝난 뒤에, 아니면 바로 */
+export function whenNoTour(fn: () => void) {
+  // 첫 화면이 Remote보다 먼저 그려질 수 있어서, 주소의 ?tour= 도 봐요
+  if (running || new URLSearchParams(window.location.search).has("tour")) afterTour = fn;
+  else fn();
+}
+
 /** 방금 연습을 시작했나요 (불러온 설정이 늦게 와서 덮지 않게) */
 export const tourJustStarted = () => Date.now() - at < 4000;
 

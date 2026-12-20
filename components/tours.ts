@@ -22,6 +22,8 @@ export type TourStep = {
   via?: RegExp;
   /** 이것이 이미 보이면 (벌써 된 단계) 누르지 않고 넘어가요 */
   skip?: { t: RegExp; sel?: string };
+  /** 안내에 [예시 링크 넣기] 버튼을 두고, 누르면 비춘 칸에 이 글을 써 줘요 (1-5) */
+  fill?: string;
   /** 폰(손가락)에서 바꿀 것 */
   touch?: Partial<Omit<TourStep, "touch">>;
 };
@@ -186,10 +188,16 @@ export const TOURS: Tour[] = [
       },
       { t: /^링크 붙여넣기$/, title: "링크 붙여넣기를 골라요" },
       {
-        t: /^여기에 붙여 넣기$/,
+        // 링크 칸과 [담기]를 함께 비춰요. 담으면 저장 창이 떠서 4/4로 (1-1 · 1-2)
+        t: /^(링크 붙여 넣기 또는 적기|담기)$/,
+        sel: "[data-paste-hand] *",
+        all: true,
         grow: SAVE,
-        title: "복사한 링크를 붙여 넣어요",
-        sub: "없으면 https://www.behance.net 처럼 주소를 써 봐요.",
+        // 복사해 둔 링크를 바로 읽어서 저장 창이 벌써 떴으면 넘어가요
+        skip: { t: SAVE },
+        fill: "https://www.behance.net",
+        title: "복사한 링크를 붙여 넣고 담기를 눌러요",
+        sub: "없으면 아래 [예시 링크 넣기]를 눌러 봐요.",
       },
       {
         t: SAVE,

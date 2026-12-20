@@ -66,6 +66,7 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", l
           )}
           {byHand && (
             <form
+              data-paste-hand
               className="flex gap-1.5"
               onSubmit={(e) => {
                 e.preventDefault();

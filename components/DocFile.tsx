@@ -936,6 +936,14 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   const [hover, setHover] = useState<{ id: string; at: DOMRect } | null>(null);
   const veils = useDocVeils();
   const veiled = !!drawerId && !!veils[drawerId];
+  // ☑ 화면 전체 선택을 켜면 문서 칸 골라 열기는 꺼요 — 두 가지가 함께 켜지면 무엇이 지워질지 헷갈려요 (4-1)
+  useEffect(() => {
+    if (!selecting.on) return;
+    void Promise.resolve().then(() => {
+      setPicking(false);
+      setChosen([]);
+    });
+  }, [selecting.on]);
   useEffect(() => {
     if (!hover) return;
     const off = () => setHover(null);
@@ -1037,7 +1045,14 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
           </>
         ) : (
           sorted.length > 1 && (
-            <button type="button" onClick={() => setPicking(true)} className="rounded-lg px-3 py-1 text-neutral-600 hover:bg-neutral-100">
+            <button
+              type="button"
+              onClick={() => {
+                if (selecting.on) selecting.stop(); // 반대로 골라 열기를 켜면 전체 선택은 꺼요 (4-1)
+                setPicking(true);
+              }}
+              className="rounded-lg px-3 py-1 text-neutral-600 hover:bg-neutral-100"
+            >
               <Icon name="select" /> 여러 개 골라 열기
             </button>
           )

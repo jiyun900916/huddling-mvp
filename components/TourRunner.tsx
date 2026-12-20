@@ -41,6 +41,15 @@ const boxOf = (els: HTMLElement[]): Box | null => {
   return { x, y, w: Math.max(...rs.map((r) => r.right)) + PAD - x, h: Math.max(...rs.map((r) => r.bottom)) + PAD - y };
 };
 
+/** [예시 링크 넣기] (1-5): 비춘 글 칸에 대신 써 줘요. React가 알아채게 값 바꾸기 + input 이벤트 */
+function fillIn(els: HTMLElement[], text: string) {
+  const box = els.find((e): e is HTMLInputElement => e instanceof HTMLInputElement);
+  if (!box) return;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, text);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+}
+
 export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: { tour: Tour; onEnd: () => void; onList: () => void; onAgain: () => void; endLabel?: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -52,6 +61,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
   const [inMenu, setInMenu] = useState(false);
   const viaOn = useRef(false); // 지금 비춘 곳이 메뉴 버튼(via)이면 눌러도 다음으로 안 가요
   const lost = useRef(0);
+  const [stuck, setStuck] = useState(false); // 누를 곳을 몇 초 동안 못 찾았어요 (1-3)
   const fired = useRef(false); // 한 번 누르면 한 단계만 (글자 칸을 감싼 이름표는 두 번 눌려요)
 
   // 1. 모루 커피 예시를 열고 시작해요
@@ -87,6 +97,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
   const total = tour.steps.length;
 
   const next = () => {
+    setStuck(false);
     if (step + 1 < total) setStep(step + 1);
     else {
       setFinished(true);
@@ -117,6 +128,9 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
         els = findAll({ t: s.via, title: "" });
         viaOn.current = els.length > 0;
       }
+      // 마우스를 올려야 보이는 ⋮(hover-dots)도 비추는 동안은 늘 보이게 (1-4)
+      for (const el of targets.current) if (!els.includes(el)) el.removeAttribute("data-tour-on");
+      for (const el of els) el.setAttribute("data-tour-on", "");
       targets.current = els;
       setInMenu(viaOn.current);
       const b = boxOf(els);
@@ -130,9 +144,18 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           scrolledAt = Date.now();
         }
       }
-      // 메뉴를 닫아 버려서 누를 곳이 없어지면 한 단계 앞으로 돌아가요
-      if (b) lost.current = 0;
-      else if (step > 0 && (lost.current += 1) > 30 && findAll(tour.steps[step - 1]).length) setStep(step - 1);
+      // 메뉴를 닫아 버려서 누를 곳이 없어지면 한 단계 앞으로 돌아가요.
+      // 앞 단계도 없으면 [다시 시도] · [그만하기]를 보여 줘요 (1-3)
+      if (b) {
+        lost.current = 0;
+        setStuck(false);
+      } else if ((lost.current += 1) > 30) {
+        if (step > 0 && findAll(tour.steps[step - 1]).length) {
+          setStuck(false);
+          setStep(step - 1);
+        }
+        else setStuck(true);
+      }
       // 글자 쓰기 단계
       if (s.type && els[0] && s.type.test((els[0] as HTMLInputElement).value ?? "")) nextRef.current();
       // 무언가 새로 생기면 넘어가는 단계 (Enter로 할 일 더하기 등)
@@ -144,7 +167,10 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
     };
     look();
     const id = setInterval(look, 150);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      for (const el of targets.current) el.removeAttribute("data-tour-on");
+    };
   }, [ready, finished, s, step, tour]);
 
   // 3. 비춘 곳만 눌려요. 누르면 다음으로
@@ -259,7 +285,26 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             </div>
             <h2 className="mt-2.5 text-base font-semibold">{s.title}</h2>
             {s.sub && <p className="mt-0.5 text-sm text-neutral-600">{s.sub}</p>}
-            <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "화면을 준비하고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
+            {s.fill && box && !inMenu && (
+              <button type="button" onClick={() => fillIn(targets.current, s.fill!)} className="mt-2 min-h-11 rounded-lg border border-neutral-300 px-3 text-sm text-neutral-700 hover:bg-neutral-100">
+                예시 링크 넣기
+              </button>
+            )}
+            {stuck && !box ? (
+              <>
+                <p className="mt-2 text-xs text-neutral-500">다음에 누를 곳을 찾지 못했어요.</p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={onEnd} className="min-h-11 flex-1 rounded-lg text-sm text-neutral-600 hover:bg-neutral-100">
+                    그만하기
+                  </button>
+                  <button type="button" onClick={onAgain} className="min-h-11 flex-1 rounded-lg bg-ink text-sm text-white hover:bg-ink-soft">
+                    다시 시도
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : s.hold ? "밝게 표시된 자료를 꾹 눌러 주세요." : "밝게 표시된 곳을 눌러 주세요."}</p>
+            )}
           </>
         )}
       </div>

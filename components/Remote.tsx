@@ -20,6 +20,7 @@ import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
 import TourRunner from "./TourRunner";
 import { TOURS, type Tour } from "./tours";
+import { setTourRunning } from "./tourReset";
 import { NewProjectDialog } from "./NewProject";
 import { fillSampleOrigins, removeOldSamples, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SAMPLE_SPECS } from "./sampleProjects";
@@ -172,6 +173,7 @@ export default function Remote() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const t = TOURS.find((x) => x.id === q.get("tour"));
+    if (!t) setTourRunning(false); // 잘못된 ?tour= 이면 미뤄 둔 기본 예시를 바로 만들어요 (1-6)
     const sample = q.get("sample");
     const key = sample && sample in SAMPLE_SPECS ? (sample as SampleKey) : null;
     // 소개 페이지 R 버튼에서 왔어요: /?help=faq&from=top → 그 도움말 탭 열기 (D192)
@@ -186,6 +188,7 @@ export default function Remote() {
     }
     if (!t && !key) return;
     linked.current = true;
+    if (t) setTourRunning(true); // 기본 예시 만들기는 연습 뒤로 (1-6)
     const from = q.get("from");
     if (from && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
     if (linkTaken) return; // 한 번만 (개발 모드에선 이 일이 두 번 불려요 — 예시가 두 개 생기지 않게)
@@ -196,8 +199,18 @@ export default function Remote() {
         if (t) setTour({ t, n: 0 });
         else router.replace(`/drawer/${id}`); // 뒤로 가기를 누르면 소개 페이지로
       })
-      .catch(() => window.history.replaceState(null, "", window.location.pathname));
+      .catch(() => {
+        setTourRunning(false);
+        window.history.replaceState(null, "", window.location.pathname);
+      });
   }, [router]);
+  // 연습이 끝나면 미뤄 둔 기본 예시 만들기를 해요 (1-6)
+  const hadTour = useRef(false);
+  useEffect(() => {
+    if (tour) setTourRunning(true);
+    else if (hadTour.current) setTourRunning(false);
+    hadTour.current = !!tour;
+  }, [tour]);
 
   // 처음 온 사람에게 📖 사용 방법 한 번 (소개 페이지 링크로 왔으면 그건 건너뛰어요)
   useEffect(() => {

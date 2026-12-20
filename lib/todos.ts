@@ -1,6 +1,7 @@
 // 📅 일정의 할 일 계산 (D155 · D156): 진행 상황, 자료에서 자동으로 채우기, 추천 문구, 기간
 // 화면 없이 계산만 해요. 그리는 곳은 components/Todos.tsx · Schedule.tsx
 
+import { confirmRounds } from "./rounds";
 import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, TodoRank, TodoState } from "./types";
 
 // 🔗 프로젝트 정보 ↔ 일정 (D246 · 사용자: "시간대별로 … 최근걸로 반영해주는거지 그래야 여기 고치고 저기 고치고 하지 않지")
@@ -103,11 +104,13 @@ function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: strin
     const mid = addDays(from.start, Math.floor(daysIn(from) / 2));
     // 🔗 출처 (D211): 단계마다 무엇을 보고 채웠는지 · 누르면 그 자료 노트로
     const byDay = (a: Pick, b: Pick) => dayOf(a).localeCompare(dayOf(b));
-    const draftPicks = mine.filter((p) => p.stage === "confirm").sort(byDay);
+    // 차수는 시안 노트와 같은 계산 — 날짜마다 n차, 같은 날 여러 장이면 A안 · B안 (4-2)
+    const draftPicks = mine.filter((p) => p.stage === "confirm").sort((a, b) => (a.stampAt ?? a.createdAt).localeCompare(b.stampAt ?? b.createdAt));
     const lastDraft = draftPicks[draftPicks.length - 1];
+    const rounds = confirmRounds(draftPicks);
     const lastFinal = [...finals].sort(byDay)[finals.length - 1];
     const plan: RowSource = { drawer: drawer.id, label: `일정의 ‘${t.name}’에서 추가됨`, go: "일정 보기" };
-    const fromDraft: RowSource | null = lastDraft ? { drawer: drawer.id, pick: lastDraft.id, label: `시안에서 추가됨 · ${draftPicks.length}차 시안`, go: "해당 시안 보기" } : null;
+    const fromDraft: RowSource | null = lastDraft ? { drawer: drawer.id, pick: lastDraft.id, label: `시안에서 추가됨 · ${rounds.get(lastDraft.id) ?? "시안"}`, go: "해당 시안 보기" } : null;
     const fromFinal = (p: Pick | undefined, what: string): RowSource | null => (p ? { drawer: drawer.id, pick: p.id, label: `최종본에서 추가됨 · ${what}`, go: "해당 최종본 보기" } : null);
     const srcOf: Record<Step, RowSource> = {
       draft: fromDraft ?? fromFinal(lastFinal, "최종본") ?? plan,

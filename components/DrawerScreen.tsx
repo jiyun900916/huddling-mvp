@@ -173,8 +173,18 @@ export default function DrawerScreen({ id }: { id: string }) {
       const el = document.querySelector<HTMLElement>(`[data-note-id="${CSS.escape(noteParam)}"]`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       if (write) el?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+      // 어느 시안인지 잠깐 강조 테두리 (4-2 · 자료 칸의 강조와 같은 모양)
+      el?.classList.add("ring-4", "ring-amber-300");
+      off = setTimeout(() => el?.classList.remove("ring-4", "ring-amber-300"), 2600);
     }, 450);
-    return () => clearTimeout(t);
+    let off: ReturnType<typeof setTimeout> | undefined;
+    return () => {
+      clearTimeout(t);
+      if (off) {
+        clearTimeout(off);
+        document.querySelector(`[data-note-id="${CSS.escape(noteParam)}"]`)?.classList.remove("ring-4", "ring-amber-300");
+      }
+    };
   }, [seenNote, noteParam, search]);
 
   useEffect(() => {

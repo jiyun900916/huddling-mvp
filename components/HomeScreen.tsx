@@ -46,7 +46,7 @@ import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, s
 import { SampleShowButton } from "./SampleHideDialog";
 import SampleShelf from "./SampleShelf";
 import { useHiddenSamples } from "./useHiddenSamples";
-import { useTourReset } from "./tourReset";
+import { useTourReset, whenNoTour } from "./tourReset";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -301,21 +301,24 @@ export default function HomeScreen() {
   };
   // 🎁 처음 오면 기본 예시 3개를 '보고 있는 예시'로 켜 둬요 (D254 · 사용자: "기본 3개는 나와있게 하고 나머지 선택하게").
   // 한 번만 — 끄거나 지워도 다시 만들지 않아요. 자동 검사(webdriver)에서는 빈 첫 화면 그대로 [가정: 검사 흐름 유지]
+  // 소개 페이지의 따라 하기로 들어왔으면 연습이 끝난 뒤에 만들어요 (1-6 · 겹치면 시작까지 17초쯤 걸렸어요)
   useEffect(() => {
     if (!blank || navigator.webdriver) return;
-    try {
-      if (localStorage.getItem(START_KEY)) return;
-      localStorage.setItem(START_KEY, "1");
-    } catch {
-      return;
-    }
-    void (async () => {
-      for (const s of SAMPLES.filter((x) => x.spec.start)) {
-        setMaking(s.key);
-        await sampleForTour(s.key).catch(() => {});
+    whenNoTour(() => {
+      try {
+        if (localStorage.getItem(START_KEY)) return;
+        localStorage.setItem(START_KEY, "1");
+      } catch {
+        return;
       }
-      setMaking(null);
-    })();
+      void (async () => {
+        for (const s of SAMPLES.filter((x) => x.spec.start)) {
+          setMaking(s.key);
+          await sampleForTour(s.key).catch(() => {});
+        }
+        setMaking(null);
+      })();
+    });
   }, [blank]);
   const onUrl = useCallback((url: string, memo?: string) => setPending({ kind: "link", url, memo }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
