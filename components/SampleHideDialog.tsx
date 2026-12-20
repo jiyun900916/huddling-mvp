@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
+import { BTN_TEXT } from "./ui";
+import { useHiddenSamples } from "./useHiddenSamples";
 import type { HiddenSamples } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 
@@ -23,7 +25,7 @@ export default function SampleHideDialog({
 }) {
   const rows: [string, string][] = [
     ...samples.map((d): [string, string] => [d.id, d.name.replace(/^예시 · /, "")]),
-    [BAND, "홈 맨 아래 예시 칸"], // D245: 예시가 아니라 화면 칸이라 개수에서 빼고 아래 따로
+    [BAND, "예시 고르는 칸 (둘러보기 · 홈 맨 아래)"], // D245: 예시가 아니라 화면 칸이라 개수에서 빼고 아래 따로
   ];
   const all = rows.map(([k]) => k);
   // ✓ = 홈에 보여요
@@ -92,5 +94,21 @@ export default function SampleHideDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+/** 예시 칸을 숨겨서 [예시 표시 설정]이 안 보일 때 (내 프로젝트가 아직 없을 때) 다시 켜는 버튼 (D254) */
+export function SampleShowButton({ drawers }: { drawers: Drawer[] }) {
+  const [hidden, change] = useHiddenSamples();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="-mt-2 flex w-full max-w-2xl justify-end">
+        <button type="button" onClick={() => setOpen(true)} className={`${BTN_TEXT} gap-1 px-3 text-[13px] text-neutral-500`}>
+          <Icon name="eyeOff" /> 예시 표시 설정
+        </button>
+      </div>
+      {open && <SampleHideDialog samples={drawers.filter((d) => d.sample)} hidden={hidden} onChange={(h) => void change(h)} onClose={() => setOpen(false)} />}
+    </>
   );
 }

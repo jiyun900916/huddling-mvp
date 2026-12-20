@@ -10,6 +10,7 @@ import { resetEverything } from "@/lib/store";
 
 /** ⑦ 내 프로젝트를 만들어 본 적이 있어요 (D243) */
 export const MADE_KEY = "repick:madeOnce";
+export const START_KEY = "repick:samples-started"; // D254 기본 예시 3개를 한 번 켜 뒀어요
 
 const WORD = "초기화";
 
@@ -30,6 +31,7 @@ export default function ResetDialog({ projects, picks, onBackup, onClose }: { pr
     try {
       await resetEverything();
       try {
+        localStorage.removeItem(START_KEY); // 처음 상태 = 기본 예시 3개도 다시 (D254)
         localStorage.removeItem(MADE_KEY); // ⑦ 완전히 처음 상태로 (D237 · D243)
       } catch {}
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 메모리에 남은 것까지 비우려고 일부러 새로 열어요

@@ -40,6 +40,8 @@ export type SampleSpec = {
   field: string;
   /** 기본 3개는 처음부터 보여요. 나머지는 [예시 더 보기] */
   basic: boolean;
+  /** 처음 오면 켜 두는 기본 예시 (D254) — 여기 true인 것만. 바꾸려면 true를 옮겨요 */
+  start?: boolean;
   /** 홈 예시 카드에만 쓰는 썸네일 (4:3). 없으면 cover 자료. 만든 예시에는 들어가지 않아요 */
   card?: string;
   status: WorkState;
@@ -57,6 +59,7 @@ const NOTE = " (예시 프로젝트예요. 마음껏 눌러 보고 지워도 돼
 // ---------- 1. 모루 커피 리뉴얼 · 브랜딩 · 수정 중 (자료가 가장 많아요) ----------
 const MORU: SampleSpec = {
   name: "예시 · 모루 커피 리뉴얼",
+  start: true,
   label: "모루 커피 리뉴얼",
   field: "브랜딩",
   basic: true,
@@ -207,6 +210,7 @@ const OBJET: SampleSpec = {
 // ---------- 3. 2027 바닷빛 문화축제 · 홍보물 · 마무리 중 (새 자료 D171) ----------
 const TIDE: SampleSpec = {
   name: "예시 · 2027 바닷빛 문화축제",
+  start: true,
   label: "바닷빛 문화축제",
   field: "홍보물",
   basic: true,
@@ -402,6 +406,7 @@ const YEOBAEK: SampleSpec = {
 // ---------- 6. 소금빵 가게 첫 오픈 준비 · 가게 준비 · 진행 중 ----------
 const BUN: SampleSpec = {
   name: "예시 · 소금빵 가게 첫 오픈 준비",
+  start: true,
   label: "소금빵 가게 오픈",
   field: "가게 준비",
   basic: true,

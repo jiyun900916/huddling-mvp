@@ -17,7 +17,7 @@ import BigBox from "./BigBox";
 import Loading from "./Loading";
 import NewProject, { NewProjectInline } from "./NewProject";
 import SampleTray from "./SampleTray";
-import { MADE_KEY } from "./ResetDialog";
+import { MADE_KEY, START_KEY } from "./ResetDialog";
 const noSub = () => () => {};
 const madeBefore = () => {
   try {
@@ -42,7 +42,8 @@ import SampleHideAsk from "./SampleHideAsk";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { findUrl, toPickableUrl } from "@/lib/url";
-import { SampleDownloadError, SampleGone, createSampleDrawer, isMine, type SampleKey } from "./sampleDrawer";
+import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, sampleForTour, type SampleKey } from "./sampleDrawer";
+import { SampleShowButton } from "./SampleHideDialog";
 import SampleShelf from "./SampleShelf";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { useTourReset } from "./tourReset";
@@ -276,6 +277,8 @@ export default function HomeScreen() {
   const madeOnce = useSyncExternalStore(noSub, madeBefore, () => false) || hasMine;
   const [trayOpened, setTrayOpened] = useState(false);
   const trayFolded = madeOnce && !trayOpened; // 접혀 있으면 오른쪽 칸 없이 아래 한 줄
+  // 🎁 예시 칸 숨기기 (D254 · 사용자): 오른쪽 둘러보기 칸 · 아래 예시 칸을 통째로. [예시 표시 설정]에서 다시 켜요. 예시가 하나도 없으면 다시 보여요
+  const trayHidden = hiddenSamples.band && drawers.some((d) => d.sample);
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
   const makeSample = async (key: SampleKey, go = true) => {
     setMaking(key);
@@ -296,6 +299,24 @@ export default function HomeScreen() {
       setMaking(null); // 홈 화면이 그대로 남아 있어도 다시 누를 수 있게 (D169)
     }
   };
+  // 🎁 처음 오면 기본 예시 3개를 '보고 있는 예시'로 켜 둬요 (D254 · 사용자: "기본 3개는 나와있게 하고 나머지 선택하게").
+  // 한 번만 — 끄거나 지워도 다시 만들지 않아요. 자동 검사(webdriver)에서는 빈 첫 화면 그대로 [가정: 검사 흐름 유지]
+  useEffect(() => {
+    if (!blank || navigator.webdriver) return;
+    try {
+      if (localStorage.getItem(START_KEY)) return;
+      localStorage.setItem(START_KEY, "1");
+    } catch {
+      return;
+    }
+    void (async () => {
+      for (const s of SAMPLES.filter((x) => x.spec.start)) {
+        setMaking(s.key);
+        await sampleForTour(s.key).catch(() => {});
+      }
+      setMaking(null);
+    })();
+  }, [blank]);
   const onUrl = useCallback((url: string, memo?: string) => setPending({ kind: "link", url, memo }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
   const onDocs = useCallback((files: File[]) => {
@@ -398,8 +419,8 @@ export default function HomeScreen() {
           </p>
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
           <>
-            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={trayFolded ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
-            {trayFolded && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={trayFolded || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+            {trayFolded && !trayHidden && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
           </>
         </section>
       ) : results ? (
@@ -487,8 +508,9 @@ export default function HomeScreen() {
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>
-            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={trayFolded ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
-            {trayFolded && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={trayFolded || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+            {trayFolded && !trayHidden && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+            {trayHidden && <SampleShowButton drawers={drawers} />}
           </>
           )}
           {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}

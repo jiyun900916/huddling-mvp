@@ -10,6 +10,7 @@
 
 import Icon from "./Icon";
 import { BTN_TEXT } from "./ui";
+import { showUndo } from "./Undo";
 import { StateIcon, stateName, stateTextColor } from "./WorkState";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { SAMPLES, type SampleKey } from "./sampleDrawer";
@@ -67,6 +68,18 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
     const d = made(s);
     if (d && !hidden.ids.includes(d.id)) setIds([...hidden.ids, d.id]);
   };
+  // 🙈 예시 칸 통째로 숨기기 (D254 · 사용자: "튜토리얼 더이상 없어도 된다 하면 숨기기"): 이 칸 + 아래 예시 칸 + 체험 중인 예시
+  const madeIds = drawers.filter((d) => d.sample).map((d) => d.id);
+  const hideAll = () => {
+    const before = hidden;
+    void change({ ...hidden, ids: [...new Set([...hidden.ids, ...madeIds])], band: true, asked: true });
+    showUndo("예시 칸을 숨겼어요. [예시 표시 설정]에서 다시 켤 수 있어요.", () => change(before));
+  };
+  const hideBtn = madeIds.length > 0 && (
+    <button type="button" onClick={hideAll} aria-label="예시 칸 숨기기" className={`${BTN_TEXT} -my-2 -mr-3 shrink-0 gap-1 px-3 text-[13px] text-neutral-500`}>
+      <Icon name="eyeOff" /> 숨기기
+    </button>
+  );
   const row = "-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 pt-2 [scrollbar-width:thin]";
   const card = "w-32 shrink-0 snap-start";
 
@@ -75,15 +88,21 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
       <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-neutral-300 bg-white py-2 pl-4 pr-2 text-left">
         <h2 className="text-sm font-semibold text-neutral-900">예시 둘러보기</h2>
         <span className="text-[13px] text-neutral-500">예시 {SAMPLES.length}개 · 보고 있는 예시 {on.length}개</span>
-        <button type="button" onClick={onOpen} aria-expanded={false} className={`${BTN_TEXT} ml-auto`}>
+        <span className="ml-auto flex items-center gap-2">
+        {hideBtn}
+        <button type="button" onClick={onOpen} aria-expanded={false} className={BTN_TEXT}>
           펼치기 <Icon name="down" />
         </button>
+        </span>
       </section>
     );
   return (
     <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 rounded-xl border border-dashed border-neutral-300 bg-white p-4 text-left sm:p-5">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-base font-semibold text-neutral-900">{folded ? "예시 둘러보기" : "먼저 둘러보기"}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-neutral-900">{folded ? "예시 둘러보기" : "먼저 둘러보기"}</h2>
+          {hideBtn}
+        </div>
         <p className="text-[13px] text-neutral-500">만들지 않아도 돼요. 예시를 누르면 &lsquo;보고 있는 예시&rsquo;로 내려가고, 화면 아래 목록에 실제 모습 그대로 보여요.</p>
       </div>
 
