@@ -1146,7 +1146,7 @@ export async function backupSummary(only?: string[]): Promise<BackupSummary> {
     samples: ps.filter((p) => p.origin).length,
     bytes: Math.round(bytes * 1.37), // 파일 안에서는 글자로 바꿔 담아서 조금 커져요
     lastAt: lastAt ?? null,
-    changed: lastAt ? ps.filter((p) => (p.updatedAt ?? p.createdAt) > lastAt).length : ps.length,
+    changed: ps.filter((p) => !p.origin && (!lastAt || (p.updatedAt ?? p.createdAt) > lastAt)).length, // 예시 자료는 빼고 (D240)
   };
 }
 export async function markBackedUp(): Promise<void> {
@@ -1514,6 +1514,14 @@ export async function markBoardBackupShown(): Promise<void> {
 }
 
 /** 백업 권유(픽 20개째)를 띄운 적 있나요? 한 번만 띄워요 (D31-5) */
+/** 💾 백업 권유를 [나중에] · ✕로 미룬 때 (D240). 7일 동안은 다시 묻지 않아요 */
+export async function backupLaterAt(): Promise<string | null> {
+  return (await getSetting<string>("backupLaterAt").catch(() => undefined)) ?? null;
+}
+export async function markBackupLater(): Promise<void> {
+  await setSetting("backupLaterAt", new Date().toISOString()).catch(() => {});
+}
+
 export async function wasBackupPromptShown(): Promise<boolean> {
   return (await getSetting<boolean>("backupPromptShown")) === true;
 }
@@ -1562,7 +1570,7 @@ export async function getFirstVisitDay(): Promise<string> {
 
 // ---------- 🎁 홈에서 예시 프로젝트 껐다 켰다 (D235) ----------
 /** 홈에서 안 보이게 한 예시: 열어 본 예시 프로젝트 id들 + 맨 아래 예시 고르는 칸(band). 예시는 지워지지 않아요 */
-export type HiddenSamples = { ids: string[]; band: boolean };
+export type HiddenSamples = { ids: string[]; band: boolean; asked?: boolean }; // asked: 첫 내 프로젝트 뒤 숨길지 물어봤어요 (D240)
 export async function getHiddenSamples(): Promise<HiddenSamples> {
   return (await getSetting<HiddenSamples>("hiddenSamples")) ?? { ids: [], band: false };
 }

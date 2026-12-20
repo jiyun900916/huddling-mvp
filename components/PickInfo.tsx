@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // 🏷️ 자료 정보 (decisions D53 · slices S26b)
 // 사진 [⋮] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
@@ -193,10 +194,10 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
         <OriginLine origin={pick.origin} />
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>
-          <button type="button" onClick={() => void save()} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft">
+          <button type="button" onClick={() => void save()} className={BTN_MAIN}>
             저장
           </button>
         </div>

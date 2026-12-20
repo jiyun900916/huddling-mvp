@@ -10,7 +10,7 @@ import { listDrawers, setDrawerStatus } from "@/lib/store";
 import { isDone } from "@/lib/types";
 
 type Answer = "no" | "yes" | "reopened"; // reopened = 완료 → 진행 중으로 바꿨어요 (되돌릴 때 완료로 돌려놔요)
-type Question = { title: string; more?: ReactNode; yes: string; no?: string; danger?: boolean }; // no가 없으면 알리기만
+type Question = { title: string; more?: ReactNode; yes: string; no?: string; danger?: boolean }; // danger: 되돌리기 어려운 일. 버튼은 기존 색 그대로 (D240 · 사용자: 빨강은 경고 문장만) // no가 없으면 알리기만
 type Ask = Question & { answer: (yes: boolean) => void };
 let tell: ((a: Ask) => void) | null = null;
 
@@ -29,7 +29,7 @@ export async function askIfDone(drawerId: string): Promise<Answer> {
       </>
     ),
     no: "취소",
-    yes: "진행 중으로 바꾸고 넣기",
+    yes: "진행 중으로 바꾸고 추가",
   });
   if (!yes) return "no";
   await setDrawerStatus(drawerId, "doing");
@@ -100,7 +100,7 @@ export default function DoneAskHost() {
               {ask.no}
             </button>
           )}
-          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className={`h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-medium text-white ${ask.danger ? "bg-red-600 hover:bg-red-700" : "bg-ink hover:bg-ink-soft"}`}>
+          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className="h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg bg-ink px-3 text-sm font-medium text-white hover:bg-ink-soft">
             {ask.yes}
           </button>
         </div>

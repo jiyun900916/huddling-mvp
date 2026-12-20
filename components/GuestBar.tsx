@@ -7,7 +7,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { canKeepFiles, countOwnPicks, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { backupLaterAt, backupSummary, canKeepFiles, countOwnPicks, markBackupLater, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import StorageNote, { agoText } from "./StorageNote";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { downloadBackup, onRepickFile } from "./backupFile";
@@ -15,6 +16,9 @@ import BackupMenu, { TOP_PILL } from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
 
 const PROMPT_AT = 20; // D31-5
+const DAY = 86400000;
+const LATER_DAYS = 7; // [나중에] 뒤 다시 묻지 않는 날 (D240) [가정]
+const STALE_DAYS = 14; // 마지막 백업에서 이만큼 지나고 바뀐 게 있으면 다시 권해요
 
 export default function GuestBar() {
   const [busy, setBusy] = useState(false);
@@ -23,20 +27,27 @@ export default function GuestBar() {
   useEffect(() => {
     void canKeepFiles().then((ok) => setBlocked(!ok));
   }, []);
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState<false | { lastAt: string | null; changed: number }>(false);
   const [file, setFile] = useState<File | null>(null); // 📥 되살릴 백업 (D94)
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => onRepickFile(setFile), []); // 홈에 끌어다 놓은 리픽 파일 (D142)
 
-  // 픽 수를 보고 20개째에 권유를 한 번만
+  // 💾 백업 권유 (D31-5 → D240): 내 자료 20개부터. 처음 한 번 + 마지막 백업 뒤 20개가 더 바뀌었거나 14일이 지나고 바뀐 게 있으면 다시.
+  // [나중에] · ✕를 누르면 7일 동안은 묻지 않아요. 한 번 띄운 화면에서는 다시 안 띄워요
+  const asked = useRef(false);
   useEffect(() => {
     let alive = true;
     const check = () => {
-      Promise.all([countOwnPicks(), wasBackupPromptShown()])
-        .then(([n, shown]) => {
-          if (!alive || shown || n < PROMPT_AT) return;
-          setPrompt(true); // 먼저 띄우고
-          void markBackupPromptShown(); // 띄운 것을 기록 (새로고침해도 다시 안 떠요)
+      if (asked.current) return;
+      Promise.all([countOwnPicks(), wasBackupPromptShown(), backupLaterAt(), backupSummary()])
+        .then(([n, shown, later, sum]) => {
+          if (!alive || asked.current || n < PROMPT_AT) return;
+          if (later && Date.now() - Date.parse(later) < LATER_DAYS * DAY) return;
+          const due = !shown || (sum.lastAt ? sum.changed >= PROMPT_AT || (sum.changed > 0 && Date.now() - Date.parse(sum.lastAt) >= STALE_DAYS * DAY) : sum.changed >= PROMPT_AT);
+          if (!due) return;
+          asked.current = true;
+          setPrompt({ lastAt: sum.lastAt, changed: sum.changed }); // 먼저 띄우고
+          void markBackupPromptShown(); // 띄운 것을 기록
         })
         .catch(() => {});
     };
@@ -66,6 +77,11 @@ export default function GuestBar() {
     }
   }, [busy]);
 
+  const later = () => {
+    setPrompt(false);
+    void markBackupLater();
+  };
+
   return (
     <>
       <div data-guestbar className="relative flex w-full items-center justify-end gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500 sm:px-6">
@@ -74,11 +90,8 @@ export default function GuestBar() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/repick-horizontal.svg" alt="리픽" width={124} height={33} className="h-auto w-[124px] max-sm:w-[112px]" />
         </Link>
-        <span className="min-w-0 truncate" title="체험 중 · 이 브라우저에만 저장돼요">
-          <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle" />
-          {/* 폰은 자리가 좁아 초록 점만 (읽기 프로그램엔 글로 읽혀요) */}
-          <span className="max-sm:sr-only">체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span></span>
-        </span>
+        {/* 폰은 자리가 좁아 초록 점만 — 누르면 저장 안내가 열려요 (D240) */}
+        <StorageNote busy={busy} onBackup={() => void download()} />
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} />
         <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 max-sm:hidden ${TOP_PILL}`}>
           <Icon name="inbox" /> 백업 불러오기
@@ -88,7 +101,7 @@ export default function GuestBar() {
           type="file"
           // accept는 일부러 안 써요: 아이폰이 .repick을 모르는 형식이라며 못 고르게 할 수 있어요 [가정]. 틀린 파일은 열 때 알려 줘요
           hidden
-          aria-label="백업 파일 고르기"
+          aria-label="백업 파일 선택"
           onChange={(e) => {
             setFile(e.target.files?.[0] ?? null);
             e.target.value = ""; // 같은 파일을 또 고를 수 있게
@@ -112,16 +125,16 @@ export default function GuestBar() {
           aria-label="백업 권유"
           className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
         >
-          <CloseX onClose={() => setPrompt(false)} className="absolute right-2 top-2" />
+          <CloseX onClose={later} className="absolute right-2 top-2" />
           <p>
             <b className="font-semibold"><Icon name="box" /> 백업해 둘까요?</b>
             <br />
-            <span className="text-neutral-600">자료가 {PROMPT_AT}개예요 · 이 브라우저에만 있어요</span>
+            <span className="text-neutral-600">{prompt.lastAt ? `마지막 백업 ${agoText(prompt.lastAt)} · 그 뒤로 바뀐 자료 ${prompt.changed}개` : "자료가 이 브라우저에만 있어요 · 아직 백업한 적이 없어요"}</span>
           </p>
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setPrompt(false)}
+              onClick={later}
               className="rounded-lg px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
             >
               나중에

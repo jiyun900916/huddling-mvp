@@ -43,7 +43,7 @@ export default function ResetDialog({ projects, picks, onBackup, onClose }: { pr
           <CloseX onClose={onClose} className="-mr-2" />
         </div>
         <div className="flex flex-col gap-3 p-5">
-          <p className="font-medium text-red-600">이 브라우저에 저장된 것이 모두 지워져요. 되돌릴 수 없어요.</p>
+          <p className="font-medium text-red-600">이 브라우저에 저장된 것이 모두 삭제돼요. 되돌릴 수 없어요.</p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-neutral-700">
             <li>
               프로젝트 {projects}개 · 자료 {picks}개 · 보드 · 일정
@@ -79,10 +79,10 @@ export default function ResetDialog({ projects, picks, onBackup, onClose }: { pr
           )}
         </div>
         <div className="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-          <button type="button" onClick={onClose} disabled={busy} className="h-11 rounded-xl px-4 text-neutral-600 hover:bg-neutral-100 sm:h-10">
+          <button type="button" onClick={onClose} disabled={busy} className="h-11 rounded-lg px-4 text-neutral-600 hover:bg-neutral-100 sm:h-10">
             취소
           </button>
-          <button type="button" disabled={!ok} onClick={() => void run()} className="h-11 rounded-xl bg-ink px-5 font-medium text-white enabled:hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500 sm:h-10">
+          <button type="button" disabled={!ok} onClick={() => void run()} className="h-11 rounded-lg bg-ink px-5 font-medium text-white enabled:hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500 sm:h-10">
             {busy ? "지우는 중…" : "모두 지우고 처음으로"}
           </button>
         </div>

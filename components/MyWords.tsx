@@ -133,7 +133,7 @@ export default function MyWordsLine({ query, groups, onChange, none }: { query: 
             <li key={g.join("|")} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-neutral-700">{g.join(" = ")}</span>
               <button type="button" onClick={() => onChange(groups.filter((x) => x !== g))} className="shrink-0 rounded px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800">
-                지우기
+                삭제
               </button>
             </li>
           ))}

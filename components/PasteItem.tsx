@@ -1,24 +1,33 @@
 "use client";
 
 // [링크 · 캡처 붙여 넣기] 버튼 (D26 · D128): 복사해 둔 것을 읽어 와요.
-// 브라우저가 막으면 직접 붙여 넣을 칸을 보여 줘요. 처음 화면 · 새 프로젝트 창 · 프로젝트의 추가하기가 같이 써요
+// 브라우저가 막거나 복사한 게 링크가 아니면, 링크를 붙여 넣거나 적을 칸을 보여 줘요 (D240).
+// 글 속 링크도 찾아요 (공유문의 제목은 메모로) · https:// 없이 적어도 돼요 · 손으로 칠 때는 [담기] · Enter로 저장해요. 처음 화면 · 새 프로젝트 창 · 프로젝트의 추가하기가 같이 써요
 
 import { useState, type ReactNode } from "react";
 import { isImageFile } from "@/lib/image";
-import { toPickableUrl } from "@/lib/url";
+import { findUrl } from "@/lib/url";
 
 export interface PasteActions {
-  onUrl: (url: string) => void;
+  onUrl: (url: string, memo?: string) => void;
   onImage: (file: Blob) => void;
 }
 
 export default function PasteItem({ onUrl, onImage, className, helpClass = "", label, children }: PasteActions & { className: string; helpClass?: string; label?: string; children: ReactNode }) {
   const [hint, setHint] = useState("");
   const [byHand, setByHand] = useState(false);
+  const [typed, setTyped] = useState("");
   const done = (go: () => void) => {
     setHint("");
     setByHand(false);
+    setTyped("");
     go();
+  };
+  /** 링크면 담고 true. 글 속 링크도 · https 없어도 */
+  const tryText = (text: string) => {
+    const found = findUrl(text, true);
+    if (found) done(() => onUrl(found.url, found.note));
+    return !!found;
   };
 
   async function read() {
@@ -34,11 +43,11 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", l
           }
         }
       }
-      const url = toPickableUrl(await navigator.clipboard.readText());
-      if (url) done(() => onUrl(url));
-      else setHint("복사한 내용이 링크나 캡처가 아니에요. 복사한 뒤 다시 눌러 주세요.");
+      if (tryText(await navigator.clipboard.readText())) return;
+      setHint("복사한 것에 링크가 없어요. 아래 칸에 링크를 붙여 넣거나 적어 주세요.");
+      setByHand(true);
     } catch {
-      setHint("아래 칸에 바로 붙여 넣어 주세요 (Ctrl+V · ⌘V · 폰은 길게 눌러 붙여넣기)");
+      setHint(matchMedia("(pointer: coarse)").matches ? "아래 칸을 길게 눌러 링크를 붙여 넣거나 적어 주세요." : "아래 칸에 링크를 붙여 넣거나 (Ctrl+V · ⌘V) 적어 주세요.");
       setByHand(true);
     }
   }
@@ -56,23 +65,37 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", l
             </p>
           )}
           {byHand && (
-            <input
-              autoFocus
-              aria-label="여기에 붙여 넣기"
-              placeholder="여기에 붙여 넣기"
-              onPaste={(e) => {
-                e.stopPropagation(); // 홈의 어디서나 붙여 넣기와 두 번 받지 않게
-                const file = Array.from(e.clipboardData.files).find(isImageFile);
-                if (!file) return;
+            <form
+              className="flex gap-1.5"
+              onSubmit={(e) => {
                 e.preventDefault();
-                done(() => onImage(file));
+                if (!typed.trim()) return;
+                if (!tryText(typed)) setHint("링크 주소를 다시 확인해 주세요. 예: naver.com/… · https://…");
               }}
-              onChange={(e) => {
-                const url = toPickableUrl(e.target.value);
-                if (url) done(() => onUrl(url));
-              }}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 outline-none focus:border-neutral-900"
-            />
+            >
+              <input
+                autoFocus
+                aria-label="링크 붙여 넣기 또는 적기"
+                placeholder="링크를 붙여 넣거나 적어 주세요"
+                inputMode="url"
+                value={typed}
+                onPaste={(e) => {
+                  e.stopPropagation(); // 홈의 어디서나 붙여 넣기와 두 번 받지 않게
+                  const file = Array.from(e.clipboardData.files).find(isImageFile);
+                  if (file) {
+                    e.preventDefault();
+                    return done(() => onImage(file));
+                  }
+                  // 붙여 넣은 건 바로 담아요. 링크가 없으면 칸에 들어가서 고칠 수 있어요
+                  if (tryText(e.clipboardData.getData("text"))) e.preventDefault();
+                }}
+                onChange={(e) => setTyped(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 outline-none focus:border-neutral-900"
+              />
+              <button type="submit" disabled={!typed.trim()} className="h-[42px] shrink-0 rounded-lg bg-ink px-4 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">
+                담기
+              </button>
+            </form>
           )}
         </div>
       )}

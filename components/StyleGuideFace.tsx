@@ -258,7 +258,7 @@ export default function StyleGuideFace({
                         onPointerDown={stop}
                         onClick={() => onChange({ colors: item.colors.filter((_, j) => j !== i) })}
                         aria-label={`${c} 빼기`}
-                        className={`absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] leading-none text-neutral-600 shadow-sm ring-1 ring-neutral-300 hover:text-red-600 ${showX}`}
+                        className={`absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] leading-none text-neutral-600 shadow-sm ring-1 ring-neutral-300 hover:text-neutral-900 ${showX}`}
                       >
                         ✕
                       </button>
@@ -319,7 +319,7 @@ export default function StyleGuideFace({
                             onChange({ fonts: item.fonts.filter((_, j) => j !== i) });
                           }}
                           aria-label={`${def.label} 빼기`}
-                          className={`absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] text-neutral-600 ring-1 ring-neutral-300 hover:text-red-600 ${showX}`}
+                          className={`absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] text-neutral-600 ring-1 ring-neutral-300 hover:text-neutral-900 ${showX}`}
                         >
                           ✕
                         </button>
@@ -338,7 +338,7 @@ export default function StyleGuideFace({
                   {item.tags.map((t) => (
                     <span key={t} className="group/sw inline-flex items-center gap-0.5 rounded-full border border-neutral-300 py-0.5 pl-2 pr-1 text-[12px]">
                       {t}
-                      <button type="button" onPointerDown={stop} onClick={() => onChange({ tags: item.tags.filter((x) => x !== t) })} aria-label={`${t} 빼기`} className={`px-0.5 text-[10px] text-neutral-500 hover:text-red-600 ${showX}`}>
+                      <button type="button" onPointerDown={stop} onClick={() => onChange({ tags: item.tags.filter((x) => x !== t) })} aria-label={`${t} 빼기`} className={`px-0.5 text-[10px] text-neutral-500 hover:text-neutral-900 ${showX}`}>
                         ✕
                       </button>
                     </span>
@@ -434,7 +434,7 @@ function PhotoChooser({ photos, onPick, onClose }: { photos: StylePhoto[]; onPic
   return (
     <div className="rounded-lg border border-neutral-200 p-2" onPointerDown={stop}>
       <div className="mb-1.5 flex items-center text-[11px] text-neutral-500">
-        <span className="flex-1">대표 이미지 고르기 · 이 보드의 사진</span>
+        <span className="flex-1">대표 이미지 선택 · 이 보드의 사진</span>
         <button type="button" onClick={onClose} aria-label="닫기" className={small}>
           ✕
         </button>

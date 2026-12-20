@@ -39,9 +39,9 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const wholeHead = () => allRow.locator("header").innerText();
     const edit = async () => {
       if (n !== "iphone") await allRow.locator('[class*="group/can"]').hover();
-      await page.getByRole("button", { name: /전체 기간 · 색 고치기|기간 바꾸기/ }).and(page.locator(":visible")).first().click();
+      await page.getByRole("button", { name: /전체 기간 · 색 수정|기간 바꾸기/ }).and(page.locator(":visible")).first().click();
     };
-    const wd = page.getByRole("dialog", { name: "전체 고치기" });
+    const wd = page.getByRole("dialog", { name: "전체 수정" });
     await edit();
     for (const u of ["주", "달", "년"]) {
       await wd.getByRole("radio", { name: u, exact: true }).click();
@@ -74,7 +74,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const more = (l) => l.getByRole("button", { name: /추가하기/ }); // 어디서나 [＋ 추가하기 ▾] (D123)
     await more(sec).click();
     ok("추가하기 → 문서 추가 · 가져오기", (await sec.getByRole("button", { name: /^문서 (추가|올리기)$|^파일$/ }).isVisible()) && (await sec.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
-    await sec.getByLabel("문서 파일 고르기").setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("안녕하세요 견적서입니다") });
+    await sec.getByLabel("문서 파일 선택").setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("안녕하세요 견적서입니다") });
     await page.waitForTimeout(2500);
     ok("담으면 카드도 보임", (await sec.locator("[data-pick-id]").count()) > 0);
     ok("담으면 바로 보임", (await sec.innerText()).includes("문서 1") && (await sec.locator('[style*="grayscale"]').count()) === 0);

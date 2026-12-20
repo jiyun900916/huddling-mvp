@@ -1,4 +1,5 @@
 "use client";
+import { BTN_SUB } from "./ui";
 
 // 📚 드로어별 보기 (slices S5 · decisions D8 · D32)
 // 맨 위 📚 전체, 그 아래 드로어마다: 이름·색·픽 수 + 📌 고정 + [전체 보기 →] + 옆으로 미는 두 줄
@@ -184,7 +185,7 @@ function Shelf({
             photo={photo ? <LabelPhoto blob={photo} className="aspect-[4/3]" /> : undefined}
             info={drawer ? canInfoOf(drawer, picks.length) : undefined}
             onEdit={drawer ? () => setEditing(true) : data.whole?.onEdit}
-            editLabel={data.whole && "기간 · 색 고치기"}
+            editLabel={data.whole && "기간 · 색 수정"}
           />
   );
   const canLeft = pos.left > 2;
@@ -223,7 +224,7 @@ function Shelf({
                   type="button"
                   onClick={() => setEditing(true)}
                   aria-label={`${name} 프로젝트 정보 수정`}
-                  title="정보 고치기"
+                  title="정보 수정"
                   className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                 >
                   <Icon name="edit" />
@@ -396,8 +397,10 @@ export default function DrawerShelves({
   drawers: rawDrawers,
   highlightId,
   add,
+  preview: previewAsked,
 }: {
   add?: ReactNode; // ＋ 새 프로젝트 만들기 (홈)
+  preview?: boolean; // 내 프로젝트가 없을 때: 제목을 "예시 프로젝트 미리보기"로 (D242 · 사용자)
   picks: Pick[];
   drawers: Drawer[];
   highlightId?: string | null;
@@ -509,11 +512,29 @@ export default function DrawerShelves({
   const anyHidden = sampleList.some((d) => hidden.ids.includes(d.id)) || hidden.band;
   const firstSample = shelves.find((x) => x.drawer?.sample && !isHidden(x.drawer))?.id;
   const hasPicks = picks.length > 0; // 자료가 하나도 없으면 상태 · 보기 · 보내기를 숨겨요 (쓸 게 없어서)
+  // 🎁 예시 미리보기 (D242 · 사용자): 내 것이 하나도 없으면 아래 목록은 예시 미리보기예요
+  // - 제목 "예시 프로젝트 미리보기 | 자료 N개" + 설명 한 줄 · 눈 아이콘 없이
+  // - [예시 표시 설정]은 위 둘러보기 칸과 같은 일이라, [자료 복사·이동]은 옮길 곳이 없어서 숨겨요
+  // - 보고 있는 예시가 하나도 없으면 제목 칸까지 통째로 숨겨요
+  const preview = !!previewAsked && minePicks === 0;
+  const shownSamples = sampleList.filter((d) => !isHidden(d));
+  const shownSamplePicks = picks.filter((p) => p.drawerIds.some((id) => shownSamples.some((d) => d.id === id))).length;
+  if (preview && !shownSamples.length) return null;
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       {/* 글자 우선순위 (D234 · 사용자): 제목(18 굵게 · 진하게) > 전체 자료(14 중간 · 조금 연하게) > 숫자(14 보통 · 보조) > 예시 보기(13 보통 · 보조) */}
+      {preview ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center">
+            <h2 className="text-lg font-bold text-neutral-900">예시 프로젝트 미리보기</h2>
+            <span aria-hidden className="mx-4 h-3.5 w-px bg-neutral-200" />
+            <span className="text-sm text-neutral-500">자료 {shownSamplePicks}개</span>
+          </div>
+          <p className="text-[13px] text-neutral-500">예시는 내 프로젝트 수에 들어가지 않아요. 마음껏 눌러 보세요.</p>
+        </div>
+      ) : (
       <div className="flex min-w-0 flex-wrap items-center">
         <h2 className="flex items-baseline gap-1.5 text-lg font-bold text-neutral-900">
           내 프로젝트<span className="text-sm font-normal text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
@@ -535,8 +556,9 @@ export default function DrawerShelves({
           </>
         )}
       </div>
+      )}
       {/* 🎁 예시 숨기기 · 보이기 (D235): [예시 모두 지우기]와 달리 지우지 않고 홈에서만 안 보이게 · 골라서 또는 모두 */}
-      {sampleDrawers > 0 && (
+      {sampleDrawers > 0 && !preview && (
         <button
           type="button"
           onClick={() => setHideAsk("show")}
@@ -584,10 +606,10 @@ export default function DrawerShelves({
             ))}
           </div>}
         </div>
-        {hasPicks && <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />}
+        {hasPicks && !preview && <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />}
         <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
-          {hasPicks && drawers.some((d) => !d.deletedAt) && <MoveMenu />}
+          {hasPicks && !preview && drawers.some((d) => !d.deletedAt) && <MoveMenu />}
           {/* [프로젝트에 담기]는 [＋ 추가하기 ⌄ → 다른 프로젝트에서 가져오기]로 합쳤어요 (D223) */}
           {add}
         </div>
@@ -599,7 +621,7 @@ export default function DrawerShelves({
   const noneFound = statusOn.length > 0 && drawers.length === 0 && (
     <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-neutral-50 px-4 py-12 text-center">
       <p className="font-medium text-neutral-800">고른 상태의 프로젝트가 없어요</p>
-      <button type="button" onClick={() => setStatusOn([])} className="h-9 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 hover:border-neutral-400">
+      <button type="button" onClick={() => setStatusOn([])} className={BTN_SUB}>
         모든 상태 보기
       </button>
     </div>

@@ -71,7 +71,7 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
       <div
         ref={rootRef}
         role="dialog"
-        aria-label="스티커 글 고치기"
+        aria-label="스티커 글 수정"
         className="fixed inset-x-0 bottom-0 z-50 flex max-h-[60dvh] flex-col gap-2 rounded-t-2xl bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}

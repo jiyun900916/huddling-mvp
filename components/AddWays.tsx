@@ -10,16 +10,33 @@ import { MOUSE_ONLY, TOUCH_ONLY, takePhoto, useTouch } from "./camera";
 import PasteItem, { type PasteActions } from "./PasteItem";
 import { isImageFile } from "@/lib/image";
 
-export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & { onDocs: (files: File[]) => void; big?: boolean }) {
+/** list: 홈 만들기 칸 — 한 줄씩 쌓은 목록 (아이콘 · 이름 · 설명 · ＋) (D241 · 사용자 "좀 더 다듬어") */
+export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActions & { onDocs: (files: File[]) => void; big?: boolean; list?: boolean }) {
   const [fail, setFail] = useState("");
   const [photoWay, setPhotoWay] = useState(false); // 📱 폰 [사진] → 사진 찍기 · 사진 올리기 (D233 · 영상은 미뤄요)
   const touch = useTouch();
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
-  const card = `flex items-center rounded-2xl bg-neutral-100 outline-none hover:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-neutral-900 ${
-    big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
+  // D241: 회색 면 → 흰 바탕 + 선 (design.md 6-1 · 7번). 링크 · 이미지 · 문서는 아이콘과 한 줄 설명으로 나눠요
+  const card = `flex items-center rounded-lg border border-neutral-200 bg-white outline-none hover:border-neutral-400 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+    list ? "group min-h-14 w-full gap-3 px-3 py-2 text-left" : big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
   }`;
-  const face = (icon: "clip" | "image" | "camera" | "doc", name: ReactNode, sub: ReactNode, pc = "") => (
+  const face = (icon: "link" | "image" | "camera" | "doc", name: ReactNode, sub: ReactNode, pc = "") =>
+    list ? (
+      <>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-lg text-neutral-700">
+          <Icon name={icon} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-neutral-900">{name}</span>
+          <span className="block truncate text-xs text-neutral-500">
+            {sub}
+            <span className="max-sm:hidden">{pc}</span>
+          </span>
+        </span>
+        <span aria-hidden className="shrink-0 pr-1 text-lg leading-none text-neutral-400 group-hover:text-neutral-900">＋</span>
+      </>
+    ) : (
     <>
       <span className={`leading-none text-neutral-500 ${big ? "text-3xl" : "text-xl"}`}>
         <Icon name={icon} />
@@ -37,20 +54,20 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
   );
 
   return (
-    <div data-addways className={`grid w-full gap-2 ${big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
-      <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} pointer-coarse:order-last`} helpClass={big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
-        {face("clip", "링크·캡처 붙여넣기", "복사한 것 그대로", " · Ctrl+V")}
+    <div data-addways className={`grid w-full gap-2 ${list ? "grid-cols-1" : big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
+      <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} ${list ? "" : "pointer-coarse:order-last"}`} helpClass={list ? "" : big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
+        {face("link", "링크·캡처 붙여넣기", list ? "주소나 캡처를 복사해서 그대로" : "주소를 복사해서 그대로", " · Ctrl+V")}
       </PasteItem>
       <button type="button" aria-expanded={touch ? photoWay : undefined} onClick={() => (touch ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-neutral-900" : ""}`}>
         {face(
           "image",
           <>
-            <span className={MOUSE_ONLY}>{big ? "이미지 올리기" : "이미지"}</span>
+            <span className={MOUSE_ONLY}>{big || list ? "이미지 올리기" : "이미지"}</span>
             <span className={TOUCH_ONLY}>이미지</span>
           </>,
           <>
-            <span className={MOUSE_ONLY}>내 기기에서</span>
-            <span className={TOUCH_ONLY}>사진첩에서</span>
+            <span className={MOUSE_ONLY}>사진 · 캡처 파일</span>
+            <span className={TOUCH_ONLY}>사진첩 · 사진 찍기</span>
           </>,
         )}
       </button>
@@ -58,7 +75,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
         {face(
           "doc",
           <>
-            <span className={MOUSE_ONLY}>{big ? "문서 올리기" : "문서"}</span>
+            <span className={MOUSE_ONLY}>{big || list ? "문서 올리기" : "문서"}</span>
             <span className={TOUCH_ONLY}>문서</span>
           </>,
           "PDF · 한글 · 엑셀",
@@ -99,7 +116,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
         type="file"
         accept="image/*"
         multiple={!big}
-        aria-label="사진 파일 고르기"
+        aria-label="사진 파일 선택"
         hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
@@ -113,7 +130,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big }: PasteActions & 
         ref={docRef}
         type="file"
         multiple
-        aria-label="문서 파일 고르기"
+        aria-label="문서 파일 선택"
         hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];

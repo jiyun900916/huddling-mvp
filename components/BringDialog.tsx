@@ -118,11 +118,11 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
     return (
       <button
         type="button"
-        aria-label={`${label} ${whole ? "모두 빼기" : "모두 고르기"}`}
+        aria-label={`${label} ${whole ? "모두 빼기" : "모두 선택"}`}
         onClick={() => set(picks, source, !whole)}
         className={`ml-auto shrink-0 rounded-full px-3 py-1 text-xs ring-1 ring-inset ${whole ? "bg-sky-600 text-white ring-sky-600" : "text-sky-700 ring-sky-300 hover:bg-sky-50"}`}
       >
-        {whole ? "모두 빼기" : "모두 고르기"}
+        {whole ? "모두 빼기" : "모두 선택"}
       </button>
     );
   };
@@ -356,7 +356,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
               <h3 id="bring-right" className="text-base font-semibold">
                 대상 프로젝트
               </h3>
-              <div role="tablist" aria-label="대상 프로젝트 고르기" className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/70 p-1">
+              <div role="tablist" aria-label="대상 프로젝트 선택" className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/70 p-1">
                 {(
                   [
                     ["old", "기존 프로젝트"],
@@ -659,7 +659,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
             <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="h-11 shrink-0 rounded-xl px-3 text-neutral-600 enabled:hover:bg-neutral-100 disabled:opacity-40">
               선택 해제
             </button>
-            <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-xl bg-ink font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40">
+            <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-lg bg-ink font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40">
               {busy ? (move ? "옮기는 중…" : "담는 중…") : n ? `${where === "new" ? "만들고 " : ""}${n}개 ${move ? "이동하기" : "담기"}` : "자료를 선택하세요"}
             </button>
           </div>

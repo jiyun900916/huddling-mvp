@@ -15,11 +15,12 @@ export function useHiddenSamples() {
     window.addEventListener(EVENT, load);
     return () => window.removeEventListener(EVENT, load);
   }, []);
-  const change = useCallback(async (h: HiddenSamples) => {
+  const change = useCallback(async (next: HiddenSamples) => {
+    const h = { ...next, asked: next.asked ?? hidden.asked }; // 예시 표시 설정에서 저장해도 '물어봤음'은 남겨요 (D240)
     setHidden(h);
     await setHiddenSamples(h);
     window.dispatchEvent(new Event(EVENT));
-  }, []);
+  }, [hidden.asked]);
   // 🧭 따라 하기 중에는 연습할 예시를 숨겼어도 보여요 (D239)
   const shown = tourShown.size ? { ...hidden, ids: hidden.ids.filter((id) => !tourShown.has(id)) } : hidden;
   return [shown, change] as const;

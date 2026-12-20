@@ -241,7 +241,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                     aria-label={`${c} 빼기`}
                     title="이 색 빼기"
                     onClick={() => takeOut({ r, i })}
-                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-red-600"
+                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-ink"
                   >
                     －
                   </button>
@@ -260,11 +260,11 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
               const at = r - uses.length;
               const gone = sets[at];
               savePalettes(sets.filter((_, i) => i !== at), on);
-              showUndo(`‘${gone.name}’ 팔레트를 지웠어요`, () => savePalettes(putAt(nowPalettes().sets, at, gone), on));
+              showUndo(`‘${gone.name}’ 팔레트를 삭제했어요`, () => savePalettes(putAt(nowPalettes().sets, at, gone), on));
             }}
-            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-red-600 hover:underline"
+            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-neutral-600 hover:underline"
           >
-            지우기
+            삭제
           </button>
         ) : (
           <button

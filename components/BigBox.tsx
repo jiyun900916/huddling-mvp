@@ -7,11 +7,13 @@ import { useRef } from "react";
 import Icon from "./Icon";
 import { ToolArrow } from "./ToolSelect";
 import type { Drawer } from "@/lib/types";
+import { scopeName } from "./StatusFilter";
 import { toPickableUrl } from "@/lib/url";
 
 export default function BigBox({
   query,
   onQuery,
+  onClear,
   onDig,
   onUrl,
   drawers,
@@ -20,6 +22,7 @@ export default function BigBox({
 }: {
   query: string;
   onQuery: (text: string) => void;
+  onClear?: () => void; // ✕: 찾기를 끝내고 원래 목록으로 (D240 · 폰에는 Esc가 없어요)
   onDig: (text: string) => void; // Enter로 찾기를 마칠 때 (최근 디그에 남겨요)
   onUrl: (url: string) => void; // 주소를 쳐 넣고 Enter를 누르면 바로 담아요
   drawers: Drawer[];
@@ -27,7 +30,7 @@ export default function BigBox({
   onScope: (id: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const where = drawers.find((d) => d.id === scope)?.name ?? "전체";
+  const where = scopeName(scope, drawers) ?? "전체";
 
   return (
     <div data-bigbox className="flex h-14 w-full max-w-2xl items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 shadow-sm transition focus-within:border-neutral-900 focus-within:shadow-md">
@@ -45,6 +48,7 @@ export default function BigBox({
               className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base text-neutral-900 opacity-0"
             >
               <option value="all">전체</option>
+              {/* 상태별로 보기는 프로젝트 목록의 상태 필터가 맡아요 (사용자) */}
               {drawers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -69,13 +73,29 @@ export default function BigBox({
           }
           if (e.key === "Escape" && query) {
             e.preventDefault();
-            onQuery(""); // Esc = 찾기 지우고 원래 목록
+            if (onClear) onClear();
+            else onQuery(""); // Esc = 찾기 지우고 원래 목록
           }
         }}
         aria-label={`${where}에서 찾기`}
         placeholder={`${where}에서 찾기`}
         className="min-w-0 flex-1 text-ellipsis bg-transparent px-3 text-base outline-none placeholder:text-neutral-400"
       />
+      {query && (
+        <button
+          type="button"
+          aria-label="검색어 삭제"
+          title="검색어 삭제"
+          onClick={() => {
+            if (onClear) onClear();
+            else onQuery("");
+            inputRef.current?.focus();
+          }}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
+        >
+          <Icon name="close" />
+        </button>
+      )}
       <button
         type="button"
         aria-label="찾기"

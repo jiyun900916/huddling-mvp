@@ -93,13 +93,14 @@ const undoable = (drawerId: string, said: string, fix: (s: Sched) => Sched) =>
     opened.get(drawerId)?.(back);
   });
 
-export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
+/** focusDay · focusTask: 🔎 찾기에서 눌러 왔을 때 그 날 · 그 일을 골라 둬요 (D240) */
+export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawer: Drawer; picks: Pick[]; focusDay?: string; focusTask?: string }) {
   const today = iso(new Date());
   const [sched, setSched] = useState<Sched | null>(null);
-  const [month, setMonth] = useState(() => today.slice(0, 7) + "-01");
+  const [month, setMonth] = useState(() => (focusDay ?? today).slice(0, 7) + "-01");
   const [view, setView] = useState<"month" | "gantt" | "todo">("month");
-  const [selTask, setSelTask] = useState<string | null>(null);
-  const [selDay, setSelDay] = useState<string>(today);
+  const [selTask, setSelTask] = useState<string | null>(focusTask ?? null);
+  const [selDay, setSelDay] = useState<string>(focusDay ?? today);
   const [live, setLive] = useState<Drag | null>(null);
   const [pending, setPending] = useState<{ range: DateRange; which: Which } | null>(null);
   const [newName, setNewName] = useState("");
@@ -134,7 +135,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
     setSelTask(null);
     const at = tasks.findIndex((t) => t.id === id);
     const gone = tasks[at];
-    if (gone) undoable(drawer.id, `‘${gone.name}’ 일을 지웠어요`, (s) => ({ ...s, tasks: putAt(s.tasks, at, gone) }));
+    if (gone) undoable(drawer.id, `‘${gone.name}’ 일을 삭제했어요`, (s) => ({ ...s, tasks: putAt(s.tasks, at, gone) }));
   };
   /** 날짜를 옮기거나 지워요. 원래 날짜로 되돌릴 수 있어요 (D148) */
   const moveDates = (id: string, which: Which, range: DateRange | null) => {
@@ -142,7 +143,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
     patchTask(id, { [which]: range });
     const was = t?.[which];
     if (!t || !was || (range && range.start === was.start && range.end === was.end)) return;
-    undoable(drawer.id, `‘${t.name}’ 날짜를 ${range ? "옮겼어요" : "지웠어요"}`, (s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, [which]: was } : x)) }));
+    undoable(drawer.id, `‘${t.name}’ 날짜를 ${range ? "옮겼어요" : "삭제했어요"}`, (s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, [which]: was } : x)) }));
   };
   const addTask = (name: string, which: Which | null, range: DateRange | null) => {
     if (!sched) return;
@@ -190,7 +191,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
   };
   const addCheck = (day: string, item: DayCheck) => setChecks(day, [...kept(day), item]);
   const removeCheck = (day: string, item: DayCheck) => {
-    if (item.ask) return changeAsk(item, () => null, `‘${item.text}’ 수정 요청을 지웠어요`);
+    if (item.ask) return changeAsk(item, () => null, `‘${item.text}’ 수정 요청을 삭제했어요`);
     const was = kept(day);
     const id = item.id;
     const at = was.findIndex((c) => c.id === id);
@@ -198,12 +199,12 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
       // 자동 할 일: 다시 채우지 않게 적어 둬요
       const key = item.auto;
       save({ ...sched, days: { ...sched.days, ...(at < 0 ? {} : { [day]: was.filter((c) => c.id !== id) }) }, skip: [...(sched.skip ?? []), key] });
-      undoable(drawer.id, `‘${item.text}’ 할 일을 지웠어요`, (s) => ({ ...s, skip: (s.skip ?? []).filter((k) => k !== key), ...(at < 0 ? {} : { days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }) }));
+      undoable(drawer.id, `‘${item.text}’ 할 일을 삭제했어요`, (s) => ({ ...s, skip: (s.skip ?? []).filter((k) => k !== key), ...(at < 0 ? {} : { days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }) }));
       return;
     }
     if (at < 0) return;
     setChecks(day, was.filter((c) => c.id !== id));
-    undoable(drawer.id, `‘${was[at].text}’ 할 일을 지웠어요`, (s) => ({ ...s, days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }));
+    undoable(drawer.id, `‘${was[at].text}’ 할 일을 삭제했어요`, (s) => ({ ...s, days: { ...s.days, [day]: putAt(s.days[day] ?? [], at, was[at]) } }));
   };
   const moveCheck = (from: string, to: string, item: DayCheck) => {
     if (item.ask) return from !== to && changeAsk(item, (l) => ({ ...l, due: to })); // 옮기면 기한이 바뀌어요
@@ -437,7 +438,7 @@ export default function Schedule({ drawer, picks }: { drawer: Drawer; picks: Pic
 
       {/* 드래그한 기간 → 새 일 또는 있는 일에 넣기 */}
       {pending && (
-        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 넣기">
+        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 추가">
           <div className="mb-2 flex items-center gap-2">
             <p className="font-semibold"><Icon name="pin" /> {rangeText(pending.range)}</p>
             <span className="text-xs text-neutral-500">{diff(pending.range.start, pending.range.end) + 1}일</span>
@@ -821,8 +822,8 @@ function DateRow({
       <p className="mb-1 flex items-center text-xs font-medium text-neutral-500">
         {label}
         {range && (
-          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-neutral-500 hover:text-red-600 hover:underline">
-            지우기
+          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-neutral-500 hover:text-neutral-900 hover:underline">
+            삭제
           </button>
         )}
       </p>
@@ -834,7 +835,7 @@ function DateRow({
         </div>
       ) : (
         <button type="button" onClick={onAdd} className="text-sm text-neutral-600 hover:underline">
-          ＋ {label} 넣기
+          ＋ {label} 추가
         </button>
       )}
     </div>
@@ -875,7 +876,7 @@ function TaskEditor({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
-        <p className="text-sm font-semibold">일 고치기</p>
+        <p className="text-sm font-semibold">일 수정</p>
         <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
           ✕
         </button>
@@ -933,10 +934,10 @@ function TaskEditor({
           })()}
         </p>
       )}
-      <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50">
-        <Icon name="trash" /> 이 일 지우기
+      <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100">
+        <Icon name="trash" /> 이 일 삭제
       </button>
-      <p className="text-[11px] text-neutral-500">막대를 고른 채 Delete 키로도 지워요</p>
+      <p className="text-[11px] text-neutral-500">막대를 고른 채 Delete 키로도 삭제해요</p>
     </div>
   );
 }
@@ -1012,7 +1013,7 @@ function DayPanel({
               <div className="flex items-center gap-2">
                 <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-ink" />
                 <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} src={rows.find((r) => r.item.id === c.id)?.src} onPatch={onPatch} onRemove={() => onRemove(c)} />
-                <button type="button" aria-label={`${c.text} 지우기`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-red-600">
+                <button type="button" aria-label={`${c.text} 삭제`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-neutral-900">
                   ✕
                 </button>
               </div>

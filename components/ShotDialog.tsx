@@ -159,7 +159,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
           <button type="button" disabled={busy || !shot} onClick={() => void copy()} className={side}>
             복사
           </button>
-          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-xl bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-40">
+          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-40">
             이미지 저장
           </button>
         </div>

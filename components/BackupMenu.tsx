@@ -119,8 +119,8 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-xl bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500">
-                {on.length ? `${on.length}개 백업` : "프로젝트를 골라 주세요"}
+              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500">
+                {on.length ? `${on.length}개 백업` : "프로젝트를 선택해 주세요"}
               </button>
             </div>
           )}

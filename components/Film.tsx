@@ -97,8 +97,8 @@ export function FilmCanister({
         <button
           type="button"
           onClick={onEdit}
-          aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${info || photo ? "고치기" : "적기"}`}
-          title={editLabel ?? (info || photo ? "정보 고치기" : "정보 적기")}
+          aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${info || photo ? "수정" : "적기"}`}
+          title={editLabel ?? (info || photo ? "정보 수정" : "정보 적기")}
           className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
           <Icon name="edit" />
@@ -126,8 +126,9 @@ export function CanLabel({ name, photo, info, sub }: { name: string; photo?: Rea
   );
 }
 
-export function FilmCan({ color, own, size = "sm" }: { color: string; own?: boolean; size?: "sm" | "md" }) {
-  return <span aria-hidden className={`inline-block shrink-0 rounded-[4px] ${size === "md" ? "h-5 w-4" : "h-4 w-3"}`} style={{ background: spotColor(color, own) }} />;
+export function FilmCan({ color, own, size = "sm" }: { color: string; own?: boolean; size?: "sm" | "md" | "sq" }) {
+  // sq: 프로젝트 제목 줄 16×16 (D240 시안)
+  return <span aria-hidden className={`inline-block shrink-0 rounded-[4px] ${size === "sq" ? "h-4 w-4" : size === "md" ? "h-5 w-4" : "h-4 w-3"}`} style={{ background: spotColor(color, own) }} />;
 }
 
 // 구멍 줄: 폰은 작게, 넓은 화면은 조금 크게

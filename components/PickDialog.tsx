@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // 픽하기 창 (slices S1 · S7, decisions D24 · D25)
 // 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
@@ -34,7 +35,7 @@ function nameMatches(name: string, q: string) {
 }
 
 /** 큰 창으로 들어온 것: 링크 · 사진(캡처) · 문서 파일들 */
-export type Incoming = { kind: "link"; url: string } | { kind: "image"; file: Blob } | { kind: "docs"; files: File[] };
+export type Incoming = { kind: "link"; url: string; memo?: string /* 공유문에서 링크 말고 남은 글 (D240) */ } | { kind: "image"; file: Blob } | { kind: "docs"; files: File[] };
 
 export default function PickDialog({
   incoming,
@@ -51,7 +52,7 @@ export default function PickDialog({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
-  const [memo, setMemo] = useState("");
+  const [memo, setMemo] = useState(incoming.kind === "link" ? (incoming.memo ?? "").slice(0, 200) : "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const saveRef = useRef<HTMLButtonElement>(null);
@@ -225,7 +226,7 @@ export default function PickDialog({
         drawerId = drawer?.id ?? null;
       }
       if (!drawerId || !drawer) {
-        setError(noDrawers ? "첫 프로젝트 이름을 지어 주세요." : "프로젝트를 골라 주세요.");
+        setError(noDrawers ? "첫 프로젝트 이름을 지어 주세요." : "프로젝트를 선택해 주세요.");
         return;
       }
       if (!saveAnyway && dupTarget) {
@@ -358,7 +359,7 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+                className={BTN_TEXT}
               >
                 닫기
               </button>
@@ -523,7 +524,7 @@ export default function PickDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+            className={BTN_TEXT}
           >
             닫기
           </button>
@@ -532,7 +533,7 @@ export default function PickDialog({
             type="button"
             onClick={() => void save()}
             disabled={saving}
-            className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50"
+            className={BTN_MAIN}
           >
             {saving ? "담는 중…" : "저장"}
           </button>

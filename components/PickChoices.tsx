@@ -93,7 +93,7 @@ function Row({ pick, on, onClick }: One) {
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${pickLabel(pick)} 고르기`}
+      aria-label={`${pickLabel(pick)} 선택`}
       title={pickLabel(pick)}
       onClick={onClick}
       className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "bg-sky-50" : "hover:bg-neutral-50"}`}
@@ -122,7 +122,7 @@ function Card({ pick, on, onClick }: One) {
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${pickLabel(pick)} 고르기`}
+      aria-label={`${pickLabel(pick)} 선택`}
       title={pickLabel(pick)}
       onClick={onClick}
       className={`relative block aspect-square w-full overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "ring-4 ring-sky-500" : "ring-1 ring-black/5"}`}

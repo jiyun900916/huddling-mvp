@@ -28,7 +28,7 @@ export default function AddHere({ drawerId, stage, what, className, onAdded, tel
         type="file"
         multiple
         accept={stage === "doc" ? undefined : "image/*"}
-        aria-label={`${what} 파일 고르기`}
+        aria-label={`${what} 파일 선택`}
         className="hidden"
         onChange={async (e) => {
           const files = [...(e.target.files ?? [])];

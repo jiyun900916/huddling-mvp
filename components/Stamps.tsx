@@ -252,7 +252,7 @@ export function StampBar({
             tabIndex={tabIndex}
             aria-pressed={wipe === on}
             onClick={() => onWipe(on)}
-            className={`h-7 whitespace-nowrap rounded-md px-2.5 text-xs ${wipe === on ? `bg-white font-semibold shadow-sm ${on ? "text-red-600" : "text-neutral-900"}` : "text-neutral-600 hover:text-neutral-900"}`}
+            className={`h-7 whitespace-nowrap rounded-md px-2.5 text-xs ${wipe === on ? `bg-white font-semibold shadow-sm text-neutral-900` : "text-neutral-600 hover:text-neutral-900"}`}
           >
             {label}
           </button>
@@ -284,7 +284,7 @@ export function StampBar({
                 aria-label={`내 도장 ${m.text || "빈 도장"} 빼기`}
                 title="목록에서 빼기"
                 onClick={() => drop(i)}
-                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-red-500 hover:text-white hover:ring-red-500"
+                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-ink hover:text-white hover:ring-ink"
               >
                 −
               </button>
@@ -327,8 +327,8 @@ export function StampBar({
             <button
               type="button"
               tabIndex={tabIndex}
-              aria-label="아이콘 · 이모지 넣기"
-              title="아이콘 · 이모지 넣기"
+              aria-label="아이콘 · 이모지 추가"
+              title="아이콘 · 이모지 추가"
               aria-expanded={picking}
               onClick={() => setPicking(!picking)}
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${picking ? "bg-sky-50 ring-2 ring-sky-500" : "bg-neutral-100 hover:bg-neutral-200"}`}
@@ -351,7 +351,7 @@ export function StampBar({
                   type="button"
                   tabIndex={tabIndex}
                   disabled={full}
-                  aria-label={`${ch} 넣기`}
+                  aria-label={`${ch} 추가`}
                   onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()} // 글자 칸에서 쓰던 자리를 잃지 않게
                   onClick={() => put(ch)}

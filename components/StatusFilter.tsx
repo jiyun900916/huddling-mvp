@@ -4,6 +4,7 @@
 // - 프로젝트가 있는 상태만 먼저 보여 주고, 나머지는 [프로젝트 없는 상태 보기]에 접어 둬요 (순서 · 색은 보드와 같아요)
 // - 아무것도 안 고르면 = 모든 상태 (전체 · 미지정 묶음도 보여요)
 
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { GROUPS, StateIcon, stateName, stateTextColor } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
@@ -11,6 +12,14 @@ import type { Drawer, WorkState } from "@/lib/types";
 
 export type StatusKey = WorkState | "none";
 export const statusOf = (d: Drawer): StatusKey => d.status ?? "none";
+// 🔎 찾을 곳 (D128): "all" · 프로젝트 id
+/** 찾을 곳에 든 프로젝트 id. 전체면 null · 없는 곳이면 빈 묶음 */
+export function scopeIds(scope: string, drawers: Drawer[]): Set<string> | null {
+  if (scope === "all") return null;
+  return new Set(drawers.some((d) => d.id === scope) ? [scope] : []);
+}
+/** 찾을 곳 이름: 프로젝트 이름 · 전체면 undefined */
+export const scopeName = (scope: string, drawers: Drawer[]) => drawers.find((d) => d.id === scope)?.name;
 
 export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawer[]; on: StatusKey[]; onChange: (next: StatusKey[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -59,7 +68,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`상태로 거르기: ${label}`}
+        aria-label={`상태 필터: ${label}`}
         onClick={() => {
           const r = box.current?.getBoundingClientRect();
           setToRight(!!r && r.right - 240 < 8);
@@ -71,9 +80,21 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
       >
         {on.length === 1 && <StateIcon state={on[0]} size={14} />}
         <span className="max-w-32 truncate" style={on.length === 1 ? { color: stateTextColor(on[0]) } : undefined}>{on.length ? label : "상태"}</span>
-        {on.length > 0 && <span className="sr-only">로 거르는 중</span>}
+        {on.length > 0 && <span className="sr-only"> 필터 적용 중</span>}
         <ToolArrow up={open} />
       </button>
+      {/* ✕ 상태 필터 해제: 메뉴를 열지 않고 바로 모든 상태로 (D240) */}
+      {on.length > 0 && !open && (
+        <button
+          type="button"
+          aria-label="상태 필터 해제"
+          title="상태 필터 해제"
+          onClick={() => onChange([])}
+          className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-neutral-700 text-[10px] text-white ring-2 ring-white hover:bg-ink"
+        >
+          <Icon name="close" />
+        </button>
+      )}
       {open && (
         <div role="group" aria-label="보고 싶은 상태" className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1rem)] rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm shadow-xl max-sm:left-0 max-sm:right-auto ${toRight ? "left-0" : "right-0"}`}>
           <button

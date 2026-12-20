@@ -1,16 +1,20 @@
 "use client";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
+// D241 (사용자): 내 프로젝트가 없을 때(첫 방문 · 예시만 · 모두 삭제)는 창 없이 홈에서 바로 만들어요 — NewProjectInline.
+//   자료를 추가하면 버튼 자리가 미리보기로 바뀌어요. 내 프로젝트가 하나라도 생기면 이 칸은 사라지고 [＋ 새 프로젝트] 창을 써요
 
 import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import CloseX from "./CloseX";
 import AddWays from "./AddWays";
 import Icon, { type IconName } from "./Icon";
 import { addFiles } from "./addFiles";
 import { createDrawer, listDrawers, savePick } from "@/lib/store";
 import LenHint from "./LenHint";
+import { useObjectUrl } from "./useObjectUrl";
 
 type First = { icon: IconName; name: string } & ({ url: string } | { image: File } | { doc: File });
 
@@ -26,19 +30,14 @@ export default function NewProject() {
   );
 }
 
-export function NewProjectDialog({ onClose }: { onClose: () => void }) {
+/** 창과 홈 칸이 함께 쓰는 만들기 손잡이 */
+function useMaker(onMade?: () => void) {
   const [name, setName] = useState("");
   const [items, setItems] = useState<First[]>([]);
   const [fail, setFail] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const add = (...more: First[]) => setItems((was) => [...was, ...more]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   async function make() {
     const want = name.trim();
@@ -58,12 +57,36 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       if (images.length) await addFiles(images, { drawerId: id, stage: "ref" });
       if (docs.length) await addFiles(docs, { drawerId: id, stage: "doc" });
       router.push(`/drawer/${id}`);
-      onClose(); // 리모컨에서 열면 화면이 바뀌어도 창이 남아서 직접 닫아요 (D139)
+      onMade?.(); // 리모컨에서 열면 화면이 바뀌어도 창이 남아서 직접 닫아요 (D139)
     } catch {
       setFail(failNote("new-project", "만들지 못했어요. 다시 눌러 주세요."));
       setBusy(false);
     }
   }
+
+  const ways = (list?: boolean) => (
+    <AddWays
+      list={list}
+      onUrl={(url) => add({ icon: "link", name: url, url })}
+      onImage={(file) => {
+        const image = file instanceof File ? file : new File([file], "캡처.png", { type: file.type });
+        add({ icon: "image", name: image.name, image });
+      }}
+      onDocs={(files) => add(...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc })))}
+    />
+  );
+  const drop = (i: number) => setItems((was) => was.filter((_, k) => k !== i));
+  return { name, setName, items, drop, fail, busy, make, ways };
+}
+
+export function NewProjectDialog({ onClose }: { onClose: () => void }) {
+  const { name, setName, items, drop, fail, busy, make, ways } = useMaker(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
     <div
@@ -72,14 +95,11 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <form
+      {/* 안의 [링크·캡처 붙여넣기]가 자기 form을 가져서 바깥은 form이 아니에요 — 이름 칸 Enter로 만들어요 */}
+      <div
         role="dialog"
         aria-modal="true"
         aria-label="새 프로젝트 만들기"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void make();
-        }}
         className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between gap-2">
@@ -95,6 +115,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           value={name}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void make()}
           placeholder="예: 브랜드 리뉴얼"
           className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900"
         />
@@ -102,21 +123,14 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         <p className="mb-2 mt-5 text-sm font-medium">
           자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
         </p>
-        <AddWays
-          onUrl={(url) => add({ icon: "link", name: url, url })}
-          onImage={(file) => {
-            const image = file instanceof File ? file : new File([file], "캡처.png", { type: file.type });
-            add({ icon: "image", name: image.name, image });
-          }}
-          onDocs={(files) => add(...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc })))}
-        />
+        {ways()}
         {items.length > 0 && (
           <ul aria-label="넣을 자료" className="mt-3 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm text-neutral-700">
             {items.map((it, i) => (
               <li key={i} className="flex items-center gap-2 rounded-lg bg-neutral-50 py-1 pl-3 pr-1">
                 <Icon name={it.icon} />
                 <span className="min-w-0 flex-1 truncate">{it.name}</span>
-                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setItems(items.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
+                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => drop(i)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
                   ✕
                 </button>
               </li>
@@ -127,14 +141,121 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           {fail}
         </p>
         <div className="mt-2 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>
-          <button type="submit" disabled={!name.trim() || busy} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40">
+          <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} className={BTN_MAIN}>
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>
-      </form>
+      </div>
+    </div>
+  );
+}
+
+const KIND: Partial<Record<IconName, string>> = { image: "이미지", link: "링크", doc: "문서" };
+
+/** 미리보기 한 칸 — 이미지는 그림, 문서 · 링크는 아이콘과 이름 */
+function Preview({ it, onDrop }: { it: First; onDrop: () => void }) {
+  const url = useObjectUrl("image" in it ? it.image : null);
+  return (
+    <li title={it.name} className="relative aspect-square overflow-hidden rounded-lg border border-neutral-200 bg-white">
+      <span className="sr-only">{it.name}</span>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 pb-7 pt-3 text-neutral-600">
+          <Icon name={it.icon} className="text-xl" />
+          <span className="line-clamp-2 break-all text-center text-[11px] leading-tight">{it.name.replace(/^https?:\/\/(www\.)?/, "")}</span>
+        </div>
+      )}
+      <span className="absolute bottom-1.5 left-1.5 rounded bg-white/95 px-1.5 py-px text-[11px] font-medium leading-4 text-neutral-700 ring-1 ring-neutral-200">{KIND[it.icon] ?? "자료"}</span>
+      <button type="button" aria-label={`${it.name} 빼기`} onClick={onDrop} className="absolute right-0 top-0 grid h-9 w-9 place-items-center text-neutral-700">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-white/95 text-xs shadow ring-1 ring-neutral-200">✕</span>
+      </button>
+    </li>
+  );
+}
+
+/** D241 · 내 프로젝트가 없을 때 홈에서 바로 만드는 칸 */
+export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?: ReactNode; aside?: ReactNode }) {
+  const { name, setName, items, drop, fail, busy, make, ways } = useMaker();
+  const [more, setMore] = useState(false);
+  const [had, setHad] = useState(0);
+  // 자료를 새로 넣으면 버튼 칸을 접고 미리보기만 보여요 ([＋ 더 추가]로 다시 펼쳐요)
+  if (items.length !== had) {
+    setHad(items.length);
+    if (items.length > had) setMore(false);
+  }
+  const count = (k: IconName) => items.filter((it) => it.icon === k).length;
+  return (
+    <div className={`grid w-full gap-3 ${aside ? "max-w-5xl sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]" : "max-w-2xl"}`}>
+    <section
+      aria-label="새 프로젝트 만들기"
+      className="flex min-w-0 flex-col gap-5 rounded-xl border border-neutral-200 bg-white p-4 text-left sm:p-6"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
+        {sub && <p className="text-[13px] text-neutral-500">{sub}</p>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <label className="text-sm font-medium" htmlFor="home-project-name">
+          프로젝트 이름
+        </label>
+        <input
+          id="home-project-name"
+          value={name}
+          maxLength={40}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void make()}
+          placeholder="예: 브랜드 리뉴얼"
+          className="h-11 w-full rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:h-10"
+        />
+        <LenHint value={name} kind="title" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">
+          자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
+        </p>
+        {items.length > 0 && (
+          <p className="text-[13px] text-neutral-500">
+            넣은 자료: 이미지 {count("image")} · 링크 {count("link")} · 문서 {count("doc")}
+          </p>
+        )}
+        {items.length > 0 && (
+          <ul aria-label="넣을 자료" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {items.map((it, i) => (
+              <Preview key={i} it={it} onDrop={() => drop(i)} />
+            ))}
+            {!more && (
+              <li className="aspect-square">
+                <button
+                  type="button"
+                  onClick={() => setMore(true)}
+                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-300 text-[13px] text-neutral-600 hover:border-neutral-500 hover:text-neutral-900"
+                >
+                  <span className="text-lg leading-none">＋</span>더 추가
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+        {(items.length === 0 || more) && ways(true)}
+      </div>
+      {fail && (
+        <p role="alert" className="text-sm text-red-600">
+          {fail}
+        </p>
+      )}
+      {/* 만들기는 칸 맨 아래 (옆 둘러보기 칸과 높이가 달라도 빈 곳이 버튼 아래에 남지 않게) */}
+      <div className="mt-auto flex justify-end border-t border-neutral-100 pt-4">
+        <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} className={`${BTN_MAIN} max-sm:w-full`}>
+          {busy ? "만드는 중…" : "만들기"}
+        </button>
+      </div>
+    </section>
+    {aside}
     </div>
   );
 }

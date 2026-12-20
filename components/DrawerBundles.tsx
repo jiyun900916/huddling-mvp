@@ -215,7 +215,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
             type="file"
             accept="image/*"
             hidden
-            aria-label="홈 카드 썸네일 고르기"
+            aria-label="홈 카드 썸네일 선택"
             onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
@@ -477,7 +477,7 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
                   }}
                   className={btn}
                 >
-                  ↺ 올린 이미지 지우기
+                  ↺ 올린 이미지 삭제
                 </button>
               )}
             </div>
@@ -485,7 +485,7 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
           {photos.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-medium text-neutral-500">
-                <Icon name="image" /> 이 프로젝트 사진에서 고르기
+                <Icon name="image" /> 이 프로젝트 사진에서 선택
               </p>
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="group" aria-label="프로젝트 사진">
                 {photos.map((p) => (

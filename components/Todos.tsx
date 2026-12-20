@@ -110,8 +110,8 @@ function RowMore({ label, onRemove, onDetail }: { label: string; onRemove: () =>
               상세 설정
             </button>
           )}
-          <button type="button" role="menuitem" aria-label={`${label} 지우기`} onClick={onRemove} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-red-600 hover:bg-red-50">
-            지우기
+          <button type="button" role="menuitem" aria-label={`${label} 삭제`} onClick={onRemove} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-neutral-700 hover:bg-neutral-100">
+            삭제
           </button>
         </span>
       )}
@@ -627,7 +627,7 @@ export function TodoBoard({
                   return (
                     picks.length > 0 && (
                       <select aria-label={`${item.text} 연결된 자료`} value="" onChange={(e) => e.target.value && onPatch(d, { ...item, link: e.target.value })} className="h-6 max-w-48 rounded bg-neutral-100 px-1 text-xs text-neutral-600 outline-none">
-                        <option value="">{item.link ? "지운 자료 · 다시 고르기" : "＋ 자료 연결"}</option>
+                        <option value="">{item.link ? "삭제한 자료 · 다시 선택" : "＋ 자료 연결"}</option>
                         {picks.map((x) => <option key={x.id} value={x.id}>{pickName(x)}</option>)}
                       </select>
                     )

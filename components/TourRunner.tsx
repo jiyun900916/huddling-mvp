@@ -214,7 +214,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           <>
             <p className="text-sm text-neutral-700">{error}</p>
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onEnd} className="rounded-xl bg-ink px-4 py-2 text-sm text-white">
+              <button type="button" onClick={onEnd} className="rounded-lg bg-ink px-4 py-2 text-sm text-white">
                 닫기
               </button>
             </div>
@@ -230,14 +230,14 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
               <button
                 type="button"
                 onClick={onAgain}
-                className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200"
+                className="flex-1 rounded-lg py-2.5 text-sm text-neutral-600 hover:bg-neutral-100"
               >
                 다시 하기
               </button>
               <button type="button" onClick={onList} className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200">
                 다른 연습 보기
               </button>
-              <button type="button" onClick={onEnd} className="flex-1 rounded-xl bg-ink py-2.5 text-sm text-white hover:bg-ink-soft">
+              <button type="button" onClick={onEnd} className="flex-1 rounded-lg bg-ink py-2.5 text-sm text-white hover:bg-ink-soft">
                 {endLabel ?? "닫기"}
               </button>
             </div>

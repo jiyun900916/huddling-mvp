@@ -624,8 +624,8 @@ export function ColorMaker({
                 )}
                 <button
                   type="button"
-                  aria-label={askSet === si ? "팔레트 정말 지우기" : "팔레트 지우기"}
-                  title="팔레트 지우기"
+                  aria-label={askSet === si ? "팔레트 정말 삭제" : "팔레트 삭제"}
+                  title="팔레트 삭제"
                   onBlur={() => setAskSet(null)}
                   onClick={() => {
                     if (s.colors.length && askSet !== si) return setAskSet(si);
@@ -635,11 +635,11 @@ export function ColorMaker({
                     setNameText("");
                     const name = nameOf(sets, si);
                     savePalettes(sets.filter((_, i) => i !== si), si);
-                    showUndo(`‘${name}’ 팔레트를 지웠어요`, () => savePalettes(putAt(nowPalettes().sets, si, s), si));
+                    showUndo(`‘${name}’ 팔레트를 삭제했어요`, () => savePalettes(putAt(nowPalettes().sets, si, s), si));
                   }}
-                  className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-red-600 px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
+                  className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-ink px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
                 >
-                  {askSet === si ? "지우기" : "－"}
+                  {askSet === si ? "삭제" : "－"}
                 </button>
               </div>
               <div className="flex items-center gap-1.5">
@@ -649,7 +649,7 @@ export function ColorMaker({
                     <button
                       key={c}
                       type="button"
-                      aria-label={`내 팔레트 ${c} 고르기`}
+                      aria-label={`내 팔레트 ${c} 선택`}
                       aria-pressed={picked}
                       title={c}
                       onClick={() => {
@@ -729,7 +729,7 @@ export function ColorMaker({
             <Icon name="drop" /> 스포이드
           </button>
         )}
-        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-full bg-ink text-sm font-medium text-white hover:bg-ink-soft">
+        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-lg bg-ink text-sm font-medium text-white hover:bg-ink-soft">
           이 색 쓰기
         </button>
       </div>

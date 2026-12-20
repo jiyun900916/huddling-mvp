@@ -94,7 +94,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         setBackup(b);
         if (!b.partial) setPlan(await previewRestore(b).catch(() => null));
       })
-      .catch((e) => alive && setError(e instanceof BackupError ? e.message : "파일을 읽지 못했어요. 다시 골라 주세요."));
+      .catch((e) => alive && setError(e instanceof BackupError ? e.message : "파일을 읽지 못했어요. 다시 선택해 주세요."));
     return () => {
       alive = false;
     };
@@ -136,7 +136,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
     }
   };
 
-  const strong = "w-full rounded-xl bg-ink py-2.5 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50";
+  const strong = "w-full rounded-lg bg-ink py-2.5 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50";
   const way = "flex w-full flex-col gap-0.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-left hover:border-neutral-500 disabled:opacity-50";
 
   return (
@@ -172,10 +172,10 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
               <span className="text-neutral-500">바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받아요.</span>
             </p>
             <div className="flex gap-2">
-              <button type="button" disabled={!!busy} onClick={() => setSure(null)} className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-neutral-700 hover:bg-neutral-200 disabled:opacity-50">
+              <button type="button" disabled={!!busy} onClick={() => setSure(null)} className="flex-1 rounded-lg py-2.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-50">
                 그만두기
               </button>
-              <button type="button" disabled={!!busy} onClick={() => void run("replace")} className="flex-1 rounded-xl bg-red-600 py-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-50">
+              <button type="button" disabled={!!busy} onClick={() => void run("replace")} className="flex-1 rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-50">
                 {busy ? "잠깐만요…" : "모두 바꾸기"}
               </button>
             </div>
@@ -260,7 +260,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
             {more && (
               <div className="flex flex-col gap-2">
                 <button type="button" disabled={!!busy} onClick={() => void run("aside")} className={way}>
-                  <span className="font-medium">따로 넣기</span>
+                  <span className="font-medium">따로 추가</span>
                   <span className="text-xs text-neutral-500">새 프로젝트에 자료만 넣어요 · 보드와 일정은 빼고</span>
                 </button>
                 <button type="button" disabled={!!busy} onClick={() => void countPicks().then(setSure)} className={way}>

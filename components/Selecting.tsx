@@ -51,7 +51,7 @@ export function SelectCover({ pick }: { pick: Pick }) {
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${pickLabel(pick)} 고르기`}
+      aria-label={`${pickLabel(pick)} 선택`}
       data-select-id={pick.id}
       data-no-hold
       onClick={(e) => {
@@ -273,7 +273,7 @@ function SelectBar() {
       )}
       {/* 📂 이동 · 복사가 같이 쓰는 프로젝트 고르기 (D145) */}
       {n > 0 && open && (
-        <div role="group" aria-label={open === "move" ? "이동할 프로젝트 고르기" : "복사할 프로젝트 고르기"} className="rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
+        <div role="group" aria-label={open === "move" ? "이동할 프로젝트 선택" : "복사할 프로젝트 선택"} className="rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
           <p className="px-2 pb-2 pt-1">
             <b className="font-medium">{open === "move" ? "어디로 이동할까요?" : bring ? "어느 프로젝트에 담을까요?" : "어디에 복사할까요?"}</b>
             <span className="ml-2 text-xs text-neutral-500">{open === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>

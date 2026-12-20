@@ -225,7 +225,7 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
       <button type="button" onClick={() => all(false)} className={btn}>
         도형 모두
       </button>
-      {!picked.length && <span className="text-xs text-neutral-500">스티커에서 색을 바꿀 글씨나 도형을 누르거나, 끌어서 한꺼번에 고르세요</span>}
+      {!picked.length && <span className="text-xs text-neutral-500">스티커에서 색을 바꿀 글씨나 도형을 누르거나, 끌어서 한꺼번에 선택하세요</span>}
       {picked.length > 0 && has.words && row("text", "글씨")}
       {picked.length > 0 && has.fill && row("f", "면")}
       {picked.length > 0 && has.line && row("s", "선")}

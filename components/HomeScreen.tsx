@@ -10,10 +10,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isRepickFile, openRepickFile } from "./backupFile";
 import Icon from "./Icon";
-import AddWays from "./AddWays";
+import { scopeIds, scopeName } from "./StatusFilter";
+import { useFindMore } from "./findMore";
+import FoundMore from "./FoundMore";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
-import NewProject, { NewProjectDialog } from "./NewProject";
+import NewProject, { NewProjectInline } from "./NewProject";
+import SampleTray from "./SampleTray";
 import PickDialog, { type Incoming } from "./PickDialog";
 import { tellUser } from "./DoneAsk";
 import DrawerShelves from "./DrawerShelves";
@@ -25,9 +28,10 @@ import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import { fillMissingDocText } from "@/lib/office";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
+import SampleHideAsk from "./SampleHideAsk";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
-import { toPickableUrl } from "@/lib/url";
+import { findUrl, toPickableUrl } from "@/lib/url";
 import { SampleDownloadError, SampleGone, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 import SampleShelf from "./SampleShelf";
 import { useHiddenSamples } from "./useHiddenSamples";
@@ -41,13 +45,14 @@ function isOtherTextField(target: EventTarget | null) {
 
 type Kind = "all" | "image" | "doc" | "link" | "confirm" | "final";
 /** 검색창 아래 종류 고르기 (D211) */
-const KINDS: [Kind, string, (p: Pick) => boolean][] = [
-  ["all", "전체", () => true],
-  ["image", "이미지", (p) => p.kind === "image"],
-  ["doc", "문서", isDoc],
-  ["link", "링크", (p) => p.kind === "link" && !isDoc(p)],
-  ["confirm", "시안", (p) => p.stage === "confirm"],
-  ["final", "최종본", (p) => p.stage === "final"],
+// 🔎 찾은 것 종류 (D211 · D240: 아이콘 + 개수, 지금 고른 것만 이름까지 · PC는 마우스를 올리면 이름)
+const KINDS: [Kind, string, (p: Pick) => boolean, "all" | "image" | "doc" | "link" | "confirm" | "final"][] = [
+  ["all", "전체", () => true, "all"],
+  ["image", "이미지", (p) => p.kind === "image", "image"],
+  ["doc", "문서", isDoc, "doc"],
+  ["link", "링크", (p) => p.kind === "link" && !isDoc(p), "link"],
+  ["confirm", "시안", (p) => p.stage === "confirm", "confirm"],
+  ["final", "최종본", (p) => p.stage === "final", "final"],
 ];
 
 export default function HomeScreen() {
@@ -57,7 +62,7 @@ export default function HomeScreen() {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [scopeId, setScope] = useState("all"); // 찾을 곳 (D128). 열 때마다 전체부터
-  const scope = drawers.some((d) => d.id === scopeId) ? scopeId : "all"; // 지운 프로젝트면 전체로
+  const scope = scopeIds(scopeId, drawers)?.size === 0 ? "all" : scopeId; // 지운 프로젝트 · 이제 없는 상태면 전체로
   const [recentDigs, setRecentDigs] = useState<string[]>([]);
 
   // 🔍 디그 (S4): 픽·드로어가 바뀔 때 장부를 다시 만들고, 치는 동안 바로 찾아요
@@ -84,8 +89,8 @@ export default function HomeScreen() {
   const hiddenSet = useMemo(() => new Set(drawers.filter((d) => d.sample && hiddenSamples.ids.includes(d.id)).map((d) => d.id)), [drawers, hiddenSamples]);
   const onlyHidden = useCallback((p: Pick) => p.drawerIds.length > 0 && p.drawerIds.every((id) => hiddenSet.has(id)), [hiddenSet]);
   const scoped = useMemo(
-    () => (scope === "all" ? (allResults?.filter((p) => showHidden || !onlyHidden(p)) ?? null) : (allResults?.filter((p) => p.drawerIds.includes(scope)) ?? null)),
-    [allResults, scope, onlyHidden, showHidden],
+    () => (scope === "all" ? (allResults?.filter((p) => showHidden || !onlyHidden(p)) ?? null) : (allResults?.filter((p) => p.drawerIds.some((id) => scopeIds(scope, drawers)?.has(id))) ?? null)),
+    [allResults, scope, onlyHidden, showHidden, drawers],
   );
   const hiddenFound = scope === "all" && !showHidden ? (allResults?.filter(onlyHidden).length ?? 0) : 0;
   const hiddenBtn = hiddenFound > 0 && (
@@ -96,12 +101,39 @@ export default function HomeScreen() {
   // 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만
   const [kind, setKind] = useState<Kind>("all");
   const [strict, setStrict] = useState(false);
+  const narrowed = kind !== "all" || strict; // 종류 · 정확히 일치만으로 좁혔어요
+  // 🔎 어디서 찾을지 (D240): 모두 · 자료 · 보드 · 일정. 보드 글 · 일정은 상태와 같이 보여요
+  const [area, setArea] = useState<"all" | "pick" | "board" | "plan">("all");
+  const unNarrow = () => {
+    setKind("all");
+    setStrict(false);
+    setArea("all");
+  };
+  /** 🔎 검색창 ✕: 찾기를 끝내고 원래 목록으로 (검색어 · 좁히기 · 숨긴 예시 보기를 같이 풀어요) */
+  const clearSearch = () => {
+    setQuery("");
+    unNarrow();
+    setWithHidden("");
+  };
   const exactIds = useMemo(() => new Set(found?.all ?? []), [found]);
   const results = useMemo(
     () => scoped?.filter((p) => KINDS.find(([k]) => k === kind)![2](p) && (!strict || exactIds.has(p.id))) ?? null,
     [scoped, kind, strict, exactIds],
   );
-  const where = drawers.find((d) => d.id === scope)?.name;
+  const where = scopeName(scope, drawers);
+  const more = useFindMore(query, drawers);
+  const pickMap = useMemo(() => new Map((picks ?? []).map((p) => [p.id, p])), [picks]);
+  const inScope = (id: string) => {
+    const ids = scopeIds(scope, drawers);
+    return ids ? ids.has(id) : showHidden || !hiddenSet.has(id);
+  };
+  const boardHits = more.boards.filter((h) => inScope(h.drawerId));
+  const planHits = more.plans.filter((h) => inScope(h.drawerId));
+  const showPicks = area === "all" || area === "pick";
+  const shownBoards = (area === "all" && kind === "all") || area === "board" ? boardHits : [];
+  const shownPlans = (area === "all" && kind === "all") || area === "plan" ? planHits : [];
+  const pickCount = showPicks ? (results?.length ?? 0) : 0;
+  const total = pickCount + shownBoards.length + shownPlans.length;
   // 🧭 따라 하기 시작: 검색어 · 찾을 곳 · 좁히기를 처음으로 (D239)
   useTourReset(() => {
     setQuery("");
@@ -109,6 +141,7 @@ export default function HomeScreen() {
     setKind("all");
     setStrict(false);
     setWithHidden("");
+    setArea("all");
   });
   // 🔎 문서 속 글자에서 찾은 곳 한 줄 (D70)
   const foundLines = useMemo(() => {
@@ -171,7 +204,8 @@ export default function HomeScreen() {
   // 페이지 어디서나 붙여 넣기 (픽하기 창이 열려 있거나, 메모 같은 다른 칸에 쓰는 중이면 그대로 둬요)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (pending || document.querySelector("[aria-modal]") || isOtherTextField(e.target)) return;
+      if (pending || e.defaultPrevented || document.querySelector("[aria-modal]") || isOtherTextField(e.target)) return;
+      if (e.target instanceof Element && e.target.closest("[data-addways]")) return; // 만들기 칸의 붙여넣기 칸이 이미 받았어요 (D241)
       // 캡처가 있으면 이미지 픽 (S7)
       const file = Array.from(e.clipboardData?.files ?? []).find(isImageFile);
       if (file) {
@@ -179,10 +213,10 @@ export default function HomeScreen() {
         setPending({ kind: "image", file });
         return;
       }
-      const url = toPickableUrl(e.clipboardData?.getData("text") ?? "");
-      if (!url) return; // 링크가 아니면 큰 창에 글자로 들어가요 (S4 디그)
+      const found = findUrl(e.clipboardData?.getData("text") ?? "");
+      if (!found) return; // 링크가 아니면 큰 창에 글자로 들어가요 (S4 디그)
       e.preventDefault();
-      setPending({ kind: "link", url });
+      setPending({ kind: "link", url: found.url, memo: found.note });
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
@@ -208,27 +242,29 @@ export default function HomeScreen() {
   );
   // 처음 빈 화면은 자료도 프로젝트도 없을 때만 (D205). 빈 프로젝트만 있으면 목록에 그대로 보여요
   const blank = picks !== null && picks.length === 0 && drawers.length === 0;
+  // 예시만 있고 내 프로젝트는 아직 없어요 → 기존 사용자 홈 위에 시작 안내 (D240)
+  const noMine = picks !== null && !blank && !drawers.some((d) => !d.sample);
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
-  const makeSample = async (key: SampleKey) => {
+  const makeSample = async (key: SampleKey, go = true) => {
     setMaking(key);
     try {
       if (!(await canKeepFiles())) throw new FilesBlockedError(); // 빈 예시가 남지 않게 먼저 봐요 (D104)
       const id = await createSampleDrawer(key);
-      router.push(`/drawer/${id}`);
+      if (go) router.push(`/drawer/${id}`); // 둘러보기 칸에서 누르면 화면은 그대로, 아래로 내려가요 (D242)
     } catch (e) {
       // 만들다 실패하면 만든 데까지 지워져요 (D205). 까닭만 알려요 (만드는 중에 지웠으면 조용히)
       if (!(e instanceof SampleGone)) void tellUser(
         e instanceof FilesBlockedError || e instanceof SampleDownloadError
           ? e.message
           : e instanceof StorageFullError
-            ? "브라우저 저장 공간이 부족해서 예시를 만들지 못했어요. 만들던 예시는 지웠어요. 백업 후 안 쓰는 자료를 지우고 다시 눌러 주세요."
-            : failNote("sample-make", "예시 프로젝트를 만들지 못했어요. 만들던 예시는 지웠어요. 잠시 뒤 다시 눌러 주세요."),
+            ? "브라우저 저장 공간이 부족해서 예시를 만들지 못했어요. 만들던 예시는 삭제했어요. 백업 후 안 쓰는 자료를 지우고 다시 눌러 주세요."
+            : failNote("sample-make", "예시 프로젝트를 만들지 못했어요. 만들던 예시는 삭제했어요. 잠시 뒤 다시 눌러 주세요."),
       );
     } finally {
       setMaking(null); // 홈 화면이 그대로 남아 있어도 다시 누를 수 있게 (D169)
     }
   };
-  const onUrl = useCallback((url: string) => setPending({ kind: "link", url }), []);
+  const onUrl = useCallback((url: string, memo?: string) => setPending({ kind: "link", url, memo }), []);
   const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
   const onDocs = useCallback((files: File[]) => {
     const saved = files.find(isRepickFile); // 내려받아 둔 프로젝트 파일은 담지 않고 열어요 (D142)
@@ -238,7 +274,6 @@ export default function HomeScreen() {
 
   // 밖에서 끌어다 놓기: 화면 어디든 돼요. 리픽 안의 사진을 끄는 것은 모르는 척해요
   const [dragging, setDragging] = useState(false);
-  const [newOpen, setNewOpen] = useState(false); // 첫 화면 [＋ 새 프로젝트 만들기]
   const inner = useRef(false);
   const onDrop = (e: React.DragEvent) => {
     if (inner.current || pending) return;
@@ -275,15 +310,35 @@ export default function HomeScreen() {
       {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
       <h1 className="sr-only">리픽</h1>
 
-      {!blank && <BigBox query={query} onQuery={setQuery} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {!blank && <BigBox query={query} onQuery={setQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && (
+        <div className="-mt-2 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5" role="group" aria-label="어디서 찾을지">
+          {(
+            [
+              ["all", "모두", (results?.length ?? 0) + boardHits.length + planHits.length],
+              ["pick", "자료", results?.length ?? 0],
+              ["board", "보드", boardHits.length],
+              ["plan", "일정", planHits.length],
+            ] as const
+          ).map(([k, name, n]) => (
+            <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`flex h-8 items-center gap-1 rounded-lg px-3 text-sm ${area === k ? "bg-ink text-white" : `bg-neutral-100 text-neutral-700 hover:bg-neutral-200 ${n ? "" : "opacity-50"}`}`}>
+              {name}
+              <span className={area === k ? "" : "text-neutral-500"}>{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {digging && scoped && showPicks && (
         <div className="-mt-2 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5" role="group" aria-label="찾은 자료 종류">
-          {KINDS.map(([k, name, is]) => {
+          {KINDS.map(([k, name, is, icon]) => {
             const n = scoped.filter((p) => is(p) && (!strict || exactIds.has(p.id))).length;
+            const on = kind === k;
             return (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`h-8 rounded-full px-3 text-sm ${kind === k ? "bg-ink text-white" : `border border-neutral-200 text-neutral-700 hover:border-neutral-500 ${n ? "" : "opacity-50"}`}`}>
-                {name} {n}
+              <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} title={name} onClick={() => setKind(k)} className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-sm ${on ? "bg-ink text-white" : `border border-neutral-200 text-neutral-700 hover:border-neutral-500 ${n ? "" : "opacity-50"}`}`}>
+                <Icon name={icon} />
+                {on && <span>{name}</span>}
+                <span className={on ? "" : "text-neutral-500"}>{n}</span>
               </button>
             );
           })}
@@ -307,39 +362,26 @@ export default function HomeScreen() {
           <p className="text-sm text-neutral-500 sm:text-base">
             이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
           </p>
-          <div className="flex flex-wrap justify-center gap-2.5">
-            <button type="button" onClick={() => setNewOpen(true)} className="h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white hover:bg-ink-soft">
-              ＋ 새 프로젝트 만들기
-            </button>
-            <button
-              type="button"
-              onClick={() => document.getElementById("samples")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="h-11 rounded-lg border border-neutral-200 bg-white px-5 text-sm font-normal text-neutral-600 hover:border-neutral-400 hover:text-neutral-900"
-            >
-              예시로 체험하기
-            </button>
-          </div>
-          {newOpen && <NewProjectDialog onClose={() => setNewOpen(false)} />}
-          <div className="mt-6 flex w-full flex-col items-center gap-3">
-            <p className="text-sm font-medium text-neutral-600">또는 바로 담아 보세요</p>
-            <AddWays big onUrl={onUrl} onImage={onImage} onDocs={onDocs} />
-          </div>
+          {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
+          <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={<SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
         </section>
       ) : results ? (
-        results.length > 0 ? (
+        total > 0 ? (
           <div className="flex w-full max-w-4xl flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
-                <Icon name="search" /> {where && `${where}에서 `}‘{query.trim()}’ {results.length}개
+                <Icon name="search" /> {where && `${where}에서 `}‘{query.trim()}’ {total}개
               </p>
               {hiddenBtn}
-              <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
-                <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
-                <SelectButton label="프로젝트로 복사" bring />
-              </div>
+              {pickCount > 0 && (
+                <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
+                  <SelectGroup list={results} label={`찾은 ${results.length}개 모두 선택`} />
+                  <SelectButton label="프로젝트로 복사" bring />
+                </div>
+              )}
             </div>
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} />
-            {(() => {
+            {showPicks && results.length > 0 && (() => {
                 // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
                 const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));
                 const named = exact.filter((p) => found!.named.has(p.id));
@@ -364,12 +406,21 @@ export default function HomeScreen() {
                   </>
                 );
               })()}
+            <FoundMore key={`${query.trim()}|${scope}|${area}`} boards={shownBoards} plans={shownPlans} first={!showPicks || results.length === 0} picks={pickMap} />
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
-            <p className="font-medium">{where ? `‘${where}’에는 해당하는 자료가 없어요` : "해당하는 자료가 없어요"}</p>
+            <p className="font-medium">
+              {narrowed
+                ? `${[kind !== "all" && `‘${KINDS.find(([k]) => k === kind)?.[1]}’`, strict && "정확히 일치만"].filter(Boolean).join(" · ")} 조건에 맞는 자료가 없어요. ${kind !== "all" ? "[전체]" : "[정확히 일치만] 체크를 끄면"}${kind !== "all" && strict ? "를 누르고 체크를 끄면" : kind !== "all" ? "를 누르면" : ""} 모두 보여요.`
+                : area === "board" || area === "plan"
+                  ? `${where ? `‘${where}’ ` : ""}${area === "board" ? "보드에 맞는 글이" : "일정에 맞는 일이"} 없어요. [모두]를 누르면 자료도 보여요.`
+                  : where
+                  ? `‘${where}’에는 해당하는 자료가 없어요`
+                  : "해당하는 자료가 없어요"}
+            </p>
             {where && !!allResults?.length && (
-              <button type="button" onClick={() => setScope("all")} className="rounded-full bg-ink px-4 py-2 text-sm text-white hover:bg-ink-soft">
+              <button type="button" onClick={() => setScope("all")} className="rounded-lg bg-ink px-4 py-2 text-sm text-white hover:bg-ink-soft">
                 전체에서 찾은 {allResults.length}개 보기
               </button>
             )}
@@ -394,13 +445,22 @@ export default function HomeScreen() {
           </div>
         )
       ) : (
-        <DrawerShelves picks={picks} drawers={drawers} add={<NewProject />} />
+        <>
+          {noMine && (
+            // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
+            <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={<SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+          )}
+          {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}
+          {/* D242: 보고 있는 예시는 여기 실제 목록처럼 보여요 (둘러보기 칸에서 고른 것만 · 숨긴 예시는 안 보여요) */}
+          <DrawerShelves picks={picks} drawers={drawers} preview={noMine} add={noMine ? undefined : <NewProject />} />
+        </>
       )}
 
       {/* 🎁 예시 프로젝트 (D55 · D169) */}
-      {picks !== null && !results && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} band={picks.length === 0} />}
+      {picks !== null && !results && !noMine && !blank && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} band={picks.length === 0} />}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
+      {picks !== null && !results && !notice && <SampleHideAsk drawers={drawers} picks={picks} />}
       {notice && <SaveToast notice={notice} onGo={goToPick} onDone={() => setNotice(null)} />}
     </main>
   );

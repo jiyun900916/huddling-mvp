@@ -16,6 +16,27 @@ import type { Drawer } from "@/lib/types";
 import { UsageLink } from "./UsageGuide";
 
 /** band: 첫 방문 홈에서 아래를 회색 띠로 꽉 채워요 (피그마 시안 A 참고) */
+/** 🗑️ 예시 프로젝트 모두 삭제: 확인 창 → 지우기 → 실패하면 남은 것 알림 (D212 · D240: 홈 알림의 [지우기]도 같은 창) */
+export async function askRemoveAllSamples(after: string): Promise<boolean> {
+  if (!(await askUser({ title: "예시 프로젝트를 모두 삭제할까요?", more: `예시만 삭제해요. 내가 만든 프로젝트와 자료는 그대로예요. ${after}`, no: "취소", yes: "예시 프로젝트 모두 삭제", danger: true }))) return false;
+  await removeSamplesTrying();
+  return true;
+}
+
+/** 예시 모두 지우기 (확인 없이). 실패해도 나머지는 지우고, 남은 것은 [다시 시도]로 */
+export async function removeSamplesTrying(): Promise<void> {
+  // D212: 실패해도 나머지는 지우고, 남은 프로젝트를 이름까지 알려요
+  for (let left = await removeAllSamples().catch(() => ["?"]); left.length; left = await removeAllSamples().catch(() => left)) {
+    const again = await askUser({
+      title: "일부 예시를 삭제하지 못했어요",
+      more: `삭제하지 못한 프로젝트 ${left.length}개가 남아 있어요${left[0] !== "?" ? `: ${left.join(", ")}` : ""}. 내가 만든 프로젝트와 자료는 그대로예요.`,
+      no: "남은 프로젝트 보기",
+      yes: "다시 시도",
+    });
+    if (!again) break; // 남은 예시는 홈 목록에 그대로 보여요
+  }
+}
+
 export default function SampleShelf({ drawers, making, onMake, band }: { drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void; band?: boolean }) {
   const [more, setMore] = useState(false);
   const [hidden] = useHiddenSamples();
@@ -46,20 +67,8 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
           {anyMade && (
             <button
               type="button"
-              onClick={async () => {
-                if (!(await askUser({ title: "예시 프로젝트를 모두 지울까요?", more: "예시만 지워요. 내가 만든 프로젝트와 자료는 그대로예요. 지운 예시는 여기서 다시 만들 수 있어요.", no: "취소", yes: "예시 프로젝트 모두 삭제", danger: true }))) return;
-                // D212: 실패해도 나머지는 지우고, 남은 프로젝트를 이름까지 알려요
-                for (let left = await removeAllSamples().catch(() => ["?"]); left.length; left = await removeAllSamples().catch(() => left)) {
-                  const again = await askUser({
-                    title: "일부 예시를 삭제하지 못했어요",
-                    more: `삭제하지 못한 프로젝트 ${left.length}개가 남아 있어요${left[0] !== "?" ? `: ${left.join(", ")}` : ""}. 내가 만든 프로젝트와 자료는 그대로예요.`,
-                    no: "남은 프로젝트 보기",
-                    yes: "다시 시도",
-                  });
-                  if (!again) break; // 남은 예시는 홈 목록에 그대로 보여요
-                }
-              }}
-              className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600"
+              onClick={() => void askRemoveAllSamples("삭제한 예시는 여기서 다시 만들 수 있어요.")}
+              className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
             >
               <Icon name="trash" /> 예시 프로젝트 모두 삭제
             </button>

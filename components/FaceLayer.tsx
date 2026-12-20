@@ -148,7 +148,7 @@ export function FaceBar({ count, brush, canBack, onBrush, onBack, onCancel, onAp
     <div data-face-bar role="toolbar" aria-label="면 나누기 막대" className="flex min-w-0 basis-full flex-wrap items-center gap-1.5">
       <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 나누기에서 할 일">
         <button type="button" aria-pressed={!brush} onClick={() => onBrush(null)} className={seg(!brush)}>
-          선 지우기
+          선 삭제
         </button>
         {PARTS.map(([part, name]) => (
           <button key={part} type="button" aria-pressed={brush?.part === part} onClick={() => onBrush({ part, color: last[part] })} className={seg(brush?.part === part)}>

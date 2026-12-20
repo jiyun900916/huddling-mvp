@@ -29,7 +29,7 @@ export function EraserBar({ by, onBy, count, tabIndex, onAsk, onWipe }: { by: Er
             onWipe(ask);
             setAsk(null);
           }}
-          className={`${btn} bg-red-600 text-white hover:bg-red-700`}
+          className={`${btn} bg-ink text-white hover:bg-ink-soft`}
         >
           모두 지우기
         </button>

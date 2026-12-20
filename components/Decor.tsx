@@ -420,7 +420,7 @@ export function TextBar({
                 ))}
               </select>
               <AddMine
-                label="＋ 내 글꼴 넣기"
+                label="＋ 내 글꼴 추가"
                 accept=".ttf,.otf,.woff,.woff2"
                 onAdded={(t) => t.kind === "font" && onStyle({ font: t.id, weight: 400 })}
                 className="h-8 rounded-lg px-2 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
@@ -430,7 +430,7 @@ export function TextBar({
 
           {pop.id === "size" && (
             <>
-              <ul className="flex flex-col" aria-label="크기 고르기">
+              <ul className="flex flex-col" aria-label="크기 선택">
                 {SIZE_PRESETS.map(([, label], i) => (
                   <li key={label} className="flex items-center gap-1 rounded-lg hover:bg-neutral-50">
                     <button
@@ -643,7 +643,7 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
       <button type="button" onClick={onLabel} className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
         <Icon name="write" /> 글
       </button>
-      <button type="button" onClick={onDelete} aria-label="연결선 지우기" className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-red-50">
+      <button type="button" onClick={onDelete} aria-label="연결선 삭제" className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
         <Icon name="trash" />
       </button>
     </div>

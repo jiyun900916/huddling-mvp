@@ -412,7 +412,7 @@ export default function CheckLines({
   const drop = (l: CheckLine) => {
     const at = lines.findIndex((x) => x.id === l.id);
     save(lines.filter((x) => x.id !== l.id));
-    showUndo("적어 둔 한 줄을 지웠어요", () => {
+    showUndo("적어 둔 한 줄을 삭제했어요", () => {
       const next = lines.filter((x) => x.id !== l.id);
       next.splice(at, 0, l);
       save(next);
@@ -448,7 +448,7 @@ export default function CheckLines({
     editing?.id === l.id && editing.part === "text" ? (
       <input
         autoFocus
-        aria-label="요청 고치기"
+        aria-label="요청 수정"
         value={editText}
         maxLength={CHANGE_LEN}
         onChange={(e) => setEditText(e.target.value)}
@@ -459,7 +459,7 @@ export default function CheckLines({
     ) : (
       <button
         type="button"
-        title="눌러서 고치기"
+        title="눌러서 수정"
         onClick={() => {
           setEditing({ id: l.id, part: "text" });
           setEditText(l.text);
@@ -472,9 +472,9 @@ export default function CheckLines({
   const x = (l: CheckLine) => (
     <button
       type="button"
-      aria-label={`${l.text} 지우기`}
+      aria-label={`${l.text} 삭제`}
       onClick={() => drop(l)}
-      className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-red-500 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
+      className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-neutral-900 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
     >
       ✕
     </button>

@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // 픽 [⋮] 메뉴 (slices S31 · decisions D7 · D26 · D30)
 // 카드·썸네일의 [⋮]나 우클릭 → [📝 메모 고치기] · [📔 표지로 정하기] (S34) · [🗑️ 삭제]
@@ -306,7 +307,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            <Icon name="memo" /> 메모 고치기 <span className={WHERE}>카드 아래 글</span>
+            <Icon name="memo" /> 메모 수정 <span className={WHERE}>카드 아래 글</span>
           </button>
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
             <Icon name="infoItalic" /> 자료 정보 <span className={WHERE}>종류·작업·시간</span>
@@ -389,12 +390,12 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               setMenu(null);
             }}
           >
-            <Icon name="select" /> 여러 개 고르기 <span className={WHERE}>이동·복사·삭제</span>
+            <Icon name="select" /> 여러 개 선택 <span className={WHERE}>이동·복사·삭제</span>
           </button>
           <button
             type="button"
             role="menuitem"
-            className={`${itemCls} text-red-600`}
+            className={`${itemCls}`}
             onClick={() => {
               setConfirming(menu.pick);
               setMenu(null);
@@ -423,7 +424,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             {editing ? (
               <>
                 <h2 id="pick-menu-title" className="font-semibold">
-                  <Icon name="memo" /> 메모 고치기
+                  <Icon name="memo" /> 메모 수정
                 </h2>
                 <input
                   autoFocus
@@ -476,7 +477,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               <button
                 type="button"
                 onClick={closeAll}
-                className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+                className={BTN_TEXT}
               >
                 취소
               </button>
@@ -484,7 +485,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 <button
                   type="button"
                   onClick={() => void saveMemo()}
-                  className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft"
+                  className={BTN_MAIN}
                 >
                   저장
                 </button>
@@ -493,7 +494,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   type="button"
                   autoFocus
                   onClick={() => void remove()}
-                  className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  className={BTN_MAIN}
                 >
                   삭제
                 </button>

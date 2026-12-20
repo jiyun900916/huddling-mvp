@@ -101,7 +101,7 @@ export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value
       )}
       <StrokeBar size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />
       {onDelete && (
-        <button type="button" onClick={onDelete} aria-label="도형 지우기" title="지우기 (Delete)" className="flex h-7 w-7 items-center justify-center rounded-md text-sm hover:bg-neutral-100">
+        <button type="button" onClick={onDelete} aria-label="도형 삭제" title="삭제 (Delete)" className="flex h-7 w-7 items-center justify-center rounded-md text-sm hover:bg-neutral-100">
           <Icon name="trash" />
         </button>
       )}

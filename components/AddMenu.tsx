@@ -71,7 +71,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
   };
   const pasteAs = (icon: IconName, name: string, sub: string) =>
     to === "ref" && (
-      <PasteItem className={item} helpClass="px-3 py-1.5" onUrl={(url) => onPasted({ kind: "link", url })} onImage={(file) => onPasted({ kind: "image", file })} label={name}>
+      <PasteItem className={item} helpClass="px-3 py-1.5" onUrl={(url, memo) => onPasted({ kind: "link", url, memo })} onImage={(file) => onPasted({ kind: "image", file })} label={name}>
         {line(icon, name, sub)}
       </PasteItem>
     );

@@ -141,7 +141,7 @@ const ORDER: [string, MenuAct][] = [
 ];
 const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
 // 👁 숨기기 · 🔒 잠금은 레이어에서만 해요 (D214 · 피그마 · 포토샵처럼). Ctrl+Shift+H 단축키는 그대로
-const MULTI: [string, MenuAct] = ["[:select:] 여러 개 고르기에 넣기·빼기 (Shift+클릭)", "multi"];
+const MULTI: [string, MenuAct] = ["[:select:] 여러 개 선택에 추가·빼기 (Shift+클릭)", "multi"];
 const STYLE: [string, MenuAct] = ["[:palette:] 스타일 추출", "style"];
 const PICK_MENU: [string, MenuAct][] = [["열기", "open"], STYLE, ...ORDER, ["크기·돌리기 처음대로", "reset"], ["직접 나누기", "bin"], COPY, MULTI, ["[:trash:] 보드에서 빼기 (Delete)", "delete"]];
 /** 폰: 손을 떼면 바로 화면이 바뀌는데(크게 보기 · 위쪽 막대), 뒤따라 만들어지는 마우스 누름이
@@ -165,11 +165,11 @@ const spotIn = (t: EventTarget) => {
   const on = t instanceof Element ? t.closest<SVGElement>("[data-word], [data-check]") : null;
   return { word: num(on?.dataset.word), check: num(on?.dataset.check) };
 };
-const TEXT_MENU: [string, MenuAct][] = [["글 고치기", "edit"], STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 지우기 (Delete)", "delete"]];
-const DECOR_MENU: [string, MenuAct][] = [STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 지우기 (Delete)", "delete"]];
+const TEXT_MENU: [string, MenuAct][] = [["글 수정", "edit"], STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 삭제 (Delete)", "delete"]];
+const DECOR_MENU: [string, MenuAct][] = [STYLE, ...ORDER, ["돌리기 처음대로", "turn0"], COPY, MULTI, ["[:trash:] 삭제 (Delete)", "delete"]];
 /** 🎨 스타일 가이드 (D170) */
-const STYLE_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["⧉ 복제하기", "copy"], ...ORDER, ["[:trash:] 스타일 가이드 지우기 (자료는 남아요)", "delete"]];
-const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, ["[:trash:] 구역 지우기 (안의 것은 남아요)", "delete"]];
+const STYLE_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["⧉ 복제하기", "copy"], ...ORDER, ["[:trash:] 스타일 가이드 삭제 (자료는 남아요)", "delete"]];
+const FRAME_MENU: [string, MenuAct][] = [["이름 바꾸기", "rename"], ["[:focus:] 이 구역 크게 보기", "zoomto"], COPY, MULTI, ["[:trash:] 구역 삭제 (안의 것은 남아요)", "delete"]];
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Region = Box & { id: string; name: string; frame: boolean };
@@ -429,7 +429,9 @@ export default function Board({
   picks,
   people,
   onView,
+  focus,
 }: {
+  focus?: string; // 🔎 찾기에서 눌러 왔을 때 그 칸 · 말풍선 id (D240): 화면을 옮기고 잠깐 반짝여요
   drawerId: string;
   name: string; // 🖼️ 이미지 파일 이름에 (D95)
   people: string[]; // 💬 누구 말인지 고를 담당자 (D86)
@@ -1104,7 +1106,7 @@ export default function Board({
     const next = gone.reduce((list, it) => without(list, it.id), items);
     if (next.length === was.length) return;
     commit(next);
-    showHint(`${gone.length}개를 지웠어요`, {
+    showHint(`${gone.length}개를 삭제했어요`, {
       label: "되돌리기",
       run: () => {
         commit(was, latest.current);
@@ -1140,7 +1142,7 @@ export default function Board({
     setTalking(whole ? null : { ...talking, text: talking.editing ? "" : talking.text, editing: undefined });
     changeTalks(
       whole ? talks.filter((t) => t.id !== liveTalk.id) : talks.map((t) => (t.id === liveTalk.id ? { ...t, remarks: t.remarks.filter((x) => x.id !== r.id) } : t)),
-      whole ? "말풍선을 지웠어요" : "답글을 지웠어요",
+      whole ? "말풍선을 삭제했어요" : "답글을 삭제했어요",
     );
   };
   const toggleDone = () => {
@@ -1706,7 +1708,7 @@ export default function Board({
     const chosen = items
       .filter((it) => ids.includes(it.id) && it.type !== "link" && it.type !== "style" && it.type !== "frame" && !it.hidden)
       .sort((a, b) => a.y - b.y || a.x - b.x);
-    if (!chosen.length) return showHint("스타일을 뽑을 자료를 골라 주세요");
+    if (!chosen.length) return showHint("스타일을 뽑을 자료를 선택해 주세요");
     extracting.current = true;
     showHint("스타일을 뽑는 중…");
     try {
@@ -1972,7 +1974,7 @@ export default function Board({
   const toKit = () => {
     const ids = [...new Set(selItems.flatMap((it) => [it.id, ...kidsOf(it, items).map((s) => s.id)]))];
     const packed = packKit(items, ids);
-    if (!packed.length) return showHint("글 · 스티커 · 도형을 골라 주세요. 자료는 묶음에 안 들어가요");
+    if (!packed.length) return showHint("글 · 스티커 · 도형을 선택해 주세요. 자료는 묶음에 안 들어가요");
     setKitting({ items: packed, left: items.filter((it) => it.type === "pick" && ids.includes(it.id)).length });
   };
 
@@ -2229,6 +2231,26 @@ export default function Board({
     setOverview(false);
     fitBox(r, 32, 2); // 작은 구역이 너무 커지지 않게 200%까지
   };
+  // 🔎 찾기에서 눌러 왔어요 (D240): 그 칸으로 화면을 옮기고 3초 반짝여요. 한 번만
+  const [glow, setGlow] = useState<Box | null>(null);
+  const focusDone = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focus || !saved || !fit || focusDone.current === focus) return;
+    const it = items.find((x) => x.id === focus);
+    const talk = it ? null : talks.find((t) => t.id === focus);
+    const on = talk?.on ? items.find((x) => x.id === talk.on) : null;
+    const box = it ? hullOf(it) : on ? hullOf(on) : talk ? { x: talk.x - 80, y: talk.y - 80, w: 160, h: 160 } : null;
+    focusDone.current = focus;
+    if (!box) return;
+    fitBox(box, 96, 1.5);
+    setTimeout(() => setGlow(box), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 불러온 뒤 한 번만
+  }, [focus, saved, fit]);
+  useEffect(() => {
+    if (!glow) return;
+    const t = setTimeout(() => setGlow(null), 3000);
+    return () => clearTimeout(t);
+  }, [glow]);
   /** 100%로. 보던 가운데는 그대로 (D143) */
   const zoomHome = () => {
     const cx = (width / 2 - ox) / scale;
@@ -2978,7 +3000,7 @@ export default function Board({
     } else if (act === "hide") setHidden(it.id, true);
     else if (act === "multi") {
       toggleMulti(it.id);
-      if (!adding) showHint("이제 누르는 것마다 여러 개 고르기에 넣고 빼요 · 빈 곳을 누르면 끝나요");
+      if (!adding) showHint("이제 누르는 것마다 여러 개 선택에 넣고 빼요 · 빈 곳을 누르면 끝나요");
       setAdding(true);
     }
     else if (act === "rename") setRenaming(it.id);
@@ -3170,7 +3192,7 @@ export default function Board({
               <Icon name="palette" /> 조각마다 색
             </button>
             <button type="button" onClick={() => startWords(activeOffice)} className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-              <Icon name="write" /> 글 고치기
+              <Icon name="write" /> 글 수정
             </button>
             <button type="button" onClick={() => unpack(activeOffice)} title="도형과 글을 하나씩 따로 고칠 수 있게 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
               <Icon name="parts" /> 도형 풀기
@@ -3281,8 +3303,8 @@ export default function Board({
                       : overview
                         ? <><Icon name="focus" />{" 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"}</>
                         : edit
-                          ? <>{"빈 곳을 누르면 글쓰기 · 끌면 여러 개 고르기 · "}<Icon name="keys" />{" 단축키"}</>
-                          : <>{"빈 곳을 끌면 여러 개 고르기 · 스페이스+끌기: 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>}
+                          ? <>{"빈 곳을 누르면 글쓰기 · 끌면 여러 개 선택 · "}<Icon name="keys" />{" 단축키"}</>
+                          : <>{"빈 곳을 끌면 여러 개 선택 · 스페이스+끌기: 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>}
             </span>
           </p>
         )}
@@ -3465,8 +3487,8 @@ export default function Board({
                   key={`del-${l.id}`}
                   type="button"
                   data-no-shot
-                  aria-label="연결선 지우기"
-                  title="연결선 지우기 (Delete)"
+                  aria-label="연결선 삭제"
+                  title="연결선 삭제 (Delete)"
                   onPointerEnter={() => linkHover(l.id)}
                   onPointerLeave={() => linkHover(null)}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -3474,7 +3496,7 @@ export default function Board({
                     setHoverLink(null);
                     remove(l.id);
                   }}
-                  className="pointer-events-auto absolute z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-base font-bold leading-none text-red-500 shadow ring-1 ring-red-200 hover:bg-red-500 hover:text-white"
+                  className="pointer-events-auto absolute z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-base font-bold leading-none text-neutral-600 shadow ring-1 ring-neutral-300 hover:bg-ink hover:text-white"
                   style={{ left: mx * scale, top: my * scale - (l.label ? 26 : 0) }}
                 >
                   −
@@ -3628,7 +3650,7 @@ export default function Board({
                   <div
                     role="button"
                     tabIndex={0}
-                    aria-label={`${decorLabel(it)} (화살표로 옮기기, Delete로 지우기)`}
+                    aria-label={`${decorLabel(it)} (화살표로 옮기기, Delete로 삭제)`}
                     onFocus={() => focusItem(it.id)}
                     onKeyDown={(e) => nudge(it, e)}
                     className="h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
@@ -3694,7 +3716,7 @@ export default function Board({
             }}
           />
         )}
-        {!handOn && scale > 0 && tool === "eraser" && eraseBy === "side" && <SideEraser items={items} scale={scale} toBoard={toBoard} onCut={cutOne} onMiss={() => showHint("도형의 변을 눌러 주세요 · 다른 것은 [통째로]로 지워요")} />}
+        {!handOn && scale > 0 && tool === "eraser" && eraseBy === "side" && <SideEraser items={items} scale={scale} toBoard={toBoard} onCut={cutOne} onMiss={() => showHint("도형의 변을 눌러 주세요 · 다른 것은 [통째로]로 삭제해요")} />}
         {!handOn && scale > 0 && tool === "eraser" && eraseBy === "whole" && (
           <EraserLayer
             items={items}
@@ -3786,6 +3808,10 @@ export default function Board({
               />
             )}
           </div>
+        )}
+        {glow && scale > 0 && (
+          // 🔎 찾기에서 온 칸 (D240)
+          <div aria-hidden className="pointer-events-none absolute animate-pulse rounded-xl ring-4 ring-amber-400" style={{ zIndex: 100001, left: (glow.x - 10) * scale, top: (glow.y - 10) * scale, width: (glow.w + 20) * scale, height: (glow.h + 20) * scale }} />
         )}
         {overview &&
           scale > 0 &&
@@ -3910,7 +3936,7 @@ export default function Board({
                             setMulti([]);
                             setActive(null);
                           }
-                          showHint(shut ? `${ids.length > 1 ? `${ids.length}개를 ` : ""}잠갔어요 · 보드에서 옮기거나 지울 수 없어요` : `${ids.length > 1 ? `${ids.length}개 ` : ""}잠금을 풀었어요`);
+                          showHint(shut ? `${ids.length > 1 ? `${ids.length}개를 ` : ""}잠갔어요 · 보드에서 옮기거나 삭제할 수 없어요` : `${ids.length > 1 ? `${ids.length}개 ` : ""}잠금을 풀었어요`);
                         }}
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.locked ? "text-neutral-900" : "text-neutral-500 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
                       >
@@ -4100,7 +4126,7 @@ export default function Board({
               </span>
             </div>
           )}
-          {(menuItem.type === "style" ? STYLE_MENU : menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? MASK_MENU : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 고치기", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "style" ? STYLE_MENU : menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? MASK_MENU : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 수정", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -4266,11 +4292,11 @@ function AlignBar({
       <button type="button" onClick={onStyle} title="고른 자료의 색 · 글꼴 · 대표 이미지를 스타일 가이드로" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100">
         <Icon name="palette" /> 스타일 추출
       </button>
-      <button type="button" onClick={onErase} title="Delete" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50">
-        지우기
+      <button type="button" onClick={onErase} title="Delete" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+        삭제
       </button>
       <button type="button" onClick={onClear} className="h-8 rounded-lg px-2 text-xs text-neutral-500 hover:bg-neutral-100">
-        고르기 풀기
+        선택 해제
       </button>
     </div>
   );
@@ -4374,7 +4400,7 @@ function DecorFace({
       role={toggle ? "checkbox" : "button"}
       aria-checked={toggle ? !!(item.type === "sticker" && item.on) : undefined}
       tabIndex={0}
-      aria-label={`${decorLabel(item)} (화살표로 옮기기, Delete로 지우기${toggle ? ", Enter로 체크" : item.type === "sticker" && stickerOf(item.name).slots ? ", Enter로 글 고치기" : ""})`}
+      aria-label={`${decorLabel(item)} (화살표로 옮기기, Delete로 삭제${toggle ? ", Enter로 체크" : item.type === "sticker" && stickerOf(item.name).slots ? ", Enter로 글 수정" : ""})`}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
       className={`h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 [&_[data-check]]:cursor-pointer ${edit ? WORD_HINT : ""} ${edit && active ? WORD_SHOW : ""} ${toggle ? "cursor-pointer" : "cursor-grab"}`}
@@ -4464,7 +4490,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
             </p>
             {by === "hand" && (
               <button type="button" onClick={() => { setOpen(false); onName(); }} className="mx-1.5 mt-1.5 h-8 rounded-lg border border-neutral-300 px-2.5 text-xs text-neutral-800 hover:bg-neutral-100">
-                {picked > 1 ? `고른 ${picked}개에 이름 붙이기` : bins.length ? "사진 고르기 · 이름 고치기" : "사진 골라 이름 붙이기"}
+                {picked > 1 ? `고른 ${picked}개에 이름 붙이기` : bins.length ? "사진 선택 · 이름 수정" : "사진 골라 이름 붙이기"}
               </button>
             )}
           </div>
@@ -4778,11 +4804,11 @@ function ItemFrame({
       {onRemove && (
         <button
           type="button"
-          aria-label={`${label} ${item.type === "pick" ? "보드에서 빼기" : "지우기"}`}
-          title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 자료 탭에 남아요" : "지우기 (Delete)"}
+          aria-label={`${label} ${item.type === "pick" ? "보드에서 빼기" : "삭제"}`}
+          title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 자료 탭에 남아요" : "삭제 (Delete)"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onRemove}
-          className={`absolute -right-3.5 -top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white shadow ring-2 ring-white hover:bg-red-600 focus-visible:opacity-100 ${show} ${hit}`}
+          className={`absolute -right-3.5 -top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white shadow ring-2 ring-white hover:bg-ink focus-visible:opacity-100 ${show} ${hit}`}
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
@@ -5218,7 +5244,7 @@ function TextFace({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${note ? "포스트잇" : "글상자"}: ${plainText(item.text) || "빈 글"} (Enter로 고치기, 화살표로 옮기기, Delete로 지우기)`}
+      aria-label={`${note ? "포스트잇" : "글상자"}: ${plainText(item.text) || "빈 글"} (Enter로 수정, 화살표로 옮기기, Delete로 삭제)`}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
       className={`${curved ? "h-full w-full" : boxCls} cursor-text outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`}

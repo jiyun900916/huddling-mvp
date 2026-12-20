@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // ⭐ 내 묶음 · ＋ 내 것 (slices S25c · S25d · decisions D28 · D99 · D100)
 // - KitTab: 스티커 상자의 [⭐ 묶음] 칸 · KitSave: 보드에서 고른 것을 이름 붙여 저장하는 창
@@ -23,7 +24,7 @@ function Minus({ label, onClick }: { label: string; onClick: () => void }) {
       aria-label={label}
       title="목록에서 빼기"
       onClick={onClick}
-      className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-red-500 hover:text-white hover:ring-red-500"
+      className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-ink hover:text-white hover:ring-ink"
     >
       −
     </button>
@@ -230,10 +231,10 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
         />
         <p className={`text-xs ${fail ? "text-red-600" : "text-neutral-500"}`}>{fail ? "저장하지 못했어요. 다시 눌러 주세요." : left ? `자료(사진 · 링크) ${left}개는 빼고 저장해요` : "다른 프로젝트 보드에서도 꺼내 쓸 수 있어요"}</p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>
-          <button type="submit" className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft">
+          <button type="submit" className={BTN_MAIN}>
             저장
           </button>
         </div>
@@ -307,7 +308,7 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
   };
   return (
     <div className="flex max-h-[min(22rem,48vh)] max-sm:max-h-[min(22rem,38dvh)] flex-col gap-2 overflow-y-auto p-1">
-      <AddMine label="＋ 그림 · 글꼴 파일 넣기" />
+      <AddMine label="＋ 그림 · 글꼴 파일 추가" />
       {stickers.length > 0 && (
         <>
           <p className="pt-1 text-xs text-neutral-500">내 스티커</p>

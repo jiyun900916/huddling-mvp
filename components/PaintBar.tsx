@@ -41,7 +41,7 @@ export default function PaintBar({
   );
   return (
     <div className="flex basis-full flex-wrap items-center gap-1 max-sm:justify-center" role="group" aria-label="면 · 선 색">
-      <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 · 선 고르기">
+      <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 · 선 선택">
         {(
           [
             ["line", "선", line],

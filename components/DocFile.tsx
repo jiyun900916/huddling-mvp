@@ -441,7 +441,7 @@ function DocCard({ pick, highlight, picking, picked, onPick }: { pick: Pick; hig
       <button
         type="button"
         onClick={() => (picking ? onPick?.() : pick.kind === "file" ? openFile(pick) : openDocTab(pick))}
-        aria-label={picking ? `${title} ${picked ? "고르기 풀기" : "고르기"}` : undefined}
+        aria-label={picking ? `${title} ${picked ? "선택 해제" : "선택"}` : undefined}
         aria-pressed={picking ? !!picked : undefined}
         title={
           isPdf(pick)
@@ -588,7 +588,7 @@ function PdfPages({ pick }: { pick: Pick }) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-600">
         이 PDF는 리픽 안에서 못 그렸어요 (암호가 걸렸거나 손상된 파일일 수 있어요).
-        <button type="button" onClick={() => openFileTab(pick)} className="rounded-full bg-ink px-4 py-2 text-white">
+        <button type="button" onClick={() => openFileTab(pick)} className="rounded-lg bg-ink px-4 py-2 text-white">
           ↗ 새 탭에서 열기
         </button>
       </div>
@@ -602,13 +602,13 @@ function PdfPages({ pick }: { pick: Pick }) {
         <canvas ref={canvasRef} aria-label={`${pick.fileName} ${page}쪽`} className={`mx-auto block bg-white shadow-md ${doc ? "" : "hidden"}`} />
       </div>
       {ask && (
-        <div role="group" aria-label="미리보기 장 고르기" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+        <div role="group" aria-label="미리보기 장 선택" className="flex flex-wrap items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm">
           <span className="w-full text-center text-amber-900 sm:w-auto"><Icon name="image" /> 미리보기를 어떤 장으로 할까요?</span>
           <button type="button" disabled={saving} onClick={() => void choose(1)} className="rounded-full border border-amber-300 bg-white px-3 py-1 hover:border-amber-600 disabled:opacity-50">
             {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
           </button>
           {page !== 1 && (
-            <button type="button" disabled={saving} onClick={() => void choose(page)} className="rounded-full bg-ink px-3 py-1 font-medium text-white disabled:opacity-50">
+            <button type="button" disabled={saving} onClick={() => void choose(page)} className="rounded-lg bg-ink px-3 py-1 font-medium text-white disabled:opacity-50">
               보던 장 ({page}쪽)으로
             </button>
           )}
@@ -737,7 +737,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 )}
                 <div className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3 text-center">
                   <p className="rounded-full bg-white/90 px-3 py-1.5 text-xs text-neutral-600 shadow">미리보기예요 · 원본은 내 컴퓨터 프로그램(한글 · PPT 등)으로 열려요</p>
-                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-ink px-4 py-1.5 text-sm text-white shadow">
+                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg bg-ink px-4 py-1.5 text-sm text-white shadow">
                     원본 열기
                   </button>
                 </div>
@@ -748,7 +748,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                   <DocBadgeCard pick={cur} />
                 </div>
                 <p className="text-sm text-neutral-600">브라우저에선 못 여는 형식이에요 · 원본은 내 컴퓨터 프로그램으로 열려요</p>
-                <button type="button" onClick={() => downloadFile(cur)} className="rounded-full bg-ink px-4 py-2 text-sm text-white">
+                <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg bg-ink px-4 py-2 text-sm text-white">
                   원본 열기 · {cur.fileName}
                 </button>
               </div>
@@ -864,7 +864,7 @@ function DocStage({ pick }: { pick: Pick }) {
         )}
         <QuietNote pick={pick} />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-          <button type="button" onClick={open} className="rounded-full bg-ink px-3 py-1 text-sm text-white">
+          <button type="button" onClick={open} className="rounded-lg bg-ink px-3 py-1 text-sm text-white">
             {openLabel}
           </button>
           {veil && (
@@ -1018,7 +1018,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
           <>
             <span className={`text-neutral-600 ${max ? "mr-auto" : ""}`}>{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 문서를 눌러 골라요"}</span>
             <button type="button" onClick={() => setChosen(sel.length === sorted.length ? [] : sorted.map((p) => p.id))} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
-              {sel.length === sorted.length ? "모두 풀기" : "모두 고르기"}
+              {sel.length === sorted.length ? "모두 풀기" : "모두 선택"}
             </button>
             <button
               type="button"
@@ -1028,7 +1028,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
             >
               <Icon name="down" /> 내려받기
             </button>
-            <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-full bg-ink px-3 py-1 font-medium text-white disabled:opacity-40">
+            <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-lg bg-ink px-3 py-1 font-medium text-white disabled:opacity-40">
               <Icon name="copy" /> 함께 열기
             </button>
             <button type="button" onClick={stop} className="rounded-full px-3 py-1 text-neutral-500 hover:bg-neutral-100">

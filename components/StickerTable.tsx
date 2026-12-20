@@ -160,7 +160,7 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
     <div className="flex basis-full flex-wrap items-center gap-1.5" role="toolbar" aria-label="표 칸 맞추기">
       <span className="rounded-full bg-sky-50 px-2 py-1 text-xs text-sky-700">{used.length ? `▦ ${used.length}칸` : "▦ 모든 칸"}</span>
       <button type="button" onClick={() => onPick(used.length === all.length ? [] : all)} className={btn}>
-        {used.length === all.length ? "고르기 풀기" : "모두 고르기"}
+        {used.length === all.length ? "선택 해제" : "모두 선택"}
       </button>
       {inRows.length > 0 && <Num label="줄 높이" face="↕" value={same(rows, inRows)} onSet={(n) => onGrid({ rows: rows.map((v, i) => (inRows.includes(i) ? clampRow(n) : v)) })} />}
       <button type="button" disabled={inRows.length < 2} onClick={() => onGrid({ rows: rows.map((v, i) => (inRows.includes(i) ? clampRow(mean(rows, inRows)) : v)) })} className={btn}>

@@ -95,7 +95,7 @@ export default function BinDialog({
                         rename();
                       }}
                     >
-                      <input autoFocus aria-label="이름 고치기" value={renaming.to} maxLength={TOPIC_MAX} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:max-w-60 sm:text-sm" />
+                      <input autoFocus aria-label="이름 수정" value={renaming.to} maxLength={TOPIC_MAX} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:max-w-60 sm:text-sm" />
                       <button type="submit" className={`${SMALL} bg-ink text-white ring-neutral-900`}>저장</button>
                     </form>
                   ) : (
@@ -104,7 +104,7 @@ export default function BinDialog({
                       <span className="text-neutral-500">{ids.length}</span>
                       {g.bin && (
                         <>
-                          <button type="button" aria-label={`${g.bin} 이름 고치기`} onClick={() => setRenaming({ from: g.bin, to: g.bin })} className={`${SMALL} ml-1 text-neutral-700 ring-neutral-300 hover:bg-neutral-100`}>이름 고치기</button>
+                          <button type="button" aria-label={`${g.bin} 이름 수정`} onClick={() => setRenaming({ from: g.bin, to: g.bin })} className={`${SMALL} ml-1 text-neutral-700 ring-neutral-300 hover:bg-neutral-100`}>이름 수정</button>
                           <button type="button" aria-label={`${g.bin} 없애기`} title="이름만 없애요. 사진은 그대로예요" onClick={() => give(ids, "")} className={`${SMALL} text-neutral-500 ring-transparent hover:bg-neutral-100`}>없애기</button>
                         </>
                       )}
@@ -112,11 +112,11 @@ export default function BinDialog({
                   )}
                   <button
                     type="button"
-                    aria-label={`${g.bin || NONE} ${whole ? "모두 빼기" : "모두 고르기"}`}
+                    aria-label={`${g.bin || NONE} ${whole ? "모두 빼기" : "모두 선택"}`}
                     onClick={() => setChosen(whole ? chosen.filter((id) => !ids.includes(id)) : [...new Set([...chosen, ...ids])])}
                     className={`${SMALL} ml-auto ${whole ? "bg-sky-600 text-white ring-sky-600" : "text-sky-700 ring-sky-300 hover:bg-sky-50"}`}
                   >
-                    {whole ? "모두 빼기" : "모두 고르기"}
+                    {whole ? "모두 빼기" : "모두 선택"}
                   </button>
                 </div>
                 <Choices small picks={g.picks} view="grid" chosen={chosen} onToggle={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} />
@@ -135,7 +135,7 @@ export default function BinDialog({
           <div className="flex min-h-8 items-center gap-1.5 overflow-x-auto p-px">
             <span className={`mr-1 shrink-0 font-medium ${n ? "text-sky-700" : "text-neutral-500"}`}>{n ? `${n}개 고름` : "고른 사진 없음"}</span>
             {names.map((name) => (
-              <button key={name} type="button" disabled={!n} onClick={() => put(name)} title={`고른 사진을 ${name}으로`} aria-label={`고른 사진을 ${name}에 넣기`} className={`${SMALL} text-neutral-800 ring-neutral-300 enabled:hover:ring-neutral-900 disabled:opacity-40`}>
+              <button key={name} type="button" disabled={!n} onClick={() => put(name)} title={`고른 사진을 ${name}으로`} aria-label={`고른 사진을 ${name}에 추가`} className={`${SMALL} text-neutral-800 ring-neutral-300 enabled:hover:ring-neutral-900 disabled:opacity-40`}>
                 {name}
               </button>
             ))}

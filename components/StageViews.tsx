@@ -101,7 +101,7 @@ export function StageBar({
             className="min-w-0 flex-[1_1_8rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
           />
           <button type="submit" disabled={!link.trim()} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white disabled:opacity-40">
-            링크 넣기
+            링크 추가
           </button>
         </form>
       )}
@@ -265,7 +265,7 @@ const EDITABLE = "rounded-md outline-none transition hover:bg-neutral-900/5 hove
 function InfoButton({ pick, label, className = "", children }: { pick: Pick; label: string; className?: string; children: React.ReactNode }) {
   const info = usePickInfo();
   return (
-    <button type="button" onClick={() => info(pick)} aria-label={label} title="눌러서 고치기" className={`${EDITABLE} ${className}`}>
+    <button type="button" onClick={() => info(pick)} aria-label={label} title="눌러서 수정" className={`${EDITABLE} ${className}`}>
       {children}
     </button>
   );
@@ -274,7 +274,7 @@ function InfoButton({ pick, label, className = "", children }: { pick: Pick; lab
 function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
   if (pick) {
     return (
-      <InfoButton pick={pick} label={`작업 고치기: ${task?.name ?? "작업명 미지정"}`} className="rounded-full">
+      <InfoButton pick={pick} label={`작업 수정: ${task?.name ?? "작업명 미지정"}`} className="rounded-full">
         <TaskChip task={task} />
       </InfoButton>
     );
@@ -355,7 +355,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
   const drop = (i: number) => {
     const gone = lines[i];
     save(lines.filter((_, j) => j !== i));
-    showUndo("적어 둔 한 줄을 지웠어요", async () => {
+    showUndo("적어 둔 한 줄을 삭제했어요", async () => {
       const now = (await listPicks()).find((p) => p.id === pick.id)?.changes ?? []; // 그사이 더 적은 줄은 그대로
       await updatePickChanges(pick.id, putAt(now, i, gone));
     });
@@ -398,7 +398,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
                     setEditing(i);
                     setEditText(l);
                   }}
-                  title="눌러서 고치기"
+                  title="눌러서 수정"
                   className="min-w-0 flex-1 text-left text-sm leading-7 break-words hover:text-neutral-500"
                 >
                   {l}
@@ -406,9 +406,9 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
               )}
               <button
                 type="button"
-                aria-label={`${i + 1}번째 바뀐 점 지우기`}
+                aria-label={`${i + 1}번째 바뀐 점 삭제`}
                 onClick={() => drop(i)}
-                className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-red-500 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
+                className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-neutral-900 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
               >
                 ✕
               </button>
@@ -487,7 +487,7 @@ function NoteSpread({
         <CheckLines kind="note" title="수정 요청" hint="앞으로 수정할 내용 (Enter)" lines={pick.asks ?? []} onSave={(next) => updatePickAsks(pick.id, next)} />
         <ChangeList pick={pick} title={changesTitle} hint="이전 시안과 달라진 점 (Enter)" />
         <MemoLine pick={pick} />
-        <InfoButton pick={pick} label={`시간 고치기: ${stampText(stampOf(pick))}`} className="-ml-1 mt-1 w-fit px-1 py-0.5 text-left">
+        <InfoButton pick={pick} label={`시간 수정: ${stampText(stampOf(pick))}`} className="-ml-1 mt-1 w-fit px-1 py-0.5 text-left">
           <time dateTime={stampOf(pick)} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
             <Icon name="clock" /> {stampText(stampOf(pick))}
             {pick.width && pick.height ? ` · ${pick.width} × ${pick.height}` : pick.fileName ? ` · ${pick.fileName}` : ""}
@@ -507,8 +507,8 @@ function MemoLine({ pick }: { pick: Pick }) {
     <button
       type="button"
       onClick={() => edit(pick)}
-      title="눌러서 고치기"
-      aria-label={pick.memo ? `메모 고치기: ${pick.memo}` : "메모 쓰기"}
+      title="눌러서 수정"
+      aria-label={pick.memo ? `메모 수정: ${pick.memo}` : "메모 쓰기"}
       className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-500"}`}
     >
       {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기 · 작업 중 기억할 내용"}
@@ -640,7 +640,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
           heading={
             <>
               <TaskChip task={tasks.find((t) => t.id === cur.taskId)} pick={cur} />
-              <InfoButton pick={cur} label={`종류 고치기: ${labels.get(cur.id) ?? "시안"}`} className="rounded-full">
+              <InfoButton pick={cur} label={`종류 수정: ${labels.get(cur.id) ?? "시안"}`} className="rounded-full">
                 <span className="block rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"><Icon name="ok" /> {labels.get(cur.id)}</span>
               </InfoButton>
             </>
@@ -854,7 +854,7 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
         type="button"
         disabled={busy}
         onClick={() => ref.current?.click()}
-        className="ml-auto shrink-0 rounded-full bg-ink px-3 py-1 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-50"
+        className="ml-auto shrink-0 rounded-lg bg-ink px-3 py-1 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-50"
       >
         {busy ? "담는 중…" : "＋ 새 버전 추가"}
       </button>

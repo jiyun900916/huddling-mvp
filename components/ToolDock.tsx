@@ -238,7 +238,7 @@ export const ToolGlyph = Icon;
 const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   select: ["선택", "선택 (V) · 길게 누르면 손바닥"],
   hand: ["손바닥", "손바닥 (H · 스페이스바) · 끌어서 화면 옮기기"],
-  lasso: ["올가미", "올가미 (Q) · 둘러서 여러 개 고르기"],
+  lasso: ["올가미", "올가미 (Q) · 둘러서 여러 개 선택"],
   pen: ["펜", "펜 (P · 또 누르면 다음 펜)"],
   marker: ["형광펜", "형광펜 · 비치는 선"],
   eraser: ["지우개", "지우개 (E) · 누르거나 문질러 지우기"],
@@ -247,8 +247,8 @@ const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   text: ["글상자", "글상자 (T) · 끌어서 크기 정하기 (누르면 글에 맞춰 커져요)"],
   path: ["경로 글자", "경로 글자 · 선을 그으면 글이 따라가요"],
   sticker: ["스티커", "스티커 · 내 것 · 묶음 · 테이프"],
-  camera: ["카메라", "카메라 · 찍어서 보드에 넣기"],
-  image: ["이미지", "이미지 · 사진을 골라 보드에 넣기"],
+  camera: ["카메라", "카메라 · 찍어서 보드에 추가"],
+  image: ["이미지", "이미지 · 사진을 골라 보드에 추가"],
   shape: ["도형", "도형 (S) · 옆의 화살표에서 모양을 골라요"],
   frame: ["구역", "구역 (F) · 끌어서 네모를 그리고 이름 붙이기"],
   link: ["연결선", "연결선 (L) · 레퍼런스에서 레퍼런스로 끌어요"],
@@ -677,18 +677,18 @@ export default function ToolDock({
         role="toolbar"
         aria-label={
           isText
-            ? "글상자 고르기"
+            ? "글상자 선택"
             : tool === "comment"
               ? "말풍선 목록"
               : tool === "stamp"
-                ? "도장 고르기"
+                ? "도장 선택"
                 : tool === "eraser"
                   ? "지우개 고르기"
                   : tool === "note"
-                    ? "포스트잇 고르기"
+                    ? "포스트잇 선택"
                     : tool === "shape"
-                      ? "도형 고르기"
-                      : "펜 고르기"
+                      ? "도형 선택"
+                      : "펜 선택"
         }
       >
         {isText ? (
@@ -805,7 +805,7 @@ export default function ToolDock({
                   select: "선택 도구",
                   draw: "그리기 도구",
                   write: "글자 도구",
-                  shape: "도형 고르기",
+                  shape: "도형 선택",
                   insert: "꾸미기",
                 }[panel]
               }

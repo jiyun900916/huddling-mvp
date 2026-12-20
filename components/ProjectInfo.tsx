@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
 
 // 🎞️ 필름통 프로젝트 정보 (decisions D35)
 // - 기간: 날짜(시작·마감) 또는 글자 · 주체: 종류 + 이름 · 설명(D33) · 대표 사진(드로어 사진 또는 새로 올리기, 선택)
@@ -376,8 +377,8 @@ export function ProjectInfoSheet({
             <p className="text-sm text-neutral-500">아직 프로젝트 정보가 없어요</p>
           )}
           <div className="mt-4 flex gap-2">
-            <button type="button" onClick={onEdit} className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium hover:bg-neutral-200">
-              <Icon name="edit" /> {hasInfo(drawer) ? "고치기" : "정보 적기"}
+            <button type="button" onClick={onEdit} className={BTN_SUB}>
+              <Icon name="edit" /> {hasInfo(drawer) ? "수정" : "정보 적기"}
             </button>
             <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft">
               프로젝트 열기 <Icon name="next" />
@@ -510,7 +511,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
     if (window.location.pathname === `/drawer/${drawer.id}`) router.push("/");
     if (drawer.sample) return removeSampleDrawer(drawer.id).catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
     await deleteDrawer(drawer.id);
-    showUndo(`‘${drawer.name}’ 프로젝트를 지웠어요`, () => restoreDrawer(drawer.id));
+    showUndo(`‘${drawer.name}’ 프로젝트를 삭제했어요`, () => restoreDrawer(drawer.id));
   };
 
   const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
@@ -626,12 +627,12 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             <p className={label}>대표 사진</p>
             <div className="flex items-start gap-3">
               <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 text-center text-xs text-neutral-500">
-                {shown ? <LabelPhoto blob={shown} className="h-full" /> : "사진을 골라 주세요"}
+                {shown ? <LabelPhoto blob={shown} className="h-full" /> : "사진을 선택해 주세요"}
               </div>
               <div className="flex flex-col items-start gap-1">
                 {withThumb.length > 0 && (
                   <button type="button" onClick={() => setChoosing((v) => !v)} className="text-sm text-neutral-700 hover:underline">
-                    <Icon name="image" /> 이 프로젝트 사진에서 고르기
+                    <Icon name="image" /> 이 프로젝트 사진에서 선택
                   </button>
                 )}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="text-sm text-neutral-700 hover:underline">
@@ -970,9 +971,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
           </section>
         </div>
         {asking ? (
-          <div role="alertdialog" aria-label="프로젝트 지우기" className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-3">
+          <div role="alertdialog" aria-label="프로젝트 삭제" className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-3">
             <p className="text-sm">
-              <b className="font-semibold">‘{drawer.name}’ 프로젝트를 지울까요?</b>
+              <b className="font-semibold">‘{drawer.name}’ 프로젝트를 삭제할까요?</b>
               <span className="mt-0.5 block text-neutral-500">
                 {drawer.sample ? "예시 사진도 함께 지워져요." : picks.length ? <>{"보드와 일정도 사라져요. 자료 "}{picks.length}{"개는 안 지워져요 (다른 프로젝트에 없으면 홈의 "}<Icon name="folder" />{" 미지정에 남아요)."}</> : "보드와 일정도 사라져요."}
               </span>
@@ -982,20 +983,20 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               <button type="button" autoFocus onClick={() => setAsking(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">
                 취소
               </button>
-              <button type="button" onClick={() => void remove()} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700">
-                지우기
+              <button type="button" onClick={() => void remove()} className={BTN_MAIN}>
+                삭제
               </button>
             </div>
           </div>
         ) : (
         <div className="flex gap-2 border-t border-neutral-100 px-5 py-3">
-          <button type="button" onClick={() => setAsking(true)} className="-ml-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">
-            <Icon name="trash" /> 프로젝트 지우기
+          <button type="button" onClick={() => setAsking(true)} className="-ml-2 rounded-lg px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+            <Icon name="trash" /> 프로젝트 삭제
           </button>
-          <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className={`ml-auto ${BTN_TEXT}`}>
             취소
           </button>
-          <button type="button" onClick={() => void save()} disabled={busy} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={busy} className={BTN_MAIN}>
             저장
           </button>
         </div>

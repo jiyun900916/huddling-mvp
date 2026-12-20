@@ -240,6 +240,7 @@ const FAQ_TOPICS: {
     label: "리픽 시작하기",
     icon: "guide",
     qs: [
+      "처음인데 어디서부터 시작해요?",
       "리픽 소개 페이지는 어디서 봐요?",
       "쓰는 방법을 직접 따라 해 볼 수 있어요?",
     ],
@@ -726,7 +727,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           type: "steps",
           intro: "지우지 않고 숨길 수 있어요. 숨긴 예시는 언제든 다시 보이게 할 수 있어요.",
           steps: [
-            "홈 제목 줄의 [예시 표시 설정]을 눌러요.",
+            "홈 제목 줄의 [예시 표시 설정]을 눌러요. 내 프로젝트가 아직 없으면 홈 [먼저 둘러보기] 칸에서 예시 옆 ✕로 바로 숨길 수 있어요.",
             "숨길 예시의 체크를 끄고 [저장]을 눌러요. [모두 숨기기]로 한 번에 끌 수도 있어요.",
             "다시 보려면 같은 창에서 체크를 켜거나 [모두 보이기]를 누르고 [저장]해요.",
             "숨긴 예시의 자료를 찾고 싶으면 홈에서 찾은 뒤 [숨긴 예시 N개도 보기]를 눌러요.",
@@ -913,7 +914,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           paras: [
             "내가 만든 프로젝트는 지우면 다시 생기지 않아요. 지운 뒤 5초 안에 [되돌리기]를 눌렀는지 확인해 보세요.",
             "예시를 만드는 중에 지우면 그 자리에서 멈추고 남은 것까지 치워요.",
-            "그래도 다시 보이면 새로고침한 뒤 다시 지워 주세요. 지우기에 실패하면 안내가 떠요.",
+            "그래도 다시 보이면 새로고침한 뒤 다시 삭제해 주세요. 삭제에 실패하면 안내가 떠요.",
           ],
         },
       },
@@ -939,6 +940,21 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "줄 옆 노란 꼬리표를 누르면 그 노트로 가요. 여기서 ✓하거나 고치면 노트에도 같이 바뀌어요.",
           ],
           path: ["프로젝트", "일정", "할 일"],
+        },
+      },
+      // D241 · D242: 내 프로젝트가 없을 때 홈에서 바로 만들기 · 먼저 둘러보기
+      {
+        q: "처음인데 어디서부터 시작해요?",
+        a: {
+          type: "steps",
+          intro: "내 프로젝트가 아직 없으면 홈 첫 화면에서 바로 시작해요.",
+          steps: [
+            "왼쪽 칸에 프로젝트 이름을 적어요. 링크 · 이미지 · 문서는 지금 넣어도, 나중에 넣어도 돼요.",
+            "[만들기]를 누르면 내 프로젝트가 생기고 그 화면으로 가요.",
+            "먼저 구경하고 싶으면 오른쪽 [먼저 둘러보기]에서 예시를 눌러요. 누른 예시는 '보고 있는 예시'로 내려가고, 화면 아래 '예시 프로젝트 미리보기'에 그대로 보여요.",
+            "✕를 누르면 다시 위로 올라가요. 지우는 게 아니라 홈에서만 안 보이게 하는 거예요.",
+          ],
+          paras: ["내 프로젝트를 하나 만들면 이 칸은 사라지고, 다음부터는 [＋ 새 프로젝트]로 만들어요."],
         },
       },
       {
@@ -2288,7 +2304,7 @@ export default function HelpDialog({
                 onClick={() => onTab(t.tab)}
                 className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-1.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
                   tab === t.tab
-                    ? "border-neutral-900 font-medium text-neutral-900"
+                    ? "border-ink font-medium text-neutral-900"
                     : "border-transparent text-neutral-500 hover:text-neutral-700"
                 }`}
               >
@@ -2359,7 +2375,7 @@ export default function HelpDialog({
                   <button
                     type="button"
                     onClick={() => (last ? onClose() : setStep((v) => v + 1))}
-                    className="flex-1 rounded-xl bg-ink py-2.5 text-sm text-white hover:bg-ink-soft"
+                    className="flex-1 rounded-lg bg-ink py-2.5 text-sm text-white hover:bg-ink-soft"
                   >
                     {last ? "시작하기" : "다음"}
                   </button>

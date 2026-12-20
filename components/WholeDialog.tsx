@@ -58,9 +58,9 @@ export default function WholeDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="전체 고치기" className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white text-sm shadow-xl sm:rounded-2xl">
+      <div role="dialog" aria-modal="true" aria-label="전체 수정" className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white text-sm shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-5 py-3">
-          <h2 className="text-lg font-semibold">전체 고치기</h2>
+          <h2 className="text-lg font-semibold">전체 수정</h2>
           <CloseX onClose={onClose} className="-mr-2" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
@@ -141,7 +141,7 @@ export default function WholeDialog({
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-          <button type="button" onClick={onClose} className="h-11 rounded-xl px-4 text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-neutral-600 hover:bg-neutral-100">
             취소
           </button>
           <button
@@ -150,7 +150,7 @@ export default function WholeDialog({
               onSave(range, color);
               onClose();
             }}
-            className="h-11 rounded-xl bg-ink px-6 font-medium text-white hover:bg-ink-soft"
+            className="h-11 rounded-lg bg-ink px-6 font-medium text-white hover:bg-ink-soft"
           >
             저장
           </button>
@@ -164,7 +164,7 @@ export default function WholeDialog({
 export function PeriodTool({ period, onEdit, onClear, pencil = "" }: { period: Period | null; onEdit: () => void; onClear: () => void; pencil?: string }) {
   if (!period)
     return (
-      <button type="button" onClick={onEdit} aria-label="전체 기간 · 색 고치기" title="기간 · 색 고치기" className={`-ml-1 h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 ${pencil}`}>
+      <button type="button" onClick={onEdit} aria-label="전체 기간 · 색 수정" title="기간 · 색 수정" className={`-ml-1 h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 ${pencil}`}>
         <Icon name="edit" />
       </button>
     );

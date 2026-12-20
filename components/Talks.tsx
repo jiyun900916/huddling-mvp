@@ -284,10 +284,10 @@ export function TalkCard({
                   <p className="whitespace-pre-wrap break-words leading-snug">{r.text}</p>
                   <p className="mt-0.5 flex gap-2 text-xs text-neutral-500">
                     <button type="button" onClick={() => onEdit(r)} className="py-0.5 hover:text-neutral-900 hover:underline">
-                      고치기
+                      수정
                     </button>
-                    <button type="button" onClick={() => onDelete(r)} title={i === 0 ? "말풍선을 통째로 지워요" : undefined} className="py-0.5 hover:text-red-600 hover:underline">
-                      {i === 0 && count > 1 ? "모두 지우기" : "지우기"}
+                    <button type="button" onClick={() => onDelete(r)} title={i === 0 ? "말풍선을 통째로 삭제해요" : undefined} className="py-0.5 hover:text-neutral-900 hover:underline">
+                      {i === 0 && count > 1 ? "모두 삭제" : "삭제"}
                     </button>
                   </p>
                 </div>
@@ -361,7 +361,7 @@ export function TalkCard({
             rows={1}
             maxLength={REMARK_MAX}
             placeholder={talk ? "답글을 써요" : "의견을 써요"}
-            aria-label={talking.editing ? "의견 고치기" : talk ? "답글" : "의견"}
+            aria-label={talking.editing ? "의견 수정" : talk ? "답글" : "의견"}
             onChange={(e) => onText(e.target.value)}
             onKeyDown={(e) => {
               // PC는 Enter = 남기기, Shift+Enter = 줄 바꿈 · 폰은 단추로
