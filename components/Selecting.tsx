@@ -3,6 +3,7 @@
 // ☑ 여러 개 골라 정리하기 (slices S29 · decisions D27 · D98)
 // - [☑ 선택]을 누르면 카드마다 ✓ 덮개가 생겨요 (카드의 [⋮] 자리를 대신 그려요 → PickMenuButton)
 // - 아래 막대: 이동 · 복사 · 제외(프로젝트 안에서만) · 삭제 (D145)
+// - 문서를 고르면 맨 앞에 [문서 보기](리픽 보기 창), 문서 파일이면 [내려받기]도 (D271 — 문서 칸 [여러 개 골라 열기]를 여기로 합쳤어요)
 // - 이동 · 복사는 같은 프로젝트 고르기 창을 써요. 새 프로젝트도 거기서 바로 만들어요
 // - 큰 창으로 찾아 가며 골라도 고른 것은 남아요. Esc나 화면을 옮기면 끝나요
 
@@ -17,6 +18,7 @@ import { pickLabel } from "./PickTile";
 import { showUndo } from "./Undo";
 import { sampleTail } from "./UsageGuide";
 import { TIP_LG } from "./look";
+import { downloadFile, isDoc, openDocs } from "./DocFile";
 
 interface Sel {
   on: boolean;
@@ -143,6 +145,8 @@ export const josa = (word: string) => {
 
 /** 버튼에 올리면 바로 뜨는 설명. 문구는 사용자가 정했어요 (D145) */
 const TIPS = {
+  read: "고른 문서를 리픽 보기 창에서 함께 엽니다.",
+  down: "고른 문서 파일을 내려받습니다.",
   move: "다른 프로젝트로 이동합니다.",
   copy: "원본을 유지하고 다른 프로젝트에 복사합니다.",
   out: "현재 프로젝트에서만 제외합니다. 전체에서 확인할 수 있습니다.",
@@ -166,8 +170,14 @@ function SelectBar() {
   const others = drawers.filter((d) => d.id !== here);
   useEffect(() => {
     void listDrawers().then(setDrawers);
-    void listPicks().then(setPicks);
   }, []);
+  // 고르는 사이 새로 담은 자료도 알아보게, 모르는 자료를 고르면 다시 읽어요
+  const unknown = [...ids].some((id) => !picks.some((p) => p.id === id));
+  useEffect(() => {
+    if (unknown || !picks.length) void listPicks().then(setPicks);
+  }, [unknown, picks.length]);
+  const docs = picks.filter((p) => ids.has(p.id) && isDoc(p)); // 📑 고른 것 중 문서 (D271)
+  const docFiles = docs.filter((p) => p.kind === "file");
 
   useEffect(() => {
     if (from.current !== path) stop();
@@ -335,10 +345,21 @@ function SelectBar() {
           </button>
         </div>
       ) : (
-      <div role="toolbar" aria-label="고른 자료 정리" className="flex items-center gap-0.5 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
-        <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
+      <div role="toolbar" aria-label="고른 자료 정리" className="relative flex items-center gap-0.5 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
+        {/* 폰에서 버튼이 7개면 개수 자리가 없어요 → 막대 위 작은 이름표로 (D271) */}
+        <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums ${docs.length ? "max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[80%] max-sm:flex-none max-sm:rounded-full max-sm:bg-neutral-900 max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white" : ""}`}>
           {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
         </span>
+        {docs.length > 0 && (
+          <button type="button" disabled={busy} {...hover("read")} onClick={() => openDocs(docs)} className={btn}>
+            <Icon name="read" /> 문서 보기
+          </button>
+        )}
+        {docFiles.length > 0 && (
+          <button type="button" disabled={busy} {...hover("down")} onClick={() => docFiles.forEach((p, i) => setTimeout(() => downloadFile(p), i * 300))} className={btn}>
+            <Icon name="down" /> 내려받기
+          </button>
+        )}
         {(
           [
             ["move", "이동"],
