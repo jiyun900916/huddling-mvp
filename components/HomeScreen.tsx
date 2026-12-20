@@ -41,7 +41,7 @@ import SampleHideAsk from "./SampleHideAsk";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
 import { findUrl, toPickableUrl } from "@/lib/url";
-import { SampleDownloadError, SampleGone, createSampleDrawer, type SampleKey } from "./sampleDrawer";
+import { SampleDownloadError, SampleGone, createSampleDrawer, isMine, type SampleKey } from "./sampleDrawer";
 import SampleShelf from "./SampleShelf";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { useTourReset } from "./tourReset";
@@ -252,9 +252,9 @@ export default function HomeScreen() {
   // 처음 빈 화면은 자료도 프로젝트도 없을 때만 (D205). 빈 프로젝트만 있으면 목록에 그대로 보여요
   const blank = picks !== null && picks.length === 0 && drawers.length === 0;
   // 예시만 있고 내 프로젝트는 아직 없어요 → 기존 사용자 홈 위에 시작 안내 (D240)
-  const noMine = picks !== null && !blank && !drawers.some((d) => !d.sample);
+  const noMine = picks !== null && !blank && !drawers.some(isMine);
   // ⑦ (D243): 내 프로젝트를 만들어 본 적이 있으면 처음 안내 대신 "새 프로젝트 만들기" · 둘러보기는 접어서 (초기화하면 지워요)
-  const hasMine = drawers.some((d) => !d.sample);
+  const hasMine = drawers.some(isMine); // 예시를 만드는 중인 것은 빼요 (D243)
   useEffect(() => {
     try {
       if (hasMine) localStorage.setItem(MADE_KEY, "1");

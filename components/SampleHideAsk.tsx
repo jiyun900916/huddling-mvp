@@ -10,6 +10,7 @@ import { removeSamplesTrying } from "./SampleShelf";
 import { showUndo } from "./Undo";
 import { tourShown } from "./tourReset";
 import { useHiddenSamples } from "./useHiddenSamples";
+import { isMine } from "./sampleDrawer";
 
 
 export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; picks: Pick[] }) {
@@ -18,7 +19,7 @@ export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; p
   const sampleSet = new Set(samples);
   // 내가 담은 자료: 예시에서 온 것이 아니고, 예시에만 들어 있지도 않은 것
   // ⑥ (D243 · 사용자 검토표): "내 자료 3개"는 언제 뜰지 짐작하기 어려워서 → 첫 내 프로젝트를 만들고 홈에 오면, 보이는 예시가 있을 때 한 번
-  const mine = drawers.some((d) => !d.sample) && samples.some((id) => !hidden.ids.includes(id)) && !hidden.band;
+  const mine = drawers.some(isMine) && samples.some((id) => !hidden.ids.includes(id)) && !hidden.band;
   void picks;
   const touched = hidden.ids.length > 0 || hidden.band; // 이미 숨겨 본 사람은 알아요
   if (!mine || !samples.length || touched || hidden.asked || tourShown.size) return null;

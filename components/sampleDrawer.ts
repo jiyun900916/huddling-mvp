@@ -77,6 +77,11 @@ export class SampleGone extends Error {}
 
 /** 예시 드로어를 만들고 id를 돌려줘요.
  *  중간에 실패하면 (저장 공간 · 파일 막힘 …) 만들던 것을 모두 지우고 오류를 그대로 알려요 → 반쪽 예시가 남지 않아요 (D205) */
+/** 예시를 만드는 동안 잠깐 '일반 프로젝트'로 보이는 것 (D243). 내 프로젝트로 세지 않아요 */
+const makingIds = new Set<string>();
+/** 사용자가 직접 만든 내 프로젝트인지 (예시 · 예시를 만드는 중인 것은 빼요) */
+export const isMine = (d: { id: string; sample?: unknown }) => !d.sample && !makingIds.has(d.id);
+
 export async function createSampleDrawer(key: SampleKey = "moru"): Promise<string> {
   const spec: SampleSpec = SAMPLE_SPECS[key];
   const base = await getFirstVisitDay();
@@ -91,6 +96,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
   if (missing) throw new SampleDownloadError(missing); // 아직 아무것도 저장 안 했어요
 
   const d = await createDrawer(spec.name);
+  makingIds.add(d.id);
   try {
     await markSampleDrawer(d.id, true); // 다 만들 때까지 '만드는 중'
     await fillSample(d.id, key, spec, base, imgs, docs);
@@ -102,6 +108,8 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
     await purgeBuildingSample(d.id).catch(() => removeSampleDrawer(d.id).catch(() => {}));
     const full = e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22);
     throw full ? new StorageFullError() : e;
+  } finally {
+    makingIds.delete(d.id);
   }
 }
 
