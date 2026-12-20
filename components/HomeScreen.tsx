@@ -418,7 +418,7 @@ export default function HomeScreen() {
               )}
             </div>
             {found?.fix && <FixNote from={found.fix.from} to={found.fix.to} onAsTyped={() => setAsTyped(query.trim())} />}
-            <MyWordsLine query={found?.fix?.to ?? query} groups={myWords} onChange={setMyWordsList} count={countOf} also={found?.also} onPick={setQuery} />
+            {hasMine && <MyWordsLine query={found?.fix?.to ?? query} groups={myWords} onChange={setMyWordsList} count={countOf} also={found?.also} onPick={setQuery} />}
             {showPicks && results.length > 0 && (() => {
                 // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
                 const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));

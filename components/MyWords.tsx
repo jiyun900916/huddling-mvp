@@ -135,8 +135,8 @@ export default function MyWordsLine({
               </button>
             </p>
           )}
-          {/* ➖ 오른쪽 위: 유사어 빼기 (D250) */}
-          <button
+          {/* ➖ 오른쪽 위: 유사어 빼기 (D250) — 뺄 칩이 있을 때만 */}
+          {picks.some((p) => synSet.has(p.word)) && <button
             type="button"
             onClick={() => setEditing((v) => !v)}
             aria-pressed={editing}
@@ -145,7 +145,7 @@ export default function MyWordsLine({
             className={`ml-auto inline-flex h-7 min-w-7 shrink-0 pointer-fine:hidden items-center justify-center rounded-full border px-2 text-sm max-sm:h-11 max-sm:min-w-11 ${editing ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-700"}`}
           >
             {editing ? "완료" : "−"}
-          </button>
+          </button>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">

@@ -5,12 +5,13 @@ import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url);
 const { buildDigIndex } = await jiti.import("../../lib/search.ts");
 
-const D = [{ id: "moru", name: "모루 커피" }, { id: "yb", name: "여백 매거진" }, { id: "ev", name: "봄 행사 포스터" }];
+const D = [{ id: "moru", name: "모루 커피" }, { id: "yb", name: "여백 매거진" }, { id: "ev", name: "봄 행사 포스터" }, { id: "bk", name: "소금빵 가게 오픈", wordsOff: ["케이크"], words: ["동네빵"] }];
 let n = 0;
 const P = (fileName, extra = {}) => ({ id: extra.id ?? `p${++n}`, kind: "file", title: "", fileName, memo: "", drawerIds: ["moru"], siteName: "", description: "", ...extra });
 const NFD = (s) => s.normalize("NFD"); // 맥에서 받은 파일 이름
 
 const picks = [
+  P("IMG_2031.jpg", { id: "bk1", drawerIds: ["bk"] }),
   P("MORU최종v3_FINAL(1).pdf", { id: "final" }),
   P("브랜드리뉴얼_시안.png", { id: "renew" }),
   P(NFD("로고_시안_02.ai"), { id: "mac" }),
@@ -82,6 +83,10 @@ const CASES = [
   ["1203", ["minutes", "kakao"], [], "숫자 날짜"],
   ["수정본", ["realfinal"], [], "그대로"],
   ["초안", ["poster2"], [], "그대로"],
+  // 프로젝트 검색어 (D251): 자료에 없는 말이어도 프로젝트 이름에서 모은 말로
+  ["베이커리", ["bk1"], [], "프로젝트 검색어 (소금빵 → 베이커리)"],
+  ["개업", ["bk1"], [], "프로젝트 검색어 (오픈 → 개업)"],
+  ["동네빵", ["bk1"], [], "내가 더한 프로젝트 검색어"],
   // 영어 낱말 · 디자인 용어 · 줄임말 (D248)
   ["mockup", ["mock"], [], "영어 → 한글 파일 (목업)"],
   ["무드보드", ["mood"], [], "한글 → 영어 파일 (moodboard)"],

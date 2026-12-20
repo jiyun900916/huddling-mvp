@@ -8,6 +8,7 @@ import MiniSearch, { type Query } from "minisearch";
 import type { Drawer, Pick } from "./types";
 import { KNOWN_WORDS, colorWordsOf, isMyWord, similarWords } from "./similar";
 import { SEE_WORDS } from "./seeWords";
+import { projectWords } from "./projectWords";
 import { closestWords, dateWords, grams, squash, tidyText } from "./searchText";
 
 type Doc = {
@@ -30,6 +31,7 @@ type Doc = {
   gName: string; // 🧩 두 글자 조각: 파일 이름 · 제목 (낱말 중간 · 띄어쓰기 무시) (D247)
   gMemo: string; // 🧩 메모 · 설명
   gProj: string; // 🧩 프로젝트 이름
+  pWords: string; // 🗂️ 프로젝트 검색어 (D251): 모루 커피 → 카페 · coffee
 };
 
 export interface DigIndex {
@@ -146,7 +148,7 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 const FIELD_NAME: Record<string, string> = {
   title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
   topic: "작업 이름", colors: "색상", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
-  when: "파일 이름 속 날짜", gName: "파일 이름", gMemo: "메모", gProj: "프로젝트 이름",
+  when: "파일 이름 속 날짜", pWords: "프로젝트 검색어", gName: "파일 이름", gMemo: "메모", gProj: "프로젝트 이름",
 };
 const GRAM_FIELDS = ["gName", "gMemo", "gProj"];
 /** 이름 칸 (D211): 여기서 맞으면 '정확히 일치하는 자료' */
@@ -161,7 +163,9 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
     const fields = [...all].sort((a, b) => fieldRank(a) - fieldRank(b)); // 파일 이름 · 제목 먼저
     const where = FIELD_NAME[fields[0]] ?? fields[0];
     const t = term.toLowerCase();
-    const say = typed.has(t) || [...typed].some((w) => t.startsWith(w)) || GRAM_FIELDS.includes(fields[0]) || fields[0] === "when"
+    const say = fields[0] === "pWords"
+      ? "프로젝트 이름의 유사어" // 🗂️ 물밑 검색어는 이름을 드러내지 않아요 (D251)
+      : typed.has(t) || [...typed].some((w) => t.startsWith(w)) || GRAM_FIELDS.includes(fields[0]) || fields[0] === "when"
       ? NAME_FIELDS.includes(fields[0])
         ? `${where} 일치`
         : `${where}에 ‘${term}’ 포함`
@@ -178,7 +182,7 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
 
 // ---------- 장부 ----------
 
-const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen", "ext"]; // ext: ppt · 발표자료로 .pptx도 (D248)
+const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen", "ext", "pWords"]; // ext: ppt · 발표자료로 .pptx도 (D248)
 const HANGUL3 = /^[가-힣]{3,}$/;
 /** 정확히 찾을 때 보는 곳: 자료에 직접 적힌 글자만 */
 /** 비슷한 말은 앞부분만 맞아도 찾되, 짧은 영어 줄임말(kv · ui · bg)은 그 말 그대로만 (build · circle에 안 걸리게) (D248) */
@@ -192,11 +196,12 @@ const gramQ = (t: string): Query | null => {
 
 export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
+  const wordsOfDrawer = new Map(drawers.map((d) => [d.id, projectWords(d).join(" ")]));
   const mini = new MiniSearch<Doc>({
     fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "when", ...GRAM_FIELDS],
     processTerm: (term) => tidyText(term).toLowerCase(),
     searchOptions: {
-      boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
+      boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, pWords: 0.7, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
       // 오타 봐주기: 긴 영어 단어는 조금, 세 글자 넘는 한글은 한 글자까지 (리플릿 → 리플렛, 포스타 → 포스터) [가정]
       fuzzy: (term) => (HANGUL3.test(term) ? 1 : term.length >= 5 ? 0.2 : false),
@@ -223,6 +228,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         gName: grams(`${doc.fileName} ${doc.title}`).join(" "),
         gMemo: grams(`${doc.memo} ${doc.description}`).join(" "),
         gProj: grams(doc.drawers).join(" "),
+        pWords: tidyText(p.drawerIds.map((id) => wordsOfDrawer.get(id) ?? "").join(" ")),
         colors: colorWordsOf(p.lookHash),
         seen: (p.seen ?? []).join(" "),
         chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description, doc.fileName),

@@ -201,6 +201,8 @@ export interface Drawer {
   owner?: string; // 주체 이름 (예: OO문화재단)
   labelPhoto?: Blob | null; // 새로 올린 대표 사진 (긴 쪽 400px)
   labelPickId?: string | null; // 드로어 사진에서 고른 대표 사진
+  words?: string[]; // 🗂️ 내가 더한 프로젝트 검색어 (D251)
+  wordsOff?: string[]; // 🗂️ 자동으로 모은 검색어 중 뺀 말 (D251)
   canShows?: CanItem[]; // 🎞️ 필름통에 보일 것 (D133). 없으면 CAN_DEFAULT
   sample?: boolean; // 🎁 예시 드로어 (D55)
   building?: boolean; // 🎁 예시를 아직 만드는 중 (D205). 끝나면 떼요 — 남아 있으면 만들다 멈춘 것

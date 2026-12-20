@@ -2,6 +2,7 @@
 // 브라우저 저장소(IndexedDB)는 이 파일에서만 열어요. 화면(app/, components/)은 여기 함수만 불러요.
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
+import { cleanWords } from "./projectWords";
 import type { Asset, CheckLine, Board, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
@@ -1704,6 +1705,8 @@ export type DrawerInfo = {
   labelPickId?: Drawer["labelPickId"];
   note?: string;
   canShows?: Drawer["canShows"];
+  words?: string[];
+  wordsOff?: string[];
   color?: string;
   colorOwn?: boolean;
 };
@@ -1754,6 +1757,8 @@ export async function setDrawerInfo(drawerId: string, given: DrawerInfo): Promis
       .filter((p) => p.name)
       .slice(0, PEOPLE_MAX),
     shares: cleanShares(info.shares ?? drawer.shares), // 🔗 (D224)
+    words: cleanWords(info.words ?? drawer.words), // 🗂️ (D251)
+    wordsOff: cleanWords(info.wordsOff ?? drawer.wordsOff),
     periodText: (info.periodText ?? "").trim().slice(0, 30),
     hoverShows: first ? "note" : drawer.hoverShows,
     updatedAt: now(),
