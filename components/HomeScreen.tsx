@@ -473,7 +473,7 @@ export default function HomeScreen() {
                     key={q}
                     type="button"
                     onClick={() => setQuery(q)}
-                    className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700"
+                    className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:border-neutral-700"
                   >
                     {q}
                   </button>

@@ -738,7 +738,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             </datalist>
             <ul className="flex flex-col gap-1.5">
               {people.map((p, i) => (
-                <li key={i} className="flex flex-col gap-1 rounded-lg bg-neutral-50 p-1.5">
+                <li key={i} className="flex flex-col gap-1 rounded-lg border border-neutral-200 bg-white p-1.5">
                   <div className="flex items-center gap-1.5">
                   <input
                     aria-label={`${i + 1}번째 역할`}

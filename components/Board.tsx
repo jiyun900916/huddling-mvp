@@ -3071,7 +3071,7 @@ export default function Board({
           aria-pressed={edit}
           style={{ order: -3 }}
           title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
-          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-ink text-white hover:bg-ink-soft"}`}
+          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-sky-600 text-white hover:bg-sky-700" : "bg-ink text-white hover:bg-ink-soft"}`}
         >
           {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>

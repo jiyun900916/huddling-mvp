@@ -73,7 +73,7 @@ export function StageBar({
       <AddMenu key={stage} drawerId={drawerId} stage={stage} bar />
       {stage === "doc" && onDocLink && (
         <form
-          className="flex w-full flex-wrap items-center gap-1.5 rounded-xl bg-neutral-50 p-2"
+          className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-neutral-200 bg-white p-2"
           onSubmit={(e) => {
             e.preventDefault();
             void onDocLink(link, linkName).then((ok) => {
@@ -241,7 +241,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
   return (
     <div className="flex flex-col gap-4">
       {keys.length === 1 && keys[0] === "" && (
-        <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
+        <p className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-500">
           <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="infoItalic" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}

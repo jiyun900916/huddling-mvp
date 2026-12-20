@@ -342,7 +342,7 @@ export default function DrawerScreen({ id }: { id: string }) {
                 .then(() => router.push("/"))
                 .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
             }}
-            className="ml-auto rounded-full border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
+            className="ml-auto rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
           >
             예시 삭제
           </button>

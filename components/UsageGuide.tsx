@@ -85,7 +85,7 @@ const PARTS: { title: string; lines?: string[]; list?: string[] }[] = [
 export default function UsageGuide({ onContact }: { onContact: () => void }) {
   return (
     <div className="flex flex-col gap-4 text-sm leading-relaxed text-neutral-700">
-      <div className="rounded-xl bg-neutral-50 px-3 py-2.5 text-neutral-700">
+      <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-neutral-700">
         <p className="font-medium text-neutral-900">예시 자료는 체험 · 학습용이에요</p>
         <p className="mt-0.5">마음껏 고치고 연습해 보세요. 다만 밖으로 퍼뜨리거나 상업적으로 쓰는 건 안 돼요. 예시 자료에는 자료 정보에 <span className="font-medium">출처 · 예시 자료</span>가 적혀 있어요.</p>
       </div>
@@ -185,7 +185,7 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
     title: project ? "고른 프로젝트를 백업할까요?" : "백업할 자료를 확인하세요",
     more: (
       <>
-        <span className="mt-1 block rounded-xl bg-neutral-50 px-3 py-2">
+        <span className="mt-1 block rounded-xl border border-neutral-200 bg-white px-3 py-2">
           {row("프로젝트", `${b.drawers}개`)}
           {row("이미지", `${b.images}개`)}
           {row("문서", `${b.docs}개`)}

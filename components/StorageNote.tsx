@@ -57,7 +57,7 @@ export default function StorageNote({ busy, onBackup }: { busy: boolean; onBacku
             <Icon name="box" /> 자료는 이 기기의 이 브라우저에만 있어요
           </b>
           <span className="text-[13px] leading-5 text-neutral-600">브라우저 기록(사이트 데이터)을 지우거나, 다른 기기 · 다른 브라우저 · 시크릿 창에서는 보이지 않아요. 가끔 백업 파일로 받아 두세요.</span>
-          <span className="rounded-lg bg-neutral-50 px-3 py-2 text-[13px]">
+          <span className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[13px]">
             {!info ? "확인하는 중…" : info.lastAt ? <>마지막 백업: <b className="font-medium text-neutral-900">{agoText(info.lastAt)}</b>{info.changed > 0 && <> · 그 뒤로 바뀐 자료 {info.changed}개</>}</> : "아직 백업한 적이 없어요"}
           </span>
           <button type="button" disabled={busy} onClick={onBackup} className="self-end rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft disabled:opacity-60">

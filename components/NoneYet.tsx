@@ -24,7 +24,7 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
           <Icon name="cal" />
         </span>
         <p>이 기간에는 없어요</p>
-        <button type="button" onClick={onAllTime} className="rounded-full bg-neutral-500 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-600">
+        <button type="button" onClick={onAllTime} className="rounded-lg bg-neutral-500 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-600">
           전체 기간 보기
         </button>
       </>

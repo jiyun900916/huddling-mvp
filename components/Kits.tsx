@@ -163,7 +163,7 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl bg-neutral-50 px-3 py-2.5 text-xs leading-relaxed text-neutral-500">보드에서 여러 개를 고르면 위에 [⭐ 내 묶음으로]가 나와요. 자주 쓰는 조합을 저장해 두세요.</p>
+        <p className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs leading-relaxed text-neutral-500">보드에서 여러 개를 고르면 위에 [⭐ 내 묶음으로]가 나와요. 자주 쓰는 조합을 저장해 두세요.</p>
       )}
       <p className="pt-1 text-xs text-neutral-500">기본 묶음</p>
       <ul className="grid grid-cols-2 gap-2">

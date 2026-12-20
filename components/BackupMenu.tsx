@@ -102,7 +102,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
           </button>
           {choosing && rows && (
             <div className="px-1.5 pb-1.5 pt-1">
-              <ul aria-label="내려받을 프로젝트" className="max-h-60 overflow-y-auto rounded-xl bg-neutral-50 p-1">
+              <ul aria-label="내려받을 프로젝트" className="max-h-60 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1">
                 {rows.map(({ drawer, count }) => (
                   <li key={drawer.id}>
                     <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-neutral-100">

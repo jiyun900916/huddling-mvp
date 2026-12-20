@@ -528,7 +528,7 @@ function CardFrame({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
 
   if (!src) {
     return (
-      <p className="rounded-xl bg-neutral-50 px-3 py-3 text-xs text-neutral-500">
+      <p className="rounded-xl border border-neutral-200 bg-white px-3 py-3 text-xs text-neutral-500">
         {cover.length > 1 ? "지금은 최근 4장 모음 표지예요. 사진 한 장을 고르거나 이미지를 올리면 여기서 보이는 위치를 맞출 수 있어요." : "사진이 있는 표지일 때 여기서 보이는 위치를 맞춰요."}
       </p>
     );

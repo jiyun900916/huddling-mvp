@@ -129,7 +129,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         {items.length > 0 && (
           <ul aria-label="넣을 자료" className="mt-3 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm text-neutral-700">
             {items.map((it, i) => (
-              <li key={i} className="flex items-center gap-2 rounded-lg bg-neutral-50 py-1 pl-3 pr-1">
+              <li key={i} className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white py-1 pl-3 pr-1">
                 <Icon name={it.icon} />
                 <span className="min-w-0 flex-1 truncate">{it.name}</span>
                 <button type="button" aria-label={`${it.name} 빼기`} onClick={() => drop(i)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">

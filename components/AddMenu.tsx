@@ -112,7 +112,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
             setToRight(at.right < mw + 8 && innerWidth - at.left > at.right);
             setStep(open ? "closed" : "menu");
           }}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-300 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
         >
           ＋ 추가하기
           <ToolArrow up={open} />

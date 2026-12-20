@@ -343,7 +343,7 @@ export function StampBar({
           </div>
         )}
         {own && picking && (
-          <div className="w-0 min-w-full rounded-lg bg-neutral-50 p-1" role="group" aria-label="아이콘 · 이모지">
+          <div className="w-0 min-w-full rounded-lg border border-neutral-200 bg-white p-1" role="group" aria-label="아이콘 · 이모지">
             <div className="flex max-h-28 flex-wrap overflow-y-auto overscroll-contain">
               {[...ICONS, ...EMOJIS].map((ch) => (
                 <button

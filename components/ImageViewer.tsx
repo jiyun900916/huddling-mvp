@@ -396,7 +396,7 @@ export default function ImageViewer({
     : "";
   const hasInfo = !!(memo || cur?.origin);
   const tbtn =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap font-medium text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-35 disabled:hover:bg-transparent";
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap font-medium text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-35 disabled:hover:bg-transparent";
   const pbtn =
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
 
@@ -560,7 +560,7 @@ export default function ImageViewer({
                         setFailed(false);
                         setTryKey((k) => k + 1);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 font-medium text-neutral-900"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 font-medium text-neutral-900"
                     >
                       <Icon name="retry" /> 다시 시도
                     </button>

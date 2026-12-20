@@ -72,7 +72,7 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
 
   if (!open)
     return (
-      <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 py-2 pl-4 pr-2 text-left">
+      <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-neutral-300 bg-white py-2 pl-4 pr-2 text-left">
         <h2 className="text-sm font-semibold text-neutral-900">예시 둘러보기</h2>
         <span className="text-[13px] text-neutral-500">예시 {SAMPLES.length}개 · 보고 있는 예시 {on.length}개</span>
         <button type="button" onClick={onOpen} aria-expanded={false} className={`${BTN_TEXT} ml-auto`}>
@@ -81,7 +81,7 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
       </section>
     );
   return (
-    <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4 text-left sm:p-5">
+    <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 rounded-xl border border-dashed border-neutral-300 bg-white p-4 text-left sm:p-5">
       <div className="flex flex-col gap-0.5">
         <h2 className="text-base font-semibold text-neutral-900">{folded ? "예시 둘러보기" : "먼저 둘러보기"}</h2>
         <p className="text-[13px] text-neutral-500">만들지 않아도 돼요. 예시를 누르면 &lsquo;보고 있는 예시&rsquo;로 내려가고, 화면 아래 목록에 실제 모습 그대로 보여요.</p>

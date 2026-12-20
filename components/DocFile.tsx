@@ -613,20 +613,20 @@ function PdfPages({ pick }: { pick: Pick }) {
             </button>
           )}
           {thumbPage !== 1 && (
-            <button type="button" disabled={saving} onClick={() => setSkipped(page)} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-amber-100">
+            <button type="button" disabled={saving} onClick={() => setSkipped(page)} className="rounded-lg px-3 py-1 text-neutral-600 hover:bg-amber-100">
               지금대로 ({thumbPage}쪽)
             </button>
           )}
         </div>
       )}
       <div className="flex items-center justify-center gap-2 border-t border-neutral-200 bg-white px-3 py-2 text-sm">
-        <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
+        <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-lg px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
           ‹ 이전 페이지
         </button>
         <span className="tabular-nums text-neutral-600" aria-live="polite">
           {page} / {total}쪽
         </span>
-        <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-full px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
+        <button type="button" disabled={page >= total} onClick={() => go(page + 1)} className="rounded-lg px-3 py-1 hover:bg-neutral-100 disabled:opacity-30">
           다음 페이지 ›
         </button>
         <span className="ml-1 hidden text-xs text-neutral-500 sm:inline"><Icon name="image" /> 미리보기 {thumbPage}쪽</span>
@@ -872,7 +872,7 @@ function DocStage({ pick }: { pick: Pick }) {
               type="button"
               aria-pressed={reveal}
               onClick={() => setReveal(!reveal)}
-              className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:border-neutral-700"
+              className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:border-neutral-700"
             >
               {reveal ? <><Icon name="eyeOff" />{" 다시 가리기"}</> : <><Icon name="eye" />{" 내용 보기"}</>}
             </button>
@@ -1017,27 +1017,27 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
         {picking ? (
           <>
             <span className={`text-neutral-600 ${max ? "mr-auto" : ""}`}>{sel.length ? `${sel.length}개 골랐어요` : "열어 볼 문서를 눌러 골라요"}</span>
-            <button type="button" onClick={() => setChosen(sel.length === sorted.length ? [] : sorted.map((p) => p.id))} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
+            <button type="button" onClick={() => setChosen(sel.length === sorted.length ? [] : sorted.map((p) => p.id))} className="rounded-lg px-3 py-1 text-neutral-600 hover:bg-neutral-100">
               {sel.length === sorted.length ? "모두 풀기" : "모두 선택"}
             </button>
             <button
               type="button"
               disabled={!sel.length}
               onClick={() => sel.filter((p) => p.kind === "file").forEach((p, n) => setTimeout(() => downloadFile(p), n * 300))}
-              className="rounded-full border border-neutral-300 px-3 py-1 hover:border-neutral-700 disabled:opacity-40"
+              className="rounded-lg border border-neutral-200 px-3 py-1 hover:border-neutral-700 disabled:opacity-40"
             >
               <Icon name="down" /> 내려받기
             </button>
             <button type="button" disabled={!sel.length} onClick={() => openDocs(sel)} className="rounded-lg bg-ink px-3 py-1 font-medium text-white disabled:opacity-40">
               <Icon name="copy" /> 함께 열기
             </button>
-            <button type="button" onClick={stop} className="rounded-full px-3 py-1 text-neutral-500 hover:bg-neutral-100">
+            <button type="button" onClick={stop} className="rounded-lg px-3 py-1 text-neutral-500 hover:bg-neutral-100">
               취소
             </button>
           </>
         ) : (
           sorted.length > 1 && (
-            <button type="button" onClick={() => setPicking(true)} className="rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100">
+            <button type="button" onClick={() => setPicking(true)} className="rounded-lg px-3 py-1 text-neutral-600 hover:bg-neutral-100">
               <Icon name="select" /> 여러 개 골라 열기
             </button>
           )

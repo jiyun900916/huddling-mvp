@@ -9,7 +9,7 @@ import { Choices } from "./PickChoices";
 import { TOPIC_MAX, type Pick } from "@/lib/types";
 
 const NONE = "이름 없는 자료";
-const SMALL = "h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset";
+const SMALL = "h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs ring-1 ring-inset";
 
 export default function BinDialog({
   list,

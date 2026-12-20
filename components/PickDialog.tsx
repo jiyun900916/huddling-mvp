@@ -288,7 +288,7 @@ export default function PickDialog({
         {incoming.kind === "link" ? (
           <p className="mt-1 break-all text-sm text-neutral-500">{incoming.url}</p>
         ) : incoming.kind === "docs" ? (
-          <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl bg-neutral-50 p-3 text-sm text-neutral-700">
+          <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-700">
             {incoming.files.map((f, i) => (
               <li key={i} className="flex items-center gap-2">
                 <Icon name="doc" /> <span className="min-w-0 truncate">{f.name}</span>
@@ -378,7 +378,7 @@ export default function PickDialog({
         ) : (
           <>
         {similar.length > 0 && (
-          <div className="mt-4 rounded-xl bg-neutral-50 px-3 py-2.5" role="status">
+          <div className="mt-4 rounded-xl border border-neutral-200 bg-white px-3 py-2.5" role="status">
             <p className="text-sm text-neutral-700">
               <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-neutral-500">{similar.length}개</span>
             </p>
@@ -437,7 +437,7 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="rounded-full px-3 py-1.5 text-sm text-neutral-600 underline-offset-2 hover:underline"
+                className="rounded-lg px-3 py-1.5 text-sm text-neutral-600 underline-offset-2 hover:underline"
               >
                 더보기 {hiddenCount}
               </button>
@@ -447,7 +447,7 @@ export default function PickDialog({
                 type="button"
                 onClick={() => setAdding(true)}
                 aria-label="새 프로젝트 만들기"
-                className="rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-700"
+                className="rounded-lg border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-700"
               >
                 ＋
               </button>

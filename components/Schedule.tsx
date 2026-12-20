@@ -359,7 +359,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask }: { drawe
             setMonth(today.slice(0, 7) + "-01");
             setSelDay(today);
           }}
-          className="rounded-full border border-neutral-300 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+          className="rounded-lg border border-neutral-200 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
         >
           오늘
         </button>

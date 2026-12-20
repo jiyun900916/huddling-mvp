@@ -44,7 +44,7 @@ function Peek({ backup }: { backup: BackupFile }) {
     };
   }, [backup]);
   return (
-    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl bg-neutral-50 px-3 py-3">
+    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl border border-neutral-200 bg-white px-3 py-3">
       {backup.drawers.map((d) => {
         const ps = backup.picks.filter((p) => p.drawerIds.includes(d.id));
         const shots = ps.filter((p) => urls.has(p.id)).slice(0, 4);
@@ -157,7 +157,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
 
         {result ? (
           <>
-            <p role="status" className="rounded-xl bg-neutral-50 px-4 py-3 leading-relaxed">
+            <p role="status" className="rounded-xl border border-neutral-200 bg-white px-4 py-3 leading-relaxed">
               <Icon name="ok" /> {result}
             </p>
             <button ref={main} type="button" onClick={close} className={strong}>
