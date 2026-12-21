@@ -40,7 +40,7 @@ export default function PickTile({
   // 🔍 칸이 커서 작은 미리보기(긴 쪽 400px)로는 흐릿하면 원본(긴 쪽 3000px까지)으로 바꿔 보여 줘요 — 넓은 칸 · 고해상도 화면에서 화질 깨짐 막기
   const [big, setBig] = useState(false);
   const small = useObjectUrl(pick.thumb);
-  const full = useObjectUrl(big ? pick.image : null);
+  const full = useObjectUrl(big ? pick.image : null, false); // 화질 올리기는 로딩 %에 안 세요 (D280)
   const src = full ?? small;
   const openMenu = usePickMenu();
   // 메모 띠 (사용자): 그림 아래가 밝으면(흰색 · 크림) 밝은 유리 + 진한 글씨

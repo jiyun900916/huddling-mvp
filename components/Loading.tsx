@@ -50,10 +50,13 @@ function LoadingIcon({ late }: { late?: boolean }) {
           ))}
         </svg>
         <div className="relative flex h-20 w-20 flex-col items-center justify-center rounded-full bg-neutral-700/75 text-white shadow-lg backdrop-blur-md">
-          <span data-load-percent className="text-2xl font-bold leading-none tracking-tight tabular-nums">
-            {percent}%
-          </span>
-          <span className="mt-1 text-[9px] leading-none font-medium">불러오는 중</span>
+          {/* 앱이 아직 시작 전이면(서버가 미리 그린 화면) 셀 수 없어서 숫자 없이 글자만 (D280) */}
+          {percent > 0 && (
+            <span data-load-percent className="text-2xl font-bold leading-none tracking-tight tabular-nums">
+              {percent}%
+            </span>
+          )}
+          <span className={`leading-none font-medium ${percent > 0 ? "mt-1 text-[9px]" : "text-[11px]"}`}>불러오는 중</span>
         </div>
       </div>
     </div>

@@ -18,6 +18,8 @@
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import { loadStep, usePaced } from "./progress";
+import { dropReady, peekReady } from "./ready";
 import { failNote } from "./failNote";
 import { OPEN_MINE } from "./goThere";
 import BinDialog from "./BinDialog";
@@ -438,7 +440,9 @@ export default function Board({
   picks: Pick[];
   onView: (p: Pick) => void;
 }) {
-  const [saved, setSaved] = useState<BoardItem[] | null>(null); // null = 불러오는 중
+  // 📦 프로젝트 화면이 먼저 읽어 넘겨준 보드면, 회색 화면 없이 바로 그려요 (D280)
+  const [ready] = useState(() => peekReady<Awaited<ReturnType<typeof getBoard>>>(`board ${drawerId}`));
+  const [saved, setSaved] = useState<BoardItem[] | null>(() => (ready ? upgradeNotes(ready.items) : null)); // null = 불러오는 중
   const [past, setPast] = useState<BoardItem[][]>([]);
   const [future, setFuture] = useState<BoardItem[][]>([]);
   const [active, setActive] = useState<string | null>(null);
@@ -518,8 +522,8 @@ export default function Board({
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
-  const [paper, setPaper] = useState<string | undefined>(undefined); // 🎨 보드 배경색 (D84)
-  const [dots, setDots] = useState(true); // 배경 도트 (D87)
+  const [paper, setPaper] = useState<string | undefined>(ready?.paper); // 🎨 보드 배경색 (D84)
+  const [dots, setDots] = useState(!ready?.noDots); // 배경 도트 (D87)
   const [live, setLive] = useState<number[] | null>(null); // 지금 긋고 있는 점들 (보드 칸)
   const [neat, setNeat] = useState<Neat | null>(null); // 꾹 눌러 반듯해진 모습 (D83)
   const drawn = useRef<number[]>([]);
@@ -545,10 +549,13 @@ export default function Board({
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getBoard(drawerId), loadMyThings()]) // 내 스티커 · 글꼴도 먼저 꺼내 둬요 (D100)
+    const pre = peekReady<Awaited<ReturnType<typeof getBoard>>>(`board ${drawerId}`);
+    dropReady(`board ${drawerId}`); // 다음에 열 때는 새로 읽어요
+    // ⏳ 회색 화면이 기다리는 읽기는 세요 (D280) · 내 스티커 · 글꼴도 먼저 꺼내 둬요 (D100)
+    (pre ? Promise.all([pre, loadMyThings()]) : Promise.all([loadStep(getBoard(drawerId), `board ${drawerId}`), loadStep(loadMyThings(), "my-things")]))
       .then(([b]) => {
         if (!alive) return;
-        setSaved(upgradeNotes(b.items));
+        if (!pre) setSaved(upgradeNotes(b.items));
         setPaper(b.paper);
         setDots(!b.noDots);
         talksRef.current = b.comments ?? [];
@@ -627,6 +634,7 @@ export default function Board({
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
   const shown = useMemo(() => items.filter((it) => !it.hidden), [items]); // 👁 숨긴 것 빼고 (D44)
+  const paced = usePaced(items.length, 10); // 🧩 불러오는 중엔 10개씩 나눠 그려요 — 그동안 % 가 올라요 (D280)
   // 🔭 구역 목록 (D42): 이름 구역 + 자동 묶음. 자동 묶음 이름 = 첫 글 → 첫 픽 제목
   const regions = useMemo(
     () =>
@@ -3558,7 +3566,7 @@ export default function Board({
         )}
         {scale > 0 &&
           // 순서를 바꾸지 않아요 (DOM이 움직이면 끌던 손을 놓쳐요). 앞뒤는 zIndex로만
-          items.map((it) => {
+          items.slice(0, paced).map((it) => {
             const p = it.type === "pick" ? pickOf.get(it.pickId) : undefined;
             if ((it.type === "pick" && !p) || it.type === "link" || it.hidden || facing?.ids.includes(it.id)) return null;
             const isActive = active === it.id;

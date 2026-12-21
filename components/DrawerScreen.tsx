@@ -21,7 +21,9 @@ import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
 import PickTile from "./PickTile";
-import { loadStep } from "./progress";
+import { loadStep, usePaced } from "./progress";
+import { putReady } from "./ready";
+import { loadMyThings } from "@/lib/myThings";
 import { SelectButton, SelectGroup, useSelecting } from "./Selecting";
 import Schedule from "./Schedule";
 import { useRatios } from "./useRatios";
@@ -122,8 +124,19 @@ export default function DrawerScreen({ id }: { id: string }) {
 
   useEffect(() => {
     let alive = true;
+    // 📦 보드 · 일정으로 바로 열면, 그 화면이 쓸 것까지 처음 한 번에 읽어서 넘겨줘요 — 회색 화면 한 번 · 전체 수도 처음부터 (D280)
+    const view = new URLSearchParams(location.search).get("view");
+    let first = true;
     const load = () => {
-      Promise.all([loadStep(listDrawers()), loadStep(listPicks()), getInfoOpen()])
+      const extra: Promise<unknown>[] = [];
+      if (first && view === "board")
+        extra.push(
+          loadStep(getBoard(id), `board ${id}`).then((b) => putReady(`board ${id}`, b)),
+          loadStep(loadMyThings(), "my-things"),
+        );
+      if (first && view === "plan") extra.push(loadStep(getSchedule(id), `schedule ${id}`).then((s) => putReady(`schedule ${id}`, s)));
+      first = false;
+      Promise.all([loadStep(listDrawers(), "drawers"), loadStep(listPicks(), "picks"), loadStep(getInfoOpen(), "info-open"), ...extra.map((p) => p.catch(() => {}))])
         .then(([ds, ps, open]) => {
           if (!alive) return;
           setOpen(open);
@@ -154,6 +167,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const page = Math.min(Math.max(1, requested), pageCount);
   const shown = useMemo(() => refs.slice((page - 1) * PER_PAGE, page * PER_PAGE), [refs, page]);
   const ratioOf = useRatios(shown);
+  const paced = usePaced(shown.length, 8); // 🧩 불러오는 중엔 8장씩 나눠 그려요 — 그동안 % 가 올라요 (D280)
 
   const layout =
     width > 0
@@ -442,7 +456,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <FilmEdge ready={!!layout}>
         <div ref={boxRef} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
           {layout &&
-            shown.map((p, i) => {
+            shown.slice(0, paced).map((p, i) => {
               const b = layout.boxes[i];
               return (
                 <PickTile

@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;overflow:hidden;background:#fff;font-family:Pretendard,sans-serif;position:relative}
+.text{position:absolute;left:80px;top:84px;width:560px}
+.text img{height:44px}
+h1{margin-top:62px;font-size:64px;line-height:1.22;letter-spacing:-.02em;color:#1e2433;font-weight:800}
+p{margin-top:34px;font-size:25px;line-height:1.7;color:#4b5160}
+.btn{display:inline-block;margin-top:30px;background:#1e2a44;color:#fff;font-weight:700;font-size:21px;padding:15px 28px;border-radius:999px}
+.stage{position:absolute;left:650px;top:0;width:550px;height:630px} /* 왼쪽을 칼같이 자르지 않게: 잘리는 건 그림 가장자리뿐 */
+.grid{position:absolute;display:grid;grid-template-columns:240px 240px;gap:22px}
+.grid img{width:240px;height:300px;object-fit:cover;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+/* 똑바로 */
+.flat .grid{left:30px;top:-40px}
+.flat .grid img:nth-child(2n){transform:translateY(60px)}
+/* 45도 */
+.tilt .grid{left:485px;top:315px;grid-template-columns:240px 240px 240px;transform:translate(-50%,-50%) rotate(-45deg)} /* 가운데 칸 중심 = 세로 가운데(315) · 가로 1135 */
+.tilt .grid img{width:240px;height:240px;border-radius:0;box-shadow:none;transform:rotate(45deg) scale(1.42)}
+.tilt .grid span{display:block;width:240px;height:240px;overflow:hidden;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+
+/* 유추 힌트 (hint) */
+.hint .grid{left:485px;top:315px;grid-template-columns:240px 240px 240px;transform:translate(-50%,-50%) rotate(-45deg)}
+.hint .grid span{position:relative;display:block;width:240px;height:240px;overflow:hidden;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16);background:#fff}
+.hint .grid span>img{width:240px;height:240px;object-fit:cover;transform:rotate(45deg) scale(1.42)}
+.hint .grid span.found{outline:5px solid #F5B91F;outline-offset:4px}
+.hint .card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(45deg)}
+.hint .link{width:150px;font-size:14px;font-weight:600;color:#171717;line-height:1.35}
+.hint .link img{display:block;width:150px;height:84px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.hint .link i{font-style:normal;color:#737373;font-size:11px}
+.hint .doc{flex-direction:column;gap:8px;font-size:13px;font-weight:600;color:#171717}
+.hint .doc em{font-style:normal;width:64px;height:80px;border-radius:6px;background:#F5F5F5;border:1px solid #E5E5E5;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:12px;font-weight:800;color:#fff;position:relative}
+.hint .doc em::before{content:"";position:absolute;left:10px;right:10px;top:14px;height:30px;background:repeating-linear-gradient(#d4d4d4 0 3px,transparent 3px 9px)}
+.hint .doc em b{background:#DC2626;border-radius:4px;padding:1px 6px}
+.chip{position:absolute;z-index:3;background:#fff;border:1px solid #E5E5E5;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:600;color:#171717;box-shadow:0 6px 18px rgba(0,0,0,.12);white-space:nowrap}
+.search{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #1E2B45;border-radius:999px;padding:11px 20px;font-size:19px;font-weight:600;color:#171717;box-shadow:0 12px 30px rgba(30,43,69,.25);white-space:nowrap}
+.search small{font-size:14px;font-weight:600;color:#737373}
+body:not(.hint) .chip,body:not(.hint) .search{display:none}
+</style></head><body class="MODE">
+<div class="text">
+<img src="file:///C:/dev/huddling-mvp-words/public/about/images/horizontal-primary.svg">
+<h1>흩어진 자료를 모아,<br>필요할 때 다시.</h1>
+<p>레퍼런스를 프로젝트별로 담고<br>기억나는 말로 다시 찾는 디자이너의 보관함</p>
+<span class="btn">가입 없이 바로 써요</span>
+</div>
+<div class="stage"><div class="grid">IMGS</div>
+<div class="search" style="left:290px;top:520px">🔎 크림색 항아리 <small>· 1개 찾음</small></div>
+<div class="chip" style="left:205px;top:52px">☕ 모루 커피 리뉴얼</div>
+</div>
+</body></html>

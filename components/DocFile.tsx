@@ -1,4 +1,5 @@
 "use client";
+import { usePaced } from "./progress";
 import { AUTO_GRID_SM } from "./ui";
 
 // 📄 서류 (decisions D60 · slices S27)
@@ -922,6 +923,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
   const [hover, setHover] = useState<{ id: string; at: DOMRect } | null>(null);
   const veils = useDocVeils();
   const veiled = !!drawerId && !!veils[drawerId];
+  const paced = usePaced(max ? Math.min(max, picks.length) : picks.length, 6); // 🧩 불러오는 중엔 나눠 그려요 (D280)
   useEffect(() => {
     if (!hover) return;
     const off = () => setHover(null);
@@ -943,7 +945,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
     setView(v);
     if (drawerId) void setDocView(drawerId, v);
   };
-  const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a))).slice(0, max ?? picks.length);
+  const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a))).slice(0, Math.min(max ?? picks.length, paced));
   const cur = sorted.find((p) => p.id === curId) ?? sorted[0];
   const press = (p: Pick) => setCurId(p.id);
   const step = (d: number) => {

@@ -184,13 +184,17 @@ type Home = { store: "picks" | "drawers" | "assets"; id: string; field: string }
 const homes = new WeakMap<Blob, Home>();
 const isSafari = () => typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent);
 
+const keys = new WeakMap<Blob, string>(); // 어느 브라우저든: 이 그림이 어느 자료의 어느 칸인지 (로딩 %에서 같은 그림을 두 번 세지 않게, D280)
+
 function noteHomes<T extends { id: string }>(store: Home["store"], rows: T[], fields: (keyof T & string)[]): T[] {
-  if (isSafari())
-    for (const row of rows)
-      for (const field of fields) {
-        const b = row[field];
-        if (b instanceof Blob) homes.set(b, { store, id: row.id, field });
-      }
+  const safari = isSafari();
+  for (const row of rows)
+    for (const field of fields) {
+      const b = row[field];
+      if (!(b instanceof Blob)) continue;
+      keys.set(b, `${store} ${row.id} ${field}`);
+      if (safari) homes.set(b, { store, id: row.id, field });
+    }
   return rows;
 }
 /** 형식만 바꿔 감싼 파일도 원래 자리를 기억하게 */
@@ -200,6 +204,11 @@ export function sameHome(from: Blob, to: Blob): Blob {
   return to;
 }
 /** 저장소에서 꺼낸 그림 · 파일을 안전하게 쓰기. 사파리가 아니면 그대로 돌려줘요 */
+/** 저장된 그림이 어느 자료의 어느 칸인지 (다시 읽어서 새 Blob이 와도 같은 이름) — 로딩 %에서 같은 그림을 두 번 세지 않게 (D280) */
+export function blobKey(blob: Blob): string | undefined {
+  return keys.get(blob);
+}
+
 export async function liveBlob(blob: Blob): Promise<Blob> {
   const home = homes.get(blob);
   if (!home) return blob;

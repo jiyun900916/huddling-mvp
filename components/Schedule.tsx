@@ -6,6 +6,8 @@
 // - 막대 몸통 끌기 = 옮기기 · 양 끝 끌기 = 늘리기 · 누르면 일 고치기
 // - 날짜를 누르면 하루 체크리스트
 
+import { loadStep } from "./progress";
+import { dropReady, peekReady } from "./ready";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
@@ -108,7 +110,7 @@ const undoable = (drawerId: string, said: string, fix: (s: Sched) => Sched) =>
 /** focusTodo: 🔎 찾기에서 할 일을 눌러 왔어요 → 할 일 목록에서 그 줄로 (5-2) */
 export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo }: { drawer: Drawer; picks: Pick[]; focusDay?: string; focusTask?: string; focusTodo?: string }) {
   const today = iso(new Date());
-  const [sched, setSched] = useState<Sched | null>(null);
+  const [sched, setSched] = useState<Sched | null>(() => peekReady<Sched>(`schedule ${drawer.id}`) ?? null); // 📦 프로젝트 화면이 먼저 읽어 넘겨줬으면 바로 (D280)
   const [month, setMonth] = useState(() => (focusDay ?? today).slice(0, 7) + "-01");
   const [view, setView] = useState<"month" | "gantt" | "todo">(focusTodo ? "todo" : "month");
   const [selTask, setSelTask] = useState<string | null>(focusTask ?? null);
@@ -120,9 +122,12 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
 
   useEffect(() => {
     let alive = true;
-    getSchedule(drawer.id)
-      .then((s) => alive && setSched(s))
-      .catch(() => alive && setSched({ tasks: [], days: {} }));
+    const pre = peekReady<Sched>(`schedule ${drawer.id}`);
+    dropReady(`schedule ${drawer.id}`); // 다음에 열 때는 새로 읽어요
+    if (!pre)
+      loadStep(getSchedule(drawer.id), `schedule ${drawer.id}`) // ⏳ 회색 화면이 기다리는 읽기 (D280)
+        .then((s) => alive && setSched(s))
+        .catch(() => alive && setSched({ tasks: [], days: {} }));
     opened.set(drawer.id, setSched);
     return () => {
       alive = false;

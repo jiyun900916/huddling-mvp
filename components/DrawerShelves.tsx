@@ -1,4 +1,5 @@
 "use client";
+import { loadStep } from "./progress";
 import { BTN_SUB, PAGE } from "./ui";
 
 // 📚 드로어별 보기 (slices S5 · decisions D8 · D32)
@@ -485,7 +486,7 @@ export default function DrawerShelves({
     getMemoShelves().then(setMemoIds);
     getWholePeriod().then(setPeriod);
     getWholeColor().then(setWholeColor);
-    getHomeView()
+    loadStep(getHomeView(), "home-view") // ⏳ 회색 화면이 기다리는 읽기 (D280)
       .then((v) => setView(tourJustStarted() ? "shelves" : v))
       .catch(() => setView("shelves"));
   }, []);

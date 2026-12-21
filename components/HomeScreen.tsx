@@ -208,7 +208,7 @@ export default function HomeScreen() {
   useEffect(() => {
     let alive = true;
     const load = () => {
-      Promise.all([loadStep(listPicks()), loadStep(listDrawers())])
+      Promise.all([loadStep(listPicks(), "picks"), loadStep(listDrawers(), "drawers")])
         .then(([p, d]) => {
           if (!alive) return;
           setPicks(p);

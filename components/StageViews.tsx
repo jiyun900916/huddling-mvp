@@ -1,4 +1,5 @@
 "use client";
+import { usePaced } from "./progress";
 import { AUTO_GRID } from "./ui";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
@@ -132,6 +133,7 @@ export function JustifiedGroup({
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const ratioOf = useRatios(picks);
+  const paced = usePaced(picks.length, 8); // 🧩 불러오는 중엔 나눠 그려요 (D280)
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -153,7 +155,7 @@ export function JustifiedGroup({
   return (
     <div ref={ref} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
       {layout &&
-        picks.map((p, i) => {
+        picks.slice(0, paced).map((p, i) => {
           const b = layout.boxes[i];
           return (
             <PickTile
