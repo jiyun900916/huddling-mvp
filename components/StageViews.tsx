@@ -11,6 +11,7 @@ import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Icon, { IconText } from "./Icon";
+import { TapePieces, lastShapeOf, tapeColorOf } from "./NoteTape";
 import { ToolArrow } from "./ToolSelect";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
@@ -493,18 +494,14 @@ function NoteSpread({
                   className={`${TAPE} rounded-[2px] border border-dashed border-amber-500/60 bg-amber-100/30 opacity-0 transition-opacity focus-visible:opacity-100 active:opacity-100 [@media(hover:hover)]:hover:opacity-100`}
                 />
               ) : (
-                <button
-                  type="button"
-                  aria-label="테이프 떼기"
-                  title="테이프 떼기"
-                  onClick={() => {
+                <TapePieces
+                  shape={lastShapeOf(pick)}
+                  color={tapeColorOf(pick)}
+                  onRemove={() => {
                     void setPickTape(pick.id, false);
                     showUndo("테이프를 뗐어요", () => setPickTape(pick.id, true));
                   }}
-                  className={`group/tape ${TAPE} bg-amber-200/70 shadow-sm`}
-                >
-                  <span aria-hidden className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-neutral-800 text-[10px] leading-none text-white opacity-0 transition-opacity [@media(hover:hover)]:group-hover/tape:opacity-100 group-focus-visible/tape:opacity-100">×</span>
-                </button>
+                />
               )}
             </span>
           </div>

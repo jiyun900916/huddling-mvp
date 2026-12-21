@@ -1,4 +1,5 @@
 "use client";
+import NoteDecorDialog from "./NoteDecorDialog";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
 
 // 픽 [⋮] 메뉴 (slices S31 · decisions D7 · D26 · D30)
@@ -115,6 +116,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   const [menu, setMenu] = useState<{ pick: Pick; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<Pick | null>(null);
   const [info, setInfo] = useState<{ pick: Pick; drawerId: string } | null>(null); // 🏷️ D53
+  const [decor, setDecor] = useState<Pick | null>(null); // 🎀 노트 꾸미기 (D294)
   const openInfo = useCallback((pick: Pick) => {
     setMenu(null);
     void drawerFor(pick).then((drawerId) => setInfo({ pick, drawerId }));
@@ -240,6 +242,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
       <EditCtx.Provider value={editMemo}>
       <InfoCtx.Provider value={openInfo}>
       {children}
+      {decor && <NoteDecorDialog key={decor.id} pick={decor} onClose={() => setDecor(null)} />}
       {info && <PickInfoDialog key={info.pick.id} pick={info.pick} drawerId={info.drawerId} onClose={() => setInfo(null)} />}
 
       {menu && (
@@ -276,6 +279,17 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 </button>
                 <button type="button" role="menuitem" className={itemCls} onClick={() => go(true)}>
                   <Icon name="write" /> 변경 사항 적기 <span className={WHERE}>노트 목록</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
+                  onClick={() => {
+                    setMenu(null);
+                    setDecor(pick);
+                  }}
+                >
+                  <Icon name="tape" /> 노트 꾸미기 <span className={WHERE}>테이프</span>
                 </button>
                 {final && (
                   <button

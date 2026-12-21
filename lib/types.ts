@@ -42,6 +42,8 @@ export interface Pick {
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54 · D197: 한 작업에 여러 개 가능)
+  tapeShape?: "corners" | "washi"; // 🎀 노트 꾸미기 (D294): 테이프 모양. 없으면 가운데 한 줄
+  tapeColor?: "pink" | "sky" | "mint" | "white"; // 🎀 테이프 색. 없으면 연노랑
   noTape?: boolean; // 🩹 시안 노트 사진의 테이프를 뗐어요 (D289). 없으면 붙어 있어요
   verName?: string; // 🏷️ 최종본 버전 이름 (D197). 버전 번호 앞에 붙는 이름 (예: 앞 · 뒤 → "리플렛 앞 v5" · "리플렛 뒤 v5". 이어서 오면 같은 번호)
   product?: string; // 🏁 결과물 이름 (D201, 예: 세로 현수막 · 리플렛). 최종본 버전은 같은 일 + 같은 결과물끼리 묶어요. 없으면 메모에서 자동

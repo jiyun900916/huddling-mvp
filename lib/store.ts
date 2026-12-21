@@ -966,6 +966,31 @@ export async function finishSampleRemovals(): Promise<void> {
 
 /** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */
 /** 🏷️ 최종본 버전 이름 (D197). 빈 값이면 다시 "작업 vN" */
+/** 🎀 노트 꾸미기 (D294): 테이프 모양 · 색. 모양 "none"은 떼기 */
+export async function setPickTapeStyle(id: string, style: { shape: "center" | "corners" | "washi" | "none"; color: "yellow" | "pink" | "sky" | "mint" | "white" }): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const p = (await done(store.get(id))) as Pick | undefined;
+  if (p) {
+    const { noTape: _t, tapeShape: _s, tapeColor: _c, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const shape = style.shape === "corners" || style.shape === "washi" ? style.shape : undefined;
+    const color = style.color === "yellow" ? undefined : style.color;
+    store.put(
+      safe({
+        ...rest,
+        ...(style.shape === "none" ? { noTape: true } : {}),
+        ...(shape ? { tapeShape: shape } : style.shape === "none" && _s ? { tapeShape: _s } : {}),
+        ...(color ? { tapeColor: color } : {}),
+        updatedAt: now(),
+      } satisfies Pick),
+    );
+  }
+  await finished(tx);
+  emitChange();
+}
+
 /** 🩹 시안 노트 테이프 붙이기 · 떼기 (D289) */
 export async function setPickTape(id: string, on: boolean): Promise<void> {
   const safe = await holdFiles("picks", [id]);
