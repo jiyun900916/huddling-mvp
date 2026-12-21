@@ -11,15 +11,27 @@ export function useObjectUrl(blob: Blob | null | undefined) {
     if (!blob) return;
     let gone = false;
     let u = "";
-    const done = loadPhoto(); // ⏳ 몇 % (D119)
-    void liveBlob(blob).finally(() => done()).then((b) => {
-      if (gone) return;
-      u = URL.createObjectURL(b);
-      setUrl(u);
-    });
+    // ⏳ 몇 % (D119 · D280): 한 장을 '꺼내기' · '풀기(디코딩)' 두 칸으로 나눠 세요 — 숫자가 더 촘촘하게 움직여요
+    const got = loadPhoto();
+    const painted = loadPhoto();
+    void liveBlob(blob)
+      .then(async (b) => {
+        got();
+        if (gone) return;
+        u = URL.createObjectURL(b);
+        const img = new Image();
+        img.src = u;
+        await img.decode().catch(() => {});
+        if (!gone) setUrl(u);
+      })
+      .finally(() => {
+        got();
+        painted();
+      });
     return () => {
       gone = true;
-      done(true);
+      got(true);
+      painted(true);
       if (u) setTimeout(() => URL.revokeObjectURL(u), 3000); // 새 그림으로 바뀔 때까지는 남겨 둬요
     };
   }, [blob]);
