@@ -216,7 +216,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
         />
         <LenHint value={name} kind="title" />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="@container flex flex-1 flex-col gap-2">
         <p className="text-sm font-medium">
           자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
         </p>
