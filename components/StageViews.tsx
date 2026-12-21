@@ -478,12 +478,12 @@ function NoteSpread({
       {/* 왼쪽 쪽: 그림 — 크기·비율이 달라도 종이 안에 다 보이게 */}
       <div className="relative flex flex-col border-b border-neutral-200 px-5 pt-7 pb-6 sm:border-r sm:border-b-0 sm:px-7 sm:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
         {src ? (
-          <div className="flex h-56 w-full items-center justify-center sm:h-72">
+          <div className="flex h-56 w-full items-center justify-center sm:h-72 lg:h-[26rem]">
             {/* 🩹 테이프는 사진 윗변에 걸쳐요 — 사진 크기 · 비율이 달라도 늘 같은 자리. 붙이고 뗄 수 있어요 (사용자 2026-12-21, D289) */}
             <span className="group/shot relative flex max-h-full max-w-full">
               <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex max-h-full max-w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
-                <img src={src} alt="" style={{ background: back }} className="max-h-56 max-w-full bg-white object-contain shadow-md ring-1 ring-black/5 sm:max-h-72" />
+                <img src={src} alt="" style={{ background: back }} className="max-h-56 max-w-full bg-white object-contain shadow-md ring-1 ring-black/5 sm:max-h-72 lg:max-h-[26rem]" />
               </button>
               {pick.noTape ? (
                 <button
@@ -507,7 +507,7 @@ function NoteSpread({
             </span>
           </div>
         ) : (
-          <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72">
+          <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72 lg:h-[26rem]">
             <span className="text-sm text-neutral-500">{pickLabel(pick)}</span>
           </button>
         )}
@@ -693,7 +693,7 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
     else fadePage(L, prev);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- 장이 바뀔 때만
   return (
-    <div className="flex flex-col">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col">{/* 넓은 화면에서도 펼친 책 비율로 가운데 (사용자 2026-12-22) */}
       <div
         className="relative"
         onPointerDown={(e) => {
@@ -809,7 +809,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
               el.scrollLeft = el.scrollWidth; // 처음 보는 장(마지막)이 보이게
             }
           }}
-          className="flex items-center gap-2 overflow-x-auto px-1 py-2"
+          className="mx-auto flex w-full max-w-[1120px] items-center gap-2 overflow-x-auto px-1 py-2"
           aria-label="이날 시안"
         >
           {ps.map((p, i) => (
@@ -1147,7 +1147,7 @@ function FinalGroup({
             el.scrollLeft = el.scrollWidth;
           }
         }}
-        className="flex items-center gap-2 overflow-x-auto px-1 py-2"
+        className="mx-auto flex w-full max-w-[1120px] items-center gap-2 overflow-x-auto px-1 py-2"
         aria-label={`${title || "작업명 미지정"} 버전`}
       >
         {ps.map((p, i) => (
