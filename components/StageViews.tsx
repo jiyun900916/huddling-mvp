@@ -8,7 +8,7 @@ import { AUTO_GRID } from "./ui";
 // - StageCards: ✅ 컨펌 자료 · 🏁 최종본을 시간순 카드로 (작업 · 날짜·시간)
 
 import justifiedLayout from "justified-layout";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Icon, { IconText } from "./Icon";
 import { ToolArrow } from "./ToolSelect";
@@ -25,7 +25,7 @@ import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
 import CheckLines from "./CheckLines";
-import { listPicks, renameTopic, setApproved, updatePickAsks, updatePickChanges } from "@/lib/store";
+import { listPicks, renameTopic, setApproved, setPickTape, updatePickAsks, updatePickChanges } from "@/lib/store";
 import { productOf } from "@/lib/product";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import More from "./More";
@@ -112,6 +112,9 @@ export function StageBar({
 }
 
 /** 좁은 사진엔 배지를 짧게: "⭐ 키비주얼 v2" → "⭐ v2" · "지하철 광고 · 2차 A안" → "2차 A안" (D59) */
+/** 🩹 시안 노트 테이프 자리 (D289): 사진 윗변 가운데에 걸쳐요. 누르는 칸은 위아래로 넓혀 44px 가깝게 (D278) */
+const TAPE = "absolute top-0 left-1/2 z-10 h-5 w-16 -translate-x-1/2 -translate-y-1/2 -rotate-2 cursor-pointer before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']";
+
 const shortLabel = (l: string | null | undefined) => {
   if (!l) return l;
   const star = l.startsWith("[:starOn:] ") ? "[:starOn:] " : ""; // ★ 확정본 표시는 짧게 줄여도 남겨요
@@ -473,15 +476,43 @@ function NoteSpread({
     >
       {/* 왼쪽 쪽: 그림 — 크기·비율이 달라도 종이 안에 다 보이게 */}
       <div className="relative flex flex-col border-b border-neutral-200 px-5 pt-7 pb-6 sm:border-r sm:border-b-0 sm:px-7 sm:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
-        <span aria-hidden className="pointer-events-none absolute top-3 left-1/2 z-10 h-5 w-16 -translate-x-1/2 -rotate-2 bg-amber-200/70 shadow-sm" />
-        <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72">
-          {src ? (
-            // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
-            <img src={src} alt="" style={{ background: back }} className="max-h-full max-w-full bg-white object-contain shadow-md ring-1 ring-black/5" />
-          ) : (
+        {src ? (
+          <div className="flex h-56 w-full items-center justify-center sm:h-72">
+            {/* 🩹 테이프는 사진 윗변에 걸쳐요 — 사진 크기 · 비율이 달라도 늘 같은 자리. 붙이고 뗄 수 있어요 (사용자 2026-12-21, D289) */}
+            <span className="group/shot relative flex max-h-full max-w-full">
+              <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex max-h-full max-w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
+                <img src={src} alt="" style={{ background: back }} className="max-h-56 max-w-full bg-white object-contain shadow-md ring-1 ring-black/5 sm:max-h-72" />
+              </button>
+              {pick.noTape ? (
+                <button
+                  type="button"
+                  aria-label="테이프 붙이기"
+                  title="테이프 붙이기"
+                  onClick={() => void setPickTape(pick.id, true)}
+                  className={`${TAPE} rounded-[2px] border border-dashed border-amber-500/60 bg-amber-100/30 opacity-0 transition-opacity focus-visible:opacity-100 active:opacity-100 [@media(hover:hover)]:hover:opacity-100`}
+                />
+              ) : (
+                <button
+                  type="button"
+                  aria-label="테이프 떼기"
+                  title="테이프 떼기"
+                  onClick={() => {
+                    void setPickTape(pick.id, false);
+                    showUndo("테이프를 뗐어요", () => setPickTape(pick.id, true));
+                  }}
+                  className={`group/tape ${TAPE} bg-amber-200/70 shadow-sm`}
+                >
+                  <span aria-hidden className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-neutral-800 text-[10px] leading-none text-white opacity-0 transition-opacity [@media(hover:hover)]:group-hover/tape:opacity-100 group-focus-visible/tape:opacity-100">×</span>
+                </button>
+              )}
+            </span>
+          </div>
+        ) : (
+          <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72">
             <span className="text-sm text-neutral-500">{pickLabel(pick)}</span>
-          )}
-        </button>
+          </button>
+        )}
       </div>
       {/* 오른쪽 쪽: 목록 */}
       <div className="flex min-w-0 flex-col gap-1 px-4 pt-4 pb-5 sm:px-6 sm:pt-6">
@@ -523,9 +554,146 @@ function MemoLine({ pick }: { pick: Pick }) {
 
 type Dir = "next" | "prev" | null;
 
+/** 📖 노트 넘김 방식 (D291): 부드럽게 바꾸기(기본) · 책처럼 넘기기. 이 브라우저에 기억해요 */
+type FlipStyle = "soft" | "book";
+const FLIP_KEY = "repick.noteFlip";
+const flipSubs = new Set<() => void>();
+const readFlip = (): FlipStyle => {
+  try {
+    return localStorage.getItem(FLIP_KEY) === "book" ? "book" : "soft";
+  } catch {
+    return "soft";
+  }
+};
+const setFlip = (v: FlipStyle) => {
+  try {
+    localStorage.setItem(FLIP_KEY, v);
+  } catch {}
+  flipSubs.forEach((f) => f());
+};
+const useFlip = () =>
+  useSyncExternalStore(
+    (f) => {
+      flipSubs.add(f);
+      return () => flipSubs.delete(f);
+    },
+    readFlip,
+    () => "soft" as FlipStyle,
+  );
+
+/** 📖 넘기는 동안 보여 줄 장의 그림 (D290): 똑같이 복사하되 누를 수 없고, 화면 읽기 · 검사에서는 안 보여요 */
+function freezePage(el: HTMLElement): HTMLElement {
+  const c = el.cloneNode(true) as HTMLElement;
+  for (const n of [c, ...c.querySelectorAll<HTMLElement>("[id],[data-note-id],[data-pick-id]")]) {
+    n.removeAttribute("id");
+    n.removeAttribute("data-note-id");
+    n.removeAttribute("data-pick-id");
+  }
+  c.setAttribute("aria-hidden", "true");
+  c.inert = true;
+  return c;
+}
+
+/**
+ * 📖 부드럽게 바꾸기 (D291 · D293): 앞 장을 새 장 위에 겹쳐 두고 천천히 흐려지게 해요 (크로스페이드).
+ * 새 장이 갑자기 "띡" 나타나지 않고, 종이는 그대로라 뒤의 회색 종이도 비치지 않아요.
+ */
+function fadePage(L: HTMLElement, before: HTMLElement) {
+  L.replaceChildren();
+  const box = document.createElement("div");
+  box.className = "swap-out";
+  box.style.cssText = "position:absolute;inset:0;overflow:hidden;";
+  box.append(before);
+  L.append(box);
+  const end = () => L.replaceChildren();
+  box.addEventListener("animationend", (e) => e.target === box && end());
+  window.setTimeout(() => box.isConnected && end(), 900); // 움직임이 안 돌아도 남지 않게
+}
+
+/** 장의 한 부분(가로 x ~ x+width)만 잘라 보여 주기 */
+function sliceOf(pageEl: HTMLElement, x: number, width: number, w: number): HTMLElement {
+  const box = document.createElement("div");
+  box.style.cssText = `position:absolute;top:0;bottom:0;left:0;width:${width}px;overflow:hidden;backface-visibility:hidden;`;
+  const inner = pageEl.cloneNode(true) as HTMLElement;
+  inner.style.cssText += `position:absolute;top:0;left:${-x}px;width:${w}px;margin:0;`;
+  box.append(inner);
+  return box;
+}
+
+const TURN_STRIPS = 8; // 종이를 세로 띠로 나눠 휘게 해요 — 많을수록 부드럽지만 무거워요
+
+/**
+ * 📖 책장 넘기기 (D290 · D292). [책처럼]을 고른 PC(두 쪽 펼침)에서만.
+ * 종이를 세로 띠 여러 개로 나눠 이어 붙이고, 띠마다 조금씩 더 꺾어서 종이가 휘며 넘어가요:
+ * 처음엔 바깥 끝이 먼저 들리고(끝을 잡고 넘기듯), 넘어가며 펴지고, 내려앉을 땐 바깥 끝이 살짝 늦게 닿아요.
+ * 앞면은 앞 장, 뒷면은 새 장. 그림자 · 회색 그라데이션은 넣지 않아요 (사용자 2026-12-21).
+ */
+function turnPage(L: HTMLElement, before: HTMLElement, after: HTMLElement, dir: "next" | "prev") {
+  if (!window.matchMedia("(min-width: 640px) and (prefers-reduced-motion: no-preference)").matches) return;
+  L.replaceChildren();
+  const w = L.clientWidth;
+  const half = w / 2;
+  const next = dir === "next";
+  const sw = half / TURN_STRIPS;
+  // 종이가 내려앉을 쪽: 처음엔 앞 장 그대로, 종이가 반쯤 넘어가면 글자가 빠지고 빈 종이만 남아요
+  // — 내려앉는 종이 둘레로 앞 장 · 새 장 글자가 겹쳐 비치지 않게 (잔상 없음)
+  const stay = sliceOf(before, next ? 0 : half, half, w);
+  stay.style.left = next ? "0" : `${half}px`;
+  stay.style.background = "#fbfaf6"; // 노트 종이색 (PAPER)
+  stay.style.borderRadius = next ? "16px 0 0 16px" : "0 16px 16px 0";
+  (stay.firstElementChild as HTMLElement).classList.add("turn-stay");
+  let parent: HTMLElement | null = null;
+  let root: HTMLElement | null = null;
+  for (let i = 0; i < TURN_STRIPS; i++) {
+    const strip = document.createElement("div");
+    strip.className = i === 0 ? `turn ${next ? "turn-next" : "turn-prev"}` : `turn-bend ${next ? "bend-next" : "bend-prev"}`;
+    const pos = i === 0 ? (next ? `left:${half}px` : `left:${half - sw}px`) : next ? "left:100%" : "left:-100%";
+    strip.style.cssText = `position:absolute;top:0;bottom:0;${pos};width:${sw}px;transform-style:preserve-3d;transform-origin:${next ? "left" : "right"} center;`;
+    // 앞면: 앞 장의 이 띠 자리. 뒷면: 다 넘어간 뒤 이 띠가 놓이는 자리의 새 장
+    const fx = next ? half + i * sw : half - (i + 1) * sw;
+    const bx = next ? half - (i + 1) * sw : half + i * sw;
+    const front = sliceOf(before, fx, sw + 1, w);
+    const back = sliceOf(after, bx, sw + 1, w);
+    back.style.transform = "rotateY(180deg)";
+    strip.append(front, back);
+    if (parent) parent.append(strip);
+    else root = strip;
+    parent = strip;
+  }
+  L.append(stay, root!);
+  const leaf = root!;
+  const done = (e: AnimationEvent) => {
+    if (e.target !== leaf) return; // 띠가 꺾이는 움직임이 끝난 건 넘기기 끝이 아니에요
+    leaf.removeEventListener("animationend", done);
+    L.replaceChildren();
+  };
+  leaf.addEventListener("animationend", done);
+  window.setTimeout(() => leaf.isConnected && L.replaceChildren(), 1500); // 움직임이 안 돌아도 남지 않게
+}
+
 /** 노트 한 장을 넘겨 보는 틀: 뒤에 겹친 종이 · 넘김 움직임 · ‹ 이전 장 n / N 다음 장 › · 폰 스와이프 */
-function FlipBook({ count, index, dir, onGo, children }: { count: number; index: number; dir: Dir; onGo: (i: number) => void; children: React.ReactNode }) {
+function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; index: number; dir: Dir; onGo: (i: number) => void; children: React.ReactNode }) {
   const start = useRef<{ x: number; y: number } | null>(null);
+  const page = useRef<HTMLDivElement>(null); // 지금 장
+  const layer = useRef<HTMLDivElement>(null); // 📖 넘어가는 종이를 그리는 곳 (D290)
+  const old = useRef<HTMLElement | null>(null); // 넘기기 직전 장의 모습
+  const flip = useFlip();
+  const onGo = (i: number) => {
+    if (i < 0 || i >= count || i === index) return;
+    const el = page.current?.firstElementChild as HTMLElement | null;
+    old.current = el ? freezePage(el) : null;
+    goTo(i);
+  };
+  useLayoutEffect(() => {
+    const prev = old.current;
+    old.current = null;
+    const L = layer.current;
+    const cur = page.current?.firstElementChild as HTMLElement | null;
+    if (!prev || !dir || !L || !cur) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (readFlip() === "book" && window.matchMedia("(min-width: 640px)").matches) turnPage(L, prev, freezePage(cur), dir);
+    else fadePage(L, prev);
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- 장이 바뀔 때만
   return (
     <div className="flex flex-col">
       <div
@@ -545,12 +713,13 @@ function FlipBook({ count, index, dir, onGo, children }: { count: number; index:
       >
         {count > 2 && <div aria-hidden className="absolute inset-x-6 top-4 -bottom-4 rounded-2xl border border-neutral-200 bg-[#e9e5db]" />}
         {count > 1 && <div aria-hidden className="absolute inset-x-3 top-2 -bottom-2 rounded-2xl border border-neutral-200 bg-[#f1eee6]" />}
-        <div key={index} className={`relative ${dir === "next" ? "page-next" : dir === "prev" ? "page-prev" : ""}`}>
+        <div ref={page} key={index} className={`relative ${dir === "next" ? "page-next" : dir === "prev" ? "page-prev" : ""}`}>
           {children}
         </div>
+        <div ref={layer} aria-hidden className="pointer-events-none absolute inset-0 z-20 [perspective:2600px]" />
       </div>
       {count > 1 && (
-        <nav aria-label="노트 넘기기" className="mt-5 flex items-center justify-center gap-2 text-sm">
+        <nav aria-label="노트 넘기기" className="relative mt-5 flex items-center justify-center gap-2 text-sm">
           <button
             type="button"
             disabled={index === 0}
@@ -570,6 +739,28 @@ function FlipBook({ count, index, dir, onGo, children }: { count: number; index:
           >
             다음 장 ›
           </button>
+          {/* 📖 넘김 방식 고르기 (D291): 두 쪽 펼침(PC)에서만 — 폰은 늘 부드럽게 바뀌어요 */}
+          <div role="group" aria-label="노트 넘김 방식" className="absolute right-0 hidden items-center gap-1.5 text-xs text-neutral-500 sm:flex">
+            <Icon name="read" />
+            <div className="flex gap-0.5 rounded-full bg-neutral-100 p-0.5">
+              {(
+                [
+                  ["soft", "부드럽게"],
+                  ["book", "책처럼"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={flip === k}
+                  onClick={() => setFlip(k)}
+                  className={`rounded-full px-3 py-1 ${flip === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </nav>
       )}
     </div>

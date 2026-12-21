@@ -966,6 +966,21 @@ export async function finishSampleRemovals(): Promise<void> {
 
 /** ⭐ 최종본 확정: 같은 묶음(ids) 중 하나만. approvedId = null이면 모두 풀기 (D54) */
 /** 🏷️ 최종본 버전 이름 (D197). 빈 값이면 다시 "작업 vN" */
+/** 🩹 시안 노트 테이프 붙이기 · 떼기 (D289) */
+export async function setPickTape(id: string, on: boolean): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const p = (await done(store.get(id))) as Pick | undefined;
+  if (p) {
+    const { noTape: _t, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    store.put(safe({ ...rest, ...(on ? {} : { noTape: true }), updatedAt: now() } satisfies Pick));
+  }
+  await finished(tx);
+  emitChange();
+}
+
 export async function setPickVerName(id: string, name: string): Promise<void> {
   const safe = await holdFiles("picks", [id]);
   const db = await openDb();

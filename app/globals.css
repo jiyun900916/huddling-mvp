@@ -75,19 +75,34 @@ body {
   [data-hold] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 }
 
-/* 📖 노트 넘기기 (D58) — 다음 장은 오른쪽에서, 이전 장은 왼쪽에서 넘어와요 */
-@keyframes page-next {
-  from { transform: perspective(1600px) rotateY(-16deg) translateX(28px); opacity: 0.25; }
-  to { transform: none; opacity: 1; }
+/* 📖 노트 넘기기 (D58 → D290): 공책은 가운데 그 자리에 그대로.
+   기본은 제자리에서 부드럽게 바뀌어요. PC에서 [📖 넘김 책처럼]을 고르면 종이가 가운데 선을 축으로 넘어가요 (StageViews.tsx turnPage, D291) */
+@keyframes page-swap {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-@keyframes page-prev {
-  from { transform: perspective(1600px) rotateY(16deg) translateX(-28px); opacity: 0.25; }
-  to { transform: none; opacity: 1; }
-}
-.page-next { animation: page-next 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: left center; }
-.page-prev { animation: page-prev 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: right center; }
+/* 부드럽게 (D293): 앞 장이 새 장 위에서 천천히 흐려져요 (StageViews.tsx fadePage). 새 장은 늘 그 자리에 있어 갑자기 나타나지 않아요 */
+/* 앞 장이 먼저 흐려지고(0~0.28초), 새 장이 조금 겹쳐 이어서 떠올라요(0.15~0.5초) — 두 장 글자가 크게 겹쳐 보이지 않게 */
+@keyframes swap-out { 0% { opacity: 1; } 55%, 100% { opacity: 0; } }
+.swap-out { animation: swap-out 0.5s cubic-bezier(0.45, 0, 0.55, 1) forwards; }
+.page-next > * > *, .page-prev > * > * { animation: page-swap 0.35s 0.15s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes turn-next { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes turn-prev { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+.turn { animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); animation-fill-mode: forwards; }
+.turn-next { animation-name: turn-next; }
+.turn-prev { animation-name: turn-prev; }
+/* 종이 휘기 (D292): 띠마다 같은 만큼 더 꺾여서 바깥으로 갈수록 크게 휘어요 */
+@keyframes bend-next { 0% { transform: rotateY(0deg); } 30% { transform: rotateY(-9deg); } 72% { transform: rotateY(6deg); } 100% { transform: rotateY(0deg); } }
+@keyframes bend-prev { 0% { transform: rotateY(0deg); } 30% { transform: rotateY(9deg); } 72% { transform: rotateY(-6deg); } 100% { transform: rotateY(0deg); } }
+.turn-bend { animation-duration: 0.9s; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
+.bend-next { animation-name: bend-next; }
+.bend-prev { animation-name: bend-prev; }
+/* 넘어가지 않은 쪽의 앞 장 모습: 종이가 세워질 때(반쯤)부터 빨리 사라져요 — 내려앉는 종이 둘레로 앞 장이 비쳐 잔상이 남지 않게 */
+@keyframes turn-stay { 0%, 45% { opacity: 1; } 60%, 100% { opacity: 0; } }
+.turn-stay { animation: turn-stay 0.9s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .page-next, .page-prev { animation: none; }
+  .swap-out { animation: none; opacity: 0; }
+  .page-next > * > *, .page-prev > * > * { animation: none; }
 }
 
 /* 고르기 목록에 여백 (D126): 크롬 · 엣지만. 모르는 브라우저(사파리 등)는 원래 목록이 그대로 나와요 */
