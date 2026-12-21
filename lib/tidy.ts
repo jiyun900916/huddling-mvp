@@ -799,12 +799,17 @@ export function tidyBoard(items: BoardItem[], { picks, tasks, ratioOf, lookOf }:
       return !stay.some((s) => overlaps(s, near));
     };
     if (!free(x0, y0)) {
-      const M = LANE_GAP * 1.5;
-      const tries = stay.flatMap((s) => [
-        [s.x + s.w + M, y0], [s.x - plan.w - M, y0], [x0, s.y + s.h + M], [x0, s.y - plan.h - M], [s.x + s.w + M, s.y], [s.x, s.y + s.h + M],
+      // 📐 보드 배치 규칙 (사용자 2026-12-21, D287 · design.md): 묶음과 주변 사이는 늘 72(LANE_GAP) 한 값,
+      //    빈자리는 아래 먼저 → 없을 때만 옆 · 위
+      const M = LANE_GAP;
+      const tries: [number, number, boolean][] = stay.flatMap((s): [number, number, boolean][] => [
+        [x0, s.y + s.h + M, true], [s.x, s.y + s.h + M, true],
+        [s.x + s.w + M, y0, false], [s.x - plan.w - M, y0, false], [x0, s.y - plan.h - M, false], [s.x + s.w + M, s.y, false],
       ]);
       const [ax, ay] = [x0, y0];
-      const best = tries.filter(([x, y]) => free(x, y)).sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay))[0];
+      const far = (t: [number, number, boolean]) => Math.hypot(t[0] - ax, t[1] - ay);
+      const ok = tries.filter(([x, y]) => free(x, y));
+      const best = (ok.some((t) => t[2]) ? ok.filter((t) => t[2]) : ok).sort((a, b) => far(a) - far(b))[0];
       const under = boundsOf(stay);
       [x0, y0] = best ?? [x0, under.y + under.h + M];
     }

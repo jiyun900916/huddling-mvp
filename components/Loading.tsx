@@ -5,7 +5,7 @@ import { PAGE } from "./ui";
 // 정말 불러오는 동안에만 보여요. 빨리 끝나면 안 보이게 회색 칸은 0.2초, 아이콘 · %는 0.5초 넘게 걸릴 때만 나와요 (globals.css)
 
 import { useEffect, type CSSProperties } from "react";
-import { holdLoading, useLoadPercent, useLoadingPhotos } from "./progress";
+import { holdLoading, useLoadLabel, useLoadPercent, useLoadingPhotos } from "./progress";
 
 // 칸 너비(비율)를 섞어서 진짜 사진 줄처럼 보이게
 const ROWS = [
@@ -39,6 +39,7 @@ const TURN = 1.8; // 한 바퀴에 걸리는 초 (globals.css의 .loading-petal�
 /** 비치는 회색 동그라미 안에는 몇 % · 글자만, 회색 점은 그 바깥에서 꽃잎처럼 움직여요 (화면 가운데 · 사진으로 바뀔 때도 같은 자리) */
 function LoadingIcon({ late }: { late?: boolean }) {
   const percent = useLoadPercent();
+  const label = useLoadLabel(); // 예시 만들기 같은 긴 일이면 그 이름 (D281)
   return (
     <div aria-hidden className={`pointer-events-none fixed inset-x-0 top-1/2 z-40 flex -translate-y-1/2 justify-center ${late ? "loading-late" : ""}`}>
       <div className="relative flex h-32 w-32 items-center justify-center">
@@ -56,7 +57,7 @@ function LoadingIcon({ late }: { late?: boolean }) {
               {percent}%
             </span>
           )}
-          <span className={`leading-none font-medium ${percent > 0 ? "mt-1 text-[9px]" : "text-[11px]"}`}>불러오는 중</span>
+          <span className={`leading-none font-medium ${percent > 0 ? "mt-1 text-[9px]" : "text-[11px]"}`}>{label}</span>
         </div>
       </div>
     </div>

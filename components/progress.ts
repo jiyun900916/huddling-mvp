@@ -11,6 +11,8 @@ let startedAt = 0;
 const steps = [0, 0]; // [끝난 것, 전체]
 const photos = [0, 0];
 const paints = [0, 0]; // 나눠 그리기 묶음 (D280)
+const job = [0, 0]; // 화면 열기가 아닌 긴 일 (예시 만들기 등): 처음부터 전체 수를 알아요 (D281)
+let jobLabel = "";
 let best = 0; // 실제로 끝난 만큼 (목표) — 숫자가 거꾸로 가지 않게
 let shown = 0; // 화면 숫자: 목표를 따라 차올라요. 목표보다 앞서지 않아요 (D280)
 let closing = false; // 일은 다 끝났고, 화면 숫자가 100%까지 차오르는 중
@@ -25,10 +27,16 @@ function tell() {
   if (on) {
     // 진행률 배분 (D280): 앱 준비 0~10 · 데이터 조회 10~25 · 화면 그리기 25~55 · 사진 꺼내기 · 풀기 55~100
     const part = (c: number[]) => (c[1] ? Math.min(c[0], c[1]) / c[1] : 1);
-    const now = screens ? 10 + 15 * (steps[1] ? part(steps) : 0) : paints[1] || photos[1] ? 25 + 30 * part(paints) + 45 * (photos[1] ? part(photos) : paints[0] < paints[1] ? 0 : 1) : best;
+    const now = job[1]
+      ? 95 * part(job) + (job[0] >= job[1] ? 5 * part(photos) : 0) // 긴 일: 일 95% + 끝난 뒤 사진 5% (D281)
+      : screens
+        ? 10 + 15 * (steps[1] ? part(steps) : 0)
+        : paints[1] || photos[1]
+          ? 25 + 30 * part(paints) + 45 * (photos[1] ? part(photos) : paints[0] < paints[1] ? 0 : 1)
+          : best;
     best = Math.max(best, Math.floor(now));
     clearTimeout(timer);
-    if (!screens && photos[0] === photos[1] && paints[0] === paints[1]) timer = setTimeout(finish, SETTLE);
+    if (!screens && photos[0] === photos[1] && paints[0] === paints[1] && job[0] === job[1]) timer = setTimeout(finish, SETTLE);
     run();
   }
   for (const f of subs) f();
@@ -68,6 +76,8 @@ function reset() {
   steps.fill(0);
   photos.fill(0);
   paints.fill(0);
+  job.fill(0);
+  jobLabel = "";
 }
 
 function end() {
@@ -182,6 +192,41 @@ const listen = (f: () => void) => {
   return () => void subs.delete(f);
 };
 
+/**
+ * ⏳ 화면 열기가 아닌 긴 일 (D281): 예시 만들기처럼 몇 초 넘게 걸리는 일도 가운데 %로 보여 줘요.
+ * total = 처음부터 아는 전체 단계 수. 단계가 끝날 때마다 tick(), 실패하거나 멈추면 end().
+ * 다 끝나고 화면에 새로 뜬 사진까지 풀려야 100%예요 — 중간에 100%가 뜨지 않아요.
+ */
+export function startJob(total: number, label: string) {
+  if (!on) {
+    on = true;
+    startedAt = Date.now();
+    setTimeout(tell, SLOW + 20);
+  } else if (closing) {
+    clearTimeout(timer);
+    reset();
+  }
+  job[0] = 0;
+  job[1] = Math.max(1, total);
+  jobLabel = label;
+  closing = false;
+  const mine = round;
+  tell();
+  return {
+    tick() {
+      if (mine !== round || job[0] >= job[1]) return;
+      job[0]++;
+      tell();
+    },
+    end() {
+      if (mine !== round) return;
+      job[0] = job[1];
+      tell();
+    },
+  };
+}
+
+export const useLoadLabel = () => useSyncExternalStore(listen, () => jobLabel || "불러오는 중", () => "불러오는 중");
 export const useLoadPercent = () => useSyncExternalStore(listen, () => shown, () => 0);
 /** 회색 칸은 내려갔지만 사진을 아직 꺼내는 중 */
-export const useLoadingPhotos = () => useSyncExternalStore(listen, () => on && !screens && (photos[1] > 0 || closing) && Date.now() - startedAt > SLOW, () => false);
+export const useLoadingPhotos = () => useSyncExternalStore(listen, () => on && !screens && (photos[1] > 0 || job[1] > 0 || closing) && Date.now() - startedAt > SLOW, () => false);

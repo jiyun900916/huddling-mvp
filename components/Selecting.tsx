@@ -160,6 +160,15 @@ function SelectBar() {
   const from = useRef(path);
   const here = /^\/drawer\/([^/]+)/.exec(path)?.[1]; // 지금 보는 프로젝트
   const [open, setOpen] = useState<"" | "move" | "copy">("");
+  // 🌫 이동 · 복사 창은 뒤에 옅은 딤과 함께 부드럽게 열고 닫아요 (사용자 2026-12-21, D283): 닫을 때도 0.18초 동안 남겨 두고 사라지게
+  const [shown, setShown] = useState<"" | "move" | "copy">("");
+  useEffect(() => {
+    if (open) return setShown(open);
+    const t = setTimeout(() => setShown(""), 180);
+    return () => clearTimeout(t);
+  }, [open]);
+  const mode = open || shown;
+  const leaving = !open && !!shown;
   const [tip, setTip] = useState<keyof typeof TIPS | "">("");
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [name, setName] = useState("");
@@ -265,16 +274,18 @@ function SelectBar() {
     onBlur: () => setTip(""),
   });
 
+  // 🎨 고른 자료 막대 바탕 (사용자 2026-12-21, D284): 검정은 딤 위에서 너무 무거워 짙은 회색으로. 흰 글자와 대비 약 10 : 1
+  const BAR = "bg-neutral-700";
   const btn = "flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-sm hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent max-sm:h-12 max-sm:min-w-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:text-base sm:px-3 [&_svg]:text-[#D5D9DE]"; // 아이콘 색은 사용자 표 (D157)
 
   return (
     <div data-toast className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[calc(100%-1rem)] max-w-xl flex-col gap-2">
       {/* 창 바깥을 누르면 이동 · 복사만 취소해요. 고른 자료는 그대로 (사용자, D145) */}
-      {n > 0 && open && (
+      {n > 0 && mode && (
         <div
           data-cancel
           aria-hidden
-          className="fixed inset-0 -z-10"
+          className={`fixed inset-0 -z-10 bg-neutral-950/25 ${leaving ? "dim-out" : "dim-in"}`}
           onClick={() => {
             setOpen("");
             setName("");
@@ -282,11 +293,11 @@ function SelectBar() {
         />
       )}
       {/* 📂 이동 · 복사가 같이 쓰는 프로젝트 고르기 (D145) */}
-      {n > 0 && open && (
-        <div role="group" aria-label={open === "move" ? "이동할 프로젝트 선택" : "복사할 프로젝트 선택"} className="rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200">
+      {n > 0 && mode && (
+        <div role="group" aria-label={mode === "move" ? "이동할 프로젝트 선택" : "복사할 프로젝트 선택"} className={`rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200 ${leaving ? "pointer-events-none rise-out" : "rise-in"}`}>
           <p className="px-2 pb-2 pt-1">
-            <b className="font-medium">{open === "move" ? "어디로 이동할까요?" : bring ? "어느 프로젝트에 담을까요?" : "어디에 복사할까요?"}</b>
-            <span className="ml-2 text-xs text-neutral-500">{open === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
+            <b className="font-medium">{mode === "move" ? "어디로 이동할까요?" : bring ? "어느 프로젝트에 담을까요?" : "어디에 복사할까요?"}</b>
+            <span className="ml-2 text-xs text-neutral-500">{mode === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
           </p>
           <ul className="max-h-[40vh] overflow-y-auto">
             {others.map((d) => (
@@ -316,7 +327,7 @@ function SelectBar() {
               className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
             />
             <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-ink px-3 text-sm text-white disabled:opacity-40">
-              만들고 {open === "move" ? "이동" : bring ? "담기" : "복사"}
+              만들고 {mode === "move" ? "이동" : bring ? "담기" : "복사"}
             </button>
           </form>
         </div>
@@ -333,7 +344,7 @@ function SelectBar() {
         </p>
       )}
       {bring ? (
-        <div role="toolbar" aria-label="고른 자료 담기" className="flex items-center gap-1 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
+        <div role="toolbar" aria-label="고른 자료 담기" className={`flex items-center gap-1 rounded-2xl ${BAR} p-1.5 pl-3 text-white shadow-lg`}>
           <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
             {fail || (n ? `${n}개 골랐어요` : "담을 자료를 눌러 골라요")}
           </span>
@@ -345,7 +356,7 @@ function SelectBar() {
           </button>
         </div>
       ) : (
-      <div role="toolbar" aria-label="고른 자료 정리" className="relative flex items-center gap-0.5 rounded-2xl bg-neutral-900 p-1.5 pl-3 text-white shadow-lg">
+      <div role="toolbar" aria-label="고른 자료 정리" className={`relative flex items-center gap-0.5 rounded-2xl ${BAR} p-1.5 pl-3 text-white shadow-lg`}>
         {/* 폰에서 버튼이 7개면 개수 자리가 없어요 → 막대 위 작은 이름표로 (D271) */}
         <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums ${docs.length ? "max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[80%] max-sm:flex-none max-sm:rounded-full max-sm:bg-neutral-900 max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white" : ""}`}>
           {fail || (n ? `${n}개` : "자료를 눌러 골라요")}

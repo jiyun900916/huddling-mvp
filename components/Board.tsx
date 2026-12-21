@@ -78,6 +78,8 @@ import { afterTyping, applyList, boxAt, checkLine, lineOf, noWords, plainText, u
 import {
   addRecentDecor,
   getBoard,
+  onStoreChange,
+  peekDrawer,
   getSchedule,
   setPickLookHash,
   getPenStyle,
@@ -395,6 +397,39 @@ type Drag =
   | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number }; // from = 잡은 쪽 각도
 
 /** 놓인 칸 + 아직 안 놓인 픽을 줄지어 붙인 목록 */
+/** 디자인 시스템 칸 아래 정리 (D286): 칸 안쪽 여백 선 사이를 높이 같은 줄로 채워요. 덜 찬 마지막 줄은 기본 높이로 가운데 */
+const SYS_INSET = 48; // 디자인 시스템 칸 안쪽 양옆 여백 (D285 · sampleDrawer와 같은 값)
+const SYS_GAP = 24; // 그림 사이 = 줄 사이 = 칸과 첫 줄 사이 (보드 배치 규칙 D287: 그림 사이 24)
+const SYS_ROW_H = 240; // 줄 기본 높이 · 최대 320
+function underSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
+  const x0 = sys.x + SYS_INSET, span = sys.w - SYS_INSET * 2;
+  const out: BoardItem[] = [];
+  let y = sys.y + sys.h + SYS_GAP;
+  let row: { p: Pick; r: number }[] = [];
+  const put = (full: boolean) => {
+    if (!row.length) return;
+    const sumR = row.reduce((a, b) => a + b.r, 0), gaps = SYS_GAP * (row.length - 1);
+    const h = full ? Math.min(320, (span - gaps) / sumR) : SYS_ROW_H;
+    const used = sumR * h + gaps;
+    let x = x0 + (full && h < 320 ? 0 : (span - used) / 2);
+    for (const { p, r } of row) {
+      const w = Math.round(r * h);
+      out.push({ id: p.id, type: "pick", pickId: p.id, x: Math.round(x), y: Math.round(y), w, h: Math.round(h), rotate: 0, z: 0 });
+      x += w + SYS_GAP;
+    }
+    y += Math.round(h) + SYS_GAP;
+    row = [];
+  };
+  for (const p of rest) {
+    const r = Math.min(3, Math.max(0.4, ratioOf(p))); // 너무 길쭉한 그림은 줄을 혼자 차지하지 않게
+    row.push({ p, r });
+    const sumR = row.reduce((a, b) => a + b.r, 0);
+    if (sumR * SYS_ROW_H + SYS_GAP * (row.length - 1) >= span) put(true);
+  }
+  put(false);
+  return out;
+}
+
 function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
   const ids = new Set(picks.map((p) => p.id));
   const kept = saved.filter((it) => it.type !== "pick" || ids.has(it.pickId));
@@ -405,6 +440,11 @@ function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number
   // 보통은 왼쪽 끝부터. 놓인 것이 모두 멀리 있으면 그 아래에 이어 놓아요 (D143)
   const minX = kept.length ? Math.min(...kept.filter((it) => it.type !== "link").map((it) => it.x)) : PAD;
   const left = Number.isFinite(minX) && (minX < 0 || minX > BOARD_W) ? minX : PAD;
+  // 📐 예시 보드(맨 위 '디자인 시스템' 칸)면 그 칸 아래를 반듯하게 (사용자 2026-12-21, D286)
+  //    줄마다 높이 같게 · 줄 양 끝 = 칸 안쪽 여백 선(D285의 48) · 그림 사이 · 줄 사이 · 칸과 첫 줄 사이 모두 24.
+  //    묶기(작업물별)는 하지 않아요 — 묶는 방식은 [정리하기]에서 사용자가 골라요
+  const sys = kept.find((it): it is FrameItem => it.type === "frame" && it.name === "디자인 시스템");
+  if (sys) return [...kept, ...underSystem(sys, rest, ratioOf)];
   let x = left;
   let rowH = 0;
   const out = [...kept];
@@ -571,6 +611,36 @@ export default function Board({
       .catch(() => {});
     return () => {
       alive = false;
+    };
+  }, [drawerId]);
+
+  // 🎁 예시를 만드는 중에 보드를 열었으면, 다 만들어진 순간 한 번 더 읽어요 (D282)
+  // 예시 만들기는 맨 끝에 보드(디자인 시스템 칸)를 저장해서, 먼저 연 보드는 새로고침 전까지 사진만 보였어요
+  useEffect(() => {
+    let alive = true;
+    let building = false;
+    const check = async () => {
+      const d = await peekDrawer(drawerId).catch(() => undefined);
+      if (!alive || !d) return;
+      if (d.building) {
+        building = true;
+        return;
+      }
+      if (!building) return;
+      building = false;
+      if (pending.current) return; // 그사이 내가 고친 게 있으면 덮지 않아요
+      const b = await getBoard(drawerId).catch(() => null);
+      if (!alive || !b?.items.length) return;
+      setSaved(upgradeNotes(b.items));
+      setPaper(b.paper);
+      setDots(!b.noDots);
+      setEdit(false); // 빈 보드라 편집으로 열렸던 것을 보기로
+    };
+    void check();
+    const off = onStoreChange(() => void check());
+    return () => {
+      alive = false;
+      off();
     };
   }, [drawerId]);
 

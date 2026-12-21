@@ -270,13 +270,13 @@ html{scroll-padding-top:84px}
 a.go-card:hover{background:var(--soft)}
 
 /* 🖼️ 첫 화면 슬라이드 = 기능 5장 + 백업 안내 (D272 · 외부 검토 ③). 그림은 실제 앱 화면 캡처(PC 2배) */
-.slide.feat{align-content:start;padding:52px 30px 24px;gap:14px}
+.slide.feat{align-content:stretch;grid-template-rows:minmax(0,1fr) auto auto;padding:52px 30px 24px;gap:14px}
 .slide.feat>small{color:var(--ink)}
-.slide.feat .shot{display:block;width:auto;max-width:100%;height:clamp(250px,20vw,360px);aspect-ratio:1.6;object-fit:cover;object-position:top left;border-radius:8px;box-shadow:0 0 0 1px var(--line);background:#fff}
+.slide.feat .shot{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:top left;border-radius:10px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 6px 20px rgb(0 0 0/.08);background:#fff}
 .slide.feat>p{max-width:420px;font-size:15px}
 .slide .try{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink);background:var(--bg)}
 .slide .try:hover{background:var(--soft)}
-@media(max-width:800px){.slide.feat{padding:46px 28px 20px;gap:12px}.slide.feat .shot{height:190px}.slide.feat>p{font-size:14px}.slide .try{min-height:44px}}
+@media(max-width:800px){.slide.feat{padding:46px 28px 20px;gap:12px}.slide.feat .shot{height:100%}.slide.feat>p{font-size:14px}.slide .try{min-height:44px}}
 
 /* 🏷️ 브랜드 칸: 첫 화면에 있던 브랜드 슬라이드 3장을 옮겨 왔어요 (D272) */
 .brandcard{display:grid;align-content:start;gap:12px}
@@ -293,3 +293,16 @@ html,body{overflow-x:clip}
 @media (max-height:480px){#totop{right:12px;bottom:68px}.rr{right:8px;bottom:8px;gap:8px}}
 /* 접은 플립 바깥 화면처럼 좁고 낮은 화면: 양옆 화살표가 떠 있는 R 버튼과 겹쳐서 숨겨요. 아래 점 · 밀어 넘기기로 넘겨요 (D278) */
 @media (max-width:400px) and (max-height:480px){.prev,.stage>.next{display:none}}
+
+/* 소개 슬라이드: 선이 겹겹이 보이지 않게 카드는 선 대신 옅은 바탕으로 (사용자 2026-12-21) */
+.slider .track{box-shadow:none;background:var(--soft)}
+
+/* 소개 슬라이드 (사용자 2026-12-21): 카드는 한 색 · 이름표는 그림 밖 · 그림은 모두 같은 크기(1.6 : 1)
+   장면마다 원본(1200 × 750)에서 잘라 보여 줄 자리를 --cx --cy(왼쪽 위) · --cw(너비)로 적어요. 물건이 중간에 잘리지 않는 경계에서 잘라요 */
+.slide.feat{height:auto;align-content:start;grid-template-rows:auto auto auto auto;padding:20px 22px 22px;gap:14px;background:var(--soft);color:var(--ink)}
+.slide.feat>small{position:static;justify-self:start;font-size:13px;font-weight:700;color:var(--ink)}
+@media(max-width:800px){.slide.feat{padding:16px 16px 18px;gap:12px}}
+.slide.feat .frame{position:relative;display:block;width:100%;aspect-ratio:1.6;overflow:hidden;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.05),0 4px 14px rgb(0 0 0/.06)}
+.slide.feat .shot{position:absolute;max-width:none;height:auto;aspect-ratio:auto;border-radius:0;box-shadow:none;width:calc(120000% / var(--cw));left:calc(-100% * var(--cx) / var(--cw));top:calc(-160% * var(--cy) / var(--cw))}
+.slide.feat>p{margin:0;max-width:440px}
+.slide.dark{height:auto} /* 6번은 원래 모습 그대로, 높이만 다른 장면에 맞춰요 */

@@ -3,6 +3,8 @@
 // 그림 · 문서는 예시를 만들 때만 public/samples에서 받아요 → 첫 화면은 느려지지 않아요
 // 날짜는 처음 들어온 날을 기준으로 놓아요 (D169)
 
+import { startJob } from "./progress";
+import { ensureFont, fontOf } from "@/lib/fonts";
 import { SAMPLE_SEEN } from "./sampleSeen";
 import { addFiles } from "./addFiles";
 import { prepareImage } from "@/lib/image";
@@ -84,6 +86,16 @@ export const isMine = (d: { id: string; sample?: unknown }) => !d.sample && !mak
 
 export async function createSampleDrawer(key: SampleKey = "moru"): Promise<string> {
   const spec: SampleSpec = SAMPLE_SPECS[key];
+  // ⏳ 만들 단계 수를 처음부터 정해요: 받기 1 + 자료 + 문서 + 마무리 1 (D281)
+  const job = startJob(1 + spec.items.length + spec.docs.length + 1, "예시 만드는 중");
+  try {
+    return await buildSample(key, spec, job.tick);
+  } finally {
+    job.end();
+  }
+}
+
+async function buildSample(key: SampleKey, spec: SampleSpec, tick: () => void): Promise<string> {
   const base = await getFirstVisitDay();
   const dir = `/samples/${key}/`;
   // 그림 · 문서를 한꺼번에 받아 둬요
@@ -94,14 +106,16 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
 
   const missing = imgs.filter((f) => !f).length + docs.filter((f) => !f).length;
   if (missing) throw new SampleDownloadError(missing); // 아직 아무것도 저장 안 했어요
+  tick(); // 받기 끝
 
   const d = await createDrawer(spec.name);
   makingIds.add(d.id);
   try {
     await markSampleDrawer(d.id, true); // 다 만들 때까지 '만드는 중'
-    await fillSample(d.id, key, spec, base, imgs, docs);
+    await fillSample(d.id, key, spec, base, imgs, docs, tick);
     if ((await peekDrawer(d.id))?.deletedAt) throw new SampleGone(); // 만드는 사이 지웠으면 남은 것까지 치워요
     await markSampleDrawer(d.id); // 다 만들었어요
+    tick(); // 마무리 끝
     return d.id;
   } catch (e) {
     // 만든 데까지 정말로 지워요 (예시만 · 저장 공간이 꽉 차도 되게). 안 되면 지움 표시라도
@@ -113,7 +127,7 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
   }
 }
 
-async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, imgs: (File | null)[], docs: (File | null)[]) {
+async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, imgs: (File | null)[], docs: (File | null)[], tick: () => void) {
   const d = { id: drawerId };
   const at = (n: number, t = "14:00:00") => new Date(`${shift(base, n)}T${t}`).toISOString();
   const dir = `/samples/${key}/`;
@@ -152,13 +166,17 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
       const when = at(spec.docs[i].d, "09:30:00");
       const file = spec.docs[i].f;
       if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, strict: true, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
+      tick(); // 문서 하나
     }
     if (docs.some(Boolean)) await markSampleDocsAdded(d.id);
   };
   for (const { it, i } of order) {
     if (!docsIn && it.stage !== "ref") await putDocs();
     const f = imgs[i];
-    if (!f) continue;
+    if (!f) {
+      tick(); // 받지 못한 자료도 한 단계로 넘겨요
+      continue;
+    }
     await alive();
     const taskId = ids.get(it.task);
     const topic = spec.tasks.find((t) => t.key === it.task)?.name ?? "";
@@ -176,6 +194,7 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
       if (it.approve) g.on.push(p.id);
       approve.set(taskId, g);
     }
+    tick(); // 자료 하나 저장 끝
   }
   if (!docsIn) await putDocs();
   for (const g of approve.values()) if (g.on.length) await setApproved(g.on, true);
@@ -186,36 +205,63 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
     const c = await getFile(dir + spec.card, spec.card, "image/webp");
     if (c) await setDrawerCardPhoto(d.id, c);
   }
+  await fontsReady([spec.system.title[0], spec.system.body[0], "pretendard"]); // 글 길이를 재기 전에 글꼴부터 (D285)
   await saveBoard(d.id, systemBoard(spec.label, spec.system, cover)); // 보드 맨 위에 디자인 시스템 (D169)
   await setDrawerStatus(d.id, spec.status);
 }
 
 /** 🎨 보드 맨 위 "디자인 시스템" 구역 (D169). 자료는 그 아래로 저절로 놓여요 */
+/** 글꼴을 불러 두고 기다려요 (최대 3초). 못 불러오면 기본 글꼴 길이로 재요 [가정: 차이는 몇 px] */
+async function fontsReady(ids: FontId[]) {
+  if (typeof document === "undefined") return;
+  ids.forEach(ensureFont);
+  const all = ids.map((id) => document.fonts.load(`400 16px ${fontOf(id).family}`).catch(() => null));
+  await Promise.race([Promise.all(all), new Promise((r) => setTimeout(r, 3000))]);
+}
+let pen: CanvasRenderingContext2D | null = null;
+/** 보드 글이 실제로 차지하는 가로 길이 (가장 긴 줄) */
+function textWidth(t: string, size: number, font: FontId = "pretendard", weight = 500) {
+  if (typeof document === "undefined") return 300;
+  pen ??= document.createElement("canvas").getContext("2d");
+  if (!pen) return 300;
+  pen.font = `${weight} ${size}px ${fontOf(font).family}`;
+  return Math.max(...t.split("\n").map((l) => pen!.measureText(l).width));
+}
+
 function systemBoard(label: string, s: SampleSystem, cover: { id: string; ratio: number } | null): BoardItem[] {
   const out: BoardItem[] = [];
   let z = 1;
   const base = { rotate: 0 };
   const text = (x: number, y: number, w: number, h: number, t: string, size: number, more: { font?: FontId; weight?: number; color?: string } = {}) =>
     out.push({ ...base, id: crypto.randomUUID(), type: "text", x, y, w, h, z: z++, text: t, bg: null, font: more.font ?? "pretendard", weight: more.weight ?? 500, size, color: more.color ?? "#262626", align: "left" });
-  out.push({ ...base, id: crypto.randomUUID(), type: "frame", name: "디자인 시스템", x: 40, y: 40, w: 1120, h: 440, z: 0 });
-  text(64, 60, 640, 40, `${label} · 디자인 시스템`, 26, { weight: 800 });
-  text(64, 116, 200, 22, "컬러", 14, { color: "#737373", weight: 600 });
+  // 📐 세 칸(컬러 · 글꼴 · 로고) 가로 배치 (사용자 2026-12-21, D285): 양옆 여백 M 같게,
+  //    보이는 칸 사이 간격 G 같게 — 글꼴 칸은 글자 자리(300)가 아니라 실제 글 길이로 재요
+  const FX = 40, FW = 1200, M = 48;
+  const rules = s.rules.map((r) => `· ${r}`).join("\n");
+  const typeW = Math.min(300, Math.ceil(Math.max(textWidth(s.title[1], 36, s.title[0], s.title[2]), textWidth(s.body[1], 15, s.body[0]), textWidth(rules, 14))) + 4);
+  const coverW = cover ? (cover.ratio >= 1 ? 220 : Math.round(300 * cover.ratio)) : 0;
+  const A = FX + M, RIGHT = FX + FW - M;
+  const G = Math.round((RIGHT - A - 494 - typeW - coverW) / 2);
+  const B = A + 494 + G;
+  out.push({ ...base, id: crypto.randomUUID(), type: "frame", name: "디자인 시스템", x: FX, y: 40, w: FW, h: 440, z: 0 });
+  text(A, 60, 640, 40, `${label} · 디자인 시스템`, 26, { weight: 800 });
+  text(A, 116, 200, 22, "컬러", 14, { color: "#737373", weight: 600 });
   s.colors.forEach(([hex, name], i) => {
-    const x = 64 + i * 128;
+    const x = A + i * 128;
     out.push({ ...base, id: crypto.randomUUID(), type: "shape", kind: "rect", x, y: 144, w: 110, h: 110, z: z++, color: "#e5e5e5", size: 2, fillColor: hex, radius: 12 });
     text(x, 262, 120, 22, hex, 14, { weight: 700 });
     text(x, 284, 124, 36, name, 12, { color: "#525252" });
   });
-  text(64, 336, 200, 22, "톤", 14, { color: "#737373", weight: 600 });
-  text(64, 362, 500, 60, s.tone, 20, { weight: 700, color: s.colors[0][0] });
-  text(600, 116, 200, 22, "글꼴", 14, { color: "#737373", weight: 600 });
-  text(600, 140, 300, 64, s.title[1], 36, { font: s.title[0], weight: s.title[2], color: s.colors[0][0] });
-  text(600, 210, 300, 26, s.body[1], 15, { font: s.body[0] });
-  text(600, 256, 200, 22, "규칙", 14, { color: "#737373", weight: 600 });
-  text(600, 280, 300, 180, s.rules.map((r) => `· ${r}`).join("\n"), 14, { color: "#404040" });
+  text(A, 336, 200, 22, "톤", 14, { color: "#737373", weight: 600 });
+  text(A, 362, 494, 60, s.tone, 20, { weight: 700, color: s.colors[0][0] });
+  text(B, 116, 200, 22, "글꼴", 14, { color: "#737373", weight: 600 });
+  text(B, 140, 300, 64, s.title[1], 36, { font: s.title[0], weight: s.title[2], color: s.colors[0][0] });
+  text(B, 210, 300, 26, s.body[1], 15, { font: s.body[0] });
+  text(B, 256, 200, 22, "규칙", 14, { color: "#737373", weight: 600 });
+  text(B, 280, 300, 180, rules, 14, { color: "#404040" });
   if (cover) {
-    const w = cover.ratio >= 1 ? 220 : Math.round(300 * cover.ratio);
-    out.push({ ...base, id: cover.id, type: "pick", pickId: cover.id, x: 930, y: 116, w, h: Math.round(w / cover.ratio), z: z++ });
+    const w = coverW;
+    out.push({ ...base, id: cover.id, type: "pick", pickId: cover.id, x: RIGHT - w, y: 116, w, h: Math.round(w / cover.ratio), z: z++ });
   }
   return out;
 }

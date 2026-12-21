@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { ToolArrow } from "./ToolSelect";
+import Icon from "./Icon";
 import { showUndo } from "./Undo";
 import {
   getCheckNames,
@@ -126,6 +127,10 @@ export function Tag({
 /** 💊 추가 줄의 알약 버튼 (D217): 둥근 짙은 칩 · ＋ 글자 · 펼치면 표준 화살표(ToolArrow). 아이콘 · 글자 세로 가운데 */
 const PILL = "relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-[#F2F5F9] px-2.5 text-[11px] font-medium leading-none text-ink hover:bg-[#E8EDF4]";
 /** 비어 있으면 마우스를 올렸을 때만 (폰은 늘) — 값이 있으면 늘 보여요 */
+// 📅 👤 비어 있는 기한 · 요청자는 아이콘만 (사용자 2026-12-21, D288). 글씨는 PC는 마우스를 올렸을 때, 폰은 눌렀을 때(고르는 동안) 보여요
+const ICON_PILL = "group/pill relative inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F2F5F9] text-neutral-600 hover:bg-[#E8EDF4] hover:text-ink";
+const PILL_TIP = "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-800 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow transition-opacity [@media(hover:hover)]:group-hover/pill:opacity-100 group-focus-within/pill:opacity-100";
+const HIT = "absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)] cursor-pointer opacity-0"; // 누르는 칸 44px (D278)
 const PEEK = "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/add:opacity-100 [@media(hover:hover)]:group-focus-within/add:opacity-100";
 
 const today = () => {
@@ -158,10 +163,18 @@ export function Due({
       className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
     />
   );
+  if (pill && !due)
+    return (
+      <label className={`${ICON_PILL} ${PEEK}`}>
+        <Icon name="cal" className="h-3.5 w-3.5" />
+        <span aria-hidden className={PILL_TIP}>기한 설정</span>
+        <input type="date" aria-label="기한 설정" value="" onChange={(e) => onDue(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()} className={HIT} />
+      </label>
+    );
   if (pill)
     return (
-      <label className={`${PILL} tabular-nums ${due ? "" : PEEK}`}>
-        {due ? `${Number(m)}.${Number(d)}까지` : <><span aria-hidden className="text-xs leading-none">＋</span>기한 설정</>}
+      <label className={`${PILL} tabular-nums`}>
+        {`${Number(m)}.${Number(d)}까지`}
         {picker}
       </label>
     );
@@ -262,10 +275,20 @@ export function WhoPick({
       <option value={OTHER}>직접 쓰기…</option>
     </>
   );
+  if (pill && !value)
+    return (
+      <label className={`${ICON_PILL} ${PEEK}`}>
+        <Icon name="person" className="h-3.5 w-3.5" />
+        <span aria-hidden className={`${PILL_TIP} left-auto right-0 translate-x-0`}>{label} 선택</span>
+        <select aria-label={`${label} 선택`} value={value} onChange={(e) => choose(e.target.value)} className={HIT}>
+          {opts}
+        </select>
+      </label>
+    );
   if (pill)
     return (
-      <label className={`${PILL} ${value ? "" : PEEK}`}>
-        {value ? whoOption(value).replace(/ \(.*\)$/, "") : <><span aria-hidden className="text-xs leading-none">＋</span>{label} 선택</>}
+      <label className={PILL}>
+        {whoOption(value).replace(/ \(.*\)$/, "")}
         <ToolArrow />
         <select aria-label={label} title={label} value={value} onChange={(e) => choose(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
           {opts}
@@ -531,7 +554,7 @@ export default function CheckLines({
       </ul>
       {(adding || !lines.length) && lines.length < CHANGES_MAX && (
         <form
-          className="group/add flex min-h-8 items-center gap-2"
+          className="group/add flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1"
           onSubmit={(e) => {
             e.preventDefault();
             if (!draft.trim()) return;
@@ -562,8 +585,10 @@ export default function CheckLines({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : hint}
-            className="h-7 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:text-sm"
+            className="h-7 min-w-48 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:min-w-40 sm:text-sm"
           />
+          {/* 칸이 좁으면 안내 글이 잘리지 않게, 기한 · 요청자는 아랫줄 오른쪽으로 내려가요 (사용자 2026-12-21) */}
+          <span className="ml-auto flex shrink-0 items-center gap-2">
           <Due due={due || undefined} done={false} onDue={setDue} pill />
           <WhoPick
             pill
@@ -576,6 +601,7 @@ export default function CheckLines({
               lastWho = w;
             }}
           />
+          </span>
         </form>
       )}
       {closed.length > 0 && (

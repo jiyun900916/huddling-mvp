@@ -845,6 +845,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             { label: "헤링본", text: "색감과 분위기를 볼 때" },
             { label: "타임라인", text: "작업 과정을 볼 때" },
           ],
+          note: "정리한 묶음은 다른 자료와 띄워서 아래 빈자리부터 놓여요. 직접 옮긴 자료 · 만든 구역은 그대로예요.",
         },
       },
       {
