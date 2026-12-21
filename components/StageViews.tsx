@@ -11,7 +11,7 @@ import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Icon, { IconText } from "./Icon";
-import { TapePieces, lastShapeOf, tapeColorOf } from "./NoteTape";
+import { TapePieces, lastShapeOf, tapeColorOf, tapePatternOf } from "./NoteTape";
 import { ToolArrow } from "./ToolSelect";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
@@ -497,6 +497,7 @@ function NoteSpread({
                 <TapePieces
                   shape={lastShapeOf(pick)}
                   color={tapeColorOf(pick)}
+                  pattern={tapePatternOf(pick)}
                   onRemove={() => {
                     void setPickTape(pick.id, false);
                     showUndo("테이프를 뗐어요", () => setPickTape(pick.id, true));
