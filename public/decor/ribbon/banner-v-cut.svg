@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 16">
+  <!-- 리본 · 띠: 양 끝을 V자로 자른 리본 띠 + 흰 바늘땀 -->
+  <path d="M0 0H72L66 8 72 16H0L6 8Z" fill="currentColor" fill-opacity="0.92"/>
+  <path d="M7 3.2H65M7 12.8H65" stroke="#fff" stroke-opacity="0.75" stroke-width="0.9" stroke-dasharray="2.4 1.8" fill="none"/>
+</svg>

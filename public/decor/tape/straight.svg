@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 20">
+  <!-- 테이프 · 가운데 한 줄: 반듯하게 자른 반투명 테이프 -->
+  <rect width="64" height="20" fill="currentColor" fill-opacity="0.72"/>
+</svg>

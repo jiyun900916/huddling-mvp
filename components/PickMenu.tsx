@@ -289,7 +289,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                     setDecor(pick);
                   }}
                 >
-                  <Icon name="tape" /> 노트 꾸미기 <span className={WHERE}>테이프</span>
+                  <Icon name="tape" /> 노트 꾸미기 <span className={WHERE}>테이프 · 스티커 · 리본</span>
                 </button>
                 {final && (
                   <button

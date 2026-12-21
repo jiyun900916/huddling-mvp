@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 20">
+  <!-- 마스킹 테이프 · 톱니 끝 + 흰 깅엄 체크 -->
+  <defs>
+    <pattern id="check" width="8" height="8" patternUnits="userSpaceOnUse" x="1" y="1">
+      <rect width="8" height="3.2" fill="#fff" fill-opacity="0.42"/>
+      <rect width="3.2" height="8" fill="#fff" fill-opacity="0.42"/>
+    </pattern>
+  </defs>
+  <path d="M4 0H60L64 3.33 60 6.67 64 10 60 13.33 64 16.67 60 20H4L0 16.67 4 13.33 0 10 4 6.67 0 3.33Z" fill="currentColor" fill-opacity="0.78"/>
+  <path d="M4 0H60L64 3.33 60 6.67 64 10 60 13.33 64 16.67 60 20H4L0 16.67 4 13.33 0 10 4 6.67 0 3.33Z" fill="url(#check)"/>
+</svg>

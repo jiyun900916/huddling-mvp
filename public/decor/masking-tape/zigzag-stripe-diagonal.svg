@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 20">
+  <!-- 마스킹 테이프 · 톱니 끝 + 흰 사선 줄무늬 -->
+  <defs>
+    <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="2.6" height="6" fill="#fff" fill-opacity="0.6"/>
+    </pattern>
+  </defs>
+  <path d="M4 0H60L64 3.33 60 6.67 64 10 60 13.33 64 16.67 60 20H4L0 16.67 4 13.33 0 10 4 6.67 0 3.33Z" fill="currentColor" fill-opacity="0.78"/>
+  <path d="M4 0H60L64 3.33 60 6.67 64 10 60 13.33 64 16.67 60 20H4L0 16.67 4 13.33 0 10 4 6.67 0 3.33Z" fill="url(#stripe)"/>
+</svg>

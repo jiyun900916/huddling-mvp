@@ -37,7 +37,7 @@ import Loading from "./Loading";
 import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, radiusOf, type PropField } from "./PropBar";
-import { LEAN_RANGE, SIDES, isOpen, shapePath } from "@/lib/shapePath";
+import { LEAN_RANGE, SIDES, isOpen, radiusOfShape, shapePath } from "@/lib/shapePath";
 import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
 import { cutSide, type Side } from "@/lib/sides";
 import { FaceBar, FaceLayer, firstStep, joinFaces, paintFace, stackOf, type Brush, type FaceStep } from "./FaceLayer";
@@ -143,7 +143,7 @@ const ORDER: [string, MenuAct][] = [
   ["뒤로", "backward"],
   ["맨 뒤로", "back"],
 ];
-const COPY: [string, MenuAct] = ["⧉ 복제하기 (Alt+끌기)", "copy"];
+const COPY: [string, MenuAct] = ["⧉ 복제하기 (Ctrl+D · Alt+끌기)", "copy"];
 // 👁 숨기기 · 🔒 잠금은 레이어에서만 해요 (D214 · 피그마 · 포토샵처럼). Ctrl+Shift+H 단축키는 그대로
 const MULTI: [string, MenuAct] = ["[:select:] 여러 개 선택에 추가·빼기 (Shift+클릭)", "multi"];
 const STYLE: [string, MenuAct] = ["[:palette:] 스타일 추출", "style"];
@@ -394,7 +394,8 @@ type Drag =
       check?: number; // 누른 ☐ 칸
     }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
-  | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number }; // from = 잡은 쪽 각도
+  | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number } // from = 잡은 쪽 각도
+  | { kind: "round"; id: string; px: number; py: number; rotate: number; corner: number; four: [number, number, number, number]; max: number }; // ◜ 네모 둥글기 손잡이 (피그마처럼, 2026-12-22)
 
 /** 놓인 칸 + 아직 안 놓인 픽을 줄지어 붙인 목록 */
 /** 디자인 시스템 칸 아래 정리 (D286): 칸 안쪽 여백 선 사이를 높이 같은 줄로 채워요. 덜 찬 마지막 줄은 기본 높이로 가운데 */
@@ -2930,10 +2931,25 @@ export default function Board({
       const w = Math.round(Math.min(Math.max(d.w + grow, d.min), MAX_SIDE));
       const h = Math.round((w * d.h) / d.w);
       glide(update(d.id, { w, h }));
+    } else if (d.kind === "round") {
+      // 모서리 손잡이를 안쪽(대각선)으로 끈 만큼 둥글게. Alt = 그 모서리 하나만 (피그마와 같아요)
+      const rad = (-d.rotate * Math.PI) / 180;
+      const rx = (e.clientX - d.px) / scale;
+      const ry = (e.clientY - d.py) / scale;
+      const along = rx * Math.cos(rad) - ry * Math.sin(rad);
+      const down = rx * Math.sin(rad) + ry * Math.cos(rad);
+      const sx = d.corner === 0 || d.corner === 3 ? 1 : -1;
+      const sy = d.corner === 0 || d.corner === 1 ? 1 : -1;
+      const r = Math.round(Math.min(d.max, Math.max(0, d.four[d.corner] + (along * sx + down * sy) / 2)));
+      if (e.altKey) {
+        const four = [...d.four] as [number, number, number, number];
+        four[d.corner] = r;
+        glide(update(d.id, four.every((v) => v === four[0]) ? { corners: undefined, radius: r } : { corners: four }));
+      } else glide(update(d.id, { corners: undefined, radius: r }));
     } else {
       // 잡은 쪽에서 얼마나 돌았나 (네 귀퉁이 · 위 동그라미 모두 같은 셈)
       let deg = d.rotate + (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI - d.from;
-      if (e.shiftKey) deg = Math.round(deg / 45) * 45; // Shift = 45도씩 (D88)
+      if (e.shiftKey) deg = Math.round(deg / 15) * 15; // Shift = 15도씩 (D88 → 노트 꾸밈 · 피그마와 같게, 2026-12-22)
       deg = ((((deg + 180) % 360) + 360) % 360) - 180;
       if (Math.abs(deg) < 1.5) deg = 0; // 똑바로 근처면 딱 맞춰요
       if (deg === -180) deg = 180;
@@ -3095,6 +3111,19 @@ export default function Board({
     else if (act === "zoomto") goRegion(it);
     else reorder(it.id, act);
   };
+  // ⧉ Ctrl+D = 고른 것 복제 (피그마와 같아요, 2026-12-22). 브라우저 책갈피 대신
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "KeyD" || !edit || editing) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const it = items.find((x) => x.id === (active ?? multi[0]));
+      if (!it) return;
+      e.preventDefault();
+      runMenu("copy", it);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   if (saved === null) return <Loading shape="rows" label="보드 불러오는 중" />;
 
@@ -3184,7 +3213,7 @@ export default function Board({
               align={propItems.length === 1 && <AlignButtons where={homeOf(propItems[0]) ? `${homeOf(propItems[0])!.name || "구역"} 구역` : "보드"} onAlign={(k) => alignOne(propItems[0], k)} />}
               quick={
                 <>
-                  <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                  <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
                     ⧉ 복제
                   </button>
                   {propItems.length === 1 && (
@@ -3357,7 +3386,7 @@ export default function Board({
             <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : tool === "eraser" ? (eraseBy === "side" ? "지울 변을 눌러요" : "누르거나 문질러 지워요") : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
-              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 돌릴 때 Shift: 45도씩"
+              title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 복제: Ctrl+D · 돌릴 때 Shift: 15도씩 · 지우기: Delete · Backspace"
             >
               {drawing
                 ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
@@ -3665,6 +3694,14 @@ export default function Board({
                     free: isFree(it),
                     min: minOf(it),
                   })
+                }
+                onRoundDown={
+                  it.type === "shape" && it.kind === "rect" && multi.length < 2
+                    ? (e, corner) => {
+                        const r = radiusOfShape(it);
+                        start(e, { kind: "round", id: it.id, px: e.clientX, py: e.clientY, rotate: it.rotate, corner, four: it.corners ? [...it.corners] : [r, r, r, r], max: Math.floor(Math.min(it.w, it.h) / 2) });
+                      }
+                    : undefined
                 }
                 onLinkDown={it.type === "frame" || it.type === "shape" ? undefined : (e) => linkStart(e, it.id)}
                 onLinkMove={linkMove}
@@ -4778,6 +4815,7 @@ function ItemFrame({
   onPointerDown,
   onSizeDown,
   onTurnDown,
+  onRoundDown,
   onLinkDown,
   onLinkMove,
   onLinkUp,
@@ -4799,6 +4837,7 @@ function ItemFrame({
   onPointerDown: (e: React.PointerEvent) => void;
   onSizeDown: (e: React.PointerEvent) => void;
   onTurnDown: (e: React.PointerEvent) => void;
+  onRoundDown?: (e: React.PointerEvent, corner: number) => void; // ◜ 네모 둥글기 손잡이 (corner: 왼위 · 오위 · 오아래 · 왼아래)
   onLinkDown?: (e: React.PointerEvent) => void;
   onLinkMove: (e: React.PointerEvent) => void;
   onLinkUp: (e: React.PointerEvent) => void;
@@ -4907,7 +4946,7 @@ function ItemFrame({
       {item.type !== "frame" && (
         <span
           role="presentation"
-          title="돌리기 (Shift: 45°씩)"
+          title="돌리기 (Shift: 15°씩)"
           onPointerDown={onTurnDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -4927,6 +4966,11 @@ function ItemFrame({
           className={`absolute -right-7 top-1/2 -mt-2.5 h-5 w-5 cursor-crosshair rounded-full border-2 border-white bg-sky-500 shadow ${show} ${hit}`}
         />
       )}
+      {/* ◜ 둥글기 손잡이 (피그마처럼): 네모를 고르면 네 모서리 안쪽에 작은 동그라미. 안쪽으로 끌면 둥글게 · Alt = 한 모서리만.
+          너무 작은 네모는 크기 손잡이와 겹쳐서 숨겨요 */}
+      {active && onRoundDown && item.type === "shape" && Math.min(item.w, item.h) * scale >= 40 && (
+        <RoundHandles item={item} scale={scale} onDown={onRoundDown} onMove={onMove} onUp={onUp} />
+      )}
       {/* 크기 손잡이 */}
       <span
         role="presentation"
@@ -4940,6 +4984,72 @@ function ItemFrame({
         </>
       )}
     </div>
+  );
+}
+
+/** ◜ 네모 둥글기 손잡이 네 개 — 모서리에서 둥글기만큼(적어도 10px) 안쪽. 끄는 동안 숫자를 보여 줘요 */
+function RoundHandles({
+  item,
+  scale,
+  onDown,
+  onMove,
+  onUp,
+}: {
+  item: ShapeItem;
+  scale: number;
+  onDown: (e: React.PointerEvent, corner: number) => void;
+  onMove: (e: React.PointerEvent) => void;
+  onUp: (e: React.SyntheticEvent) => void;
+}) {
+  const [held, setHeld] = useState<number | null>(null);
+  const r0 = radiusOfShape(item);
+  const four = item.corners ?? [r0, r0, r0, r0];
+  const half = (Math.min(item.w, item.h) * scale) / 2;
+  // 보이는 자리(왼위 · 오위 · 오아래 · 왼아래) → 저장된 모서리 번호 (뒤집은 도형은 바뀌어요)
+  const real = (v: number) => {
+    let c = v;
+    if (item.flipX) c = [1, 0, 3, 2][c];
+    if (item.flipY) c = [3, 2, 1, 0][c];
+    return c;
+  };
+  return (
+    <>
+      {[0, 1, 2, 3].map((v) => {
+        const c = real(v);
+        const off = Math.min(half - 4, Math.max(10, four[c] * scale * 0.7));
+        const left = v === 0 || v === 3;
+        const top = v === 0 || v === 1;
+        return (
+          <span
+            key={v}
+            role="presentation"
+            title={`모서리 둥글기 ${four[c]} · 안쪽으로 끌면 둥글게 · Alt = 이 모서리만`}
+            onPointerDown={(e) => {
+              setHeld(v);
+              onDown(e, c);
+            }}
+            onPointerMove={onMove}
+            onPointerUp={(e) => {
+              setHeld(null);
+              onUp(e);
+            }}
+            onPointerCancel={(e) => {
+              setHeld(null);
+              onUp(e);
+            }}
+            style={{ [left ? "left" : "right"]: off, [top ? "top" : "bottom"]: off }}
+            className={`pointer-events-auto absolute flex h-11 w-11 cursor-default items-center justify-center [@media(hover:hover)]:h-4 [@media(hover:hover)]:w-4 ${left ? "-ml-[22px] [@media(hover:hover)]:-ml-2" : "-mr-[22px] [@media(hover:hover)]:-mr-2"} ${top ? "-mt-[22px] [@media(hover:hover)]:-mt-2" : "-mb-[22px] [@media(hover:hover)]:-mb-2"}`}
+          >
+            <span className="block h-2 w-2 rounded-full border-[1.5px] border-sky-500 bg-white shadow-sm" />
+            {held === v && (
+              <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-sky-500 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white">
+                둥글기 {four[c]}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </>
   );
 }
 

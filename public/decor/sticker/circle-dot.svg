@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+  <!-- 스티커 · 동그라미: 흰 테두리 원 + 가운데 흰 고리 -->
+  <circle cx="14" cy="14" r="10" fill="currentColor" stroke="#fff" stroke-width="2.2"/>
+  <circle cx="14" cy="14" r="5" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>
+</svg>

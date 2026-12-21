@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "decor": "node scripts/build-decor.mjs",
+    "predev": "node scripts/build-decor.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/build-decor.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

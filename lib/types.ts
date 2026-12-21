@@ -42,9 +42,17 @@ export interface Pick {
   taskId?: string | null; // ✅ 📅 일정의 어떤 일인지
   stampAt?: string; // 🕒 보여 줄 시간 (고친 컨펌 시간). 없으면 createdAt
   approved?: boolean; // ⭐ 최종본 묶음의 확정본 (D54 · D197: 한 작업에 여러 개 가능)
-  tapeShape?: "corners" | "washi"; // 🎀 노트 꾸미기 (D294): 테이프 모양. 없으면 가운데 한 줄
-  tapeColor?: "pink" | "sky" | "mint" | "white"; // 🎀 테이프 색. 없으면 연노랑
-  tapePattern?: "check"; // 🎀 마스킹 테이프 무늬. 없으면 사선
+  tapeShape?: "corners" | "washi" | "sticker" | "ribbon"; // 🎀 노트 꾸미기 (D294 · D295): 꾸밈 종류 · 모양. 없으면 테이프 가운데 한 줄 (corners = 테이프 양쪽 모서리, washi = 마스킹 테이프)
+  tapeColor?: string; // 🎀 꾸밈 색: pink · sky · mint · white 또는 내 색 헥스코드(#rrggbb). 없으면 연노랑
+  decorPlace?: "corners" | "free"; // 🎀 꾸밈 위치 (D296): 모서리 · 직접 배치. 없으면 가운데
+  decorAt?: { x: number; y: number }; // 🎀 직접 배치 자리 — 사진 너비 · 높이에 대한 % (조각 가운데). 없으면 오른쪽 위쯤
+  decorScale?: number; // 🎀 꾸밈 크기 배율 (0.5~2.5). 없으면 1
+  decorTurn?: number; // 🎀 꾸밈 회전 (도, -179~180) — 모양마다 정한 기본 기울기에 더해요. 없으면 0
+  decorFlipX?: boolean; // 🎀 좌우 반전
+  decorFlipY?: boolean; // 🎀 상하 반전
+  decorSide?: "bottom" | "left" | "right"; // 🎀 가운데일 때 붙는 변. 없으면 위쪽
+  decorCorners?: ("tl" | "tr" | "bl" | "br")[]; // 🎀 모서리일 때 붙는 귀퉁이. 없으면 네 귀퉁이 모두
+  tapePattern?: "check" | "heart" | "circle" | "band"; // 🎀 종류 안 모양. 없으면 첫 모양 (마스킹 사선 · 스티커 별 · 리본 매듭)
   noTape?: boolean; // 🩹 시안 노트 사진의 테이프를 뗐어요 (D289). 없으면 붙어 있어요
   verName?: string; // 🏷️ 최종본 버전 이름 (D197). 버전 번호 앞에 붙는 이름 (예: 앞 · 뒤 → "리플렛 앞 v5" · "리플렛 뒤 v5". 이어서 오면 같은 번호)
   product?: string; // 🏁 결과물 이름 (D201, 예: 세로 현수막 · 리플렛). 최종본 버전은 같은 일 + 같은 결과물끼리 묶어요. 없으면 메모에서 자동

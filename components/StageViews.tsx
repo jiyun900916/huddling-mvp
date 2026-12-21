@@ -11,7 +11,7 @@ import justifiedLayout from "justified-layout";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Icon, { IconText } from "./Icon";
-import { TapePieces, lastShapeOf, tapeColorOf, tapePatternOf } from "./NoteTape";
+import { NoteDecor, decorFields, decorOf, kindLabel, tapeColorOf } from "./NoteTape";
 import { ToolArrow } from "./ToolSelect";
 import PickTile, { pickLabel } from "./PickTile";
 import { useObjectUrl } from "./useObjectUrl";
@@ -26,7 +26,7 @@ import { openPick } from "./DocFile";
 import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
 import CheckLines from "./CheckLines";
-import { listPicks, renameTopic, setApproved, setPickTape, updatePickAsks, updatePickChanges } from "@/lib/store";
+import { listPicks, renameTopic, setApproved, setPickDecor, setPickTape, updatePickAsks, updatePickChanges } from "@/lib/store";
 import { productOf } from "@/lib/product";
 import { CHANGES_MAX, CHANGE_LEN, PICK_STAGES, TOPIC_MAX, type Pick, type PickStage, type PlanTask } from "@/lib/types";
 import More from "./More";
@@ -494,13 +494,13 @@ function NoteSpread({
                   className={`${TAPE} rounded-[2px] border border-dashed border-amber-500/60 bg-amber-100/30 opacity-0 transition-opacity focus-visible:opacity-100 active:opacity-100 [@media(hover:hover)]:hover:opacity-100`}
                 />
               ) : (
-                <TapePieces
-                  shape={lastShapeOf(pick)}
+                <NoteDecor
+                  decor={decorOf(pick)}
                   color={tapeColorOf(pick)}
-                  pattern={tapePatternOf(pick)}
+                  onMove={(d) => void setPickDecor(pick.id, decorFields(d, tapeColorOf(pick), false))}
                   onRemove={() => {
                     void setPickTape(pick.id, false);
-                    showUndo("테이프를 뗐어요", () => setPickTape(pick.id, true));
+                    showUndo(`${kindLabel(decorOf(pick).kind)} 뗐어요`, () => setPickTape(pick.id, true));
                   }}
                 />
               )}
