@@ -88,6 +88,9 @@ if (ONLY.includes(2)) {
   await day.evaluate((e) => e.scrollIntoView({ block: "start" })); await page.evaluate(() => scrollBy(0, -40)); await W();
   const clip2 = await frameOf([day], { pad: 24 });
   await only([day]);
+  // 사진에서만: 하루치 묶음 바깥 테두리 · 바탕은 지워요 (사용자 2026-12-21: "테두리선 지워줬으면")
+  await day.evaluate((e) => { e.style.borderColor = "transparent"; e.style.background = "transparent"; e.style.boxShadow = "none"; });
+  await W(200);
   await save("02-stage.webp", clip2);
   await page.setViewportSize({ width: 1440, height: 900 });
 }
