@@ -10,8 +10,22 @@ import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 import { cleanContacts, cleanShares } from "./contacts";
 
-const DB_NAME = "repick";
-const DB_VERSION = 3; // 2: 🗺️ boards 칸 (D38) · 3: 내 스티커 · 글꼴 assets 칸 (D100)
+const DB_NAME = "repick"; // 체험(비회원) 저장소
+const DB_VERSION = 4; // 2: 🗺️ boards 칸 (D38) · 3: 내 스티커 · 글꼴 assets 칸 (D100) · 4: ☁️ 동기화 장부 sync 칸 (D218)
+/** 🔐 계정마다 저장소를 따로 (D218): 로그인한 계정이 있으면 repick-u-{계정 id}, 없으면 체험 저장소 */
+export const WHO_KEY = "repick:who";
+export const accountDbName = (uid: string) => `repick-u-${uid}`;
+export function currentWho(): string | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage.getItem(WHO_KEY);
+  } catch {
+    return null;
+  }
+}
+const dbNameNow = () => {
+  const who = currentWho();
+  return who ? accountDbName(who) : DB_NAME;
+};
 export const SCHEMA_VERSION = 3; // 형식 번호 (slices S1 · 2 = 보드 포함, D38 · 3 = 내 스티커 · 글꼴 포함, D100)
 
 const DRAWER_COLORS = [
@@ -58,7 +72,7 @@ function openDb(): Promise<IDBDatabase> {
   }
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      const req = indexedDB.open(dbNameNow(), DB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains("picks")) {
@@ -76,6 +90,9 @@ function openDb(): Promise<IDBDatabase> {
         }
         if (!db.objectStoreNames.contains("assets")) {
           db.createObjectStore("assets", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("sync")) {
+          db.createObjectStore("sync", { keyPath: "key" }); // ☁️ 행마다 마지막으로 맞춘 번호 · 기준본 (D218)
         }
         req.transaction
           ?.objectStore("settings")
@@ -1976,4 +1993,73 @@ export async function setViewerMemoSide(side: MemoSide): Promise<void> {
   } catch {
     // 기억 못 해도 바꾸기는 돼요
   }
+}
+
+// ---------- ☁️ 동기화용 (D218 · docs/11_login-sync.md) ----------
+// 화면 기능은 위 함수들을 그대로 써요. 아래는 lib/cloud/sync.ts만 써요.
+
+export type SyncMark = { key: string; rev: number; base: string; files?: Record<string, string> }; // base = 마지막으로 맞춘 내용(사진 빼고, 정렬한 JSON)
+export type Everything = { picks: Pick[]; drawers: Drawer[]; boards: Board[]; assets: Asset[]; settings: Record<string, unknown>; marks: SyncMark[] };
+
+/** 저장소를 다른 계정 것으로 바꿔요 (로그인 · 로그아웃). 열린 연결을 닫고 다음 부를 때 새로 열어요 */
+export async function switchAccountDb(uid: string | null): Promise<void> {
+  if (dbPromise) {
+    try {
+      (await dbPromise).close();
+    } catch {
+      // 이미 닫혔어요
+    }
+    dbPromise = null;
+  }
+  if (uid) localStorage.setItem(WHO_KEY, uid);
+  else localStorage.removeItem(WHO_KEY);
+}
+
+/** 이 기기에서 계정 저장소 지우기 (로그아웃 때 사용자가 고른 경우만) */
+export function dropAccountDb(uid: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(accountDbName(uid));
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => resolve(); // 다른 탭이 열고 있으면 그 탭이 닫힐 때 지워져요
+  });
+}
+
+export async function readEverything(): Promise<Everything> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets", "sync"]);
+  const [picks, drawers, rows, boards, assets, marks] = await Promise.all([
+    done(tx.objectStore("picks").getAll() as IDBRequest<Pick[]>),
+    done(tx.objectStore("drawers").getAll() as IDBRequest<Drawer[]>),
+    done(tx.objectStore("settings").getAll() as IDBRequest<SettingRow[]>),
+    done(tx.objectStore("boards").getAll() as IDBRequest<Board[]>),
+    done(tx.objectStore("assets").getAll() as IDBRequest<Asset[]>),
+    done(tx.objectStore("sync").getAll() as IDBRequest<SyncMark[]>),
+  ]);
+  return { picks, drawers, boards, assets, settings: Object.fromEntries(rows.map((r) => [r.key, r.value])), marks };
+}
+
+/** 받은 것 · 합친 것을 한 묶음으로 저장. quiet면 화면에 '바뀜'을 알리지 않아요 (장부만 바뀐 경우) */
+export async function writeSynced(w: { picks?: Pick[]; drawers?: Drawer[]; boards?: Board[]; assets?: Asset[]; settings?: Record<string, unknown>; marks?: SyncMark[] }, quiet = false): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets", "sync"], "readwrite");
+  const end = finished(tx);
+  for (const p of w.picks ?? []) tx.objectStore("picks").put(p);
+  for (const d of w.drawers ?? []) tx.objectStore("drawers").put(d);
+  for (const b of w.boards ?? []) tx.objectStore("boards").put(b);
+  for (const a of w.assets ?? []) tx.objectStore("assets").put(a);
+  for (const [key, value] of Object.entries(w.settings ?? {})) tx.objectStore("settings").put({ key, value } satisfies SettingRow);
+  for (const m of w.marks ?? []) tx.objectStore("sync").put(m);
+  await end;
+  if (!quiet) emitChange();
+}
+
+/** ☁️ 프로젝트 저장 방식 (D218): 정하지 않은 프로젝트는 없음 → 예시는 이 기기에만, 나머지는 클라우드 */
+export async function getCloudModes(): Promise<Record<string, "cloud" | "local">> {
+  return (await getSetting<Record<string, "cloud" | "local">>("cloudModes")) ?? {};
+}
+export async function setCloudModes(next: Record<string, "cloud" | "local">): Promise<void> {
+  const now = await getCloudModes();
+  await setSetting("cloudModes", { ...now, ...next });
+  emitChange();
 }

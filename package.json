@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "cfb": "^1.2.2",
     "jszip": "^3.10.2",
     "justified-layout": "4.1.0",

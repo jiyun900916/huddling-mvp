@@ -14,6 +14,7 @@ import Icon from "./Icon";
 import { downloadBackup, onRepickFile } from "./backupFile";
 import BackupMenu, { TOP_PILL } from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
+import Account from "./Account";
 
 const PROMPT_AT = 20; // D31-5
 const DAY = 86400000;
@@ -22,6 +23,7 @@ const STALE_DAYS = 14; // 마지막 백업에서 이만큼 지나고 바뀐 게 
 
 export default function GuestBar() {
   const [busy, setBusy] = useState(false);
+  const [signed, setSigned] = useState(false); // 🔑 로그인해서 계정 저장소를 쓰는 중 (D218)
   const [note, setNote] = useState("");
   const [blocked, setBlocked] = useState(false); // 🕶️ 사진을 못 담는 시크릿 창 (D104)
   useEffect(() => {
@@ -91,7 +93,8 @@ export default function GuestBar() {
           <img src="/brand/repick-horizontal.svg" alt="리픽" width={124} height={33} className="h-auto w-[124px] max-sm:w-[112px]" />
         </Link>
         {/* 폰은 자리가 좁아 초록 점만 — 누르면 저장 안내가 열려요 (D240) */}
-        <StorageNote busy={busy} onBackup={() => void download()} />
+        {!signed && <StorageNote busy={busy} onBackup={() => void download()} />}
+        <Account onSigned={setSigned} />
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} />
         <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 max-sm:hidden ${TOP_PILL}`}>
           <Icon name="inbox" /> 백업 불러오기
