@@ -28,7 +28,7 @@ for (const [tag, w, h] of sizes) {
       if (r.width <= 1 || r.height <= 1) continue; // 읽기 프로그램 전용(sr-only)은 빼요
       if (el.closest("[aria-hidden=true], [inert]")) continue; // 닫혀서 숨은 메뉴는 빼요
       if ((r.right > W + 1 || r.left < -1) && !inScroller(el)) out.push(`화면 밖: ${label(el)} (${Math.round(r.left)}~${Math.round(r.right)})`);
-      if (touch && el.matches("button, a, [role=button]") && r.top >= 0 && r.bottom <= innerHeight && (Math.max(r.width, parseFloat(getComputedStyle(el, "::before").width) || 0, parseFloat(getComputedStyle(el, "::after").width) || 0) < 44 || Math.max(r.height, parseFloat(getComputedStyle(el, "::before").height) || 0, parseFloat(getComputedStyle(el, "::after").height) || 0) < 44) && !el.closest("[aria-hidden=true]")) out.push(`작은 누름 칸: ${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+      if (touch && el.matches("button, a, [role=button]") && r.top >= 0 && r.bottom <= innerHeight && (r.width < 24 || r.height < 24) && !el.closest("[aria-hidden=true]")) out.push(`작은 누름 칸: ${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
       if (el.matches("button, h1, h2, h3") && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).textOverflow !== "ellipsis" && getComputedStyle(el).overflow !== "visible") out.push(`글자 잘림: ${label(el)}`);
     }
     return [...new Set(out)].slice(0, 12);

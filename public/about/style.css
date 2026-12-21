@@ -287,8 +287,6 @@ a.go-card:hover{background:var(--soft)}
 .brandcard .grid{width:180px;margin:0;max-width:none}.brandcard .grid .sym{color:var(--ink)}
 .brandcard .duo{width:min(90%,300px)}.brandcard .duo span{height:88px}.brandcard .duo img{width:150px;height:auto;margin:0}
 @media(max-width:1000px) and (min-width:801px){.brands{grid-template-columns:1fr 1fr}}
-/* 터치 화면 누르는 칸 44px (design.md 3-8 · D278): 모양은 그대로, 손가락 닿는 영역만 넓혀요 (점 버튼은 ::before를 써서 ::after로) */
-@media (pointer:coarse){:where(a[href],button){position:relative}:where(a[href],button)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
 /* 넓힌 누름 영역이 화면 끝에서 옆 스크롤을 만들지 않게 (clip은 sticky 메뉴를 깨지 않아요) */
 html,body{overflow-x:clip}
 /* 높이가 낮은 화면(접은 플립 바깥 화면 · 폰 가로): 떠 있는 버튼을 가장자리로 붙여 내용을 덜 가려요 (앱 Remote와 같은 규칙 · D277) */

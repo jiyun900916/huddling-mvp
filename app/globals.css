@@ -171,21 +171,3 @@ body {
     text-shadow: none;
   }
 }
-
-/* 👆 터치 화면 누르는 칸 44px (design.md 3-6 · 3-8 · D278)
-   모양은 그대로 두고, 손가락이 닿는 영역만 보이지 않게 44px까지 넓혀요.
-   마우스 화면(pointer: fine)은 그대로. 앞 꾸밈(before:)을 쓰는 버튼은 빼요. */
-@media (pointer: coarse) {
-  :where(button, a[href], [role="button"], summary):not([class*="before:"]) {
-    position: relative;
-  }
-  :where(button, a[href], [role="button"], summary):not([class*="before:"])::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(100%, 44px);
-    height: max(100%, 44px);
-    transform: translate(-50%, -50%);
-  }
-}

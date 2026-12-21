@@ -59,7 +59,7 @@ export async function openMoru(page) {
   if (await b.isVisible().catch(() => false)) await b.click();
   else {
     // 처음엔 예시가 없어요: 둘러보기 칸에서 눌러 만들면 아래로 내려와요
-    const make = page.getByRole("button", { name: "모루 커피 리뉴얼 예시 보기" });
+    const make = page.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ }); // 이름 = 보이는 글 + 예시 보기 (D278)
     if (await make.isVisible().catch(() => false)) {
       await make.click();
       await page.getByRole("button", { name: "모루 커피 리뉴얼 아래에서 보기" }).waitFor({ timeout: 60000 });
