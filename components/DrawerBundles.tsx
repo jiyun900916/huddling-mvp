@@ -232,7 +232,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
         {drawer ? (
           <>
             <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color }} aria-hidden />
-            <Link href={`/drawer/${id}`} aria-label={name} className="min-w-0 truncate rounded text-sm font-semibold hover:underline focus-visible:outline-2">
+            <Link href={`/drawer/${id}`} aria-label={name} className="min-w-0 truncate rounded text-sm leading-6 font-semibold hover:underline focus-visible:outline-2">
               {shownName(drawer)}
             </Link>
             {drawer.sample && <SampleBadge />}
@@ -678,7 +678,7 @@ function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove:
 export default function DrawerBundles({ shelves, onOpen }: { shelves: ShelfData[]; onOpen: (id: string) => void }) {
   return (
     // 카드 240×180 · 뒷종이 왼쪽 10px · 오른쪽 14px → 카드 사이 48px이면 눈에 보이는 틈 24px (4칸 = 1104px)
-    <ul className="grid w-full grid-cols-2 gap-x-12 gap-y-10 sm:grid-cols-3 min-[71rem]:grid-cols-[repeat(4,240px)]" aria-label="프로젝트 묶음">
+    <ul className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(200px,calc(50%_-_1.5rem)),240px))] gap-x-12 gap-y-10 max-sm:grid-cols-2" aria-label="프로젝트 묶음">
       {shelves.map((s) => (
         <Bundle key={s.id} {...s} onOpen={onOpen} />
       ))}

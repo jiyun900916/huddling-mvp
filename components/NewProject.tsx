@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT, PAGE } from "./ui";
 import { showUndo } from "./Undo";
 
 // [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
@@ -192,7 +192,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
   }
   const count = (k: IconName) => items.filter((it) => it.icon === k).length;
   return (
-    <div className={`grid w-full gap-3 ${aside ? "max-w-5xl sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]" : "max-w-2xl"}`}>
+    <div className={`grid w-full gap-3 ${aside ? `${PAGE} sm:grid-cols-[minmax(0,1fr)_minmax(20rem,0.6fr)]` : "max-w-2xl"}`}>
     <section
       aria-label="새 프로젝트 만들기"
       className="flex min-w-0 flex-col gap-5 rounded-xl border border-neutral-200 bg-white p-4 text-left sm:p-6"

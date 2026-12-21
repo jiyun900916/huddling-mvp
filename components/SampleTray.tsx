@@ -125,10 +125,11 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
                   type="button"
                   disabled={making !== null}
                   onClick={() => show(s)}
-                  aria-label={`${s.spec.label} 예시 보기`}
                   className="group relative block w-full rounded-lg border border-neutral-200 bg-white p-2 text-left hover:border-neutral-400 disabled:opacity-60"
                 >
                   <Face s={s} busy={making === s.key} />
+                  {/* 이름은 보이는 글 그대로 + 뒤에 '예시 보기' (보이는 글이 이름 안에 들어가야 해요 · WCAG 2.5.3) */}
+                  <span className="sr-only"> 예시 보기</span>
                   <span aria-hidden className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-white/95 text-sm text-neutral-700 shadow ring-1 ring-neutral-200 group-hover:bg-ink group-hover:text-white">
                     ＋
                   </span>

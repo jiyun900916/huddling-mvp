@@ -1,4 +1,5 @@
 "use client";
+import { PAGE } from "./ui";
 
 // 🧱 드로어 화면 (slices S6 · decisions D8 · D9 · D26)
 // /drawer/[id]: 드로어 이름·색·픽 수 + 줄 맞춤(justified-layout) + 30개 넘으면 페이지 숫자
@@ -160,7 +161,7 @@ export default function DrawerScreen({ id }: { id: string }) {
           containerWidth: width,
           containerPadding: 0,
           boxSpacing: GAP,
-          targetRowHeight: width < 640 - 32 ? 100 : 160,
+          targetRowHeight: Math.round(Math.min(220, Math.max(100, 60 + width * 0.09))), // 화면 너비 따라 100~220 부드럽게 (D277)
           targetRowHeightTolerance: 0.25,
         })
       : null;
@@ -272,7 +273,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const details = !!(periodLabel(drawer) || ownerLabel(drawer) || drawer.note);
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-4">
+    <div className={`flex ${PAGE} flex-col gap-4`}>
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
       <header className={`flex gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 ${infoOpen[tab] ? "items-start" : "items-center"}`}>
         <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">

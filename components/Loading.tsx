@@ -1,4 +1,5 @@
 "use client";
+import { PAGE } from "./ui";
 
 // ⏳ 불러오는 중 (D119): 실제 화면과 같은 자리에 회색 칸이 반짝이다가, 다 읽으면 사진으로 바뀌어요.
 // 정말 불러오는 동안에만 보여요. 빨리 끝나면 안 보이게 회색 칸은 0.2초, 아이콘 · %는 0.5초 넘게 걸릴 때만 나와요 (globals.css)
@@ -66,7 +67,7 @@ export const PhotoLoading = () => (useLoadingPhotos() ? <LoadingIcon /> : null);
 export default function Loading({ shape, label = "불러오는 중" }: { shape: "home" | "project" | "rows"; label?: string }) {
   useEffect(() => holdLoading(), []);
   return (
-    <div role="status" aria-label={label} className="loading-in flex w-full max-w-5xl flex-col gap-4">
+    <div role="status" aria-label={label} className={`loading-in flex ${PAGE} flex-col gap-4`}>
       <LoadingIcon late />
       {shape === "home" &&
         [0, 1].map((n) => (

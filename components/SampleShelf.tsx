@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_GRID, PAGE } from "./ui";
 
 // 🎁 홈의 예시 프로젝트 (decisions D169)
 // 기본 6개는 처음부터 카드로, 나머지 2개는 [예시 더 보기] (D171). 지운 예시는 카드가 다시 생겨서 또 만들 수 있어요.
@@ -51,7 +52,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
   const shown = more ? [...basic, ...extra] : basic;
 
   const body = (
-      <div className="flex w-full max-w-[1104px] flex-col gap-4">
+      <div className={`flex ${PAGE} flex-col gap-4`}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0">
           {band && <h2 className="text-lg font-bold text-neutral-900">예시 프로젝트</h2>}
@@ -76,7 +77,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
         </span>
       </div>
       {shown.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <ul className={`grid ${AUTO_GRID} gap-3 sm:gap-4`}>
           {shown.map(({ key, spec }) => {
             const cover = spec.items.find((it) => it.cover) ?? spec.items[0];
             return (
@@ -125,7 +126,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
       </section>
     );
   return (
-    <section id="samples" aria-label="예시 프로젝트" className="mt-4 flex w-full max-w-[1104px] scroll-mt-4 flex-col gap-4">
+    <section id="samples" aria-label="예시 프로젝트" className={`mt-4 flex ${PAGE} scroll-mt-4 flex-col gap-4`}>
       <button
         type="button"
         aria-expanded={open}

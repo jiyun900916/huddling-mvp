@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_GRID, PAGE } from "./ui";
 
 // 픽을 이미지 카드로 보여 줘요 (slices S1·S2·S7). 드로어별 보기는 S5에서.
 // - 한 번 누르면 열기 (S3 · D26): 링크 픽은 새 탭, 캡처 픽은 크게 보기 (S7 · D25). 연 횟수를 기록해요.
@@ -109,7 +110,7 @@ export default function PickList({
 
   return (
     <>
-      <ul className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="내 자료">
+      <ul className={`grid ${PAGE} ${AUTO_GRID} gap-3`} aria-label="내 자료">
         {picks.map((p) => (
           <li
             key={p.id}

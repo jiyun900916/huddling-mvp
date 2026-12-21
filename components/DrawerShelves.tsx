@@ -1,5 +1,5 @@
 "use client";
-import { BTN_SUB } from "./ui";
+import { BTN_SUB, PAGE } from "./ui";
 
 // 📚 드로어별 보기 (slices S5 · decisions D8 · D32)
 // 맨 위 📚 전체, 그 아래 드로어마다: 이름·색·픽 수 + 📌 고정 + [전체 보기 →] + 옆으로 미는 두 줄
@@ -673,7 +673,7 @@ export default function DrawerShelves({
   );
   if (view === "bundles") {
     return (
-      <div className="flex w-full max-w-[1104px] flex-col gap-10">
+      <div className={`flex ${PAGE} flex-col gap-10`}>
         {/* 제목 줄과 카드 사이: 뒷종이가 위로 10px쯤 올라와서 40px을 둬요 (보이는 틈 약 30px) */}
         {switcher}
         {noneFound}
@@ -692,7 +692,7 @@ export default function DrawerShelves({
 
   const chipDrawers = drawers.filter((d) => !isHidden(d));
   return (
-    <div className="flex w-full max-w-[1104px] flex-col gap-8">
+    <div className={`flex ${PAGE} flex-col gap-8`}>
       <div className="-mb-4 flex flex-col gap-3">
         {switcher}
         {noneFound}

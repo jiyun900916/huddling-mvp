@@ -302,7 +302,7 @@ export default function Remote() {
       <div
         ref={boxRef}
         // 접혀 있을 때 보이지 않는 빈칸이 아래 버튼(보드 도구)의 누름을 가로채지 않게 (D159)
-        className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [body:has([data-toast])_&]:bottom-24"
+        className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [@media(max-height:480px)]:bottom-2 [@media(max-height:480px)]:right-2 [body:has([data-toast])_&]:bottom-24"
       >
         {open && (
           <nav
@@ -440,7 +440,7 @@ export default function Remote() {
               setOpen((v) => !v);
             }}
             /* 브랜드 가이드: 지름 48px, 심벌 24px. 기본 #EDF1F6 · 마우스 오버 #DCE8F8 · 누름 #C9DAF2 (가이드 값보다 한 단계 진하게) · 열림 #19212D */
-            className={`pointer-events-auto relative h-12 w-12 self-center rounded-full shadow-lg ring-1 transition-colors ${
+            className={`pointer-events-auto relative h-12 w-12 self-center rounded-full [@media(max-height:480px)]:h-11 [@media(max-height:480px)]:w-11 shadow-lg ring-1 transition-colors ${
               open
                 ? "bg-[#19212D] text-white ring-[#19212D]"
                 : "bg-[#EDF1F6] ring-[#DCE3EC] hover:bg-[#DCE8F8] active:bg-[#C9DAF2]"

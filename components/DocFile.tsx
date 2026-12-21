@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_GRID_SM } from "./ui";
 
 // 📄 서류 (decisions D60 · slices S27)
 // 어떤 파일이든: 미리보기(사진 · PDF 첫 쪽 · 글 앞부분 · 그 밖은 형식 카드) · 누르면 열기(새 탭) 또는 원래 이름으로 내려받기
@@ -993,7 +994,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
           </div>
       )}
       {view === "grid" || max || selecting.on ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+        <div className={`grid ${AUTO_GRID_SM} gap-3`}>
           {sorted.map((p) => (
             <DocCard key={p.id} pick={p} highlight={p.id === highlight} />
           ))}

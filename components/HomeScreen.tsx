@@ -1,4 +1,5 @@
 "use client";
+import { PAGE, PAGE_PAD } from "./ui";
 
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
@@ -350,7 +351,7 @@ export default function HomeScreen() {
 
   return (
     <main
-      className="flex flex-1 flex-col items-center gap-6 px-4 py-10 sm:py-16"
+      className={`flex flex-1 flex-col items-center gap-6 ${PAGE_PAD} py-10 sm:py-16`}
       onDragStart={() => (inner.current = true)}
       onDragEnd={() => (inner.current = false)}
       onDragOver={(e) => {
@@ -442,7 +443,7 @@ export default function HomeScreen() {
         </section>
       ) : results ? (
         total > 0 ? (
-          <div className="flex w-full max-w-4xl flex-col gap-2">
+          <div className={`flex ${PAGE} flex-col gap-2`}>
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
                 <Icon name="search" /> {where && `${where}에서 `}‘{found?.fix?.to ?? query.trim()}’ {total}개

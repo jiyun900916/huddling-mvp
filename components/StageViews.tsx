@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_GRID } from "./ui";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
 // - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가하기 ▾]
@@ -145,7 +146,7 @@ export function JustifiedGroup({
           containerWidth: width,
           containerPadding: 0,
           boxSpacing: 8,
-          targetRowHeight: width < 640 - 32 ? 100 : 140,
+          targetRowHeight: Math.round(Math.min(200, Math.max(100, 50 + width * 0.08))), // 화면 너비 따라 부드럽게 (D277)
           targetRowHeightTolerance: 0.25,
         })
       : null;
@@ -323,7 +324,7 @@ export function StageCards({ stage, picks, tasks, onView }: { stage: PickStage; 
   if (!picks.length) return <NoneBox stage={stage} />;
   const sorted = [...picks].sort((a, b) => stampOf(b).localeCompare(stampOf(a)));
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className={`grid ${AUTO_GRID} gap-3`}>
       {sorted.map((p) => (
         <StageCard key={p.id} pick={p} task={tasks.find((t) => t.id === p.taskId)} onView={onView} />
       ))}

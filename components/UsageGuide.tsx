@@ -129,9 +129,10 @@ export function SampleBadge() {
       }}
       aria-label="예시 프로젝트 · 이용 안내 보기"
       title="예시 프로젝트 · 이용 안내 보기"
-      className="shrink-0 rounded-full border border-neutral-300 bg-white px-1.5 text-[11px] font-normal leading-[18px] text-neutral-600 hover:border-neutral-600 hover:text-neutral-900"
+      // 누르는 칸은 24px(WCAG 2.5.8), 보이는 배지는 그대로 18px
+      className="group/ex inline-flex h-6 shrink-0 items-center"
     >
-      예시
+      <span className="rounded-full border border-neutral-300 bg-white px-1.5 text-[11px] font-normal leading-[18px] text-neutral-600 group-hover/ex:border-neutral-600 group-hover/ex:text-neutral-900">예시</span>
     </button>
   );
 }
