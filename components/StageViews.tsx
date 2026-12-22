@@ -286,16 +286,17 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
   const H = rowHeightFor(boxW);
   const natural = (ps: Pick[]) => ps.reduce((s, p) => s + ratioOf(p) * H, 0) + 8 * (ps.length - 1);
   // 남는 곳은 사진 너비에 비례해서 나눠 가져요 → 한 줄의 묶음들이 같은 비율로 커져 사진 높이가 맞아요
+  // 화면 전체를 한 가지 모양으로 (사용자 2026-12-22): 묶음이 모두 4장 이하면 나란히, 5장 이상 묶음이 하나라도 있으면 모두 한 줄씩
+  const side = keys.every((k) => groups.get(k)!.length < 5);
   const flexOf = (ps: Pick[]) => {
-    if (ps.length >= 5) return { flex: "1 1 100%" };
     const n = Math.ceil(natural(ps));
     // 줄에 혼자 남아도 사진이 1.35배 넘게 커지지 않을 만큼만 — 남는 곳은 상자 밖에 (폰은 한 줄을 다 써요)
     return { flex: `${n} 1 ${n + 34}px`, maxWidth: boxW >= 640 ? `min(${Math.ceil(n * 1.35) + 34}px, 100%)` : undefined };
   };
   if (!picks.length) return <NoneBox stage="ref" drawerId={drawerId} />;
   return (
-    // 🧩 사진이 적은 묶음은 사진 크기만큼만 — 넓은 화면에서 옆으로 나란히 (사용자 2026-12-22, D299). 5장부터는 한 줄을 다 써요
-    <div ref={box} className="flex flex-wrap gap-4">
+    // 🧩 묶음이 모두 작으면 사진 크기만큼만 — 넓은 화면에서 옆으로 나란히 (사용자 2026-12-22, D299)
+    <div ref={box} className={side ? "flex flex-wrap gap-4" : "flex flex-col gap-4"}>
       {keys.length === 1 && keys[0] === "" && (
         <p className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-500">
           <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="infoItalic" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
@@ -304,7 +305,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
       {keys.map((k, i) => (
         <section
           key={k || "_none"}
-          style={flexOf(groups.get(k)!)}
+          style={side ? flexOf(groups.get(k)!) : undefined}
           className={`flex min-w-0 max-w-full flex-col gap-3 rounded-2xl border border-neutral-200 ${PAPER} p-3 shadow-sm sm:p-4`}
         >
           <div className="flex items-center gap-2 border-b border-dashed border-neutral-300 pb-2">
@@ -313,7 +314,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
             </span>
             <TopicTitle drawerId={drawerId} topic={k} count={groups.get(k)!.length} />
           </div>
-          <JustifiedGroup picks={groups.get(k)!} onView={onView} fill rowHeight={H} />
+          <JustifiedGroup picks={groups.get(k)!} onView={onView} fill={side} rowHeight={side ? H : undefined} />
         </section>
       ))}
     </div>
