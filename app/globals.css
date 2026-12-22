@@ -91,6 +91,9 @@ body {
 .turn { animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); animation-fill-mode: forwards; }
 .turn-next { animation-name: turn-next; }
 .turn-prev { animation-name: turn-prev; }
+/* 폰(한 장)에서 이전 장: 새 장이 왼쪽 책등에서 넘어와 덮어요 (D301) */
+@keyframes turn-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0deg); } }
+.turn-in { animation-name: turn-in; }
 /* 종이 휘기 (D292): 띠마다 같은 만큼 더 꺾여서 바깥으로 갈수록 크게 휘어요 */
 @keyframes bend-next { 0% { transform: rotateY(0deg); } 30% { transform: rotateY(-9deg); } 72% { transform: rotateY(6deg); } 100% { transform: rotateY(0deg); } }
 @keyframes bend-prev { 0% { transform: rotateY(0deg); } 30% { transform: rotateY(9deg); } 72% { transform: rotateY(-6deg); } 100% { transform: rotateY(0deg); } }

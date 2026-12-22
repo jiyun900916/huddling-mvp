@@ -503,7 +503,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
   );
 }
 
-/** 📖 펼친 노트: 왼쪽 쪽 = 그림 · 오른쪽 쪽 = 줄 노트 목록 (폰은 위·아래) */
+/** 📖 펼친 노트: 왼쪽 쪽 = 그림 · 오른쪽 쪽 = 줄 노트 목록 (600px 아래 폰은 위·아래 한 장 — 가로로 돌린 폰은 두 쪽, D301) */
 function NoteSpread({
   pick,
   heading,
@@ -527,11 +527,11 @@ function NoteSpread({
     <article
       data-note-id={pick.id}
       data-pick-id={pick.id}
-      className={`group/tile relative grid overflow-hidden rounded-2xl border border-neutral-200 ${PAPER} shadow-sm sm:grid-cols-2`}
+      className={`group/tile relative grid overflow-hidden rounded-2xl border border-neutral-200 ${PAPER} shadow-sm min-[600px]:grid-cols-2`}
       {...menuHandlers(openMenu, pick)}
     >
       {/* 왼쪽 쪽: 그림 — 크기·비율이 달라도 종이 안에 다 보이게 */}
-      <div className="relative flex flex-col border-b border-neutral-200 px-5 pt-7 pb-6 sm:border-r sm:border-b-0 sm:px-7 sm:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
+      <div className="relative flex flex-col border-b border-neutral-200 px-5 pt-7 pb-6 min-[600px]:border-r min-[600px]:border-b-0 sm:px-7 min-[600px]:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
         {src ? (
           <div className="flex h-56 w-full items-center justify-center sm:h-72 lg:h-[26rem]">
             {/* 🩹 테이프는 사진 윗변에 걸쳐요 — 사진 크기 · 비율이 달라도 늘 같은 자리. 붙이고 뗄 수 있어요 (사용자 2026-12-21, D289) */}
@@ -676,13 +676,14 @@ function sliceOf(pageEl: HTMLElement, x: number, width: number, w: number): HTML
 const TURN_STRIPS = 8; // 종이를 세로 띠로 나눠 휘게 해요 — 많을수록 부드럽지만 무거워요
 
 /**
- * 📖 책장 넘기기 (D290 · D292). [책처럼]을 고른 PC(두 쪽 펼침)에서만.
+ * 📖 책장 넘기기 (D290 · D292). [책처럼]을 고른 두 쪽 펼침(600px 이상)에서. 폰 한 장은 turnSingle (D301).
  * 종이를 세로 띠 여러 개로 나눠 이어 붙이고, 띠마다 조금씩 더 꺾어서 종이가 휘며 넘어가요:
  * 처음엔 바깥 끝이 먼저 들리고(끝을 잡고 넘기듯), 넘어가며 펴지고, 내려앉을 땐 바깥 끝이 살짝 늦게 닿아요.
  * 앞면은 앞 장, 뒷면은 새 장. 그림자 · 회색 그라데이션은 넣지 않아요 (사용자 2026-12-21).
  */
 function turnPage(L: HTMLElement, before: HTMLElement, after: HTMLElement, dir: "next" | "prev") {
-  if (!window.matchMedia("(min-width: 640px) and (prefers-reduced-motion: no-preference)").matches) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!window.matchMedia("(min-width: 600px)").matches) return turnSingle(L, before, after, dir);
   L.replaceChildren();
   const w = L.clientWidth;
   const half = w / 2;
@@ -724,6 +725,54 @@ function turnPage(L: HTMLElement, before: HTMLElement, after: HTMLElement, dir: 
   window.setTimeout(() => leaf.isConnected && L.replaceChildren(), 1500); // 움직임이 안 돌아도 남지 않게
 }
 
+/**
+ * 📖 폰(한 장) 책장 넘기기 (사용자 2026-12-22, D301): 왼쪽 끝을 책등으로 삼아요.
+ * 다음 장 = 지금 장이 왼쪽으로 넘어가 사라지며 아래 새 장이 보여요.
+ * 이전 장 = 새 장이 왼쪽에서 넘어와 덮어요. 종이가 책 밖으로 나가 보이지 않게 노트 안만 보여요.
+ */
+function turnSingle(L: HTMLElement, before: HTMLElement, after: HTMLElement, dir: "next" | "prev") {
+  L.replaceChildren();
+  const w = L.clientWidth;
+  const next = dir === "next";
+  const sw = w / TURN_STRIPS;
+  const leafOf = next ? before : after;
+  const parts: HTMLElement[] = [];
+  if (!next) {
+    // 새 장이 덮을 때까지 앞 장이 그대로 보이게 깔아 둬요
+    const under = sliceOf(before, 0, w, w);
+    under.style.background = "#fbfaf6"; // 노트 종이색 (PAPER)
+    parts.push(under);
+  }
+  let parent: HTMLElement | null = null;
+  let root: HTMLElement | null = null;
+  for (let i = 0; i < TURN_STRIPS; i++) {
+    const strip = document.createElement("div");
+    strip.className = i === 0 ? `turn ${next ? "turn-next" : "turn-in"}` : `turn-bend ${next ? "bend-next" : "bend-prev"}`;
+    strip.style.cssText = `position:absolute;top:0;bottom:0;left:${i === 0 ? "0" : "100%"};width:${sw}px;transform-style:preserve-3d;transform-origin:left center;`;
+    strip.append(sliceOf(leafOf, i * sw, sw + 1, w));
+    if (parent) parent.append(strip);
+    else root = strip;
+    parent = strip;
+  }
+  parts.push(root!);
+  L.style.overflow = "hidden";
+  L.style.borderRadius = "16px";
+  L.append(...parts);
+  const leaf = root!;
+  const end = () => {
+    L.replaceChildren();
+    L.style.overflow = "";
+    L.style.borderRadius = "";
+  };
+  const done = (e: AnimationEvent) => {
+    if (e.target !== leaf) return;
+    leaf.removeEventListener("animationend", done);
+    end();
+  };
+  leaf.addEventListener("animationend", done);
+  window.setTimeout(() => leaf.isConnected && end(), 1500); // 움직임이 안 돌아도 남지 않게
+}
+
 /** 노트 한 장을 넘겨 보는 틀: 뒤에 겹친 종이 · 넘김 움직임 · ‹ 이전 장 n / N 다음 장 › · 폰 스와이프 */
 function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; index: number; dir: Dir; onGo: (i: number) => void; children: React.ReactNode }) {
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -744,7 +793,7 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
     const cur = page.current?.firstElementChild as HTMLElement | null;
     if (!prev || !dir || !L || !cur) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (readFlip() === "book" && window.matchMedia("(min-width: 640px)").matches) turnPage(L, prev, freezePage(cur), dir);
+    if (readFlip() === "book") turnPage(L, prev, freezePage(cur), dir);
     else fadePage(L, prev);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- 장이 바뀔 때만
   return (
@@ -772,7 +821,7 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
         <div ref={layer} aria-hidden className="pointer-events-none absolute inset-0 z-20 [perspective:2600px]" />
       </div>
       {count > 1 && (
-        <nav aria-label="노트 넘기기" className="relative mt-5 flex items-center justify-center gap-2 text-sm">
+        <nav aria-label="노트 넘기기" className="relative mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
           <button
             type="button"
             disabled={index === 0}
@@ -792,8 +841,8 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
           >
             다음 장 ›
           </button>
-          {/* 📖 넘김 방식 고르기 (D291): 두 쪽 펼침(PC)에서만 — 폰은 늘 부드럽게 바뀌어요 */}
-          <div role="group" aria-label="노트 넘김 방식" className="absolute right-0 hidden items-center gap-1.5 text-xs text-neutral-500 sm:flex">
+          {/* 📖 넘김 방식 고르기 (D291 → D301): 폰에서도 골라요. 좁은 폰은 아래 줄 가운데, 넓으면 오른쪽 */}
+          <div role="group" aria-label="노트 넘김 방식" className="flex w-full items-center justify-center gap-1.5 text-xs text-neutral-500 min-[600px]:absolute min-[600px]:right-0 min-[600px]:w-auto">
             <Icon name="read" />
             <div className="flex gap-0.5 rounded-full bg-neutral-100 p-0.5">
               {(
