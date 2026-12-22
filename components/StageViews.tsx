@@ -128,11 +128,17 @@ export function JustifiedGroup({
   onView,
   labelOf,
   highlight,
+  fill,
+  rowHeight,
 }: {
   picks: Pick[];
   onView: (p: Pick) => void;
   labelOf?: (p: Pick) => string | null | undefined;
   highlight?: string | null;
+  /** 한 줄뿐이면 칸 너비를 꽉 채우게 조금 키워요 (최대 1.35배) — 나란히 놓인 묶음 (사용자 2026-12-22) */
+  fill?: boolean;
+  /** 나란히 놓인 묶음끼리 사진 높이를 맞춰요 */
+  rowHeight?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -146,16 +152,17 @@ export function JustifiedGroup({
     setWidth(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  const layout =
+  const raw =
     width > 0
       ? justifiedLayout(picks.map(ratioOf), {
           containerWidth: width,
           containerPadding: 0,
           boxSpacing: 8,
-          targetRowHeight: Math.round(Math.min(200, Math.max(100, 50 + width * 0.08))), // 화면 너비 따라 부드럽게 (D277)
+          targetRowHeight: rowHeight ?? rowHeightFor(width), // 화면 너비 따라 부드럽게 (D277)
           targetRowHeightTolerance: 0.25,
         })
       : null;
+  const layout = raw && fill ? fillRow(raw, width) : raw;
   return (
     <div ref={ref} className="relative w-full" style={{ height: layout?.containerHeight ?? 0 }}>
       {layout &&
@@ -175,6 +182,27 @@ export function JustifiedGroup({
         })}
     </div>
   );
+}
+
+/** 줄 높이: 화면 너비 따라 100 ~ 200px (D277) */
+const rowHeightFor = (w: number) => Math.round(Math.min(200, Math.max(100, 50 + w * 0.08)));
+
+type Laid = { containerHeight: number; boxes: { left: number; top: number; width: number; height: number }[] };
+/** 한 줄짜리 배치를 칸 너비에 맞게 키워요 (사이 간격 8px은 그대로, 최대 1.35배) */
+function fillRow<T extends Laid>(l: T, width: number): T {
+  const b = l.boxes;
+  if (!b.length || b.some((x) => x.top !== b[0].top)) return l;
+  const sum = b.reduce((s, x) => s + x.width, 0);
+  const k = Math.min(1.35, (width - 8 * (b.length - 1)) / sum);
+  if (k <= 1) return l;
+  let left = 0;
+  const boxes = b.map((x) => {
+    const w = x.width * k;
+    const box = { ...x, left, width: w, height: x.height * k };
+    left += w + 8;
+    return box;
+  });
+  return { ...l, boxes, containerHeight: boxes[0].top * 2 + boxes[0].height };
 }
 
 function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: string; count: number }) {
@@ -238,29 +266,54 @@ const RULED = { backgroundImage: "repeating-linear-gradient(to bottom, transpare
 
 /** 📌 레퍼런스: 주제마다 종이 칸 (D53 · D55) — 주제 없음은 맨 아래 */
 export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks: Pick[]; onView: (p: Pick) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(1000);
+  const ratioOf = useRatios(picks);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const groups = new Map<string, Pick[]>();
   for (const p of picks) {
     const k = p.topic ?? "";
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const keys = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, "ko")));
+  // 🧩 묶음 상자 너비 = 사진들이 원래 높이로 놓인 너비 (사진 비율로 계산) — 남는 곳은 같은 줄 상자끼리 나눠요
+  const H = rowHeightFor(boxW);
+  const natural = (ps: Pick[]) => ps.reduce((s, p) => s + ratioOf(p) * H, 0) + 8 * (ps.length - 1);
+  // 남는 곳은 사진 너비에 비례해서 나눠 가져요 → 한 줄의 묶음들이 같은 비율로 커져 사진 높이가 맞아요
+  const flexOf = (ps: Pick[]) => {
+    if (ps.length >= 5) return { flex: "1 1 100%" };
+    const n = Math.ceil(natural(ps));
+    // 줄에 혼자 남아도 사진이 1.35배 넘게 커지지 않을 만큼만 — 남는 곳은 상자 밖에 (폰은 한 줄을 다 써요)
+    return { flex: `${n} 1 ${n + 34}px`, maxWidth: boxW >= 640 ? `min(${Math.ceil(n * 1.35) + 34}px, 100%)` : undefined };
+  };
   if (!picks.length) return <NoneBox stage="ref" drawerId={drawerId} />;
   return (
-    <div className="flex flex-col gap-4">
+    // 🧩 사진이 적은 묶음은 사진 크기만큼만 — 넓은 화면에서 옆으로 나란히 (사용자 2026-12-22, D299). 5장부터는 한 줄을 다 써요
+    <div ref={box} className="flex flex-wrap gap-4">
       {keys.length === 1 && keys[0] === "" && (
-        <p className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-500">
+        <p className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-500">
           <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="infoItalic" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
       {keys.map((k, i) => (
-        <section key={k || "_none"} className={`flex flex-col gap-3 rounded-2xl border border-neutral-200 ${PAPER} p-3 shadow-sm sm:p-4`}>
+        <section
+          key={k || "_none"}
+          style={flexOf(groups.get(k)!)}
+          className={`flex min-w-0 max-w-full flex-col gap-3 rounded-2xl border border-neutral-200 ${PAPER} p-3 shadow-sm sm:p-4`}
+        >
           <div className="flex items-center gap-2 border-b border-dashed border-neutral-300 pb-2">
             <span className="font-mono text-xs text-neutral-500 tabular-nums" aria-hidden>
               {k ? String(i + 1).padStart(2, "0") : "—"}
             </span>
             <TopicTitle drawerId={drawerId} topic={k} count={groups.get(k)!.length} />
           </div>
-          <JustifiedGroup picks={groups.get(k)!} onView={onView} />
+          <JustifiedGroup picks={groups.get(k)!} onView={onView} fill rowHeight={H} />
         </section>
       ))}
     </div>
