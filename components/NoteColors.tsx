@@ -5,7 +5,7 @@
 // - 내 팔레트: 색 6개씩 5세트까지. 처음엔 안 보이다가 색을 만들면 하나씩 늘어나요
 // - 이름: 색을 보고 지은 이름을 회색으로 추천 → Enter·[만들기]면 그대로, 쓰면 쓴 대로 (S40)
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, splitAlpha, withAlpha, type Hsv, type Rgb } from "@/lib/color";
 import { NOTE_COLORS } from "@/lib/fonts";
@@ -13,6 +13,7 @@ import { paletteName } from "@/lib/paletteName";
 import Icon from "./Icon";
 import { putAt, showUndo } from "./Undo";
 import { Num } from "./Num";
+import ReorderChip, { reorderAt, reorderStep, useEditingOff } from "./ReorderChip";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
 /** ⠿ 많은 색 (D96): 또렷한 색 · 차분한 색 · 밝은 색 · 연한 색, 8개씩 */
@@ -92,6 +93,17 @@ export default function NoteColors({
   const onPick = (c: string) => send(none ? c : withAlpha(c, alpha || 100));
   const { sets, on } = usePalettes();
   const my = sets[on]?.colors ?? [];
+  // ↔ 내 팔레트 색: 길게 누르면 X 표시 · 그 상태에서 끌면 순서 바꾸기 (노트 꾸미기 내 색과 같게, D304)
+  const group = `my-${useId()}`;
+  const [editing, setEditing] = useState(false);
+  const [lifted, setLifted] = useState<string | null>(null);
+  useEditingOff(editing, group, useCallback(() => setEditing(false), []));
+  const setMy = (colors: string[]) => savePalettes(sets.map((s, i) => (i === on ? { ...s, colors } : s)), on);
+  const dropMy = (c: string) => {
+    const was = sets;
+    setMy(my.filter((x) => x !== c));
+    showUndo("내 색을 지웠어요", () => savePalettes(was, on));
+  };
   const [at, setAt] = useState<DOMRect | null>(null); // [＋] 자리 — 있으면 창이 열려요
   const back = useRef<HTMLElement | null>(null);
   /** 창을 닫으면 쓰던 자리(글 쓰던 칸)로 돌아가요 (D77) */
@@ -174,7 +186,31 @@ export default function NoteColors({
               {nameOf(sets, on)}
             </span>
           )}
-          {my.map((c) => chip([c, c], `my-${c}`))}
+          {my.map((c) => (
+            <ReorderChip
+              key={`my-${c}`}
+              group={group}
+              id={c}
+              editing={editing}
+              lifted={lifted === c}
+              onEdit={setEditing}
+              onTap={() => onPick(c)}
+              onMove={(x) => {
+                setLifted(c);
+                const next = reorderAt(my, c, x, group);
+                if (next.join() !== my.join()) setMy(next);
+              }}
+              onMoveEnd={() => setLifted(null)}
+              onStep={(by) => setMy(reorderStep(my, c, by))}
+              onRemove={() => dropMy(c)}
+              label={what(c)}
+              removeLabel={`내 색 ${c} 지우기`}
+              pressed={value === c}
+              tabIndex={tabIndex}
+              className={`${size} ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+              style={{ background: c }}
+            />
+          ))}
         </>
       )}
       <button
@@ -290,6 +326,12 @@ export function ColorMaker({
 }) {
   const [sel, setSel] = useState<{ set: number; i: number } | null>(null); // 고치려고 고른 색
   const [askSet, setAskSet] = useState<number | null>(null); // 지울지 한 번 더 묻는 팔레트
+  // ↔ 팔레트 색 순서 바꾸기 (D304): 길게 누르면 X 표시 · 그 상태에서 끌면
+  const palGroup = `pal-${useId()}`;
+  const [palEdit, setPalEdit] = useState<number | null>(null); // X 표시가 뜬 팔레트
+  const [palLift, setPalLift] = useState<string | null>(null);
+  useEditingOff(palEdit !== null, `${palGroup}-${palEdit}`, useCallback(() => setPalEdit(null), []));
+  const setSetColors = (si: number, colors: string[]) => savePalettes(sets.map((s, j) => (j === si ? { ...s, colors } : s)), si);
   const [naming, setNaming] = useState(false); // ✎ 이름 바꾸는 중
   const [nameText, setNameText] = useState("");
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(hexToRgb(cleanHex(start) ?? "#FFF3A3")));
@@ -646,19 +688,40 @@ export function ColorMaker({
                 {s.colors.map((c, i) => {
                   const picked = sel?.set === si && sel.i === i;
                   return (
-                    <button
+                    <ReorderChip
                       key={c}
-                      type="button"
-                      aria-label={`내 팔레트 ${c} 선택`}
-                      aria-pressed={picked}
-                      title={c}
-                      onClick={() => {
+                      group={`${palGroup}-${si}`}
+                      id={c}
+                      editing={palEdit === si}
+                      lifted={palLift === c}
+                      onEdit={(v) => setPalEdit(v ? si : null)}
+                      onTap={() => {
                         setTyped(null);
                         setRgb(hexToRgb(c));
                         setAskSet(null);
                         setSel({ set: si, i });
                       }}
-                      className={`h-6 w-6 shrink-0 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+                      onMove={(x) => {
+                        setPalLift(c);
+                        setSel(null); // 자리가 바뀌니 고친 색 고르기는 풀어요
+                        const next = reorderAt(s.colors, c, x, `${palGroup}-${si}`);
+                        if (next.join() !== s.colors.join()) setSetColors(si, next);
+                      }}
+                      onMoveEnd={() => setPalLift(null)}
+                      onStep={(by) => {
+                        setSel(null);
+                        setSetColors(si, reorderStep(s.colors, c, by));
+                      }}
+                      onRemove={() => {
+                        const was = sets;
+                        setSel(null);
+                        setSetColors(si, s.colors.filter((x) => x !== c));
+                        showUndo("팔레트 색을 뺐어요", () => savePalettes(was, si));
+                      }}
+                      label={`내 팔레트 ${c} 선택`}
+                      removeLabel={`내 팔레트 ${c} 빼기`}
+                      pressed={picked}
+                      className={`h-6 w-6 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
                       style={{ background: c }}
                     />
                   );
