@@ -360,8 +360,9 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
     <article data-pick-id={pick.id} className="group/tile relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white" {...menuHandlers(openMenu, pick)}>
       <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="block aspect-[4/3] w-full overflow-hidden bg-neutral-100">
         {src ? (
+          // 사진 전체가 보이게 — 잘리지 않게 (사용자 2026-12-22, D300)
           // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
-          <img src={src} alt="" className="h-full w-full object-cover transition-transform group-hover/tile:scale-[1.02]" />
+          <img src={src} alt="" className="h-full w-full object-contain transition-transform group-hover/tile:scale-[1.02]" />
         ) : (
           <span className="flex h-full items-center justify-center text-sm text-neutral-500">{pickLabel(pick)}</span>
         )}
