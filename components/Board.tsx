@@ -392,6 +392,7 @@ type Drag =
       copied?: boolean; // Alt로 복제했어요 (D88)
       word?: number; // 누른 스티커 글 칸 (D101)
       check?: number; // 누른 ☐ 칸
+      held?: boolean; // 📱 길게 눌러 고른 뒤 이어서 끄는 중 — 안 끌고 떼도 열지 않아요 (D303)
     }
   | { kind: "size"; id: string; px: number; py: number; w: number; h: number; rotate: number; free: boolean; min: number }
   | { kind: "turn"; id: string; cx: number; cy: number; from: number; rotate: number } // from = 잡은 쪽 각도
@@ -537,6 +538,7 @@ export default function Board({
   const blankTap = useRef(false); // 편집 중 빈 곳을 그냥 누르면 글상자
   const dragHinted = useRef(false); // 끌기 안내는 한 번만
   const tap = useRef<{ id: string | null; check?: number; x: number; y: number; moved: boolean } | null>(null); // 평소: 누름인지 끌기인지
+  const press = useRef<{ timer: number; at: number }>({ timer: 0, at: 0 }); // 📱 길게 누르기 (D303)
   const [spaceHand, setSpaceHand] = useState(false); // 스페이스바를 누르는 동안 손바닥
   const [dockHidden, setDockHidden] = useState(false);
   const [note, setNote] = useState<NoteChoice>({ bg: NOTE_COLORS[0][0] });
@@ -2785,6 +2787,35 @@ export default function Board({
     askBackupOnce();
   };
 
+  /**
+   * 📱 길게 누르기 (사용자 2026-12-22, D303): 폰에서 물건을 0.45초 누르고 있으면 골라져요 —
+   * 파란 상자 · 크기 · 회전 손잡이 · X가 뜨고, 손가락을 그대로 끌면 옮겨져요. 평소(잠금)여도 편집으로 바뀌어요.
+   * 그 전에 손가락이 움직이면 화면 이동, 그냥 떼면 원래 하던 일(자료 열기 등).
+   */
+  const armHold = (e: React.PointerEvent, id: string) => {
+    window.clearTimeout(press.current.timer);
+    const pid = e.pointerId;
+    press.current.timer = window.setTimeout(() => {
+      const t = tap.current;
+      if (!t || t.moved || t.id !== id || fingers.current.size !== 1) return;
+      const it = items.find((s) => s.id === id);
+      if (!it) return;
+      tap.current = null;
+      fingers.current.delete(pid);
+      setPanning(false);
+      press.current.at = Date.now();
+      navigator.vibrate?.(12);
+      if (!edit) setEdit(true);
+      setMulti([]);
+      setMenu(null);
+      setActive(id);
+      if (it.locked) return showHint("잠긴 칸이에요 · [레이어]에서 자물쇠를 누르면 풀려요");
+      drag.current = { kind: "move", id, px: t.x, py: t.y, x: it.x, y: it.y, moved: false, held: true };
+      before.current = items;
+    }, 450);
+  };
+  const dropHold = () => window.clearTimeout(press.current.timer);
+
   // ---------- 끌기 ----------
   const start = (e: React.PointerEvent, d: Drag) => {
     if (e.button !== 0) return;
@@ -2964,6 +2995,7 @@ export default function Board({
     const prev = before.current ?? items;
     before.current = null;
     if (d.kind === "move" && !d.moved) {
+      if (d.held) return; // 📱 길게 눌러 고르기만 했어요 — 고른 채로 둬요 (D303)
       if (e.type !== "pointerup") return; // 취소·놓침이면 열지 않아요
       if (d.base) {
         // Shift+클릭 = 넣기 · 빼기. 뒤따르는 클릭은 열기가 아니에요
@@ -3482,6 +3514,16 @@ export default function Board({
             const on = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-board-item]") : null;
             tap.current = e.button === 0 ? { id: talking ? null : (on?.dataset.boardItem ?? null), check: spotIn(e.target).check, x: e.clientX, y: e.clientY, moved: false } : null;
             gDown(e);
+            if (e.pointerType !== "mouse" && tap.current?.id && tool === "select") armHold(e, tap.current.id);
+            return;
+          }
+          // 📱 편집 중 폰: 안 고른 물건을 누르면 화면 이동 · 짧게 = 원래 일 · 길게 = 고르기 (D303)
+          const held = e.pointerType !== "mouse" && e.target instanceof Element ? e.target.closest<HTMLElement>("[data-board-item]") : null;
+          if (held && tool === "select" && !talking) {
+            const id = held.dataset.boardItem!;
+            tap.current = { id, check: spotIn(e.target).check, x: e.clientX, y: e.clientY, moved: false };
+            gDown(e);
+            armHold(e, id);
             return;
           }
           if (e.target !== boxRef.current && e.target !== canvasRef.current) return;
@@ -3494,6 +3536,7 @@ export default function Board({
           }
         }}
         onPointerMove={(e) => {
+          if (drag.current) return onMove(e); // 📱 길게 눌러 고른 뒤 그대로 끌기 (D303)
           if (marquee) {
             const [x, y] = toBoard(e);
             setMarquee({ ...marquee, x1: x, y1: y });
@@ -3503,7 +3546,8 @@ export default function Board({
           if (t && !t.moved) {
             if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < 5) return;
             t.moved = true;
-            if (t.id && !dragHinted.current) {
+            dropHold();
+            if (t.id && !edit && !dragHinted.current) {
               dragHinted.current = true;
               showHint("편집하기를 누르면 옮길 수 있어요");
             }
@@ -3511,10 +3555,14 @@ export default function Board({
           gMove(e);
         }}
         onPointerUp={(e) => {
+          dropHold();
+          if (drag.current) return onUp(e);
           if (marquee) marqueeUp();
           else gUp(e);
         }}
         onPointerCancel={(e) => {
+          dropHold();
+          if (drag.current) return onUp(e);
           tap.current = null;
           setMarquee(null);
           gUp(e);
@@ -3681,7 +3729,11 @@ export default function Board({
                 faded={rubbed.includes(it.id)}
                 upright={editing === it.id || wording?.id === it.id}
                 label={p ? pickLabel(p) : it.type === "text" ? "글" : it.type === "pick" ? "자료" : it.type === "frame" ? `구역 ${it.name}` : it.type === "style" ? `스타일 가이드 ${it.name}` : decorLabel(it)}
-                onPointerDown={(e) => start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false, ...spotIn(e.target) })}
+                onPointerDown={(e) => {
+                  // 📱 폰: 안 고른 것은 끌면 화면 이동 · 짧게 누르면 원래 일 · 길게 누르면 고르기 (보드가 받아요, D303)
+                  if (e.pointerType !== "mouse" && !e.shiftKey && active !== it.id && !multi.includes(it.id)) return;
+                  start(e, { kind: "move", id: it.id, px: e.clientX, py: e.clientY, x: it.x, y: it.y, moved: false, ...spotIn(e.target) });
+                }}
                 onSizeDown={(e) =>
                   start(e, {
                     kind: "size",
@@ -3714,8 +3766,9 @@ export default function Board({
                 }}
                 onMove={onMove}
                 onUp={onUp}
-                onRemove={it.type === "pick" || it.type === "shape" ? () => erase([it.id]) : undefined}
+                onRemove={it.locked ? undefined : () => erase([it.id])} // 모든 것에 같은 X (노트 꾸밈과 같게, D303)
                 onMenu={(x, y) => {
+                  if (Date.now() - press.current.at < 1500) return; // 📱 길게 눌러 고른 직후 폰이 띄우는 메뉴는 건너뛰어요
                   if (editing) finishEdit();
                   setActive(it.id);
                   setMenu({ id: it.id, x, y });

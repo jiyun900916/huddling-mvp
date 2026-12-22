@@ -797,7 +797,7 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
     else fadePage(L, prev);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps -- 장이 바뀔 때만
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col">{/* 넓은 화면에서도 펼친 책 비율로 가운데 (사용자 2026-12-22) */}
+    <div className="mx-auto flex w-full max-w-[1120px] min-w-0 flex-col xl:flex-1">{/* 넓은 화면에서도 펼친 책 비율로 가운데 (사용자 2026-12-22) */}
       <div
         className="relative"
         onPointerDown={(e) => {
@@ -896,30 +896,46 @@ const hm = (iso: string) => {
 };
 
 /** 하루치 컨펌 자료: 표지 줄 + 넘겨 보는 노트 */
+/**
+ * 버전 줄 (사용자 2026-12-22, D302): 보통은 노트 위 가로 줄.
+ * 넓은 화면(1280px 이상)은 양옆이 남으니 노트 왼쪽에 세로로 — 버전 칸 + 노트를 한 묶음으로 가운데 [가정: 1280px].
+ */
+// 더 넓은 화면(1536px 이상)은 버전 칸을 늘 두 줄 너비로: 1장이면 그 칸 가운데, 2장 이상이면 두 줄로 칸을 채워요 (사용자 2026-12-22)
+const SIDE_WRAP = "flex flex-col gap-3 xl:mx-auto xl:w-full xl:max-w-[1272px] xl:flex-row xl:items-start xl:gap-4 2xl:max-w-[1408px]";
+const sideOl = (n: number) =>
+  `mx-auto flex w-full max-w-[1120px] items-center gap-2 overflow-x-auto px-1 py-2 xl:mx-0 xl:max-h-[34rem] xl:w-auto xl:shrink-0 xl:flex-col xl:overflow-x-hidden xl:overflow-y-auto xl:py-1 2xl:w-[272px] ${
+    n > 1 ? "2xl:grid 2xl:grid-cols-2 2xl:content-start 2xl:items-start" : "2xl:items-center"
+  }`;
+const SIDE_LI = "flex items-center gap-2 xl:flex-col";
+const SIDE_ARROW = "text-neutral-300 xl:rotate-90 2xl:hidden";
+const SIDE_HEAD = "xl:max-w-[1272px] 2xl:max-w-[1408px]";
+
 function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask[]; labels: Map<string, string>; onView: (p: Pick) => void }) {
   const { cur, index, dir, go } = usePages(ps, ps[ps.length - 1]);
   const at = stampOf(cur);
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
-      <header className="flex items-center gap-2">
+      <header className={`mx-auto flex w-full max-w-[1120px] items-center gap-2 ${ps.length > 1 ? SIDE_HEAD : ""}`}>
         <h2 className="font-semibold"><Icon name="cal" /> {dayLabel(at)}</h2>
         <span className="text-sm text-neutral-500">시안 {ps.length}개</span>
       </header>
+      <div className={ps.length > 1 ? SIDE_WRAP : "contents"}>
       {ps.length > 1 && (
         <ol
           ref={(el) => {
             if (el && !el.dataset.init) {
               el.dataset.init = "1";
               el.scrollLeft = el.scrollWidth; // 처음 보는 장(마지막)이 보이게
+              el.scrollTop = el.scrollHeight; // 넓은 화면(왼쪽 세로)도
             }
           }}
-          className="mx-auto flex w-full max-w-[1120px] items-center gap-2 overflow-x-auto px-1 py-2"
+          className={sideOl(ps.length)}
           aria-label="이날 시안"
         >
           {ps.map((p, i) => (
-            <li key={p.id} className="flex items-center gap-2">
+            <li key={p.id} className={SIDE_LI}>
               {i > 0 && (
-                <span className="text-neutral-300" aria-hidden>
+                <span className={SIDE_ARROW} aria-hidden>
                   <Icon name="next" />
                 </span>
               )}
@@ -943,6 +959,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
           }
         />
       </FlipBook>
+      </div>
     </section>
   );
 }
@@ -1236,28 +1253,31 @@ function FinalGroup({
   const n = index + 1;
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4">
-      <header className="flex items-center gap-2">
+      {/* 제목 줄도 노트와 같은 너비로 가운데 — 넓은 화면에서 [＋ 새 버전 추가]만 멀리 떨어지지 않게 (D298 보완) */}
+      <header className={`mx-auto flex w-full max-w-[1120px] items-center gap-2 ${SIDE_HEAD}`}>
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
         <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업명 미지정</span>}</h2>
         {product && task && <span className="shrink-0 truncate text-sm text-neutral-500">{task.name}</span>}
         <span className="shrink-0 text-sm text-neutral-500">버전 {ps.length}개</span>
         <UploadVersion busy={busy} onFiles={onUpload} />
       </header>
+      <div className={SIDE_WRAP}>
       <ol
         // 처음엔 최신 버전이 보이게 오른쪽 끝으로 (폰에서 넘치면)
         ref={(el) => {
           if (el && !el.dataset.init) {
             el.dataset.init = "1";
             el.scrollLeft = el.scrollWidth;
+            el.scrollTop = el.scrollHeight; // 넓은 화면(왼쪽 세로)도
           }
         }}
-        className="mx-auto flex w-full max-w-[1120px] items-center gap-2 overflow-x-auto px-1 py-2"
+        className={sideOl(ps.length)}
         aria-label={`${title || "작업명 미지정"} 버전`}
       >
         {ps.map((p, i) => (
-          <li key={p.id} className="flex items-center gap-2">
+          <li key={p.id} className={SIDE_LI}>
             {i > 0 && (
-              <span className="text-neutral-300" aria-hidden>
+              <span className={SIDE_ARROW} aria-hidden>
                 <Icon name="next" />
               </span>
             )}
@@ -1280,6 +1300,7 @@ function FinalGroup({
         }
       />
       </FlipBook>
+      </div>
     </section>
   );
 }
