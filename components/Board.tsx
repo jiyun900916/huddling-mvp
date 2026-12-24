@@ -18,6 +18,8 @@
 // 💬 말풍선 (D86): C를 누르고 보드를 콕 · 편집하기를 안 눌러도 돼요 · 그림은 Talks.tsx
 // 🧰 도구 막대 (D41): ▷ 선택 V · ✋ 손바닥 H/스페이스바 · ✏️ 펜 P · □ 포스트잇 M · T 글상자 · 확대·축소 (Ctrl+휠 · −/+)
 
+import { backBlur, fxFilter, noiseUrl, shadowRgba } from "@/lib/effects";
+import GradShape from "./GradHandles";
 import { loadStep, usePaced } from "./progress";
 import { dropReady, peekReady } from "./ready";
 import { failNote } from "./failNote";
@@ -755,6 +757,9 @@ export default function Board({
 
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
+  // 🖼 이미지 채우기에 고를 사진: 이 보드의 그림 자료 (2026-12-25)
+  const fillPhotos = useMemo(() => picks.filter((p) => p.thumb || p.image), [picks]);
+  const liveBase = useRef<BoardItem[] | null>(null);
   const shown = useMemo(() => items.filter((it) => !it.hidden), [items]); // 👁 숨긴 것 빼고 (D44)
   const paced = usePaced(items.length, 10); // 🧩 불러오는 중엔 10개씩 나눠 그려요 — 그동안 % 가 올라요 (D280)
   // 🔭 구역 목록 (D42): 이름 구역 + 자동 묶음. 자동 묶음 이름 = 첫 글 → 첫 픽 제목
@@ -973,6 +978,22 @@ export default function Board({
   }, [menu]);
 
   // 쓰는 중인 글은 지금 쓴 글(draft)도 같이 담아요 — 쓰는 도중 역할·글꼴을 바꿔도 글이 날아가지 않게
+  // 🖼 [컴퓨터에서 업로드]: 자료로 저장하고 바로 그 도형에 채워요. 보드에는 숨김으로 둬요 (레이어에서 다시 켤 수 있어요)
+  const uploadFill = async (f: File, shapeId: string) => {
+    if (!isImageFile(f)) return showHint("사진 파일만 넣을 수 있어요");
+    if ((await askIfDone(drawerId)) === "no") return;
+    try {
+      const img = await prepareImage(f);
+      const p = await savePick({ kind: "image", ...img, drawerId });
+      const now = latest.current;
+      const z = Math.min(0, ...now.map((s) => s.z)) - 1;
+      const hiddenPick: BoardItem = { id: p.id, type: "pick", pickId: p.id, x: 0, y: 0, w: 280, h: Math.round((280 * img.height) / Math.max(1, img.width)), rotate: 0, z, hidden: true };
+      const next = now.map((s) => (s.id === shapeId && s.type === "shape" ? { ...s, imageFill: { ...(s.imageFill ?? { fit: "fill" as const }), pickId: p.id }, fillColor: s.fillColor ?? "#D9D9D9" } : s));
+      commit([...next.filter((s) => s.id !== p.id), hiddenPick], now);
+    } catch (e) {
+      showHint(e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "브라우저 저장 공간이 가득 찼어요" : "이 사진은 읽지 못했어요");
+    }
+  };
   const update = (id: string, patch: Patch) =>
     items.map((it) =>
       it.id === id ? ({ ...it, ...(it.id === editing && it.type === "text" ? { text: draft } : {}), ...patch } as BoardItem) : it,
@@ -3600,6 +3621,8 @@ export default function Board({
               key={propItems.map((it) => it.id).join()}
               items={propItems.map((it) => (it.type === "pick" && asShape(it)) || it)}
               onSet={(f, n) => setProp(propItems, f, n)}
+              onBlend={(blend) => setProps(propItems, () => ({ blend }))}
+              onFx={(fx) => setProps(propItems, () => ({ fx }))}
               onQuarter={() => quarter(propItems)}
               onFlip={(a) => flip(propItems, a)}
               askLink={askLink}
@@ -3742,7 +3765,23 @@ export default function Board({
           </div>
         ) : activeShape ? (
           <div data-prop-bar className="min-w-0 basis-full max-sm:max-h-28 max-sm:overflow-y-auto">
-            <ShapeBar drawn value={activeShape} onChange={(patch) => commit(update(activeShape.id, patch as Patch))} onDelete={() => remove(activeShape.id)} />
+            <ShapeBar
+              drawn
+              value={activeShape}
+              photos={fillPhotos}
+              onLive={(patch) => {
+                // 🖼 보정 막대를 끄는 동안: 화면만 바꾸고, 놓을 때 처음 모습을 되돌리기 기록에 (한 번)
+                if (!liveBase.current) liveBase.current = items;
+                setSaved(update(activeShape.id, patch as Patch));
+              }}
+              onChange={(patch) => {
+                const base = liveBase.current ?? items;
+                liveBase.current = null;
+                commit(update(activeShape.id, patch as Patch), base);
+              }}
+              onDelete={() => remove(activeShape.id)}
+              onUpload={(f) => void uploadFill(f, activeShape.id)}
+            />
           </div>
         ) : activeMask ? (
           <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1.5 max-sm:max-h-28 max-sm:overflow-y-auto" role="group" aria-label="마스크">
@@ -4209,7 +4248,8 @@ export default function Board({
                     onKeyDown={(e) => nudge(it, e)}
                     className="h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                   >
-                    <ShapeArt {...it} hit />
+                    {/* 🌈 선형 그라데이션은 고른 도형 위에 시작점 · 끝점 손잡이 (2026-12-25) */}
+                    <GradShape it={it} pick={it.imageFill ? pickOf.get(it.imageFill.pickId) : undefined} handles={isActive && edit && multi.length <= 1} onDone={(gradient) => commit(update(it.id, { gradient } as Patch))} />
                   </div>
                 ) : it.type === "style" && it.system ? (
                   <SystemFace
@@ -5406,6 +5446,7 @@ function ItemFrame({
         width: item.w * scale,
         height: item.h * scale,
         transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
+        mixBlendMode: item.blend, // 🎚 블렌드 모드 (2026-12-25) — 바깥 칸에 걸어야 아래 것과 섞여요
         // ⌗ 구역은 늘 다른 것 뒤에 (D42)
         zIndex: item.type === "frame" ? item.z - 100000 : item.z,
       }}
@@ -5421,17 +5462,28 @@ function ItemFrame({
         onMenu(e.clientX, e.clientY);
       }}
     >
+      {/* ✨ 배경 흐림: 뒤에 있는 것을 흐리게 (면이 반투명일 때 보여요) — 투명도 · 효과 칸 안에 넣으면 뒤가 안 보여서 바깥에 */}
+      {!!backBlur(item.fx) && <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backdropFilter: `blur(${backBlur(item.fx) * scale}px)`, WebkitBackdropFilter: `blur(${backBlur(item.fx) * scale}px)`, borderRadius: fxRound(item, scale) }} />}
       <div
-        className="h-full w-full"
+        className="relative h-full w-full"
         style={
           {
             opacity: item.opacity === undefined ? undefined : item.opacity / 100,
+            filter: fxFilter(item.fx, scale, item.type === "shape"), // ✨ 바깥쪽 그림자 · 레이어 흐림 (2026-12-25)
             transform: !upright && (item.flipX || item.flipY) ? `scale(${item.flipX ? -1 : 1}, ${item.flipY ? -1 : 1})` : undefined,
             "--r": item.radius === undefined ? undefined : `${item.radius * scale}px`,
           } as React.CSSProperties
         }
       >
         {children}
+        {/* ✨ 노이즈 (도형은 ShapeArt에서 모양 그대로) */}
+        {item.fx?.noise && item.type !== "shape" && (
+          <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: noiseUrl(item.fx.noise), backgroundSize: `${240 * scale}px`, opacity: item.fx.noise.amount / 100, mixBlendMode: "overlay", borderRadius: fxRound(item, scale) }} />
+        )}
+        {/* ✨ 안쪽 그림자 (도형은 ShapeArt에서 모양 그대로) */}
+        {item.fx?.inner && item.type !== "shape" && (
+          <span aria-hidden className="pointer-events-none absolute inset-0" style={{ boxShadow: `inset ${item.fx.inner.x * scale}px ${item.fx.inner.y * scale}px ${item.fx.inner.blur * scale}px ${item.fx.inner.spread * scale}px ${shadowRgba(item.fx.inner)}`, borderRadius: fxRound(item, scale) }} />
+        )}
       </div>
       {(active || picked) && <span className="pointer-events-none absolute -inset-1 rounded-lg ring-2 ring-sky-500" aria-hidden />}
       {/* 🔗 객체 링크: 왼쪽 위 표시를 누르면 새 탭으로 */}
@@ -6181,4 +6233,10 @@ function TextFace({
     </div>
     </>
   );
+}
+
+/** ✨ 배경 흐림 · 안쪽 그림자 칸의 둥글기 — 네모 · 사진은 모서리, 동그라미는 타원 */
+function fxRound(item: BoardItem, scale: number): string | undefined {
+  if (item.type === "shape") return item.kind === "ellipse" ? "50%" : item.kind === "rect" ? `${(item.radius ?? 6) * scale}px` : undefined;
+  return "var(--r, 0px)";
 }

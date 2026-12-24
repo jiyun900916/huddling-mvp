@@ -108,7 +108,7 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
       {/* 회색 판 = 예시 선택 */}
       <div className="relative flex items-center rounded-full bg-neutral-100 p-1.5 max-sm:rounded-2xl">
         <span aria-hidden className="shrink-0 px-3 text-[13px] font-semibold text-neutral-500 max-sm:hidden">예시 선택</span>
-        <div ref={tray} role="tablist" aria-label="예시 선택" onKeyDown={onKey} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={tray} role="tablist" aria-label="예시 선택" onKeyDown={onKey} className="relative flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SAMPLES.map((x) => {
             const on = x.key === sel;
             const f = faceOf(x);

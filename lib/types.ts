@@ -1,3 +1,6 @@
+import type { BlendMode, Gradient } from "./gradient";
+import type { Effects } from "./effects";
+import type { ImageFill } from "./adjust";
 import type { Contact, Share } from "./contacts";
 // 리픽 데이터 설계도 (decisions D1 · D21 · D25, slices S1)
 // 시간은 서버(Supabase)로 옮기기 쉽게 ISO 문자열로 저장해요.
@@ -288,6 +291,8 @@ interface BoardItemBase {
   locked?: boolean; // 🔒 잠금 (D214): 옮기기 · 크기 · 돌리기 · 고치기 · 지우기를 막아요. 잠금 풀기만 돼요
   hidden?: boolean; // 👁 눈 끄기 — 보드에서 안 보여요, 레이어 목록에서 다시 켜요 (D44)
   opacity?: number; // 투명도 0~100 (D79). 없으면 100
+  fx?: Effects; // ✨ 그림자 · 흐림 (2026-12-25)
+  blend?: BlendMode; // 🎚 블렌드 모드 (2026-12-25): 아래와 섞이는 방식. 없으면 보통
   href?: string; // 🔗 객체 링크: 모서리 🔗 표시를 누르면 새 탭으로 열려요 (http · https만)
   flipX?: boolean; // 좌우 뒤집기 (D79)
   flipY?: boolean; // 위아래 뒤집기
@@ -467,6 +472,8 @@ export interface ShapeStyle {
   dash?: Dash;
   fill?: boolean; // 예전 "채우기": 선 색을 18%로 (D74)
   fillColor?: string; // 면 색 (D83)
+  gradient?: Gradient; // 🌈 면 그라데이션 (2026-12-25) — 있으면 fillColor 대신 이걸로 칠해요 (fillColor는 그대로 둬서 단색으로 돌아가면 되살아나요)
+  imageFill?: ImageFill; // 🖼 이미지 채우기 + 보정 (2026-12-25) — 있으면 그라데이션 · 면 색보다 먼저
   noLine?: boolean; // 선 없애기 (D83)
   sides?: number; // 다각형의 변 · 별의 꼭짓점 수 (D160)
   ratio?: number; // 별 안쪽 크기 %

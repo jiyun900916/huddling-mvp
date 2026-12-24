@@ -1,4 +1,5 @@
 import { chromium } from "../node_modules/playwright/index.mjs";
+import { openFromBrowse } from "../lib.mjs";
 export const VP = { width: 1280, height: 800 };
 export async function openBoard(b, { edit = true } = {}) {
   const p = await b.newPage({ viewport: VP, deviceScaleFactor: 1 });
@@ -24,8 +25,7 @@ export async function openBoard(b, { edit = true } = {}) {
   await p.goto("http://localhost:3001/", { waitUntil: "networkidle" });
   await p.evaluate(() => { localStorage.setItem("repick:film-intro", "off"); localStorage.setItem("repick:tool-guide", "seen"); });
   await p.waitForTimeout(2000); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-  const card = p.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ });
-  await card.scrollIntoViewIfNeeded(); await card.click();
+  await openFromBrowse(p);
   await p.waitForURL(/\/drawer\//, { timeout: 60000 });
   await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const tx = r.result.transaction("settings", "readwrite"); tx.objectStore("settings").put({ key: "boardBackupShown", value: true }); tx.oncomplete = () => ok(); }; }));
   await p.goto(p.url().split("?")[0] + "?view=board", { waitUntil: "networkidle" }); await p.waitForTimeout(2500);

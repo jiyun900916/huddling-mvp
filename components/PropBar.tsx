@@ -2,6 +2,9 @@
 
 // 📐 모양 막대 (slices S49 · decisions D79): 위치 · 크기 · 회전 · 뒤집기 · 투명도 · 모서리를 숫자로
 // 여러 개를 골랐는데 값이 다르면 "혼합됨" — 숫자를 쓰면 모두 그 값이 돼요
+import { BLEND_MODES, type BlendMode } from "@/lib/gradient";
+import type { Effects } from "@/lib/effects";
+import EffectsPanel from "./EffectsPanel";
 import { useState } from "react";
 import { linkTarget, projectOf } from "@/lib/textLinks";
 import LinkInput from "./LinkInput";
@@ -30,7 +33,11 @@ export default function PropBar({
   children,
   onHref,
   askLink = 0,
+  onBlend,
+  onFx,
 }: {
+  onFx?: (fx: Effects | undefined) => void; // ✨ 그림자 · 흐림 (2026-12-25)
+  onBlend?: (b: BlendMode | undefined) => void; // 🎚 블렌드 모드 (2026-12-25)
   onHref?: (href: string | null) => void; // 🔗 객체 링크 걸기 · 빼기 (null)
   askLink?: number; // Ctrl+K를 누를 때마다 1씩 — 링크 칸을 열어요
   items: BoardItem[];
@@ -108,6 +115,27 @@ export default function PropBar({
           </>
         )}
         <Num label="투명도" face="◐" unit="%" value={same((it) => it.opacity ?? 100)} onSet={(n) => onSet("opacity", n)} />
+        {onFx && <EffectsPanel items={items} onFx={onFx} />}
+        {onBlend && (() => {
+          const now = items.every((it) => (it.blend ?? "normal") === (items[0].blend ?? "normal")) ? (items[0].blend ?? "normal") : "";
+          return (
+            <label className="flex items-center gap-1" title="블렌드 모드 · 아래에 있는 것과 섞이는 방식">
+              <Icon name="drop" />
+              <span className="sr-only">블렌드 모드</span>
+              <select
+                aria-label="블렌드 모드"
+                value={now}
+                onChange={(e) => onBlend(e.target.value === "normal" ? undefined : (e.target.value as BlendMode))}
+                className="h-7 rounded-md bg-neutral-100 px-1.5 text-xs text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11"
+              >
+                {now === "" && <option value="">여러 가지</option>}
+                {BLEND_MODES.map(([k, n]) => (
+                  <option key={k} value={k}>{n}</option>
+                ))}
+              </select>
+            </label>
+          );
+        })()}
         {onHref && (
           <span className="relative">
             <button

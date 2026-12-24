@@ -167,6 +167,16 @@ async function inlineImage(from: HTMLImageElement, to: HTMLImageElement, ratio: 
   }
 }
 
+async function toDataUrl(href: string): Promise<string> {
+  const b = await (await fetch(href)).blob();
+  return await new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = no;
+    r.readAsDataURL(b);
+  });
+}
+
 // ---------- 찍기 ----------
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -215,6 +225,11 @@ export async function shootBoard(board: HTMLElement, area: Area, opts: { dense: 
     const now = twin.querySelectorAll("img");
     const sharp = opts.sharp.get(el.dataset.boardItem ?? "");
     was.forEach((img, i) => now[i] && work.push(inlineImage(img, now[i], dense, sharp)));
+    // 🖼 도형 이미지 채우기 (SVG <image>): blob 주소는 그림 파일 밖에서 못 읽어서 안에 넣어요
+    twin.querySelectorAll("image").forEach((im) => {
+      const href = im.getAttribute("href");
+      if (href?.startsWith("blob:")) work.push(toDataUrl(href).then((d) => void im.setAttribute("href", d), () => im.removeAttribute("href")));
+    });
     copy.append(twin);
   }
   const [fonts] = await Promise.all([fontCss(board), ...work]);

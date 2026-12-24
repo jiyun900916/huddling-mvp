@@ -18,12 +18,12 @@ export const photoSize = (m: Spot, w: number, h: number) => {
 
 /** 사진 + 도형 → 마스크. 보이던 자리 그대로 */
 export function makeMask(pick: PickItem, shape: ShapeItem): PickItem {
-  const { x, y, w, h, rotate, z, opacity, flipX, flipY, group, kind, color, size, dash, fill, fillColor, noLine, sides, ratio: inner, lean, corners, radius, loops } = shape;
+  const { x, y, w, h, rotate, z, opacity, flipX, flipY, group, kind, color, size, dash, fill, fillColor, gradient, imageFill, noLine, sides, ratio: inner, lean, corners, radius, loops } = shape;
   const [sx, sy] = [sign(flipX), sign(flipY)];
   const [dx, dy] = turn(pick.x + pick.w / 2 - (x + w / 2), pick.y + pick.h / 2 - (y + h / 2), -rotate);
   const ratio = pick.w / pick.h;
   const mask: PickMask = {
-    shape: { kind, color, size, dash, fill, fillColor, noLine, sides, ratio: inner, lean, corners, radius, loops },
+    shape: { kind, color, size, dash, fill, fillColor, gradient, imageFill, noLine, sides, ratio: inner, lean, corners, radius, loops },
     dx: (dx * sx) / w,
     dy: (dy * sy) / h,
     k: pick.w / Math.max(w, h * ratio),

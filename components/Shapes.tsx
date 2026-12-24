@@ -1,4 +1,9 @@
 // ◇ 도형 (slices S43 · decisions D74 · D160): 선 · 네모 · 동그라미 · 마름모 · 사다리꼴 · 평행사변형 · 다각형 · 별
+import type { Pick } from "@/lib/types";
+import { channelTable, cropBox, isPlain, saturateOf } from "@/lib/adjust";
+import { NOISE_MATRIX, noiseFreq, shadowRgba, type Effects, type Shadow } from "@/lib/effects";
+import { useId } from "react";
+import { GradientArea, GradientDef } from "./GradientFill";
 import { isLine } from "@/lib/boardGeo";
 import type { ShapeItem, ShapeKind, ShapeStyle } from "@/lib/types";
 import { splitAlpha } from "@/lib/color";
@@ -36,8 +41,43 @@ export function ShapeIcon({ kind, className = "h-5 w-5" }: { kind: ShapeKind; cl
 }
 export const DEFAULT_SHAPE: ShapeStyle = { kind: "rect", color: INK_COLORS[1][0], size: 6 };
 
+/** ✨ 도형 그림자 필터 (lib/effects.ts) — 모양 그대로 · 퍼짐(spread)까지. -d = 바깥쪽 · -i = 안쪽 */
+function ShadowDefs({ id, fx }: { id: string; fx: Effects }) {
+  const grow = (s: Shadow, inner: boolean) => {
+    if (!s.spread) return null;
+    const dilate = inner ? s.spread < 0 : s.spread > 0; // 안쪽은 퍼질수록 안으로 (모양을 줄여요)
+    return <feMorphology in="SourceAlpha" operator={dilate ? "dilate" : "erode"} radius={Math.abs(s.spread)} result="a" />;
+  };
+  return (
+    <>
+      {fx.drop && (
+        <filter id={`${id}-d`} x="-100%" y="-100%" width="300%" height="300%" colorInterpolationFilters="sRGB">
+          {grow(fx.drop, false)}
+          <feOffset in={fx.drop.spread ? "a" : "SourceAlpha"} dx={fx.drop.x} dy={fx.drop.y} result="o" />
+          <feGaussianBlur in="o" stdDeviation={fx.drop.blur / 2} result="b" />
+          <feFlood floodColor={shadowRgba(fx.drop)} />
+          <feComposite in2="b" operator="in" result="s" />
+          <feMerge><feMergeNode in="s" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      )}
+      {fx.inner && (
+        <filter id={`${id}-i`} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+          {grow(fx.inner, true)}
+          <feOffset in={fx.inner.spread ? "a" : "SourceAlpha"} dx={fx.inner.x} dy={fx.inner.y} result="o" />
+          <feGaussianBlur in="o" stdDeviation={fx.inner.blur / 2} result="b" />
+          <feComposite in="SourceAlpha" in2="b" operator="out" result="hole" />
+          <feFlood floodColor={shadowRgba(fx.inner)} />
+          <feComposite in2="hole" operator="in" result="s" />
+          <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="s" /></feMerge>
+        </filter>
+      )}
+    </>
+  );
+}
+
 /** 도형 그림. 칸 크기 그대로 그려서 늘려도 선 굵기가 안 변해요. hit = 눌리는 넓은 투명 테두리 */
-export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius, sides, ratio, lean, corners, loops }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number }) {
+export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLine, w, h, hit, radius, sides, ratio, lean, corners, loops, gradient, fx, imageFill, imageUrl, imageRatio }: ShapeStyle & { w: number; h: number; hit?: boolean; radius?: number; fx?: Effects; imageUrl?: string | null; imageRatio?: number }) {
+  const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { hex: color, alpha } = splitAlpha(full); // 선의 불투명도 (화살촉과 겹친 자리가 진해지지 않게 묶어서, D82)
   const area = fillOf({ kind, color: full, size, fill, fillColor, loops });
   const line = { fill: "none", stroke: color, strokeWidth: size, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -60,8 +100,104 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
   };
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible" aria-hidden>
-      {area && body({ fill: area })}
+      {(fx?.drop || fx?.inner) && <defs><ShadowDefs id={gid} fx={fx} /></defs>}
+      {fx?.texture && (
+        <defs>
+          {/* 텍스처: 굽이치는 무늬로 가장자리를 밀어 거칠게 */}
+          <filter id={`${gid}-t`} x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency={0.25 / Math.max(1, fx.texture.size)} numOctaves="2" seed="7" />
+            <feDisplacementMap in="SourceGraphic" scale={fx.texture.strength} xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      )}
+      <g filter={fx?.texture ? `url(#${gid}-t)` : undefined}>
+      <g filter={fx?.drop ? `url(#${gid}-d)` : undefined}>
+      <g filter={fx?.inner ? `url(#${gid}-i)` : undefined}>
+      {area && imageFill && imageUrl && (
+        <>
+          <defs>
+            <clipPath id={`${gid}-m`}>{body({})}</clipPath>
+            {!isPlain(imageFill.adjust) && (
+              <filter id={`${gid}-a`} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+                <feComponentTransfer>
+                  <feFuncR type="table" tableValues={channelTable(imageFill.adjust!, 0)} />
+                  <feFuncG type="table" tableValues={channelTable(imageFill.adjust!, 1)} />
+                  <feFuncB type="table" tableValues={channelTable(imageFill.adjust!, 2)} />
+                </feComponentTransfer>
+                <feColorMatrix type="saturate" values={String(saturateOf(imageFill.adjust!))} />
+              </filter>
+            )}
+            {imageFill.fit === "tile" && (() => {
+              const tw = (w * (imageFill.tile ?? 25)) / 100;
+              const th = tw / (imageRatio || 1);
+              return (
+                <pattern id={`${gid}-p`} patternUnits="userSpaceOnUse" width={tw} height={th}>
+                  <image href={imageUrl} width={tw} height={th} preserveAspectRatio="none" />
+                </pattern>
+              );
+            })()}
+          </defs>
+          <g clipPath={`url(#${gid}-m)`} filter={isPlain(imageFill.adjust) ? undefined : `url(#${gid}-a)`}>
+            {imageFill.fit === "tile" ? (
+              <rect width={w} height={h} fill={`url(#${gid}-p)`} />
+            ) : imageFill.fit === "crop" ? (
+              (() => {
+                const b = cropBox(imageFill.crop, imageRatio ?? 1, w, h);
+                return <image href={imageUrl} x={b.x} y={b.y} width={b.w} height={b.h} preserveAspectRatio="none" />;
+              })()
+            ) : (
+              <image href={imageUrl} width={w} height={h} preserveAspectRatio={imageFill.fit === "fit" ? "xMidYMid meet" : "xMidYMid slice"} />
+            )}
+          </g>
+        </>
+      )}
+      {area && !imageFill && gradient && (gradient.kind === "linear" || gradient.kind === "radial") && (
+        <>
+          <defs><GradientDef id={gid} g={gradient} w={w} h={h} /></defs>
+          {body({ fill: `url(#${gid})` })}
+        </>
+      )}
+      {area && !imageFill && gradient && (gradient.kind === "angular" || gradient.kind === "diamond") && (
+        <>
+          <defs><clipPath id={`${gid}-c`}>{body({})}</clipPath></defs>
+          <g clipPath={`url(#${gid}-c)`}><GradientArea id={gid} g={gradient} w={w} h={h} /></g>
+        </>
+      )}
+      {area && !gradient && !imageFill && body({ fill: area })}
+      {area && imageFill && !imageUrl && body({ fill: "#E5E5E5" })}
+      {fx?.glass && (
+        <>
+          {/* 유리: 흰빛 + 왼위에서 비치는 가장자리 빛 (뒤 흐림은 보드 칸이 해요) */}
+          <defs>
+            <clipPath id={`${gid}-gc`}>{body({})}</clipPath>
+            <linearGradient id={`${gid}-gl`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fff" stopOpacity={fx.glass.light / 100} />
+              <stop offset="45%" stopColor="#fff" stopOpacity={fx.glass.light / 1000} />
+              <stop offset="100%" stopColor="#fff" stopOpacity={fx.glass.light / 250} />
+            </linearGradient>
+          </defs>
+          {body({ fill: `rgba(255,255,255,${fx.glass.tint / 100})` })}
+          <g clipPath={`url(#${gid}-gc)`}>{body({ fill: "none", stroke: `url(#${gid}-gl)`, strokeWidth: 3 })}</g>
+        </>
+      )}
+      {fx?.noise && (area || fx.glass) && (
+        <>
+          <defs>
+            <clipPath id={`${gid}-nc`}>{body({})}</clipPath>
+            <filter id={`${gid}-n`} x="0" y="0" width="1" height="1">
+              <feTurbulence type="fractalNoise" baseFrequency={noiseFreq(fx.noise)} numOctaves="3" stitchTiles="stitch" />
+              <feColorMatrix values={NOISE_MATRIX} />
+            </filter>
+          </defs>
+          <g clipPath={`url(#${gid}-nc)`} opacity={fx.noise.amount / 100}>
+            <rect width={w} height={h} filter={`url(#${gid}-n)`} style={{ mixBlendMode: "overlay" }} />
+          </g>
+        </>
+      )}
+      </g>
       {!noLine && <g opacity={alpha / 100}>{body({ ...line, strokeDasharray: dashOf(dash, size) })}</g>}
+      </g>
+      </g>
       {hit &&
         body({
           fill: area ? "transparent" : "none",
@@ -74,7 +210,8 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
 }
 
 /** 도형 고르기 · 고른 도형 바꾸기 (도구 막대와 위 막대가 같이 써요) */
-export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void }) {
+export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, onLive, onUpload }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void; photos?: Pick[]; onLive?: (patch: Partial<ShapeItem>) => void; onUpload?: (f: File) => void }) {
+  const box = value as Partial<ShapeItem>;
   const line = isLine(value.kind);
   // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (면이 있는 도형끼리 · 선 ↔ 화살표). 그리기 전에는 도구 막대 목록에서 골라요 (D160)
   const kinds = drawn && value.kind !== "free" ? SHAPE_GROUPS.flat().map(([k]) => k).filter((k) => isLine(k) === line) : [];
@@ -110,7 +247,7 @@ export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete }: { value
           <NoteColors ink size="h-6 w-6" base={INK_COLORS} value={value.color} what={(n) => `도형 색 ${n}`} tabIndex={tabIndex} onPick={(color) => onChange({ color })} />
         </div>
       ) : (
-        <PaintBar value={value} fillColor={fillOf(value)} base={INK_COLORS} tabIndex={tabIndex} onChange={onChange} />
+        <PaintBar grad photos={drawn ? photos : undefined} onLive={onLive} onUpload={onUpload} boxRatio={box.w && box.h ? box.w / box.h : 1} value={value} fillColor={fillOf(value)} base={INK_COLORS} tabIndex={tabIndex} onChange={onChange} />
       )}
     </div>
   );

@@ -63,15 +63,11 @@ export async function openMoru(page) {
   if (await b.isVisible().catch(() => false)) await b.click();
   else {
     // 처음엔 예시가 없어요: 둘러보기 칸에서 눌러 만들면 아래로 내려와요
-    const make = page.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ }); // 이름 = 보이는 글 + 예시 보기 (D278)
-    if (await make.isVisible().catch(() => false)) {
-      await make.click(); // 누르면 만든 뒤 바로 그 예시 화면으로 가요 (2026-12-24)
-      await page.waitForURL(/drawer/, { timeout: 90000 });
-      return;
-    }
+    // 🎞️ 먼저 둘러보기 (2026-12-25): 예시 선택 판에서 모루를 고르고 [이 예시 열기]
+    if (await openFromBrowse(page)) return;
     // 내 프로젝트가 있으면 예시는 [예시 둘러보기 ›] 한 줄 → 창에서 골라요 (2026-12-24 예시 입구 정리)
     const line = page.getByRole("button", { name: /^예시 둘러보기/ }).first();
-    const make0 = page.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ });
+    const make0 = page.getByRole("tab", { name: /^모루 커피 리뉴얼/ });
     await line.or(make0).first().waitFor({ timeout: 20000 }).catch(() => {}); // 새 저장소면 예시 칸이 조금 늦게 그려져요
     if (await line.isVisible().catch(() => false)) {
       await line.click();
@@ -87,6 +83,17 @@ export async function openMoru(page) {
     }
   }
   await page.waitForURL(/drawer/, { timeout: 60000 });
+}
+/** 첫 화면 둘러보기 칸에서 모루 커피 리뉴얼 열기 (없으면 false) */
+export async function openFromBrowse(page, name = /^모루 커피 리뉴얼/) {
+  const tab = page.getByRole("tab", { name });
+  if (!(await tab.first().waitFor({ timeout: 8000 }).then(() => true, () => false))) return false;
+  await tab.first().scrollIntoViewIfNeeded();
+  if ((await tab.first().getAttribute("aria-selected")) !== "true") await tab.first().click();
+  const go = page.getByRole("tabpanel").getByRole("link", { name: /이 예시 열기/ }).or(page.getByRole("tabpanel").getByRole("button", { name: /이 예시 열기/ }));
+  await go.first().click({ timeout: 90000 });
+  await page.waitForURL(/drawer/, { timeout: 90000 });
+  return true;
 }
 export async function openSamples(page) {
   const bar = page.locator("section#samples > button[aria-expanded='false']");
