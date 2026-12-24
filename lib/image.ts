@@ -20,7 +20,81 @@ export interface PreparedImage {
 }
 
 export function isImageFile(f: Blob | null | undefined): f is Blob {
-  return !!f && f.type.startsWith("image/") && !f.type.includes("svg");
+  return !!f && (f.type.startsWith("image/") || isSvg(f));
+}
+
+// 🖋️ SVG (2026-12-25 사용자: "로고 · 아이콘은 SVG로 많이 쓰는데 안 보이면 안 돼")
+// - 받을 때 그림(PNG)으로 바꿔 담아요 → 다른 그림처럼 카드 · 크게 보기 · 비슷한 그림 찾기가 돼요
+// - <img>로만 그려요: 이 방식은 SVG 속 코드(스크립트)를 돌리지 않고 바깥 주소도 부르지 않아요 (안전)
+// - 선 그림이라 작은 아이콘도 긴 쪽 SVG_SIDE px로 키워서 또렷하게 · 투명한 바탕은 그대로
+const SVG_SIDE = 1600; // [가정] 카드 · 크게 보기에 충분한 크기
+/** 그림판용 비트맵 — SVG도 돼요 (브라우저 createImageBitmap은 SVG를 못 읽어서) */
+export async function bitmapOf(blob: Blob): Promise<ImageBitmap> {
+  return createImageBitmap(isSvg(blob) ? await svgToPng(blob, 800) : blob);
+}
+export function isSvg(f: Blob): boolean {
+  return f.type.includes("svg") || (f instanceof File && /\.svg$/i.test(f.name));
+}
+/** 🧹 SVG 안전하게 정리: 코드(script) · 바깥 내용(foreignObject) · on… 이벤트 · 바깥 주소 링크를 빼요 — 모양은 그대로 */
+function cleanSvg(text: string): Document {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  const svg = doc.documentElement;
+  if (svg.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) throw new Error("SVG 파일을 읽지 못했어요.");
+  doc.querySelectorAll("script, foreignObject, iframe, object, embed").forEach((e) => e.remove());
+  doc.querySelectorAll("*").forEach((e) => {
+    for (const a of [...e.attributes]) {
+      const n = a.name.toLowerCase();
+      const v = a.value.trim().toLowerCase();
+      if (n.startsWith("on")) e.removeAttribute(a.name);
+      else if ((n === "href" || n.endsWith(":href")) && !(v.startsWith("#") || v.startsWith("data:image/"))) e.removeAttribute(a.name);
+      else if (v.includes("javascript:")) e.removeAttribute(a.name);
+    }
+  });
+  return doc;
+}
+/** 보관할 SVG 원본 (정리한 것) — 화면에서는 이걸 그려서 키워도 안 깨져요 */
+export async function cleanSvgBlob(file: Blob): Promise<Blob> {
+  return new Blob([new XMLSerializer().serializeToString(cleanSvg(await file.text()))], { type: "image/svg+xml" });
+}
+export async function svgToPng(file: Blob, side = SVG_SIDE): Promise<Blob> {
+  const doc = cleanSvg(await file.text());
+  const svg = doc.documentElement;
+  // 크기: width · height → 없으면 viewBox → 없으면 정사각
+  const num = (v: string | null) => (v && !v.trim().endsWith("%") ? parseFloat(v) : NaN);
+  const vb = (svg.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
+  let w = num(svg.getAttribute("width"));
+  let h = num(svg.getAttribute("height"));
+  if (!(w > 0 && h > 0)) {
+    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) [w, h] = [vb[2], vb[3]];
+    else [w, h] = [w > 0 ? w : h > 0 ? h : 512, h > 0 ? h : w > 0 ? w : 512];
+  }
+  const k = side / Math.max(w, h);
+  const W = Math.max(1, Math.round(w * k));
+  const H = Math.max(1, Math.round(h * k));
+  if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", String(W));
+  svg.setAttribute("height", String(H));
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    await new Promise<void>((ok, no) => {
+      img.onload = () => ok();
+      img.onerror = () => no(new Error("SVG 그림을 그리지 못했어요."));
+      img.src = url;
+    });
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("SVG 그림을 그리지 못했어요.");
+    ctx.drawImage(img, 0, 0, W, H);
+    const png = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+    if (!png) throw new Error("SVG 그림을 그리지 못했어요.");
+    return png;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 /** 밝은 투명 그림을 깔 어두운 바탕 */
@@ -58,7 +132,7 @@ const tones = new WeakMap<Blob, Promise<ClearTone | null>>();
 export function clearTone(blob: Blob): Promise<ClearTone | null> {
   let t = tones.get(blob);
   if (!t) {
-    t = createImageBitmap(blob)
+    t = bitmapOf(blob)
       .then((b) => {
         try {
           return sampleTone(b, b.width, b.height);
@@ -77,7 +151,7 @@ const lows = new WeakMap<Blob, Promise<boolean>>();
 export function bottomLight(blob: Blob): Promise<boolean> {
   let t = lows.get(blob);
   if (!t) {
-    t = createImageBitmap(blob)
+    t = bitmapOf(blob)
       .then((b) => {
         try {
           const c = document.createElement("canvas");
@@ -142,7 +216,7 @@ function draw(bitmap: ImageBitmap, w: number, h: number, cropH = h, back: string
 const LOOK = 8;
 export const LOOK_LEN = LOOK * LOOK * 6; // 글자 수. 길이가 다르면 예전 방식이라 다시 만들어요
 export async function lookHashOf(blob: Blob): Promise<string> {
-  const bitmap = await createImageBitmap(blob);
+  const bitmap = await bitmapOf(blob);
   try {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = LOOK;
@@ -212,6 +286,12 @@ function sizeOf(file: Blob): Promise<{ w: number; h: number } | null> {
 }
 
 export async function prepareImage(file: Blob): Promise<PreparedImage> {
+  if (isSvg(file)) {
+    // 🖋️ 원본은 SVG 그대로 (키워도 안 깨지게 · 2026-12-25 사용자) · 썸네일 · 지문 · 크기는 그림으로 바꾼 것에서
+    const hash = await sha256(file); // 같은 SVG는 같은 지문 (원래 파일 기준)
+    const png = await prepareImage(await svgToPng(file));
+    return { ...png, image: await cleanSvgBlob(file), imageHash: hash };
+  }
   const size = await sizeOf(file);
   if (size && size.w * size.h > MAX_PIXELS) throw new ImageTooBigError(`그림이 너무 큼 (${size.w}×${size.h}px)`);
   const bitmap = await createImageBitmap(file);

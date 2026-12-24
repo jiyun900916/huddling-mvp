@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { Pick } from "@/lib/types";
 import { liveBlob } from "@/lib/store";
 import { isDoc } from "./DocFile";
+import { bitmapOf } from "@/lib/image";
 
 export const DEFAULT_RATIO = 4 / 3; // 썸네일이 없거나 아직 모를 때
 
@@ -19,7 +20,7 @@ export function useRatios(picks: Pick[]) {
     for (const p of picks) {
       if (ratioCache.has(p.id) || !p.thumb || (p.width && p.height)) continue;
       liveBlob(p.thumb)
-        .then((b) => createImageBitmap(b))
+        .then((b) => bitmapOf(b))
         .then((b) => {
           ratioCache.set(p.id, b.width / b.height);
           b.close();

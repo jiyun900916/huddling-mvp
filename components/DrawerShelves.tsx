@@ -439,7 +439,9 @@ export default function DrawerShelves({
   highlightId,
   add,
   preview: previewAsked,
+  only,
 }: {
+  only?: string; // 🎞️ 이 프로젝트 줄 하나만 (대문 "선택된 예시" 칸 · SampleBrowse) — 제목 · 칩 · 숨김 없이
   add?: ReactNode; // ＋ 새 프로젝트 만들기 (홈)
   preview?: boolean; // 내 프로젝트가 없을 때: 제목을 "예시 프로젝트 미리보기"로 (D242 · 사용자)
   picks: Pick[];
@@ -562,6 +564,16 @@ export default function DrawerShelves({
   const shownSamples = sampleList.filter((d) => !isHidden(d));
   const shownSamplePicks = picks.filter((p) => p.drawerIds.some((id) => shownSamples.some((d) => d.id === id))).length;
   if (preview && !shownSamples.length) return null;
+  if (only) {
+    const one = shelves.find((x) => x.id === only);
+    if (!one) return null;
+    return (
+      <>
+        <Shelf {...one} showMemo={memoIds.includes(one.id)} onToggleMemo={toggleMemo} open={openIds.includes(one.id)} onToggle={toggle} highlightId={highlightId} onView={setViewing} />
+        {viewing?.image && <ImageViewer blob={viewing.image} alt={viewing.memo || "캡처"} pick={picks.find((p) => p.id === viewing.id) ?? viewing} pool={picks} onClose={() => setViewing(null)} />}
+      </>
+    );
+  }
 
   // 🧱 줄 보기 / 📔 묶음 보기 (S34) — 고른 보기는 기억해요
   const switcher = (

@@ -1,6 +1,7 @@
 // 🖼️ 보드를 이미지(PNG)로 (slices S32 · decisions D95)
 // 보드 화면을 그대로 베껴 → 그림 · 글꼴 · 모양(CSS)을 안에 다 넣은 SVG로 만들고 → 캔버스에 그려요.
 // SVG 안에서는 바깥 파일을 못 불러와서, 쓴 글꼴 조각까지 모두 글자(data URL)로 넣어야 해요.
+import { bitmapOf } from "./image";
 
 export interface Area {
   x: number;
@@ -145,7 +146,7 @@ async function inlineImage(from: HTMLImageElement, to: HTMLImageElement, ratio: 
     let [nw, nh] = [from.naturalWidth, from.naturalHeight];
     if (sharp) {
       try {
-        src = await createImageBitmap(sharp);
+        src = await bitmapOf(sharp);
         [nw, nh] = [src.width, src.height];
       } catch {
         // 원본을 못 읽으면 화면의 그림으로

@@ -36,7 +36,7 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", l
       // 캡처가 복사돼 있으면 이미지부터 (브라우저가 허락할 때만 돼요)
       if (navigator.clipboard.read) {
         for (const item of await navigator.clipboard.read()) {
-          const type = item.types.find((t) => t.startsWith("image/") && !t.includes("svg"));
+          const type = item.types.find((t) => t.startsWith("image/"));
           if (type) {
             const image = await item.getType(type);
             return done(() => onImage(image));

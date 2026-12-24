@@ -17,7 +17,7 @@ import FoundMore from "./FoundMore";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
 import NewProject, { NewProjectInline } from "./NewProject";
-import SampleTray from "./SampleTray";
+import SampleBrowse from "./SampleBrowse";
 import { MADE_KEY, START_KEY } from "./ResetDialog";
 const noSub = () => () => {};
 const madeBefore = () => {
@@ -366,6 +366,9 @@ export default function HomeScreen() {
     if (url) onUrl(url);
   };
 
+  // 🎞️ 먼저 둘러보기 (예시 선택 판 + 선택된 예시 칸 · 2026-12-25 · 예전 SampleTray 카드 8장 대신)
+  const sampleBrowse = picks ? <SampleBrowse picks={picks} drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} /> : null;
+  const browse = madeOnce || trayHidden ? null : sampleBrowse;
   return (
     <main
       className={`flex flex-1 flex-col items-center gap-6 ${PAGE_PAD} py-10 sm:py-16`}
@@ -449,7 +452,8 @@ export default function HomeScreen() {
         <section className="flex w-full flex-col items-center gap-5 text-center">
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
           <>
-            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={madeOnce || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." />
+            {browse}
             {/* 🎁 만들어 본 사람은 예시 입구 한 줄만 (흐름도 개선 3) · 처음 사람(대문)은 둘러보기 칸 그대로 */}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
           </>
@@ -466,7 +470,8 @@ export default function HomeScreen() {
             {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
           </div>
           <LandingMore />
-          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." />
+          {!trayHidden && sampleBrowse}
           {/* 숨긴 뒤 다시 켜는 길이 대문에도 있어야 해요 (2026-12-24 · 숨기면 되돌리기 말고는 길이 없었어요) */}
           {trayHidden && <SampleShowButton drawers={drawers} />}
         </>
@@ -552,18 +557,21 @@ export default function HomeScreen() {
         )
       ) : (
         <>
-          {landing && <LandingMore />}
+          {landing && !(noMine && browse) && <LandingMore />}
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>
-            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={madeOnce || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} />
+            {browse}
+            {landing && browse && <LandingMore />}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
             {madeOnce && <LandingFold />}
           </>
           )}
           {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}
           {/* D242: 보고 있는 예시는 여기 실제 목록처럼 보여요 (둘러보기 칸에서 고른 것만 · 숨긴 예시는 안 보여요) */}
-          <DrawerShelves picks={picks} drawers={drawers} preview={noMine} add={noMine ? undefined : <NewProject />} />
+          {/* 🎞️ 둘러보기 칸이 선택된 예시를 바로 보여 줘서, 그동안은 아래 "예시 프로젝트 미리보기"를 안 그려요 (2026-12-25) */}
+          {!(noMine && browse) && <DrawerShelves picks={picks} drawers={drawers} preview={noMine} add={noMine ? undefined : <NewProject />} />}
         </>
       )}
 

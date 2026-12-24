@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>시안 · 먼저 둘러보기 목록-상세</title>
+<!-- 2026-12-25 시안: 사용자가 보낸 화면의 "왼쪽 목록 · 오른쪽 내용" 짜임만 빌려 옴. 그림은 리픽 예시 원본(public/samples)을 불러와요 -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif; color: #171717; background: #fff; word-break: keep-all; }
+  .ink { color: #1E2B45; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid #f1f1f1; }
+  .logo { font-weight: 800; font-size: 26px; letter-spacing: -0.5px; }
+  .logo b { color: #1E2B45; }
+  .save { font-size: 12px; color: #737373; }
+  .save i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 6px; }
+  .hero { text-align: center; padding: 64px 20px 28px; }
+  .hero h1 { font-size: 46px; font-weight: 800; letter-spacing: -1.5px; }
+  .hero h1 mark { background: linear-gradient(transparent 55%, #FDE68A 55%); color: inherit; }
+  .hero p { margin-top: 10px; color: #525252; font-size: 16px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 56px; }
+  /* 새 프로젝트: 한 줄 */
+  .newbar { display: flex; align-items: center; gap: 12px; margin: 8px auto 28px; max-width: 760px; }
+  .newbar label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .newbar .in { flex: 1; height: 44px; border: 1px solid #d4d4d4; border-radius: 10px; padding: 0 14px; display: flex; align-items: center; color: #a3a3a3; font-size: 14px; }
+  .btn { height: 44px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn.navy { background: #1E2B45; color: #fff; }
+  .btn.grey { background: #f5f5f5; color: #404040; }
+  .newbar small { font-size: 12px; color: #a3a3a3; white-space: nowrap; }
+  /* 둘러보기 상자 */
+  .browse > *, .shelf > *, .detail > *, .icards > * { min-width: 0; }
+  .browse { border: 1px solid #e5e5e5; border-radius: 20px; overflow: hidden; display: grid; grid-template-columns: 268px 1fr; }
+  .list { border-right: 1px solid #e8ebf0; padding: 14px 0 14px 10px; }
+  .list h2 { font-size: 15px; font-weight: 700; padding: 4px 10px 2px; }
+  .list .sub { font-size: 12px; color: #737373; padding: 0 10px 10px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px 0 0 12px; min-height: 48px; margin-right: -1px; position: relative; }
+  .row img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #f5f5f5; flex-shrink: 0; }
+  .row .t { font-size: 14px; font-weight: 600; color: #262626; }
+  .row .m { font-size: 12px; color: #737373; margin-top: 2px; }
+  .row.on { background: #F3F6FB; box-shadow: inset 3px 0 0 #1E2B45; }
+  .row.on .t { color: #1E2B45; }
+  .row .go { margin-left: auto; color: #1E2B45; font-size: 18px; opacity: 0; }
+  .row.on .go { opacity: 1; }
+  /* 오른쪽 내용 */
+  .detail { padding: 20px 24px; background: #F3F6FB; display: flex; flex-direction: column; }
+  .dhead { display: flex; align-items: center; gap: 10px; }
+  .dhead h3 { font-size: 20px; font-weight: 700; }
+  .chip { font-size: 12px; border: 1px solid #d4d4d4; border-radius: 999px; padding: 2px 9px; color: #525252; }
+  .state { font-size: 13px; color: #7c3aed; }
+  .dhead .sp { flex: 1; }
+  .ddesc { font-size: 13px; color: #737373; margin: 6px 0 16px; }
+  .shelf { display: grid; grid-template-columns: 150px 1fr; gap: 10px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .can { background: #CBD7EC; border-radius: 12px; display: flex; align-items: flex-end; padding: 10px; }
+  .can .card { background: #fff; border-radius: 10px; padding: 10px; font-size: 12px; width: 100%; }
+  .can .card b { display: block; font-size: 13px; margin-bottom: 6px; }
+  .can .card span { display: block; color: #737373; margin-top: 2px; }
+  .strip { position: relative; border-radius: 10px; padding: 14px 8px; background: #f3f4f6; }
+  .strip::before, .strip::after { content: ""; position: absolute; left: 8px; right: 8px; height: 6px; background: radial-gradient(circle at 5px 3px, #fff 2.2px, transparent 2.6px) 0 0/14px 6px repeat-x; }
+  .strip::before { top: 4px; } .strip::after { bottom: 4px; }
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .tiles img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; background: #fff; }
+  .memo { position: relative; }
+  .memo em { position: absolute; left: 0; right: 0; bottom: 0; font-style: normal; font-size: 11px; font-weight: 600; color: #fff; padding: 14px 6px 5px; border-radius: 0 0 6px 6px; background: linear-gradient(transparent, rgba(0,0,0,.65)); line-height: 1.3; }
+  .inside { margin-top: 16px; }
+  .inside h4 { font-size: 13px; font-weight: 700; color: #404040; margin-bottom: 8px; }
+  .icards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .icard { background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .icard .pv { height: 120px; border-radius: 8px; overflow: hidden; background: #f5f5f5; position: relative; }
+  .icard .pv > img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+  .icard b { display: block; font-size: 13px; margin-top: 8px; }
+  .icard span { font-size: 12px; color: #737373; }
+  .hist { display: flex; flex-direction: column; gap: 6px; padding: 10px; height: 100%; background: #fafafa; }
+  .hist div { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #525252; }
+  .hist img { width: 30px; height: 30px; border-radius: 4px; object-fit: cover; }
+  .hist i { font-style: normal; color: #a3a3a3; margin-left: auto; }
+  .gantt { padding: 12px 10px; display: flex; flex-direction: column; gap: 7px; height: 100%; background: #fafafa; position: relative; }
+  .gantt div { height: 9px; border-radius: 5px; }
+  .gantt .today { position: absolute; top: 6px; bottom: 6px; width: 2px; background: #1E2B45; border-radius: 1px; }
+  .foot { margin-top: auto; padding-top: 18px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #737373; }
+  .note { position: absolute; font: 600 13px/1.4 Pretendard, system-ui, sans-serif; color: #fff; background: #E0485A; border-radius: 10px; padding: 6px 10px; }
+  .note::after { content: ""; position: absolute; width: 10px; height: 10px; background: #E0485A; transform: rotate(45deg); }
+  .pcmock { position: relative; }
+  /* 폰 */
+  body.phone .wrap { padding: 0 16px; }
+  body.phone .hero { padding: 36px 16px 18px; }
+  body.phone .hero h1 { font-size: 30px; }
+  body.phone .hero p { font-size: 14px; }
+  body.phone .newbar { flex-wrap: wrap; }
+  body.phone .newbar small { display: none; }
+  body.phone .browse { grid-template-columns: 1fr; min-height: 0; }
+  body.phone .list { border-right: 0; padding: 12px 0 0; }
+  body.phone .list h2, body.phone .list .sub { padding-left: 14px; }
+  body.phone .tabs { display: flex; gap: 6px; overflow: hidden; padding: 0 12px; }
+  body.phone .tab { display: flex; align-items: center; gap: 8px; height: 52px; border-radius: 12px 12px 0 0; padding: 0 14px 0 4px; font-size: 13px; color: #525252; white-space: nowrap; flex-shrink: 0; }
+  body.phone .tab img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+  body.phone .tab.on { background: #F3F6FB; box-shadow: inset 0 -3px 0 #1E2B45; color: #1E2B45; font-weight: 700; }
+  body.phone .rows { display: none; }
+  body:not(.phone) .tabs { display: none; }
+  body.phone .detail { padding: 16px 14px; }
+  body.phone .dhead h3 { font-size: 17px; }
+  body.phone .shelf { grid-template-columns: 44px 1fr; padding: 8px; }
+  body.phone .strip { padding: 12px 6px; }
+  body.phone .can { align-items: center; justify-content: center; padding: 6px; }
+  body.phone .can .card { display: none; }
+  body.phone .can .v { display: block; writing-mode: vertical-rl; font-size: 12px; font-weight: 700; color: #1E2B45; letter-spacing: .08em; }
+  body:not(.phone) .can .v { display: none; }
+  body.phone .tiles { grid-template-columns: repeat(3, 1fr); }
+  body.phone .tiles .x { display: none; }
+  body.phone .dbtns { display: flex; gap: 8px; margin-top: 14px; }
+  body.phone .dbtns .btn { flex: 1; justify-content: center; }
+  body.phone .dhead .btn { display: none; }
+  body:not(.phone) .dbtns { display: none; }
+  body.phone .icards { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  body.phone .icard { padding: 6px; }
+  body.phone .icard .pv { height: 64px; }
+  body.phone .icard span, body.phone .hist div { display: none; }
+  body.phone .hist img { width: 22px; height: 22px; }
+  body.phone .hist { flex-direction: row; gap: 4px; padding: 6px; align-items: center; justify-content: space-around; }
+  body.phone .hist div { gap: 0; }
+  body.phone .hist div:nth-child(-n+3) { display: flex; }
+  body.phone .hist div { font-size: 0; }
+  body.phone .row.on { box-shadow: none; }
+  body.phone .gantt { gap: 5px; padding: 8px 6px; }
+  body.phone .gantt div { height: 6px; }
+</style>
+</head>
+<body>
+<header class="top"><span class="logo"><b>R</b> Repick</span><span class="save"><i></i>이 브라우저에만 저장</span></header>
+<section class="hero"><h1>그 자료, <mark>한마디면</mark> 찾아요.</h1><p>이미지 · 문서 · 링크를 프로젝트별로 모아 두고 한마디로 찾아요.</p></section>
+<div class="wrap">
+  <div class="newbar"><label>새 프로젝트</label><div class="in">예: 브랜드 리뉴얼</div><span class="btn navy">만들기</span><small>자료는 나중에 넣어도 돼요</small></div>
+  <div class="pcmock">
+  <div class="browse">
+    <aside class="list">
+      <h2>먼저 둘러보기</h2>
+      <p class="sub"><span id="hint">예시 8개 · 고르면 오른쪽에 바로 보여요</span></p>
+      <div class="rows" id="rows"></div>
+      <div class="tabs" id="tabs"></div>
+    </aside>
+    <section class="detail" id="detail"></section>
+  </div>
+  </div>
+</div>
+<script>
+const S = "http://localhost:3001/samples/";
+const D = {
+  moru: ["모루 커피 리뉴얼", "수정 중", 27, "10.webp", "#CBD7EC", "동네 카페 로고 · 라벨 · 메뉴판 리뉴얼", ["01", "06", "02", "03", "04", "05", "07", "08", "09", "10", "11", "12"], ["매장 외관", "매장 내부 타일", "추출 컷 톤 좋음", "지금 원두 파우치", "컵에도 같은 로고", "크라프트+딥그린", "A안 글자만", "B안 해+세리프", "해 폭 180으로", "로고 확정", "작은 해 심볼", "브랜드 4색"], [["07", "A안 글자만", "12.11"], ["08", "B안 해 + 세리프", "12.15"], ["10", "로고 확정", "오늘"]], [["#d9cbb8", 0, 12], ["#a8d8c5", 14, 30], ["#f4b98f", 46, 18], ["#c9b8ef", 50, 20], ["#b8c9e8", 76, 22]]],
+  objet: ["오브제 리빙 스토어", "검토 중", 20, "09.webp", "#E7DCCB", "소품 쇼핑몰 홈 · 상품 목록 · 상세", ["01", "06", "02", "03", "04", "05", "07", "08", "09", "10", "11", "12"], ["대표 상품 저그", "거실 연출 컷", "담요 올리브색", "오크 스툴 결", "조명 켠 컷", "유리컵 톤 낮추기", "홈 A 공간 먼저", "홈 B 제품 먼저", "저그 가격+버튼", "추천 상품 4개", "저그 상세", "담요 상세"], [["07", "홈 A 공간 먼저", "12.10"], ["08", "홈 B 제품 먼저", "12.14"], ["09", "저그 가격 + 버튼", "오늘"]], [["#d9cbb8", 0, 10], ["#a8d8c5", 12, 28], ["#c9b8ef", 40, 18], ["#f4b98f", 58, 10], ["#f4a68f", 70, 8], ["#b8c9e8", 80, 18]]],
+  tide: ["바닷빛 문화축제", "마무리 중", 26, "card.webp", "#BFE3EA", "", [], []],
+  bun: ["소금빵 가게 오픈", "진행 중", 10, "08.webp", "#F2D6CF", "", [], []],
+  room: ["6평 원룸 인테리어", "마무리 중", 10, "03.webp", "#D3DCF4", "", [], []],
+  vow: ["정원 스몰웨딩", "진행 중", 10, "05.webp", "#DCE6D5", "", [], []],
+  ongyeol: ["온결 스킨케어", "시작 전", 8, "card.webp", "#DCE6D5", "", [], []],
+  yeobaek: ["여백 매거진", "완료", 19, "08.webp", "#EBDDD5", "", [], []],
+};
+const q = new URLSearchParams(location.search);
+const sel = q.get("sel") || "moru", memo = q.has("memo");
+if (q.has("phone")) document.body.classList.add("phone");
+const keys = Object.keys(D);
+if (document.body.classList.contains("phone")) document.getElementById("hint").textContent = "예시 8개 · 고르면 아래에 바로 보여요";
+document.getElementById("rows").innerHTML = keys.map((k) => `<div class="row ${k === sel ? "on" : ""}"><img src="${S}${k}/${D[k][3]}"><div><div class="t">${D[k][0]}</div><div class="m">${D[k][1]} · 자료 ${D[k][2]}개</div></div><span class="go">›</span></div>`).join("");
+const tabOrder = [sel, ...keys.filter((k) => k !== sel)];
+document.getElementById("tabs").innerHTML = tabOrder.map((k) => `<div class="tab ${k === sel ? "on" : ""}"><img src="${S}${k}/${D[k][3]}">${D[k][0]}</div>`).join("");
+const d = D[sel];
+document.getElementById("detail").innerHTML = `
+  <div class="dhead"><h3>${d[0]}</h3><span class="chip">예시</span><span class="state">✎ ${d[1]}</span><span class="sp"></span>
+    <span class="btn grey">▤ ${memo ? "메모 숨기기" : "메모 보기"}</span><span class="btn navy">이 예시 열기 ›</span></div>
+  <p class="ddesc">${d[5]} · 자료 ${d[2]}개</p>
+  <div class="shelf"><div class="can"><span class="v">${d[0]}</span><div class="card"><b>예시 · ${d[0]}</b><span>상태 ${d[1]}</span><span>기간 12.09 – 01.05</span></div></div>
+    <div class="strip"><div class="tiles">${d[6].map((f, i) => `<div class="memo ${i >= 6 ? "x" : ""}"><img src="${S}${sel}/${f}.webp">${memo ? `<em>${d[7][i]}</em>` : ""}</div>`).join("")}</div></div></div>
+  <div class="inside"><h4>이 예시 안에서</h4><div class="icards">
+    <div class="icard"><div class="pv"><img src="http://localhost:3001/videos/board-compare.jpg"></div><b>보드</b><span>시안을 나란히 놓고 비교</span></div>
+    <div class="icard"><div class="pv"><div class="hist">${d[8].map(([f, t, w]) => `<div><img src="${S}${sel}/${f}.webp">${t}<i>${w}</i></div>`).join("")}</div></div><b>시안 기록</b><span>무엇이 언제 바뀌었는지</span></div>
+    <div class="icard"><div class="pv"><div class="gantt">${d[9].map(([c, a, b]) => `<div style="background:${c};margin-left:${a}%;width:${b}%"></div>`).join("")}<span class="today" style="left:62%"></span></div></div><b>일정</b><span>할 일 ${d[9].length}개 · 오늘 표시</span></div>
+  </div></div>
+  <div class="dbtns"><span class="btn grey">▤ ${memo ? "메모 숨기기" : "메모 보기"}</span><span class="btn navy">이 예시 열기 ›</span></div>
+  <p class="foot">${document.body.classList.contains("phone") ? "위에서" : "왼쪽에서"} 다른 예시를 고르면 여기만 바뀌어요 · [이 예시 열기]를 누르면 내 홈에도 담겨요</p>`;
+// 설명 말풍선 (시안에만)
+const tag = q.get("tag");
+if (tag) {
+  const n = document.createElement("div"); n.className = "note"; n.textContent = tag;
+  const at = q.get("at").split(",").map(Number); n.style.left = at[0] + "px"; n.style.top = at[1] + "px";
+  document.querySelector(".pcmock").appendChild(n);
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 // 사진의 뜻은 몰라요. 색과 이름만 봐요.
 
 import type { BoardItem, Pick, StyleFont, SampleOrigin, StyleImage, TextItem } from "./types";
-import { toneOf } from "./image";
+import { bitmapOf, toneOf } from "./image";
 
 export const PHOTO_COLORS = 4;
 const MERGE = 14; // 사진 색끼리 이만큼 가까우면 한 색으로 (Lab 거리) [가정 — 만들며 조정]
@@ -46,7 +46,7 @@ const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], 
 
 /** 사진에서 많이 쓰인 색 (많은 것부터, 비슷한 색은 하나로) */
 export async function photoColors(blob: Blob, max = 8): Promise<{ hex: string; n: number }[]> {
-  const bmp = await createImageBitmap(blob);
+  const bmp = await bitmapOf(blob);
   const S = 56;
   const k = Math.min(1, S / Math.max(bmp.width, bmp.height));
   const w = Math.max(1, Math.round(bmp.width * k));
@@ -183,7 +183,7 @@ export const looksLogo = (p: Pick, label: string) => LOGO.test([label, p.memo, p
 /** 대표 이미지: 작게 줄여서 따로 담아 둬요 (원본을 지워도 남게) */
 export async function styleImageOf(blob: Blob, pickId: string, logo: boolean, origin?: SampleOrigin): Promise<StyleImage | null> {
   try {
-    const bmp = await createImageBitmap(blob);
+    const bmp = await bitmapOf(blob);
     const S = 640;
     const k = Math.min(1, S / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * k));
