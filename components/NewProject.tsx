@@ -192,10 +192,10 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
   }
   const count = (k: IconName) => items.filter((it) => it.icon === k).length;
   return (
-    <div className={`grid w-full gap-3 ${aside ? `${PAGE} sm:grid-cols-[minmax(0,1fr)_minmax(20rem,0.6fr)]` : "max-w-2xl"}`}>
+    <div className={`grid w-full gap-10 pt-2 sm:gap-0 ${aside ? `${PAGE} sm:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]` : "max-w-2xl"}`}>
     <section
       aria-label="새 프로젝트 만들기"
-      className="flex min-w-0 flex-col gap-5 rounded-xl border border-neutral-200 bg-white p-4 text-left sm:p-6"
+      className={`flex min-w-0 flex-col gap-5 text-left ${aside ? "sm:pr-10" : ""}`}
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
@@ -216,7 +216,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
         />
         <LenHint value={name} kind="title" />
       </div>
-      <div className="@container flex flex-1 flex-col gap-2">
+      <div className="@container flex flex-col gap-2">
         <p className="text-sm font-medium">
           자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
         </p>
@@ -251,7 +251,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
         </p>
       )}
       {/* 만들기는 칸 맨 아래 (옆 둘러보기 칸과 높이가 달라도 빈 곳이 버튼 아래에 남지 않게) */}
-      <div className="mt-auto flex justify-end border-t border-neutral-100 pt-4">
+      <div className="flex justify-end">
         <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} className={`${BTN_MAIN} max-sm:w-full`}>
           {busy ? "만드는 중…" : "만들기"}
         </button>

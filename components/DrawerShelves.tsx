@@ -22,6 +22,7 @@ import ImageViewer from "./ImageViewer";
 import Loading from "./Loading";
 import { ToolIcon, ToolWord } from "./ToolSelect";
 import { CAN_GRAY, FilmCanister, FilmEdge, FilmStrip } from "./Film";
+import { IntroAgainButton } from "./FilmIntro";
 import { LabelPhoto, ProjectInfoEditor, canInfoOf, canShow, labelPhotoOf } from "./ProjectInfo";
 import NoneYet from "./NoneYet";
 import { PinButton, ShelfCount, StageFilter, keepStage, shelfTool, type ShelfData } from "./ShelfParts";
@@ -219,6 +220,8 @@ function Shelf({
                 <ShelfCount total={picks.length} kept={kept.length} stage={stage} />
               </Link>
               {drawer.sample && <SampleBadge />}
+              {/* 🎞️ ② 예시 줄에만: 처음 안내 다시 보기 (2026-12-24 사용자 "다시 보고 싶을 수도") */}
+              {drawer.sample && <IntroAgainButton drawerId={id} name={name} />}
               <PinButton drawer={drawer} />
               {/* ✏️ 펼치면 필름통이 숨으니 연필을 이름 옆에 (D137) */}
               {open && !none && (
@@ -698,7 +701,7 @@ export default function DrawerShelves({
         {switcher}
         {noneFound}
         {/* 드로어 바로가기 칩: 누르면 그 드로어로 내려가요 */}
-        {chipDrawers.length >= 2 && (
+        {chipDrawers.length >= 2 && !preview && ( // 덜어내기 (V4): 미리보기일 땐 위 둘러보기 카드가 같은 일을 해요
           <nav
             aria-label="프로젝트 바로가기"
             className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -723,7 +726,7 @@ export default function DrawerShelves({
       {allHiddenNote}
       {shelves.filter((x) => !isHidden(x.drawer)).map((s) => (
         <Fragment key={s.id}>
-        {s.id === firstSample && (
+        {s.id === firstSample && !preview && ( // 미리보기 제목이 이미 "예시"라 겹쳐요
           <div id="samples-mine" className="-mb-4 flex scroll-mt-20 items-center gap-3 pt-2">
             <h2 className="text-base font-bold text-neutral-500">체험 중인 예시</h2>
             <span className="text-sm text-neutral-500">둘러보기용이에요 · 지워도 괜찮아요</span>

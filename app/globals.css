@@ -33,6 +33,10 @@ body {
   overflow-wrap: break-word;
 }
 
+/* 🎞️ 처음 안내 (FilmIntro): 단계마다 막대가 차오르고 · 가짜 화살표가 누르는 척 */
+@keyframes intro-fill { from { width: 0; } to { width: 100%; } }
+@keyframes intro-tap { 0% { transform: scale(0.4); opacity: 0.7; } 100% { transform: scale(1.8); opacity: 0; } }
+
 /* ⏳ 불러오는 중 (D119) — 회색 칸 위로 빛이 지나가요. 사진은 다 읽으면 부드럽게 나타나요 */
 @keyframes loading-move {
   from { background-position: 150% 0; }

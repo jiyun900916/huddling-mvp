@@ -41,14 +41,14 @@ export default function StorageNote({ busy, onBackup }: { busy: boolean; onBacku
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="체험 중 · 이 브라우저에만 저장돼요. 눌러서 자세히 보기"
+        aria-label="이 브라우저에만 저장. 눌러서 자세히 보기"
         title="어디에 저장되나요?"
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-8 max-w-full items-center truncate rounded-full px-2 hover:bg-neutral-100 hover:text-neutral-800 max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
       >
         <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 max-sm:mr-0 max-sm:h-2 max-sm:w-2" />
         <span className="truncate max-sm:sr-only">
-          체험 중<span className="hidden sm:inline"> · 이 브라우저에만 저장돼요</span>
+          <span className="hidden sm:inline">이 브라우저에만 저장</span>
         </span>
       </button>
       {open && (

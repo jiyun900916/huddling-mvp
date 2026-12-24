@@ -19,17 +19,17 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
   const docRef = useRef<HTMLInputElement>(null);
   // D241: 회색 면 → 흰 바탕 + 선 (design.md 6-1 · 7번). 링크 · 이미지 · 문서는 아이콘과 한 줄 설명으로 나눠요
   const card = `flex items-center rounded-lg border border-neutral-200 bg-white outline-none hover:border-neutral-400 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-900 ${
-    list ? "group min-h-14 w-full gap-3 px-3 py-2 text-left min-[1100px]:@min-[38rem]:flex-col min-[1100px]:@min-[38rem]:justify-center min-[1100px]:@min-[38rem]:gap-2.5 min-[1100px]:@min-[38rem]:px-4 min-[1100px]:@min-[38rem]:min-h-36 min-[1100px]:@min-[38rem]:py-4 min-[1100px]:@min-[38rem]:text-center" : big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
+    list ? "group min-h-14 w-full gap-3 px-3 py-2 text-left" : big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
   }`;
   const face = (icon: "link" | "image" | "camera" | "doc", name: ReactNode, sub: ReactNode, pc = "") =>
     list ? (
       <>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-lg text-neutral-700 min-[1100px]:@min-[38rem]:h-12 min-[1100px]:@min-[38rem]:w-12 min-[1100px]:@min-[38rem]:text-2xl min-[1600px]:@min-[38rem]:h-14 min-[1600px]:@min-[38rem]:w-14 min-[1600px]:@min-[38rem]:text-[30px]">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-lg text-neutral-700">
           <Icon name={icon} />
         </span>
-        <span className="min-w-0 flex-1 min-[1100px]:@min-[38rem]:w-full min-[1100px]:@min-[38rem]:flex-none">
-          <span className="block truncate text-sm font-medium text-neutral-900 min-[1100px]:@min-[38rem]:whitespace-normal min-[1100px]:@min-[38rem]:text-base min-[1600px]:@min-[38rem]:text-lg">{name}</span>
-          <span className="mt-0.5 block truncate text-[13px] leading-snug text-neutral-600 min-[1100px]:@min-[38rem]:whitespace-normal min-[1600px]:@min-[38rem]:text-sm">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-neutral-900">{name}</span>
+          <span className="mt-0.5 block truncate text-[13px] leading-snug text-neutral-600">
             {sub}
             <span className="whitespace-nowrap max-sm:hidden">{pc}</span>
           </span>
@@ -55,7 +55,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
 
   // 목록 모양: 데스크톱 · 13인치 노트북(화면 1100px 이상)이고 담은 칸이 38rem 넘게 넓으면 가로 3칸. 태블릿 · 폰은 모두 세로 목록 (사용자 결정) — 칸마다 아이콘 위 · 제목 · 설명 가운데, ＋는 빼요. 남는 세로 공간까지 채워요(만들기 위 빈 곳 없게). 글씨: 제목 16px · 설명 13px neutral-600, 아이콘 48px 칸 (접근성 3-6). 1600px 이상: 제목 18 · 설명 14 · 아이콘 56px 칸 좁으면 세로 한 줄 목록 (D279)
   return (
-    <div data-addways className={`grid w-full gap-2 ${list ? "grid-cols-1 min-[1100px]:@min-[38rem]:flex-1 min-[1100px]:@min-[38rem]:grid-cols-3" : big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
+    <div data-addways className={`grid w-full gap-2 ${list ? "grid-cols-1 min-[1100px]:@min-[38rem]:grid-cols-3" : big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
       <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} ${list ? "" : "pointer-coarse:order-last"}`} helpClass={list ? "col-span-full" : big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
         {face("link", "링크·캡처 붙여넣기", list ? "주소나 캡처를 복사해서 그대로" : "주소를 복사해서 그대로", " · Ctrl+V")}
       </PasteItem>

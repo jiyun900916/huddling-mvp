@@ -125,7 +125,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
             </div>
           )}
           {onRestore && (
-            <button type="button" onClick={() => { setOpen(false); onRestore(); }} className={`${line} sm:hidden`}>
+            <button type="button" onClick={() => { setOpen(false); onRestore(); }} className={line}>
               <Icon name="inbox" />
               <span className="flex-1">백업 불러오기</span>
             </button>

@@ -2677,7 +2677,7 @@ export default function Board({
   const focusDone = useRef<string | null>(null);
   useEffect(() => {
     if (!focus || !saved || !fit || focusDone.current === focus) return;
-    const it = items.find((x) => x.id === focus);
+    const it = items.find((x) => x.id === focus) ?? items.find((x) => x.type === "pick" && x.pickId === focus); // 크게 보기 [보드에서 보기]는 자료 id로 와요 (흐름도 개선 5)
     const talk = it ? null : talks.find((t) => t.id === focus);
     const on = talk?.on ? items.find((x) => x.id === talk.on) : null;
     const box = it ? hullOf(it) : on ? hullOf(on) : talk ? { x: talk.x - 80, y: talk.y - 80, w: 160, h: 160 } : null;

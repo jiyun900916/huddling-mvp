@@ -200,7 +200,7 @@ export function canLineOf(drawer: Drawer, count: number) {
   const status = on("status") && drawer.status;
   const left = [
     status && (
-      <span key="s" title="진행 상태" className="inline-flex shrink-0 items-center gap-1.5 font-medium" style={{ color: stateTextColor(status) }}>
+      <span key="s" title="진행 상태" className="inline-flex shrink-0 items-center gap-1.5 text-neutral-600">{/* 덜어내기 (V4): 색은 점에만, 글자는 회색 */}
         <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: stateTextColor(status) }} />
         {stateName(status)}
       </span>

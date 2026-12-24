@@ -112,7 +112,7 @@ for (const n of names) {
     await open(); await hit(page.getByRole("button", { name: "도형 목록" })); await W(); await hit(page.getByRole("menuitemradio", { name: "다각형" })); await W();
     // 레이어 단추 아래 · 도구 막대 위에 다 보이는 사진 하나
     // 폰은 예시 보드 배치에 따라 첫 화면에 다 보이는 사진이 없을 수 있어요 → 조금씩 내려서 다시 찾아요
-    const find = () => page.evaluate(() => { const v = document.querySelector('[role=region][aria-label="보드"]').getBoundingClientRect(); return [...document.querySelectorAll('[data-board-type="pick"]')].findIndex((e) => { const b = e.getBoundingClientRect(); return e.querySelector("img") && b.width > 25 && b.height > 25 && b.top > v.top + 50 && b.left > v.left && b.right < v.right && b.bottom < innerHeight - 160; }); });
+    const find = () => page.evaluate(() => { const v = document.querySelector('[role=region][aria-label="보드"]').getBoundingClientRect(); return [...document.querySelectorAll('[data-board-type="pick"]')].findIndex((e) => { const b = e.getBoundingClientRect(); return e.querySelector("img") && b.width > 25 && b.height > 25 && b.top > v.top + 50 && b.left > v.left && b.right < v.right && b.bottom < innerHeight - 140; }); }); // 도구 막대(아래 약 70px) 위 · 예시 안내 줄이 단추로 조금 높아져서 160 → 140 (2026-12-24)
     let spot = await find(); for (let k = 0; spot < 0 && k < 4; k++) { await page.evaluate(() => scrollBy(0, 160)); await W(400); spot = await find(); }
     must(spot >= 0, "보이는 사진이 없어요"); const photo = T("pick").nth(spot), q = await photo.boundingBox();
     await page.mouse.move(q.x + 6, q.y + 6); await page.mouse.down(); await page.mouse.move(q.x + q.width - 6, q.y + q.height - 6, { steps: 6 }); await page.mouse.up(); await W(700); await later();
@@ -121,7 +121,9 @@ for (const n of names) {
     await page.getByRole("button", { name: "마스크", exact: true }).click(); await W(); must((await T("shape").count()) === n0, "마스크가 안 씌워졌어요");
     await page.getByRole("button", { name: "마스크 풀기" }).click(); await W(); must((await T("shape").count()) === n0 + 1, "마스크가 안 풀려요");
     await end.click(); await W(); const s = await T("shape").last().boundingBox();
-    await (phone ? page.touchscreen.tap(s.x + s.width / 2, s.y + 4) : page.mouse.click(s.x + s.width / 2, s.y + 4)); await W(); must(await end.isVisible(), "편집 전에 도형이 안 골라져요");
+    // 폰은 길게 눌러 골라요 (D303: 짧게 누르면 원래 하던 일) → 누른 채 0.7초
+    if (phone) { await page.mouse.move(s.x + s.width / 2, s.y + 4); await page.mouse.down(); await W(700); await page.mouse.up(); } else await page.mouse.click(s.x + s.width / 2, s.y + 4);
+    await W(); must(await end.isVisible(), "편집 전에 도형이 안 골라져요");
     await hit(T("shape").last().getByRole("button", { name: /삭제$/ })); await W(); must((await T("shape").count()) === n0, "× 로 안 지워져요");
     await page.keyboard.press("Control+z"); await W(); must((await T("shape").count()) === n0 + 1, "되돌리기가 안 돼요");
     await page.keyboard.press("Escape"); await page.keyboard.press("e"); await W(); const e = await T("shape").last().boundingBox();

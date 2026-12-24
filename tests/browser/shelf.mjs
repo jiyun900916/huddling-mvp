@@ -166,8 +166,9 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     }
     // 아무것도 없는 프로젝트: 프로젝트 화면 [전체] · 홈 줄
     await page.getByRole("button", { name: /^전체/ }).first().click();
-    const none = page.locator(".border-dashed", { hasText: /아직 비어 있어요|아직 담은 자료가 없어요/ });
-    await more(none).click();
+    // 막 만든 빈 프로젝트의 [전체]는 담는 방법이 처음부터 펼쳐져 있어요 (2026-12-24 흐름도 개선 2)
+    const none = page.locator(".border-dashed", { hasText: "첫 자료를 담아 보세요" });
+    await none.waitFor();
     ok("빈 프로젝트 화면에서 추가하기", (await none.getByRole("button", { name: /레퍼런스 추가|^이미지 올리기$|^사진$/ }).first().isVisible()) && (await none.getByRole("button", { name: /가져오기/ }).isVisible()));
     await page.screenshot({ path: `none-${n}.png` });
     await page.goto(site);

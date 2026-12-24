@@ -30,6 +30,8 @@ import { useRatios } from "./useRatios";
 import { getBoard, getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, setPickProduct, type InfoTab } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { askIfDone, askUser, tellUser } from "./DoneAsk";
+import SampleNav from "./SampleNav";
+import { NewProjectDialog } from "./NewProject";
 import { addFiles } from "./addFiles";
 import { BoardStart, NoneBox } from "./NoneYet";
 import Loading from "./Loading";
@@ -92,6 +94,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const tab: InfoTab = onPlan ? "plan" : onBoard ? "board" : "grid";
   const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
+  const [makeOwn, setMakeOwn] = useState(false); // 🌉 예시 안내의 [내 프로젝트 만들기]
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   useTourReset(() => setStage("all")); // 🧭 따라 하기 시작: 종류 거르기를 풀어요 (D239)
   // ➜ [⋮] › 검토 (D184): ?note=자료 → 시안 · 최종본 노트로 가서 그 버전을 펼쳐요 (&write=1 이면 바뀐 점 칸에 바로 쓰기)
@@ -288,6 +291,7 @@ export default function DrawerScreen({ id }: { id: string }) {
 
   return (
     <div className={`flex ${PAGE} flex-col gap-4`}>
+      {drawer.sample && <SampleNav currentId={id} />}
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
       <header className={`flex gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 ${infoOpen[tab] ? "items-start" : "items-center"}`}>
         <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
@@ -359,6 +363,14 @@ export default function DrawerScreen({ id }: { id: string }) {
               일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-amber-950" />
             </span>
           </span>
+          {/* 🌉 예시 → 내 것 (2026-12-24 사용자 · 흐름도 개선 1): 예시를 본 뒤 바로 내 프로젝트를 만들어요 — 리픽에서 가장 중요한 다음 걸음이라 남색 꽉 찬 단추 */}
+          <button
+            type="button"
+            onClick={() => setMakeOwn(true)}
+            className="ml-auto h-9 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft max-sm:min-h-11"
+          >
+            ＋ 내 프로젝트 만들기
+          </button>
           <button
             type="button"
             onClick={async () => {
@@ -367,12 +379,13 @@ export default function DrawerScreen({ id }: { id: string }) {
                 .then(() => router.push("/"))
                 .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
             }}
-            className="ml-auto rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600 max-sm:min-h-11"
           >
             예시 삭제
           </button>
         </div>
       )}
+      {makeOwn && <NewProjectDialog onClose={() => setMakeOwn(false)} />}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}

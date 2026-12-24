@@ -12,7 +12,7 @@ import StorageNote, { agoText } from "./StorageNote";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { downloadBackup, onRepickFile } from "./backupFile";
-import BackupMenu, { TOP_PILL } from "./BackupMenu";
+import BackupMenu from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
 
 const PROMPT_AT = 20; // D31-5
@@ -93,9 +93,6 @@ export default function GuestBar() {
         {/* 폰은 자리가 좁아 초록 점만 — 누르면 저장 안내가 열려요 (D240) */}
         <StorageNote busy={busy} onBackup={() => void download()} />
         <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} />
-        <button type="button" onClick={() => fileRef.current?.click()} className={`shrink-0 hover:border-neutral-400 max-sm:hidden ${TOP_PILL}`}>
-          <Icon name="inbox" /> 백업 불러오기
-        </button>
         <input
           ref={fileRef}
           type="file"

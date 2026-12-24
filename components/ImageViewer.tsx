@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import { useRouter } from "next/navigation";
 import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
@@ -401,6 +402,11 @@ export default function ImageViewer({
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
 
   // ── 설명 패널
+  const router = useRouter();
+  // 보드에서 보기: 지금 보는 프로젝트에 든 자료면 그 프로젝트, 아니면 첫 프로젝트 · 이미 보드에서 열었으면 안 보여요
+  const here = typeof window === "undefined" ? undefined : /^\/drawer\/([^/?#]+)/.exec(window.location.pathname)?.[1];
+  const onBoardNow = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "board";
+  const boardOf = !cur || onBoardNow ? undefined : here && cur.drawerIds.includes(here) ? here : cur.drawerIds[0];
   const row = showPanel && !atSide && wide; // 아래 배치는 낮고 넓게 한 줄로 (그림 자리를 덜 먹게)
   const panel = cur && showPanel && (
     <section
@@ -470,6 +476,19 @@ export default function ImageViewer({
         >
           <Icon name="memo" /> {memo ? "메모 수정" : "메모 남기기"}
         </button>
+        {/* 🗺️ 찾은 자료 → 바로 비교 (2026-12-24 흐름도 개선 5): 보드에는 프로젝트 자료가 다 놓여 있어요 → 그 칸으로 가서 반짝 */}
+        {boardOf && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              router.push(`/drawer/${boardOf}?view=board&item=${encodeURIComponent(cur.id)}`);
+            }}
+            className={`${pbtn} ${row ? "justify-start" : ""}`}
+          >
+            <Icon name="board" /> 보드에서 보기
+          </button>
+        )}
         {wide && (
           <button
             type="button"

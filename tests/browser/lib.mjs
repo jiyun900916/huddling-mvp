@@ -19,6 +19,7 @@ export async function open(name) {
   const [launch, opt] = ENV[name];
   const b = await launch();
   const ctx = await b.newContext({ ...opt, locale: "ko-KR", acceptDownloads: true });
+  await ctx.addInitScript(SEEN_GUIDES);
   const page = await ctx.newPage();
   const errs = [];
   page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300)));
@@ -27,6 +28,8 @@ export async function open(name) {
   return { b, ctx, page, errs, ver: b.version() };
 }
 export const buttons = (page) => page.evaluate(() => [...document.querySelectorAll("button,a,input,[role=button],[role=dialog],[role=tab]")].filter((e) => e.getClientRects().length).map((e) => (e.getAttribute("role") || e.tagName).toLowerCase() + ":" + (e.getAttribute("aria-label") || e.placeholder || e.textContent || "").trim().slice(0, 50)).join(" | "));
+// 🎞️ 처음 안내(담기 움직임 + 3단계) · 🧰 도구 안내 판은 이미 본 걸로 (2026-12-24) — 일반 검사는 예시를 누르면 바로 예시 화면으로 가요
+export const SEEN_GUIDES = () => { try { if (!localStorage.getItem("repick:film-intro")) localStorage.setItem("repick:film-intro", "done"); if (!localStorage.getItem("repick:tool-guide")) localStorage.setItem("repick:tool-guide", "seen"); } catch {} };
 // 보통 창처럼: 저장 폴더가 있는 새 프로필
 export async function openKeep(name, url = URL0) {
   const [, opt] = ENV[name];
@@ -35,6 +38,7 @@ export async function openKeep(name, url = URL0) {
   const o = { ...opt, locale: "ko-KR", acceptDownloads: true, ...(type === chromium ? { channel: name === "edge" ? "msedge" : "chrome" } : {}) };
   if (type === firefox) delete o.isMobile;
   const ctx = await type.launchPersistentContext(dir, o);
+  await ctx.addInitScript(SEEN_GUIDES);
   const close = ctx.close.bind(ctx); ctx.close = async () => { await close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }; // 임시 기록은 바로 지워요
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
@@ -61,8 +65,19 @@ export async function openMoru(page) {
     // 처음엔 예시가 없어요: 둘러보기 칸에서 눌러 만들면 아래로 내려와요
     const make = page.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ }); // 이름 = 보이는 글 + 예시 보기 (D278)
     if (await make.isVisible().catch(() => false)) {
-      await make.click();
-      await page.getByRole("button", { name: "모루 커피 리뉴얼 아래에서 보기" }).waitFor({ timeout: 60000 });
+      await make.click(); // 누르면 만든 뒤 바로 그 예시 화면으로 가요 (2026-12-24)
+      await page.waitForURL(/drawer/, { timeout: 90000 });
+      return;
+    }
+    // 내 프로젝트가 있으면 예시는 [예시 둘러보기 ›] 한 줄 → 창에서 골라요 (2026-12-24 예시 입구 정리)
+    const line = page.getByRole("button", { name: /^예시 둘러보기/ }).first();
+    const make0 = page.getByRole("button", { name: /^모루 커피 리뉴얼.*예시 보기$/ });
+    await line.or(make0).first().waitFor({ timeout: 20000 }).catch(() => {}); // 새 저장소면 예시 칸이 조금 늦게 그려져요
+    if (await line.isVisible().catch(() => false)) {
+      await line.click();
+      await page.getByRole("dialog", { name: "예시 둘러보기" }).getByRole("button", { name: /^모루 커피 리뉴얼/ }).first().click();
+      await page.waitForURL(/drawer/, { timeout: 90000 });
+      return;
     }
     const card = page.getByRole("link", { name: /모루 커피 리뉴얼 프로젝트 열기$/ }).first();
     if (await card.waitFor({ timeout: 15000 }).then(() => true, () => false)) await card.click();

@@ -56,6 +56,7 @@ export function FilmCanister({
   );
   return (
     <div
+      data-film-can
       className={`group/can relative z-[1] flex w-9 shrink-0 flex-col rounded-xl sm:w-40 ${
         href ? "transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0" : ""
       }`}

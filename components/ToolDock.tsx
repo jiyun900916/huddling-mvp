@@ -19,6 +19,7 @@ import { SHAPE_NAMES } from "@/lib/shapeNames";
 import { BRUSHES, colorsOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
 import { ToolArrow } from "./ToolSelect";
+import ToolGuide, { TOOL_GUIDE_KEY } from "./ToolGuide";
 
 export type Tool =
   | "select"
@@ -46,7 +47,7 @@ export const EDIT_TOOLS = new Set<Tool>([
   "link",
 ]);
 /** 막대의 칸: 형광펜은 펜 도구 + 형광펜 붓, 스티커 · 이미지는 [넣기] 목록에서 열어요 */
-type Slot =
+export type Slot =
   | Tool
   | "marker"
   | "draw"
@@ -148,6 +149,7 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
       )}
       {name === "text" && <path d="M6 6h12M12 6v13M9.5 19h5" {...p} />}
       {name === "hide" && <path d="M7 7l10 10M17 7L7 17" {...p} />}
+      {name === "path" && <path d="M3 15c3-6 6-6 9 0s6 6 9 0" {...p} />}
       {name === "marker" && (
         <path
           d="M9 14l-3 3v2h4l1.5-1.5M9 14l7.5-9.5 4 3.5-8 9L9 14zM4 21.5h16"
@@ -236,7 +238,7 @@ function Icon({ name }: { name: Slot | "regions" | "undo" | "redo" }) {
 export const ToolGlyph = Icon;
 
 /** [짧은 이름, 마우스를 올리면 보이는 설명] */
-const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
+export const LABEL: Record<Exclude<Slot, "|">, [string, string]> = {
   select: ["선택", "선택 (V) · 길게 누르면 손바닥"],
   hand: ["손바닥", "손바닥 (H · 스페이스바) · 끌어서 화면 옮기기"],
   lasso: ["올가미", "올가미 (Q) · 둘러서 여러 개 선택"],
@@ -343,6 +345,19 @@ export default function ToolDock({
   const pointerType = useRef("mouse");
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
+  // 🧰 도구 안내 판: ? 로 열고 · [편집하기]를 처음 누를 때 한 번 저절로 (사용자 "아이콘별 의미를 알려 주는 가이드")
+  const [guide, setGuide] = useState(false);
+  useEffect(() => {
+    if (!edit) return;
+    try {
+      if (localStorage.getItem(TOOL_GUIDE_KEY)) return;
+      localStorage.setItem(TOOL_GUIDE_KEY, "seen");
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => setGuide(true), 400);
+    return () => clearTimeout(t);
+  }, [edit]);
   const [panel, setPanel] = useState<"" | "regions" | "sticker" | Group>(""); // 🔭 구역 목록 · 🏷️ 스티커 상자 · 묶음 목록
   const [mineFirst, setMineFirst] = useState(false);
   const [seenMine, setSeenMine] = useState(0);
@@ -551,6 +566,8 @@ export default function ToolDock({
       isText);
 
   return (
+    <>
+    {guide && <ToolGuide edit={edit} onClose={() => setGuide(false)} />}
     <div
       ref={rootRef}
       // 고르기 줄이 안 보일 때는 그 빈 자리가 보드를 막지 않게 (D112)
@@ -1085,6 +1102,16 @@ export default function ToolDock({
               <Icon name={name} />
             </button>
           ))}
+          <button
+            type="button"
+            aria-label="도구 안내"
+            title="도구 안내"
+            aria-expanded={guide}
+            onClick={() => setGuide(!guide)}
+            className={`flex h-11 w-9 items-center justify-center rounded-2xl hover:bg-neutral-100 ${guide ? "bg-neutral-100 text-ink" : "text-neutral-500 hover:text-neutral-700"}`}
+          >
+            <LineIcon name="help" />
+          </button>
           {wideOpen && (
             <button
               type="button"
@@ -1114,5 +1141,6 @@ export default function ToolDock({
         </button>
       </div>
     </div>
+    </>
   );
 }

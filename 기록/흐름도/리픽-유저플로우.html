@@ -1,0 +1,77 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리픽 유저플로우 (2026-12-24 · 작업 중 브랜치 기준)</title>
+<style>
+body{margin:0;background:#0b1220;color:#cfe0ff;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.page{padding:36px 40px}
+h1{font-size:22px;margin:0 0 4px;color:#fff} p{margin:0 0 20px;color:#8aa3c7;font-size:13px}
+.mermaid{display:flex;justify-content:center}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<div class="page" id="p1">
+<h1>① 리픽 전체 화면 흐름</h1>
+<p>★ = 오늘 바꾼 곳 · 예시 프로젝트도 같은 프로젝트 화면이에요</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph S1[처음]
+    direction TB
+    A([첫 방문]) --> B[대문<br/>검색 예시 칩 · 전과 후 · 이렇게 써요]
+    B --> D[먼저 둘러보기<br/>예시 8개 카드]
+    B --> C[새 프로젝트 만들기<br/>이름 + 자료 추가 선택]
+    B --> G[찾은 결과 미리 보기]
+  end
+  subgraph S2[홈 · 내 프로젝트 있음]
+    direction TB
+    H[홈] --> I[통합 검색<br/>메모 · 파일 이름 · 문서 속 글자]
+    H --> J[전체 자료 줄]
+  end
+  subgraph S3[프로젝트 상세]
+    direction TB
+    F[프로젝트 화면<br/>예시면 ★ 위에 따라오는 예시 줄] --> L[자료<br/>레퍼런스 · 시안 · 최종본 · 문서]
+    F --> M[보드<br/>나란히 비교 · 이미지 내보내기]
+    F --> N[일정<br/>달력 · 할 일]
+  end
+  K[자료 크게 보기<br/>메모 · 상태]
+  D -->|★ 카드 누르면 바로| F
+  C --> F
+  H --> F
+  F -->|← 홈| H
+  I --> K
+  J --> K
+  L --> K
+  subgraph S4[어디서나]
+    direction TB
+    R{{R 버튼}} --> R1[새 프로젝트 · 자료 복사·이동 · 맨 위로]
+    R --> R2[따라 해보기<br/>★ 예시로 둘러보기 + 따라 하기]
+    R --> R3[소개 · 의견 · 자주 묻는 질문]
+    S{{프로젝트 백업}} --> S5[백업 내려받기 · 불러오기]
+  end
+  R2 -.->|예시 고르면| F
+  classDef star fill:#1d3a6b,stroke:#7FA4DB,color:#fff
+  class D,F,R2 star
+</pre></div>
+<div class="page" id="p2">
+<h1>② 홈에 들어올 때 판단 흐름</h1>
+<p>마름모 = 리픽이 스스로 보고 고르는 것</p>
+<pre class="mermaid">
+flowchart TD
+  A([홈 진입]) --> Q1{내 프로젝트가 있나요?}
+  Q1 -->|있음| H[일반 홈<br/>검색 · 전체 · 프로젝트 줄]
+  Q1 -->|없음| Q2{만들어 본 적 있나요?}
+  Q2 -->|없음 · 처음| L[대문<br/>소개 + 새 프로젝트 + 먼저 둘러보기]
+  Q2 -->|있음 · 다 지움| B[빈 첫 화면<br/>새 프로젝트 + 먼저 둘러보기]
+  L -.->|처음 한 번| AUTO[기본 예시 3개를 미리 켜 둠]
+  H --> Q3{예시 칸 숨김?}
+  Q3 -->|아니요| T[둘러보기 칸 접힌 한 줄<br/>펼치면 예시 8개]
+  Q3 -->|예| SB[예시 표시 설정 단추]
+  SB --> T
+  T -->|카드 누르면| E[예시 프로젝트 화면]
+  L --> C[새 프로젝트 만들기]
+  B --> C
+  C --> P[프로젝트 상세]
+  P -->|← 홈| H
+  H -->|내 프로젝트를 모두 지우면| Q1
+  L -->|숨기기| SB
+  B -->|숨기기| SB
+</pre></div>
+<script>mermaid.initialize({startOnLoad:true,theme:"base",themeVariables:{primaryColor:"#0f2a4d",primaryTextColor:"#cfe0ff",primaryBorderColor:"#2b4a78",lineColor:"#8aa3c7",fontSize:"15px",edgeLabelBackground:"#0b1220",clusterBkg:"#0e1a2e",clusterBorder:"#2b4a78",fontFamily:"Pretendard, Malgun Gothic, sans-serif"},flowchart:{curve:"step",htmlLabels:true}});</script>
+</body></html>

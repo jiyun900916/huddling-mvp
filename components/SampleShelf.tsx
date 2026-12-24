@@ -8,7 +8,7 @@ import { AUTO_GRID, PAGE } from "./ui";
 
 import { useState } from "react";
 import { askUser } from "./DoneAsk";
-import { StateIcon, stateName, stateTextColor } from "./WorkState";
+import { StateIcon, stateName } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import Icon from "./Icon";
 import { useHiddenSamples } from "./useHiddenSamples";
@@ -97,7 +97,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                     </span>
                     <span className="flex items-center gap-1 text-xs text-neutral-500">
                       <StateIcon state={spec.status} size={12} />
-                      <span className="font-medium" style={{ color: stateTextColor(spec.status) }}>{stateName(spec.status)}</span> · {spec.field}
+                      <span>{stateName(spec.status)}</span> · {spec.field}
                     </span>
                     <span className="text-xs text-neutral-500">
                       사진 {spec.items.length} · 문서 {spec.docs.length}

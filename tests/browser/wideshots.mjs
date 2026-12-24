@@ -52,7 +52,7 @@ for (const [tag, w, h] of sizes) {
   await page.getByRole("button", { name: "자동 넘김 멈추기" }).click().catch(() => {});
   await shot("1-about");
   await page.goto(SITE + "/");
-  await page.getByText(/보고 있는 예시\s*3/).waitFor({ timeout: 90000 });
+  await page.getByText(/보는 중\s*3/).waitFor({ timeout: 90000 });
   await page.waitForFunction(() => !document.body.innerText.includes("불러오는 중"), null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(3000);
   await page.keyboard.press("Escape");

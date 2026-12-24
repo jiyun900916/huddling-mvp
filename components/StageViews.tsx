@@ -65,10 +65,10 @@ export function StageBar({
             type="button"
             aria-pressed={stage === k}
             onClick={() => onStage(k)}
-            className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-ink font-medium text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
+            className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-white font-semibold text-ink ring-1 ring-ink" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
           >
             <IconText>{label}</IconText>
-            <span className={`ml-1 text-xs ${stage === k ? "text-white/80" : "text-neutral-600"}`}>{counts[k]}</span>
+            <span className={`ml-1 text-xs text-neutral-600`}>{counts[k]}</span>
           </button>
         ))}
       </div>

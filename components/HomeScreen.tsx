@@ -45,8 +45,9 @@ import { isImageFile } from "@/lib/image";
 import { findUrl, toPickableUrl } from "@/lib/url";
 import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SampleShowButton } from "./SampleHideDialog";
-import SampleShelf from "./SampleShelf";
-import { DEMO_WORDS, LandingAll, LandingHero, LandingMore, LandingWords } from "./Landing";
+import { SampleLine } from "./SampleNav";
+import FilmIntro from "./FilmIntro";
+import { DEMO_WORDS, LandingAll, LandingFold, LandingHero, LandingMore, LandingWords } from "./Landing";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { useTourReset, whenNoTour } from "./tourReset";
 
@@ -297,8 +298,6 @@ export default function HomeScreen() {
     setFullView(false);
     typeQuery(w);
   };
-  const [trayOpened, setTrayOpened] = useState(false);
-  const trayFolded = madeOnce && !trayOpened; // 접혀 있으면 오른쪽 칸 없이 아래 한 줄
   // 🎁 예시 칸 숨기기 (D254 · 사용자): 오른쪽 둘러보기 칸 · 아래 예시 칸을 통째로. [예시 표시 설정]에서 다시 켜요. 예시가 하나도 없으면 다시 보여요
   const trayHidden = hiddenSamples.band && drawers.some((d) => d.sample);
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
@@ -307,7 +306,7 @@ export default function HomeScreen() {
     try {
       if (!(await canKeepFiles())) throw new FilesBlockedError(); // 빈 예시가 남지 않게 먼저 봐요 (D104)
       const id = await createSampleDrawer(key);
-      if (go) router.push(`/drawer/${id}`); // 둘러보기 칸에서 누르면 화면은 그대로, 아래로 내려가요 (D242)
+      if (go) router.push(`/drawer/${id}`); // 둘러보기 칸에서 눌러도 바로 그 예시 화면으로 (2026-12-24 사용자 · D242 바꿈)
     } catch (e) {
       // 만들다 실패하면 만든 데까지 지워져요 (D205). 까닭만 알려요 (만드는 중에 지웠으면 조용히)
       if (!(e instanceof SampleGone)) void tellUser(
@@ -390,7 +389,8 @@ export default function HomeScreen() {
       {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
       <h1 className="sr-only">리픽</h1>
 
-      {landing && <LandingHero />}
+      {/* 🚪 내 프로젝트가 없으면 늘 같은 대문 (2026-12-24 흐름도 개선 4: 빈 첫 화면 · 예시만 있는 화면도) */}
+      {(blank || noMine) && <LandingHero samples={!blank} />}
       {!blank && <BigBox query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
       {landing && <LandingWords now={query} onPick={pickWord} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
@@ -446,20 +446,14 @@ export default function HomeScreen() {
       {picks === null ? <Loading shape="home" /> : blank ? (
         // 처음 빈 화면: 찾을 게 없으니 넣는 방법부터 크게 (D128). 자료가 하나라도 생기면 검색창과 목록으로 바뀌어요
         // 첫 방문: 큰 문구 · 두 버튼 · 바로 담는 방법 (피그마 시안 A 참고)
-        <section className="flex w-full flex-col items-center gap-5 pt-2 text-center sm:pt-6">
-          <h2 className="text-[28px] font-bold leading-snug tracking-tight text-neutral-900 sm:text-[40px]">
-            찾는 시간은 줄이고,
-            <br />
-            작업에 더 <span className="bg-[linear-gradient(transparent_64%,#FFE08A_64%)] px-0.5">집중하세요.</span>
-          </h2>
-          <p className="text-sm text-neutral-500 sm:text-base">
-            이미지와 문서, 링크를 프로젝트별로 모아 두고 <br className="sm:hidden" />필요할 때 다시 꺼내 쓰세요.
-          </p>
+        <section className="flex w-full flex-col items-center gap-5 text-center">
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
           <>
-            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={trayFolded || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
-            {trayFolded && !trayHidden && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
+            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." aside={madeOnce || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+            {/* 🎁 만들어 본 사람은 예시 입구 한 줄만 (흐름도 개선 3) · 처음 사람(대문)은 둘러보기 칸 그대로 */}
+            {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
           </>
+          {madeOnce ? <LandingFold /> : <LandingMore />}
         </section>
       ) : results && demo ? (
         // 🚪 대문 미리 보기: 찾은 자료 4개 + 모두 보기, 그 아래 전 · 후 · 이렇게 써요 · 만들기
@@ -472,7 +466,9 @@ export default function HomeScreen() {
             {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
           </div>
           <LandingMore />
-          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+          {/* 숨긴 뒤 다시 켜는 길이 대문에도 있어야 해요 (2026-12-24 · 숨기면 되돌리기 말고는 길이 없었어요) */}
+          {trayHidden && <SampleShowButton drawers={drawers} />}
         </>
       ) : results ? (
         total > 0 ? (
@@ -560,9 +556,9 @@ export default function HomeScreen() {
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>
-            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={trayFolded || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
-            {trayFolded && !trayHidden && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
-            {trayHidden && <SampleShowButton drawers={drawers} />}
+            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} aside={madeOnce || trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} />} />
+            {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
+            {madeOnce && <LandingFold />}
           </>
           )}
           {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}
@@ -571,11 +567,13 @@ export default function HomeScreen() {
         </>
       )}
 
-      {/* 🎁 예시 프로젝트 (D55 · D169) */}
-      {picks !== null && !results && !noMine && !blank && <SampleShelf drawers={drawers} making={making} onMake={(k) => void makeSample(k)} band={picks.length === 0} />}
+      {/* 🎁 예시 입구 한 줄 (흐름도 개선 3 · 예전 아래 예시 카드 칸 D55 · D169 대신 — 원본은 기록/대문-시안/예시-입구-정리) */}
+      {picks !== null && !results && !noMine && !blank && <SampleLine drawers={drawers} />}
 
       {pending && <PickDialog incoming={pending} onClose={closeDialog} onSaved={onSaved} />}
       {picks !== null && !results && !notice && <SampleHideAsk drawers={drawers} picks={picks} />}
+      {/* 🎞️ 처음 안내 3단계 (2026-12-24) · 시작하면 대문 미리 보기 검색을 지워서 예시 줄이 보이게 */}
+      <FilmIntro drawers={drawers} onStart={clearSearch} />
       {notice && <SaveToast notice={notice} onGo={goToPick} onDone={() => setNotice(null)} />}
     </main>
   );

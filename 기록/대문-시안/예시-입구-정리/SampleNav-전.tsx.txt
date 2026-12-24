@@ -1,0 +1,81 @@
+"use client";
+
+// 🧭 예시 내비게이션 줄 (2026-12-24 사용자: "가로에 예시 목록 썸네일을 눌러서 갈 수 있게 · 네비게이션 바처럼 따라다니게")
+// - 예시 프로젝트 화면에만 보여요. 화면 맨 위에 붙어서 스크롤해도 따라와요
+// - 지금 보는 예시 = 옅은 파랑 바탕 + 남색 글자 (둘러보기 칸의 켜짐과 같은 색)
+// - 아직 안 만든 예시는 누르면 만든 뒤 바로 열려요 (몇 초) · 폰은 옆으로 밀어서 봐요
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { listDrawers, onStoreChange } from "@/lib/store";
+import type { Drawer } from "@/lib/types";
+import { SAMPLES, createSampleDrawer, type SampleKey } from "./sampleDrawer";
+import { tellUser } from "./DoneAsk";
+
+/** grid = R → 따라 해보기 안의 "예시로 둘러보기" 목록 (2026-12-24 사용자) · onGo = 고르면 도움말 창 닫기 */
+export default function SampleNav({ currentId, grid, onGo }: { currentId?: string; grid?: boolean; onGo?: () => void }) {
+  const router = useRouter();
+  const [drawers, setDrawers] = useState<Drawer[]>([]);
+  const [making, setMaking] = useState<SampleKey | null>(null);
+  const nowRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void listDrawers().then((ds) => alive && setDrawers(ds)).catch(() => {});
+    load();
+    const off = onStoreChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
+  // 지금 보는 예시가 폰에서도 보이게 (옆으로 밀린 줄 안)
+  useEffect(() => {
+    nowRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [currentId, drawers.length]);
+  const made = (name: string) => drawers.find((d) => d.sample && d.name === name);
+  const go = async (key: SampleKey, name: string) => {
+    const d = made(name);
+    if (d) {
+      onGo?.();
+      return router.push(`/drawer/${d.id}`);
+    }
+    if (making) return;
+    setMaking(key);
+    try {
+      const id = await createSampleDrawer(key);
+      onGo?.();
+      router.push(`/drawer/${id}`);
+    } catch {
+      void tellUser("예시를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+    } finally {
+      setMaking(null);
+    }
+  };
+  return (
+    <nav aria-label={grid ? "예시로 둘러보기" : "다른 예시"} className={grid ? "" : "sticky top-0 z-30 -my-2 bg-white/95 py-2 backdrop-blur"}>
+      <ul className={grid ? "grid grid-cols-2 gap-1" : "flex gap-1 overflow-x-auto [scrollbar-width:none]"}>
+        {SAMPLES.map((s) => {
+          const d = made(s.spec.name);
+          const now = !!currentId && d?.id === currentId; // 도움말 안(지금 보는 예시 없음)에선 다 꺼진 모양
+          const cover = s.spec.items.find((it) => it.cover) ?? s.spec.items[0];
+          return (
+            <li key={s.key} className={grid ? "min-w-0" : "shrink-0"}>
+              <button
+                ref={now ? (el) => { nowRef.current = el; } : undefined}
+                type="button"
+                aria-current={now ? "page" : undefined}
+                disabled={making !== null}
+                onClick={() => void go(s.key, s.spec.name)}
+                className={`flex h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] ${grid ? "w-full text-left" : ""} transition-colors disabled:opacity-60 ${now ? "bg-[#E8EFFA] font-semibold text-ink" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/samples/${s.key}/${s.spec.card ?? cover.f}`} alt="" loading="lazy" decoding="async" className="h-8 w-8 rounded-full bg-neutral-100 object-cover" />
+                <span className={grid ? "truncate" : "whitespace-nowrap"}>{making === s.key ? "여는 중…" : s.spec.label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

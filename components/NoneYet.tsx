@@ -3,7 +3,12 @@
 // 볼 자료가 없을 때 (D123): 종류 아이콘 크게 + "아직 비어 있어요" + [＋ 추가하기 ▾]. 홈 · 프로젝트 화면이 같이 써요
 
 import Icon, { IconText } from "./Icon";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import AddMenu from "./AddMenu";
+import { listDrawers } from "@/lib/store";
+import { createSampleDrawer } from "./sampleDrawer";
+import { tellUser } from "./DoneAsk";
 import { PICK_STAGES, type Drawer, type PickStage } from "@/lib/types";
 
 type Stage = PickStage | "doc" | "all";
@@ -46,6 +51,15 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
 
 /** 프로젝트 화면: 점선 상자 안에 */
 export function NoneBox({ stage, drawerId }: { stage: Stage; drawerId?: string }) {
+  // 🌱 막 만든 빈 프로젝트 (2026-12-24 흐름도 개선 2): 다음 할 일 = 첫 자료 담기. 방법을 펼쳐 두고, 예시 구경 길도 작게
+  if (drawerId && stage === "all")
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
+        <p className="text-base font-semibold text-neutral-900">첫 자료를 담아 보세요</p>
+        <AddMenu drawerId={drawerId} stage="all" listed />
+        <SampleLink />
+      </div>
+    );
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
       <NoneYet stage={stage} drawerId={drawerId} hint />
@@ -75,3 +89,25 @@ export function BoardStart({ drawerId, onBlank }: { drawerId: string; onBlank: (
   );
 }
 
+
+/** 예시 하나 열기 — 이미 있으면 그 예시로, 없으면 만들어서 (몇 초) */
+function SampleLink() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const have = (await listDrawers()).find((d) => d.sample);
+      router.push(`/drawer/${have ? have.id : await createSampleDrawer()}`);
+    } catch {
+      setBusy(false);
+      void tellUser("예시를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+    }
+  };
+  return (
+    <button type="button" onClick={go} disabled={busy} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm text-neutral-600 underline-offset-4 hover:text-ink hover:underline disabled:opacity-60">
+      {busy ? "예시 여는 중…" : "예시 프로젝트 보기 ›"}
+    </button>
+  );
+}

@@ -27,7 +27,8 @@ const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
  * - 아니면 가운데 빈 화면
  * - 전체 · 미지정에서는 drawerId 대신 into를 줘요 → 고른 다음 어느 프로젝트에 넣을지 골라요
  */
-export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean }) {
+/** listed = 빈 프로젝트 화면: 단추 없이 담기 방법을 처음부터 펼쳐 둬요 (2026-12-24 흐름도 개선 2) */
+export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean; listed?: boolean }) {
   // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
   const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take" | "bring">("closed");
   const [target, setTarget] = useState(drawerId);
@@ -98,12 +99,14 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
     };
   }, [inMenu]);
   // 메뉴는 화면을 밀지 않고 위에 떠요
-  const box = `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-neutral-200 bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? (toRight ? "left-0" : "right-0") : "left-1/2 -translate-x-1/2"}`;
+  const box = listed
+    ? "w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-1 text-left"
+    : `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-neutral-200 bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? (toRight ? "left-0" : "right-0") : "left-1/2 -translate-x-1/2"}`;
 
   return (
     <div ref={boxRef} className={bar ? "contents" : "flex w-full flex-col items-center gap-2"}>
-      <div className="relative">
-        <button
+      <div className={listed ? "flex w-full justify-center" : "relative"}>
+        {!listed && <button
           type="button"
           aria-expanded={open}
           onClick={(e) => {
@@ -118,8 +121,8 @@ export default function AddMenu({ drawerId, into = [], stage, bar }: { drawerId?
         >
           ＋ 추가하기
           <ToolArrow up={open} />
-        </button>
-        {step === "menu" && (
+        </button>}
+        {(step === "menu" || (listed && (step === "closed" || step === "take"))) && (
           <div role="group" aria-label="추가하기" className={box}>
             {touch && to !== "doc" && (
               <button type="button" aria-label="카메라" onClick={() => (drawerId ? shoot(drawerId) : setStep("shootTo"))} className={item}>

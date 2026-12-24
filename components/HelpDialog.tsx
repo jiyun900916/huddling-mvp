@@ -22,6 +22,10 @@ import {
 import { getDoneTours } from "@/lib/store";
 import UsageGuide from "./UsageGuide";
 import { ToolGlyph } from "./ToolDock";
+import BoardVideos from "./BoardVideos";
+
+import SampleNav from "./SampleNav";
+import { IntroAgainLink, IntroSwitch } from "./FilmIntro";
 
 export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저작권 및 이용 안내 (D174)
 
@@ -688,7 +692,41 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             { label: "연결 · 의견", text: "연결선 · 말풍선" },
           ],
           paras: [
+            "아이콘 뜻이 헷갈리면 도구 막대의 [?]를 눌러요. 도구마다 이름 · 단축키 · 하는 일이 한눈에 나와요.",
             "작업이 끝나면 [편집 끝내기]를 눌러 주세요. 프로젝트 진행 상태는 변경되지 않아요.",
+          ],
+        },
+      },
+      {
+        q: "보드 도구 아이콘이 무슨 뜻이에요?",
+        a: {
+          type: "where",
+          intro: "보드 아래 도구 막대의 [?]를 누르면 도구 안내 판이 열려요. [편집하기]를 처음 누를 때도 한 번 저절로 열려요.",
+          paras: [
+            "묶음별로 아이콘 · 이름 · 단축키 · 하는 일이 나와요. 판을 열어 둔 채로 보드를 써도 돼요.",
+            "판 맨 아래 [활용 영상 보기]를 누르면 시안 비교 · 구역 정리 · 말풍선 · 이미지로 내보내기 영상을 볼 수 있어요.",
+          ],
+          path: ["프로젝트", "보드", "도구 막대 [?]"],
+        },
+      },
+      {
+        q: "보드 활용 영상은 어디서 봐요?",
+        a: {
+          type: "where",
+          intro: "R → [따라 해보기]의 [보드 활용 영상]에서 봐요. 10초 안팎이고 소리는 없어요.",
+          paras: ["영상 아래에 같은 내용을 한 줄로 적어 두었어요. 직접 해 보고 싶으면 바로 아래 [직접 따라 해 보세요]에서 연습해요."],
+          path: ["R", "따라 해보기", "보드 활용 영상"],
+        },
+      },
+      {
+        q: "처음 안내를 다시 보거나 끄고 싶어요",
+        a: {
+          type: "steps",
+          intro: "예시를 처음 열 때 나오는 안내(필름통 · 그림 · 메모 보기)는 다시 볼 수도, 끌 수도 있어요.",
+          steps: [
+            "다시 보기: 홈의 예시 줄 이름 옆 [?]를 누르거나, R → [따라 해보기]의 [처음 안내 다시 보기]를 눌러요.",
+            "안내는 저절로 넘어가요. 멈추려면 [일시정지]를 눌러요.",
+            "끄기: R → [따라 해보기]의 [처음 안내 켜짐]을 눌러 [꺼짐]으로 바꿔요. 꺼도 [?]를 누르면 볼 수 있어요.",
           ],
         },
       },
@@ -772,12 +810,11 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           type: "steps",
           intro: "지우지 않고 숨길 수 있어요. 숨긴 예시는 언제든 다시 보이게 할 수 있어요.",
           steps: [
-            "홈 제목 줄의 [예시 표시 설정]을 눌러요. 내 프로젝트가 아직 없으면 홈 [먼저 둘러보기] 칸에서 예시 옆 ✕로 바로 숨길 수 있어요.",
-            "숨길 예시의 체크를 끄고 [저장]을 눌러요. [모두 숨기기]로 한 번에 끌 수도 있어요.",
-            "다시 보려면 같은 창에서 체크를 켜거나 [모두 보이기]를 누르고 [저장]해요.",
-            "예시가 더 필요 없으면 [먼저 둘러보기] 칸 오른쪽 위 [숨기기]를 눌러요. 둘러보기 칸과 아래 예시가 한 번에 사라지고, [예시 표시 설정]에서 다시 켤 수 있어요.",
+            "홈의 [예시 둘러보기 ›]를 누르거나 R → [따라 해보기]의 [예시로 둘러보기]에서, 예시 옆 눈을 눌러 홈 목록에서 끄고 켜요.",
+            "여러 개를 한 번에 바꾸려면 홈 제목 줄의 [예시 표시 설정]에서 체크를 바꾸고 [저장]해요. [모두 숨기기] · [모두 보이기]도 있어요.",
             "숨긴 예시의 자료를 찾고 싶으면 홈에서 찾은 뒤 [숨긴 예시 N개도 보기]를 눌러요.",
-            "아예 지우려면 홈 맨 아래 예시 프로젝트 칸을 펼쳐 [예시 프로젝트 모두 삭제]를 눌러요.",
+            "아예 지우려면 그 예시 화면 위 안내 줄의 [예시 삭제]를 눌러요.",
+            "R 목록에는 예시가 나오지 않아요. 예시는 R → [따라 해보기]에서 골라요.",
           ],
         },
       },
@@ -2375,6 +2412,17 @@ export default function HelpDialog({
         </div>
 
         <div className="overflow-y-auto p-5">
+          {tab === "guide" && (
+            <section aria-labelledby="sample-browse" className="mb-8 flex flex-col">
+              {/* 🎁 예시로 둘러보기 (2026-12-24 사용자): 따라 하기 전에 예시부터 — 고르면 그 예시 화면으로 */}
+              <h2 id="sample-browse" className="text-lg font-bold text-neutral-900">예시로 둘러보기</h2>
+              <p className="mb-3 mt-1 text-xs text-neutral-500">누르면 그 예시가 열려요.</p>
+              <SampleNav grid onGo={onClose} />
+              <IntroAgainLink onGo={onClose} />
+              <IntroSwitch />
+            </section>
+          )}
+          {tab === "guide" && <BoardVideos />}
           {tab === "guide" && (
             <TourList
               done={done}

@@ -25,6 +25,7 @@ import { NewProjectDialog } from "./NewProject";
 import { fillSampleOrigins, removeOldSamples, resumeSampleRest, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SAMPLE_SPECS } from "./sampleProjects";
 import { onUsageGuide } from "./UsageGuide";
+import { VIDEO_EVENT } from "./BoardVideos";
 import RepickMark from "./RepickMark";
 import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
@@ -151,7 +152,8 @@ export default function Remote() {
   const r = useSyncExternalStore(subscribe, () => reg, () => null);
   const onShelves = !!r; // 🧱 줄 보기 화면인가요?
   const [stored, setStored] = useState<Drawer[]>(NONE); // 다른 화면에선 직접 불러와요
-  const drawers = useMemo(() => r?.drawers ?? homeDrawerOrder(stored), [r, stored]);
+  // 예시는 R 목록에 안 넣어요 — R → [따라 해보기]의 "예시로 둘러보기"에서만 (2026-12-24 사용자). 숫자 단축키 1~9도 내 프로젝트에만
+  const drawers = useMemo(() => (r?.drawers ?? homeDrawerOrder(stored)).filter((d) => !d.sample), [r, stored]);
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -234,6 +236,15 @@ export default function Remote() {
   }, []);
   // 🎁 어디서든 [저작권 및 이용 안내]를 누르면 (D174)
   useEffect(() => onUsageGuide(() => setHelp("usage")), []);
+  // 🎬 보드 도구 안내 [활용 영상 보기] → 따라 해보기 탭의 영상 자리로
+  useEffect(() => {
+    const go = () => {
+      setHelp("guide");
+      setTimeout(() => document.getElementById("board-videos")?.scrollIntoView({ block: "start" }), 150);
+    };
+    window.addEventListener(VIDEO_EVENT, go);
+    return () => window.removeEventListener(VIDEO_EVENT, go);
+  }, []);
 
   // 드로어 불러오기 (바뀌면 다시)
   useEffect(() => {
