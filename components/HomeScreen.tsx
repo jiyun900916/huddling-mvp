@@ -46,6 +46,7 @@ import { findUrl, toPickableUrl } from "@/lib/url";
 import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SampleShowButton } from "./SampleHideDialog";
 import SampleShelf from "./SampleShelf";
+import { DEMO_WORDS, LandingAll, LandingHero, LandingMore, LandingWords } from "./Landing";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { useTourReset, whenNoTour } from "./tourReset";
 
@@ -281,6 +282,21 @@ export default function HomeScreen() {
     } catch {}
   }, [hasMine]);
   const madeOnce = useSyncExternalStore(noSub, madeBefore, () => false) || hasMine;
+  // 🚪 새 대문 (대문 V2 · B안): 내 프로젝트를 만든 적 없는 사람에게만. 예시 말로 찾으면 결과를 4개만 미리 보여요
+  const landing = noMine && !madeOnce;
+  const [fullView, setFullView] = useState(false);
+  const demo = landing && !fullView && (DEMO_WORDS as readonly string[]).includes(query.trim());
+  const demoed = useRef(false);
+  useEffect(() => {
+    // 처음 한 번, 예시 자료가 생기면 검색창에 '오렌지'를 넣어 결과부터 보여 줘요 (따라 하기 중에는 안 해요)
+    if (!landing || demoed.current || !picks?.length || navigator.webdriver) return;
+    demoed.current = true;
+    whenNoTour(() => setQuery((q) => q || DEMO_WORDS[0]));
+  }, [landing, picks]);
+  const pickWord = (w: string) => {
+    setFullView(false);
+    typeQuery(w);
+  };
   const [trayOpened, setTrayOpened] = useState(false);
   const trayFolded = madeOnce && !trayOpened; // 접혀 있으면 오른쪽 칸 없이 아래 한 줄
   // 🎁 예시 칸 숨기기 (D254 · 사용자): 오른쪽 둘러보기 칸 · 아래 예시 칸을 통째로. [예시 표시 설정]에서 다시 켜요. 예시가 하나도 없으면 다시 보여요
@@ -318,9 +334,11 @@ export default function HomeScreen() {
         return;
       }
       void (async () => {
-        for (const s of SAMPLES.filter((x) => x.spec.start)) {
+        const first = SAMPLES.filter((x) => x.spec.start);
+        for (const [i, s] of first.entries()) {
           setMaking(s.key);
-          await sampleForTour(s.key).catch(() => {});
+          // ⏳ 몇 번째 예시인지 같이 보여요 — %가 세 번 0부터 다시 올라가도 멈춘 게 아닌 걸 알게
+          await sampleForTour(s.key, `첫 사용 시 다운로드 ${i + 1}/${first.length}`).catch(() => {});
         }
         setMaking(null);
       })();
@@ -372,9 +390,11 @@ export default function HomeScreen() {
       {/* 로고는 맨 위 줄 왼쪽에만 (GuestBar) · 화면 제목은 읽기 프로그램용으로만 남겨요 */}
       <h1 className="sr-only">리픽</h1>
 
+      {landing && <LandingHero />}
       {!blank && <BigBox query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {landing && <LandingWords now={query} onPick={pickWord} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
-      {digging && scoped && (
+      {digging && scoped && !demo && (
         // A안 (D244 · 사용자): 네이버 · 구글처럼 왼쪽 글자 탭 + 밑줄, 개수는 흐린 숫자
         <div className="-mt-2 flex w-full gap-6 border-b border-neutral-200 max-sm:gap-5" role="group" aria-label="어디서 찾을지">
           {(
@@ -392,7 +412,7 @@ export default function HomeScreen() {
           ))}
         </div>
       )}
-      {digging && scoped && showPicks && (
+      {digging && scoped && !demo && showPicks && (
         // A안 (D244): 아이콘 칩 대신 글자 · 고른 것만 진하게 · 0개는 숨겨요
         <div className="-mt-3 flex w-full flex-wrap items-center gap-x-4 gap-y-0" role="group" aria-label="찾은 자료 종류">
           {KINDS.map(([k, name, is]) => {
@@ -412,7 +432,7 @@ export default function HomeScreen() {
         </div>
       )}
       {/* 종류를 골라 둔 채 [전체 결과]를 보면 왜 일부만 보이는지 알려요 (6-2) */}
-      {digging && scoped && area === "all" && kind !== "all" && (
+      {digging && scoped && !demo && area === "all" && kind !== "all" && (
         <p className="-mt-2 flex w-full items-center gap-2 text-sm text-neutral-600" role="status">
           {KINDS.find(([k]) => k === kind)?.[1]}만 보고 있어요
           <button type="button" onClick={() => setKind("all")} className="relative rounded-lg px-2 py-1 text-sm font-medium text-ink hover:bg-neutral-100 after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
@@ -441,6 +461,19 @@ export default function HomeScreen() {
             {trayFolded && !trayHidden && <SampleTray folded onOpen={() => setTrayOpened(true)} drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />}
           </>
         </section>
+      ) : results && demo ? (
+        // 🚪 대문 미리 보기: 찾은 자료 4개 + 모두 보기, 그 아래 전 · 후 · 이렇게 써요 · 만들기
+        <>
+          <div className="flex w-full max-w-[1000px] flex-col gap-2">
+            <p className="text-sm text-neutral-700" role="status">
+              <b>‘{query.trim()}’ {results.length}개</b> <span className="text-neutral-500">· 메모 · 파일 이름 · 문서 속 글자에서 찾았어요</span>
+            </p>
+            <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
+            {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
+          </div>
+          <LandingMore />
+          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." aside={trayHidden ? undefined : <SampleTray drawers={drawers} making={making} onMake={(k) => void makeSample(k, false)} />} />
+        </>
       ) : results ? (
         total > 0 ? (
           <div className={`flex ${PAGE} flex-col gap-2`}>
@@ -523,6 +556,7 @@ export default function HomeScreen() {
         )
       ) : (
         <>
+          {landing && <LandingMore />}
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>

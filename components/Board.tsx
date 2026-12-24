@@ -42,7 +42,7 @@ import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/
 import { cutSide, type Side } from "@/lib/sides";
 import { FaceBar, FaceLayer, firstStep, joinFaces, paintFace, stackOf, type Brush, type FaceStep } from "./FaceLayer";
 import { SideEraser } from "./SideEraser";
-import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, unMask } from "@/lib/mask";
+import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, scalePhoto, unMask } from "@/lib/mask";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import StickerWords from "./StickerWords";
 import { OFFICE_COLORS, layoutOf, monthOf, officeOf } from "./OfficeStickers";
@@ -110,13 +110,59 @@ import {
   wasBoardBackupShown,
   liveBlob,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextStyle,
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextLink, type TextStyle,
   type PlanTask,
   type TidyBy,
   type TidyMark,
   PickItem,
   PickMask,
+  type StyleFont,
+  type StyleImage,
+  type StyleItem,
+  type SystemPart,
 } from "@/lib/types";
+import SystemFace, { SYS, type UnlockPart } from "./SystemFace";
+import SystemUpdateDialog from "./SystemUpdateDialog";
+import { colorName } from "@/lib/paletteName";
+import { fontsIn, pickRules, pickTone, sourcesOf } from "@/lib/systemDraft";
+import { linkAt, linkLook, linkTarget, piecesOf, projectOf, safeHref, setLink, shiftLinks } from "@/lib/textLinks";
+import LinkInput, { LinkLabel } from "./LinkInput";
+
+/** 🧩 디자인 시스템 정리 규칙 (업데이트 ② · 틀로 정리): 겹치는 건 하나로 · 색은 진한 → 밝은 · 글꼴은 큰 것부터 · 로고 먼저 */
+function tidySystem(p: { colors: string[]; names: string[]; fonts: StyleFont[]; rules: string[]; images: StyleImage[] }) {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (h: string) => {
+    const [r, g, b] = rgb(h);
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+  };
+  const near = (a: string, b: string) => {
+    const [x, y] = [rgb(a), rgb(b)];
+    return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 24;
+  };
+  const cs: { c: string; n: string }[] = [];
+  p.colors.forEach((c, i) => {
+    if (!cs.some((x) => near(x.c, c))) cs.push({ c, n: p.names[i] ?? colorName(c) });
+  });
+  cs.sort((a, b) => lum(a.c) - lum(b.c));
+  const fk = new Set<string>();
+  const fonts = p.fonts.filter((f) => {
+    const k = `${f.font}-${f.weight}`;
+    return fk.has(k) ? false : (fk.add(k), true);
+  });
+  fonts.sort((a, b) => b.size - a.size);
+  const rk = new Set<string>();
+  const rules = p.rules.filter((r) => {
+    const k = r.replace(/[\s.·]/g, "");
+    return !k || rk.has(k) ? false : (rk.add(k), true);
+  });
+  const ik = new Set<string>();
+  const images = p.images.filter((im) => {
+    const k = im.pickId ?? im.src.slice(-64);
+    return ik.has(k) ? false : (ik.add(k), true);
+  });
+  images.sort((a, b) => Number(!!b.logo) - Number(!!a.logo));
+  return { colors: cs.slice(0, 8).map((x) => x.c), names: cs.slice(0, 8).map((x) => x.n), fonts: fonts.slice(0, 4), rules: rules.slice(0, 6), images: images.slice(0, 5) };
+}
 
 const PAD = 40; // 판 가장자리 여백 (칸)
 const GAP = 24; // 자동 줄 간격 (칸)
@@ -162,7 +208,7 @@ const eatAfterTouch = () => {
 };
 
 /** ◇ 마스크한 사진 (D161) */
-const MASK_MENU: [string, MenuAct][] = [["안의 사진 옮기기 (두 번 누르기)", "photo"], ["마스크 풀기", "unmask"], ...PICK_MENU.filter(([, act]) => act !== "reset")];
+const MASK_MENU: [string, MenuAct][] = [["사진 옮기기", "photo"], ["마스크 풀기", "unmask"], ...PICK_MENU.filter(([, act]) => act !== "reset")];
 const num = (s?: string) => (s === undefined ? undefined : Number(s));
 /** 누른 자리의 스티커 글 칸 · ☐ 칸 번호 (D101) */
 const spotIn = (t: EventTarget) => {
@@ -496,6 +542,8 @@ export default function Board({
   const [tintMany, setTintMany] = useState(false); // 조각을 여러 개 고르기
   const [wording, setWording] = useState<{ id: string; at: number } | null>(null); // ✍️ 글씨를 고치는 중인 스티커 (D101)
   const [draft, setDraft] = useState("");
+  const [draftLinks, setDraftLinks] = useState<TextLink[]>([]); // 🔗 쓰는 중인 글의 링크
+  const [askLink, setAskLink] = useState(0); // 🔗 Ctrl+K로 객체 링크 칸 열기
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE); // 마지막 글 모양 (D39)
   const [width, setWidth] = useState(0);
   const [recent, setRecent] = useState<DecorPreset[]>([]); // [＋ 꾸미기] → [최근]
@@ -551,6 +599,7 @@ export default function Board({
   const [boxTop, setBoxTop] = useState(260); // 페이지 맨 위에서 보드 창까지 (창이 화면 끝에 딱 맞게) // 보드 창 높이 (화면 높이에 맞춤, D42)
   const [overview, setOverview] = useState(false); // 🔭 전체 보기 중 (구역 이름표가 떠요)
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
+  const [sysAsk, setSysAsk] = useState<string | null>(null); // 🧩 [업데이트] 창을 띄운 디자인 시스템 틀
   const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
   const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
   const [roles, setRoles] = useState<RoleStyles>(() => fillRoles()); // 🅰️ 공통 역할 스타일 (D48)
@@ -1636,6 +1685,104 @@ export default function Board({
     moveUnits(next);
   };
 
+  /**
+   * 🖼 무드보드 정리 (사용자 2026-12-24): 고른 것을 반듯한 직사각형 안에 빈틈없이
+   * - col(세로 흐름): 폭이 같은 기둥 n개에 위에서 아래로. 기둥 끝은 사진을 조금씩 잘라 맞춰요
+   * - row(가로 흐름): 높이가 같은 줄 n개에 왼쪽에서 오른쪽으로. 줄 끝은 폭을 맞춰요
+   * 사진은 둥근 네모 마스크(D161)에 넣어 원본은 그대로 — 두 번 누르면 흐린 원본을 보며 보이는 부분을 옮겨요
+   * 글 · 도형은 자르지 않고 원래 비율 그대로 한 칸
+   */
+  const moodBase = useRef<{ ids: string; items: BoardItem[] } | null>(null);
+  const moodSel = (dir: "col" | "row", n: number, gap: number, radius: number, fresh: boolean) => {
+    // 설정 창에서 값을 바꿔 다시 정리할 땐 처음(정리 전) 모습에서 다시 계산해요 — 되돌리기도 한 번에
+    // 범위: 2개 이상 고르면 고른 것만, 아무것도 안 고르면 보드의 사진 전체 (엑셀 정렬 · 피그마 정리처럼)
+    const whole = selItems.length < 2;
+    const ids = whole ? "*" : selItems.map((it) => it.id).sort().join();
+    if (fresh || moodBase.current?.ids !== ids) moodBase.current = { ids, items };
+    const base = moodBase.current.items;
+    const fits = (it: BoardItem) => it.type !== "link" && !it.hidden && it.type !== "frame" && !it.locked && !it.rotate;
+    const list = whole ? base.filter((it) => it.type === "pick" && fits(it) && pickOf.has(it.pickId)) : base.filter((it) => multi.includes(it.id) && fits(it));
+    if (list.length < 2) return showHint(whole ? "정리할 사진이 2장 이상 있어야 해요" : "2개 이상 골라 주세요 (구역 · 잠긴 것 · 돌린 것은 빠져요)");
+    const b = boundsOf(list.map(hullOf));
+    const W = Math.max(240, Math.round(b.w));
+    const ratio = (it: BoardItem) => (it.type === "pick" && it.mask ? it.mask.ratio : it.w / Math.max(1, it.h));
+    const order = [...list].sort((p, q) => p.y - q.y || p.x - q.x);
+    const place = new Map<string, { x: number; y: number; w: number; h: number }>();
+    if (dir === "col") {
+      const cols = Math.max(1, Math.min(n, order.length));
+      const cw = (W - gap * (cols - 1)) / cols;
+      const stacks: BoardItem[][] = Array.from({ length: cols }, () => []);
+      const tall = Array(cols).fill(0);
+      for (const it of order) {
+        const c = tall.indexOf(Math.min(...tall));
+        stacks[c].push(it);
+        tall[c] += cw / ratio(it) + gap;
+      }
+      const goal = tall.reduce((t, v) => t + v, 0) / cols - gap;
+      stacks.forEach((st, c) => {
+        const fixed = st.filter((it) => it.type !== "pick").reduce((t, it) => t + cw / ratio(it), 0);
+        const pics = st.filter((it) => it.type === "pick").reduce((t, it) => t + cw / ratio(it), 0);
+        const room = goal - fixed - gap * (st.length - 1);
+        const f = pics > 0 ? Math.max(0.6, Math.min(1.6, room / pics)) : 1;
+        let y = b.y;
+        for (const it of st) {
+          const h = (cw / ratio(it)) * (it.type === "pick" ? f : 1);
+          place.set(it.id, { x: b.x + c * (cw + gap), y, w: cw, h });
+          y += h + gap;
+        }
+      });
+    } else {
+      const lines = Math.max(1, Math.min(n, order.length));
+      const sum = order.reduce((t, it) => t + ratio(it), 0);
+      const per = sum / lines;
+      const rows: BoardItem[][] = [[]];
+      let acc = 0;
+      for (const it of order) {
+        if (acc >= per * 0.98 && rows.length < lines) {
+          rows.push([]);
+          acc = 0;
+        }
+        rows[rows.length - 1].push(it);
+        acc += ratio(it);
+      }
+      let y = b.y;
+      for (const row of rows) {
+        const rs = row.reduce((t, it) => t + ratio(it), 0);
+        const h = (W - gap * (row.length - 1)) / rs;
+        let x = b.x;
+        for (const it of row) {
+          const w = h * ratio(it);
+          place.set(it.id, { x, y, w, h });
+          x += w + gap;
+        }
+        y += h + gap;
+      }
+    }
+    const r2 = (v: number) => Math.round(v * 10) / 10;
+    // 정리한 뒤 길어지면, 바로 아래에 있던 것(가로로 겹치는 것)만 그만큼 같이 내려가요 — 겹쳐 덮지 않게
+    const bottom = Math.max(...[...place.values()].map((a) => a.y + a.h));
+    const under = (it: BoardItem) => !place.has(it.id) && it.type !== "link" && it.type !== "frame" && !it.locked && !it.hidden && it.y >= b.y + b.h - 4 && it.x < b.x + W && it.x + it.w > b.x;
+    const top = Math.min(Infinity, ...base.filter(under).map((it) => it.y));
+    const push = Math.max(0, bottom + gap - top); // 모자랄 때만, 모자란 만큼
+    const below = (it: BoardItem) => push > 0 && under(it);
+    commit(
+      base.map((it) => {
+        const at = place.get(it.id);
+        if (!at) return below(it) ? { ...it, y: r2(it.y + push) } : it;
+        const box = { x: r2(at.x), y: r2(at.y), w: r2(at.w), h: r2(at.h) };
+        if (it.type !== "pick") return { ...it, ...box };
+        const old = it.mask;
+        const mask: PickMask = old
+          ? { ...old, shape: { ...old.shape, radius }, k: 1, dx: 0, dy: 0 }
+          : { shape: { kind: "rect", color: "#000000", size: 0, noLine: true, radius }, dx: 0, dy: 0, k: 1, ratio: it.w / Math.max(1, it.h), rotate: undefined, opacity: it.opacity };
+        return { ...it, ...box, mark: undefined, mask };
+      }),
+      base,
+    );
+    askBackupOnce();
+    showHint(`${whole ? "사진 전체 " : ""}${list.length}개를 무드보드로 정리했어요 · Ctrl+Z로 되돌려요`);
+  };
+
   // ---------- 📐 모양 (D79): 위치 · 크기 · 회전 · 뒤집기 · 투명도 · 모서리 ----------
   const setProps = (list: BoardItem[], of: (it: BoardItem) => Patch | null) => {
     const ids = new Set(list.map((it) => it.id));
@@ -1768,7 +1915,7 @@ export default function Board({
     const it = items.find((s) => s.id === id);
     const next = name.trim();
     if (it?.type === "frame" && next && next !== it.name) commit(update(id, { name: next, tidy: undefined })); // 🧹 이름을 고치면 내 구역이 돼요 (D144)
-    if (it?.type === "style" && next && next !== it.name) commit(update(id, { name: next.slice(0, 40) }));
+    if (it?.type === "style" && next && next !== it.name) commit(update(id, { name: next.slice(0, 60), ...(it.system ? { edited: [...new Set([...(it.edited ?? []), "title" as const])] } : {}) }));
   };
 
   // ---------- 🎨 스타일 추출 (D170) ----------
@@ -1832,12 +1979,212 @@ export default function Board({
     }
   };
 
+  // ---------- 🧩 디자인 시스템 틀 (2026-12-23 사용자) ----------
+  /** 프로젝트 자료(사진 · 메모 · 문서 속 글자)에서 초안을 골라 채워요. only = 이 자리만 (다시 채우기) */
+  const draftSystem = async (only?: SystemPart[]): Promise<Partial<StyleItem>> => {
+    const short = name.replace(/^예시\s*·\s*/, "").split(/\s/)[0] || "제목";
+    const want = (k: SystemPart) => !only || only.includes(k);
+    const order = (p: Pick) => (p.stage === "final" ? 0 : p.stage === "confirm" ? 1 : 2);
+    const shots = [...picks]
+      .filter((p) => (p.image ?? p.thumb) && !isDoc(p))
+      .sort((a, b) => order(a) - order(b))
+      .slice(0, 6);
+    const out: Partial<StyleItem> = { drafted: [], from: {} };
+    const mark = (k: SystemPart, from?: string) => {
+      out.drafted!.push(k);
+      if (from) out.from![k] = from;
+    };
+    if (want("colors") && shots.length) {
+      const cands = (await Promise.all(shots.map((p) => photoColors((p.image ?? p.thumb)!).catch(() => [])))).flat();
+      const colors = pickPhotoColors(cands, [], 4);
+      if (colors.length) {
+        out.colors = colors;
+        out.names = colors.map(colorName);
+        mark("colors", shots[0] && `${pickLabel(shots[0])} 외 사진 ${shots.length}장`);
+      }
+    }
+    if (want("images") && shots.length) {
+      const logoFirst = [...shots].sort((a, b) => Number(looksLogo(b, pickLabel(b))) - Number(looksLogo(a, pickLabel(a))) || order(a) - order(b)).slice(0, 3);
+      const imgs = (await Promise.all(logoFirst.map((p) => styleImageOf((p.image ?? p.thumb)!, p.id, looksLogo(p, pickLabel(p)), p.origin)))).filter((x): x is StyleImage => !!x);
+      if (imgs.length) {
+        out.images = imgs;
+        mark("images", `최종본 · 시안 사진`);
+      }
+    }
+    const src = sourcesOf(picks, pickLabel);
+    if (want("fonts")) {
+      const named = fontsIn(src);
+      const onBoard = fontsOf(items.filter((it) => it.type === "text"), looked, plainText);
+      const fonts: StyleFont[] = named.length
+        ? named.map((f, i) => ({ font: f.font, weight: i === 0 ? 700 : 400, size: i === 0 ? 34 : 16, color: "#262626", sample: i === 0 ? `${short} 제목` : "본문 글자 가나다 Abc" }))
+        : onBoard.length
+          ? onBoard.slice(0, 2).map((f, i) => ({ ...f, sample: i === 0 ? `${short} 제목` : "본문 글자 가나다 Abc" }))
+          : [
+              { font: "pretendard", weight: 700, size: 34, color: "#262626", sample: `${short} 제목` },
+              { font: "pretendard", weight: 400, size: 16, color: "#262626", sample: "본문 글자 가나다 Abc" },
+            ];
+      out.fonts = fonts;
+      mark("fonts", named[0]?.from ?? (onBoard.length ? "보드의 글" : undefined));
+    }
+    if (want("tone")) {
+      const t = pickTone(src);
+      out.tone = t?.text ?? "";
+      if (t) mark("tone", t.from);
+    }
+    if (want("rules")) {
+      const r = pickRules(src);
+      out.rules = r.map((x) => x.text);
+      if (r.length) mark("rules", r[0].from);
+    }
+    return out;
+  };
+  /** [디자인 시스템] 버튼: 보드 맨 위 왼쪽에 틀을 놓고 초안을 채워요 */
+  const makeSystem = async () => {
+    if (extracting.current) return;
+    extracting.current = true;
+    showHint("사진과 글을 보고 디자인 시스템을 채우는 중…");
+    try {
+      const d = await draftSystem();
+      const now = latest.current;
+      const boxes = now.filter((it) => it.type !== "link" && !it.hidden).map(hullOf);
+      const h = 640;
+      const x = boxes.length ? Math.min(...boxes.map((b) => b.x)) : 40;
+      const y = boxes.length ? Math.min(...boxes.map((b) => b.y)) - h - 80 : 40;
+      const taken = now.flatMap((it) => (it.type === "style" ? [it.name] : []));
+      let nm = systemTitle();
+      for (let i = 2; taken.includes(nm); i++) nm = `${systemTitle()} ${i}`;
+      const it: StyleItem = { id: crypto.randomUUID(), type: "style", system: true, name: nm, x: Math.round(x), y: Math.round(y), w: SYS.w, h, rotate: 0, z: Math.max(0, ...now.map((s) => s.z)) + 1, colors: [], fonts: [], tags: [], memo: "", ...d };
+      commit([...now, it], now);
+      askBackupOnce();
+      setActive(it.id);
+      goRegion(it);
+      showHint((d.drafted?.length ?? 0) > 0 ? "자료를 보고 자동으로 채웠어요 · 글은 두 번 눌러 고쳐요" : "빈 틀을 놓았어요 · ＋를 눌러 채워요");
+    } catch {
+      showHint("디자인 시스템을 만들지 못했어요");
+    } finally {
+      extracting.current = false;
+    }
+  };
+  /** 틀 기본 이름 (예시 머리말은 빼요) */
+  const systemTitle = () => `${name.replace(/^예시\s*·\s*/, "")} · 디자인 시스템`;
+  /** [업데이트] 버튼: 직접 고친 곳이 있으면 어떻게 할지 물어요 (없으면 바로) */
+  const askUpdate = (id: string) => {
+    const cur = latest.current.find((x) => x.id === id);
+    if (!cur || cur.type !== "style") return;
+    if (cur.edited?.length) setSysAsk(id);
+    else void updateSystem(id, "reset");
+  };
+  /**
+   * 업데이트 세 가지 (사용자 2026-12-23)
+   * - keep: 직접 고친 자리는 그대로, 자동으로 채운 자리만 지금 자료로
+   * - merge: 고친 내용과 새 자료를 합쳐 정리 (겹치면 하나로 · 색은 진한 → 밝은 · 글꼴은 큰 것부터 · 로고 먼저). 내가 쓴 글은 지우지 않아요
+   * - reset: 고친 것은 버리고 처음 상태로
+   * 어느 쪽이든 되돌리기(Ctrl+Z) 한 번이면 전으로
+   */
+  const updateSystem = async (id: string, mode: "keep" | "merge" | "reset") => {
+    setSysAsk(null);
+    const cur = latest.current.find((x) => x.id === id);
+    if (!cur || cur.type !== "style") return;
+    const ALL: SystemPart[] = ["colors", "fonts", "tone", "rules", "images"];
+    const mine = new Set(cur.edited ?? []);
+    showHint("지금 자료로 업데이트하는 중…");
+    if (mode === "keep") {
+      const parts = ALL.filter((k) => !mine.has(k));
+      const d = await draftSystem(parts);
+      commit(update(id, { ...d, drafted: d.drafted, from: { ...cur.from, ...d.from } } as Patch));
+      return showHint(`직접 고친 곳은 그대로 두고 업데이트했어요 · 되돌리려면 Ctrl+Z`);
+    }
+    const d = await draftSystem();
+    if (mode === "reset") {
+      commit(update(id, { ...d, name: systemTitle(), labels: undefined, edited: [] } as Patch));
+      return showHint("처음 상태로 다시 채웠어요 · 되돌리려면 Ctrl+Z");
+    }
+    const t = tidySystem({
+      colors: [...cur.colors, ...(d.colors ?? [])],
+      names: [...cur.colors.map((c, i) => cur.names?.[i] ?? colorName(c)), ...(d.names ?? [])],
+      fonts: [...cur.fonts, ...(d.fonts ?? [])],
+      rules: [...(cur.rules ?? []), ...(d.rules ?? [])],
+      images: [...(cur.images ?? []), ...(d.images ?? [])],
+    });
+    const tone = mine.has("tone") || !d.tone ? cur.tone : d.tone;
+    commit(update(id, { ...t, tone, drafted: (d.drafted ?? []).filter((k) => !mine.has(k)), from: { ...cur.from, ...d.from } } as Patch));
+    showHint(`고친 내용과 합쳐 정리했어요 · 색 ${t.colors.length} · 글꼴 ${t.fonts.length} · 규칙 ${t.rules.length} · 이미지 ${t.images.length} · 되돌리려면 Ctrl+Z`);
+  };
+  /** 배열 정리 끄기: 보이는 자리 그대로 낱개(구역 · 글 · 네모 · 사진)로. 그다음부터는 리픽이 자리를 바꾸지 않아요 */
+  const unlockSystem = (id: string, parts: UnlockPart[]) => {
+    const now = latest.current;
+    const sys = now.find((x) => x.id === id);
+    if (!sys || sys.type !== "style") return;
+    let z = Math.max(0, ...now.map((s) => s.z)) + 1;
+    const group = crypto.randomUUID();
+    const made: BoardItem[] = [{ id: crypto.randomUUID(), type: "frame", name: sys.name, x: sys.x, y: sys.y, w: sys.w, h: sys.h, rotate: 0, z: 0, sys: "title" }];
+    let skipped = 0;
+    for (const p of parts) {
+      const at = { x: sys.x + p.x, y: sys.y + p.y, w: Math.max(8, p.w), h: Math.max(8, p.h), rotate: 0, z: z++, sys: p.s, group };
+      const one = p.s === "label" || p.s === "hex" || p.s === "name" || p.s === "title" || p.s === "font";
+      if (p.k === "text") made.push({ ...at, id: crypto.randomUUID(), type: "text", w: at.w + (one ? 12 : 4), text: p.s === "rule" ? `· ${p.text}` : p.text, bg: null, font: p.font, weight: p.weight, size: p.size, color: p.color, align: "left", ...(one ? { auto: true } : {}) });
+      else if (p.k === "rect") made.push({ ...at, id: crypto.randomUUID(), type: "shape", kind: "rect", color: "#e5e5e5", size: 1, fillColor: p.fill, radius: 12 });
+      else if (pickOf.has(p.pickId)) made.push({ ...at, id: now.some((x) => x.id === p.pickId) || made.some((x) => x.id === p.pickId) ? crypto.randomUUID() : p.pickId, type: "pick", pickId: p.pickId }); // 이미 보드에 있으면 복사본으로 (D88)
+      else skipped++;
+    }
+    commit([...now.filter((x) => x.id !== id), ...made], now);
+    setActive(null);
+    showHint(`배열 정리를 껐어요 · 이제 마음대로 옮겨요${skipped ? ` (지워진 자료의 사진 ${skipped}장은 빠졌어요)` : ""} · 다시 모으려면 여러 개 고르고 [틀로 정리]`);
+  };
+  /** 틀로 정리: 고른 칸들을 다시 틀 하나로. 풀었던 자리는 그 자리로, 새로 더한 것은 모양을 보고 넣어요. 겹치는 건 합치고 순서를 맞춰요 (업데이트 ②와 같은 규칙) */
+  const packSystem = async (ids: string[]) => {
+    const now = latest.current;
+    const chosen = now.filter((it) => ids.includes(it.id) && it.type !== "link" && !it.hidden).sort((a, b) => a.y - b.y || a.x - b.x);
+    if (!chosen.length) return showHint("정리할 것을 골라 주세요");
+    const box = boundsOf(chosen.map(hullOf));
+    const frame = chosen.find((it) => it.type === "frame" && it.sys === "title");
+    const colors: string[] = [], names: string[] = [], fonts: StyleFont[] = [], rules: string[] = [], images: StyleImage[] = [];
+    let tone = "";
+    let title = frame?.type === "frame" ? frame.name : systemTitle();
+    const texts = chosen.filter((it): it is TextItem => it.type === "text");
+    for (const it of chosen) {
+      if (it.type === "shape" && it.fillColor) {
+        colors.push(it.fillColor);
+        // 바로 아래 이름 글 (풀 때 칩 아래에 있던 것)
+        const nm = texts.find((t) => t.sys === "name" && Math.abs(t.x - it.x) < 12 && t.y > it.y && t.y - (it.y + it.h) < 60);
+        names.push(nm?.text.trim() || colorName(it.fillColor));
+      } else if (it.type === "pick") {
+        const p = pickOf.get(it.pickId);
+        const blob = p && (p.image ?? p.thumb);
+        const img = p && blob ? await styleImageOf(blob, p.id, looksLogo(p, pickLabel(p)), p.origin) : null;
+        if (img) images.push(img);
+      } else if (it.type === "style" && !it.system) {
+        it.colors.forEach((c) => (colors.push(c), names.push(colorName(c))));
+        fonts.push(...it.fonts);
+        if (it.image) images.push(it.image);
+      }
+    }
+    for (const t of texts) {
+      const v = plainText(looked(t).text).trim();
+      if (!v || t.sys === "hex" || t.sys === "name" || t.sys === "label") continue;
+      if (t.sys === "title") title = v;
+      else if (t.sys === "tone") tone = tone ? `${tone} ${v}` : v;
+      else if (t.sys === "font" || (!t.sys && looked(t).size >= 24)) fonts.push({ font: looked(t).font, weight: looked(t).weight, size: looked(t).size, color: looked(t).color, sample: v.slice(0, 24) });
+      else rules.push(...v.split("\n").map((x) => x.replace(/^[·\-•]\s*/, "").trim()).filter(Boolean));
+    }
+    const drop = new Set(chosen.filter((it) => it.sys || it.type === "shape" || it.type === "text" || (it.type === "style" && !it.system)).map((it) => it.id));
+    // 사진은 보드에도 남겨요 (자료 칸이라 틀에는 작은 그림으로만)
+    const rest = now.filter((it) => !drop.has(it.id) || (it.type === "pick" && !it.sys));
+    const t = tidySystem({ colors, names, fonts, rules, images });
+    const it: StyleItem = { id: crypto.randomUUID(), type: "style", system: true, name: title, x: Math.round(box.x), y: Math.round(box.y), w: SYS.w, h: 640, rotate: 0, z: Math.max(0, ...now.map((s) => s.z)) + 1, ...t, tone, tags: [], memo: "", drafted: [], edited: ["colors", "fonts", "tone", "rules", "images"] };
+    commit([...rest.filter((x) => !(x.type === "pick" && x.sys)), it], now);
+    setMulti([]);
+    setActive(it.id);
+    showHint(`틀로 정리했어요 · 색 ${t.colors.length} · 글꼴 ${t.fonts.length} · 규칙 ${t.rules.length} · 이미지 ${t.images.length}`);
+  };
+
   // ---------- ✍️ 글 (S25b ①) ----------
   const startEdit = (it: TextItem) => {
     if (it.locked) return showHint("잠긴 글이에요 · [레이어]에서 잠금을 풀 수 있어요"); // 🔒 D214
     setActive(it.id);
     setEditing(it.id);
     setDraft(it.text);
+    setDraftLinks(it.links ?? []);
     caretTo.current = it.text.length; // 커서는 글 끝에
     setMenu(null);
   };
@@ -1847,7 +2194,9 @@ export default function Board({
     const it = editing ? items.find((s) => s.id === editing) : undefined;
     if (!it || it.type !== "text") return null;
     if (it.bg === null && noWords(draft)) return without(items, it.id);
-    return draft !== it.text ? update(it.id, { text: draft, tidy: undefined }) : null;
+    const links = draftLinks.length ? draftLinks : undefined;
+    const sameLinks = JSON.stringify(links ?? []) === JSON.stringify(it.links ?? []);
+    return draft !== it.text || !sameLinks ? update(it.id, { text: draft, links, tidy: undefined }) : null;
   };
 
   useEffect(() => {
@@ -2142,8 +2491,10 @@ export default function Board({
   /** 쓰는 동안에도 0.4초마다 저장해요 (새로고침해도 글이 남게) */
   const writeDraft = (id: string, t: string, caret?: number) => {
     if (caret !== undefined) caretTo.current = caret;
+    const links = shiftLinks(draftLinks, draft, t);
     setDraft(t);
-    scheduleSave(update(id, { text: t }));
+    setDraftLinks(links);
+    scheduleSave(update(id, { text: t, links: links.length ? links : undefined }));
   };
   useLayoutEffect(() => {
     if (caretTo.current === null) return;
@@ -2534,6 +2885,12 @@ export default function Board({
         setMulti(all);
         return;
       }
+      // 🔗 Ctrl+K: 하나 골랐으면 링크 칸 열기 (글 쓰는 중엔 글자 링크 — TextFace가 받아요)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyK" && edit && !typing(e) && propItems.length === 1) {
+        e.preventDefault();
+        setAskLink((n) => n + 1);
+        return;
+      }
       // ⧉ Ctrl+G 묶기 · Ctrl+Shift+G 풀기 (D80)
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyG" && edit && !typing(e)) {
         e.preventDefault(); // 브라우저 찾기 창 대신
@@ -2603,6 +2960,9 @@ export default function Board({
         e.preventDefault();
         chooseTool(t);
         if (t === "shape" || t === "text" || t === "comment" || t === "stamp") setDockOpen(true); // 모양을 고를 수 있게 펼쳐요
+      } else if (e.key === "Enter" && inPhoto) {
+        e.preventDefault();
+        setPhotoing(null); // ✓ 사진 옮기기 끝 (피그마 · 캔바처럼 Enter)
       } else if (e.key === "Escape") {
         if (talking) return closeTalk();
         if (inPhoto) return setPhotoing(null);
@@ -3242,6 +3602,11 @@ export default function Board({
               onSet={(f, n) => setProp(propItems, f, n)}
               onQuarter={() => quarter(propItems)}
               onFlip={(a) => flip(propItems, a)}
+              askLink={askLink}
+              onHref={propItems.length === 1 && !propItems[0].locked ? (href) => {
+                commit(update(propItems[0].id, { href: href ?? undefined }));
+                showHint(href ? "링크를 걸었어요 · 왼쪽 위 🔗를 누르면 열려요" : "링크를 뺐어요");
+              } : undefined}
               align={propItems.length === 1 && <AlignButtons where={homeOf(propItems[0]) ? `${homeOf(propItems[0])!.name || "구역"} 구역` : "보드"} onAlign={(k) => alignOne(propItems[0], k)} />}
               quick={
                 <>
@@ -3297,7 +3662,7 @@ export default function Board({
         {facing ? null : selItems.length > 1 ? (
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" onPointerDown={(e) => e.preventDefault()}>
             {selItems.filter((it) => it.type === "pick").length > 1 && tidyButton}
-            <AlignBar count={selItems.length} onStyle={() => void extractStyle(selItems.map((it) => it.id))} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => {
+            <AlignBar count={selItems.length} onPack={() => void packSystem(selItems.map((it) => it.id))} onStyle={() => void extractStyle(selItems.map((it) => it.id))} onAlign={alignSel} onSpread={spreadSel} onTidy={tidySel} onMood={moodSel} onErase={() => erase(selItems.map((it) => it.id))} onClear={() => {
                 setMulti([]);
                 setAdding(false);
               }} />
@@ -3385,8 +3750,8 @@ export default function Board({
               <PhotoBar mask={inPhoto.live ?? activeMask.mask!} onChange={(m, done) => setPhoto(activeMask, m, done)} onEnd={() => setPhotoing(null)} />
             ) : (
               <>
-                <button type="button" onClick={() => startPhoto(activeMask)} title="도형은 그대로 두고 안의 사진만 옮기거나 키워요 (두 번 누르기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-                  <Icon name="image" /> 안의 사진 옮기기
+                <button type="button" onClick={() => startPhoto(activeMask)} title="틀은 그대로 두고 안의 사진만 끌어서 옮기거나 키워요 · 사진을 두 번 눌러도 돼요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                  <Icon name="image" /> 사진 옮기기
                 </button>
                 <button type="button" onClick={() => unmask(activeMask)} title="사진과 도형으로 다시 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
                   마스크 풀기
@@ -3457,8 +3822,14 @@ export default function Board({
           </p>
         )}
         {/* 보드 전체 기능은 무엇을 골라도 그대로 (D209) */}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5" style={{ order: -1 }}>
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5" style={{ order: -1 }}>
           {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
+          {edit && !facing && selItems.length < 2 && items.filter((it) => it.type === "pick" && !it.hidden).length > 1 && <MoodButton onMood={moodSel} />}
+          {edit && (
+            <button type="button" onClick={() => void makeSystem()} title="사진과 글을 보고 디자인 시스템 틀을 만들어요 · 내용은 마음대로 고쳐요" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+              <Icon name="palette" /> 디자인 시스템
+            </button>
+          )}
           {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
           <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
             <Icon name="image" /> 이미지로 내보내기
@@ -3794,6 +4165,12 @@ export default function Board({
                     draft={draft}
                     areaRef={areaRef}
                     onDraft={(t, caret) => writeDraft(it.id, t, caret)}
+                    links={editing === it.id ? draftLinks : (it.links ?? [])}
+                    onLinks={(links, text = draft) => {
+                      setDraft(text);
+                      setDraftLinks(links);
+                      scheduleSave(update(it.id, { text, links: links.length ? links : undefined }));
+                    }}
                     onList={(act) => listOf(it, act)}
                     onDone={finishEdit}
                     onFit={(w, h) => fitText(it.id, w, h)}
@@ -3834,6 +4211,19 @@ export default function Board({
                   >
                     <ShapeArt {...it} hit />
                   </div>
+                ) : it.type === "style" && it.system ? (
+                  <SystemFace
+                    item={it}
+                    scale={scale}
+                    active={isActive}
+                    photos={stylePhotos}
+                    renaming={renaming === it.id}
+                    onChange={(patch) => commit(update(it.id, patch))}
+                    onFit={(h) => fitStyle(it.id, h)}
+                    onRename={(n) => rename(it.id, n)}
+                    onUpdate={() => askUpdate(it.id)}
+                    onUnlock={(parts) => unlockSystem(it.id, parts)}
+                  />
                 ) : it.type === "style" ? (
                   <StyleGuideFace
                     item={it}
@@ -4210,6 +4600,10 @@ export default function Board({
           }}
         />
       )}
+      {sysAsk && (() => {
+        const it = items.find((x) => x.id === sysAsk);
+        return it?.type === "style" ? <SystemUpdateDialog edited={it.edited ?? []} onPick={(m) => void updateSystem(sysAsk, m)} onClose={() => setSysAsk(null)} /> : null;
+      })()}
       {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} samples={items.filter((it) => (it.type === "pick" && pickOf.get(it.pickId)?.origin) || (it.type === "style" && it.image?.origin)).length} />}
 
       {/* 저장하지 못했을 때: 저장될 때까지 떠 있어요 (D158) */}
@@ -4269,6 +4663,7 @@ export default function Board({
             onRole={(r) => setRole(activeText.id, r)}
             ownDrawer={!!drawerRoles}
             onScope={setRoleScope}
+            onLinkLook={(patch) => tweak(activeText.id, patch)}
           />
         </FloatBar>
       )}
@@ -4416,18 +4811,22 @@ function AlignButtons({ where, onAlign }: { where?: string; onAlign: (k: AlignKi
 
 function AlignBar({
   count,
+  onPack,
   onStyle,
   onAlign,
   onSpread,
   onTidy,
+  onMood,
   onErase,
   onClear,
 }: {
   count: number;
+  onPack: () => void;
   onStyle: () => void;
   onAlign: (k: AlignKind) => void;
   onSpread: (axis: "x" | "y", gap?: number) => void;
   onTidy: (gap: number) => void;
+  onMood: (dir: "col" | "row", n: number, gap: number, radius: number, fresh: boolean) => void;
   onErase: () => void;
   onClear: () => void;
 }) {
@@ -4467,8 +4866,12 @@ function AlignBar({
           ▦ 균등
         </button>
       </div>
+      <MoodButton count={count} onMood={onMood} />
       <button type="button" onClick={onStyle} title="고른 자료의 색 · 글꼴 · 대표 이미지를 스타일 가이드로" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100">
         <Icon name="palette" /> 스타일 추출
+      </button>
+      <button type="button" onClick={onPack} title="고른 색 · 글 · 사진을 디자인 시스템 틀 하나로 정리해요 (여백 · 간격 · 순서는 리픽이 맞춰요)" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100">
+        <Icon name="grid" /> 틀로 정리
       </button>
       <button type="button" onClick={onErase} title="Delete" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
         삭제
@@ -4476,6 +4879,94 @@ function AlignBar({
       <button type="button" onClick={onClear} className="h-8 rounded-lg px-2 text-xs text-neutral-500 hover:bg-neutral-100">
         선택 해제
       </button>
+    </div>
+  );
+}
+
+/** 🖼 [무드보드] 버튼 + 설정 (방향 · 칸 수 · 간격 · 모서리). 설정을 바꾸면 바로 다시 정리해요 */
+/** count가 있으면 고른 것만, 없으면 보드 전체 — 버튼 글자로 범위를 늘 보여 줘요 */
+function MoodButton({ count, onMood }: { count?: number; onMood: (dir: "col" | "row", n: number, gap: number, radius: number, fresh: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ dir: "col" as "col" | "row", n: 3, gap: 16, radius: 8 });
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", off);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", off);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const set = (p: Partial<typeof v>) => {
+    const next = { ...v, ...p };
+    setV(next);
+    onMood(next.dir, next.n, next.gap, next.radius, false);
+  };
+  // 손가락으로 누를 땐 44px (pointer-coarse)
+  const seg = (on: boolean) => `h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 rounded-md px-2 text-xs ${on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={`무드보드로 정리 · ${count ? `고른 ${count}개만` : "보드의 사진 전체"}`}
+        onClick={() => {
+          if (!open) onMood(v.dir, v.n, v.gap, v.radius, true);
+          setOpen(!open);
+        }}
+        title={`${count ? "고른 것만" : "아무것도 안 골라서 보드의 사진 전체를"} 빈틈없이 정리해요 · 사진은 칸에 맞게 잘리고 원본은 그대로예요`}
+        className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100 pointer-coarse:h-11"
+      >
+        <Icon name="image" /> 무드보드
+        {count ? <span aria-hidden className="ml-0.5 rounded-full bg-neutral-100 px-1.5 text-[10px] font-normal tabular-nums text-neutral-500">{count}</span> : null}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="무드보드 설정" className="absolute left-0 top-full z-40 mt-1 w-64 rounded-xl border border-neutral-200 bg-white p-3 text-xs shadow-lg">
+          <div className="mb-1 text-neutral-500">방향</div>
+          <div role="group" aria-label="방향" className="flex gap-1">
+            <button type="button" autoFocus aria-pressed={v.dir === "col"} className={seg(v.dir === "col")} onClick={() => set({ dir: "col" })} title="폭이 같은 기둥에 위에서 아래로">
+              ▥ 세로 흐름
+            </button>
+            <button type="button" aria-pressed={v.dir === "row"} className={seg(v.dir === "row")} onClick={() => set({ dir: "row" })} title="높이가 같은 줄에 왼쪽에서 오른쪽으로">
+              ▤ 가로 흐름
+            </button>
+          </div>
+          <div className="mb-1 mt-3 text-neutral-500">{v.dir === "col" ? "기둥 수" : "줄 수"}</div>
+          <div role="group" aria-label={v.dir === "col" ? "기둥 수" : "줄 수"} className="flex gap-1">
+            {[2, 3, 4, 5, 6].map((n) => (
+              <button key={n} type="button" aria-pressed={v.n === n} className={seg(v.n === n)} onClick={() => set({ n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-4">
+            <div>
+              <div className="mb-1 text-neutral-500">간격</div>
+              <div role="group" aria-label="간격" className="flex gap-1">
+                {[8, 16, 24].map((g) => (
+                  <button key={g} type="button" aria-pressed={v.gap === g} className={seg(v.gap === g)} onClick={() => set({ gap: g })}>
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="mb-1 text-neutral-500">모서리</div>
+              <div role="group" aria-label="모서리" className="flex gap-1">
+                {[0, 8, 16].map((r) => (
+                  <button key={r} type="button" aria-pressed={v.radius === r} className={seg(v.radius === r)} onClick={() => set({ radius: r })}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -4943,6 +5434,19 @@ function ItemFrame({
         {children}
       </div>
       {(active || picked) && <span className="pointer-events-none absolute -inset-1 rounded-lg ring-2 ring-sky-500" aria-hidden />}
+      {/* 🔗 객체 링크: 왼쪽 위 표시를 누르면 새 탭으로 */}
+      {item.href && !item.hidden && (
+        <a
+          href={item.href}
+          {...linkTarget(item.href)}
+          aria-label={projectOf(item.href) ? "프로젝트로 이동" : `링크 열기 (새 탭) · ${item.href}`}
+          title={projectOf(item.href) ? "프로젝트로 이동" : `${item.href} 새 탭으로 열기`}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute -left-3 -top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-neutral-700 shadow ring-1 ring-neutral-200 hover:text-sky-700 pointer-coarse:h-11 pointer-coarse:w-11"
+        >
+          <Icon name="link" />
+        </a>
+      )}
 
       {/* 🔒 잠근 칸 (D214): 손잡이 대신 자물쇠 표시 (편집 중에만) */}
       {!locked && item.locked && (
@@ -5121,12 +5625,11 @@ const MaskIcon = () => (
 
 /** ◇ 마스크 안의 사진 막대 (D161): 크기 · 가운데로 · 끝 */
 function PhotoBar({ mask, onChange, onEnd }: { mask: PickMask; onChange: (m: PickMask, done: boolean) => void; onEnd: () => void }) {
-  const btn = "h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium";
+  const btn = "flex h-8 w-8 items-center justify-center rounded-lg";
   return (
     <>
-      <span className="text-xs text-neutral-500">사진을 끌어서 옮겨요</span>
-      <label className="flex h-8 items-center gap-2 rounded-lg bg-neutral-100 px-2.5 text-xs text-neutral-500">
-        사진 크기
+      <label title="사진 크기 · 흐린 사진의 모서리를 끌어도 돼요 (Alt: 가운데 기준)" className="flex h-8 items-center gap-2 rounded-lg bg-neutral-100 px-2.5 text-xs text-neutral-500">
+        <Icon name="image" />
         <input
           type="range"
           aria-label="사진 크기"
@@ -5140,11 +5643,11 @@ function PhotoBar({ mask, onChange, onEnd }: { mask: PickMask; onChange: (m: Pic
         />
         <span className="w-9 text-right tabular-nums text-neutral-900">{Math.round(mask.k * 100)}%</span>
       </label>
-      <button type="button" onClick={() => onChange({ ...mask, dx: 0, dy: 0, k: 1 }, true)} title="사진을 도형 가운데에 꽉 차게" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
-        가운데에 꽉 차게
+      <button type="button" onClick={() => onChange({ ...mask, dx: 0, dy: 0, k: 1 }, true)} aria-label="꽉 채우기" title="꽉 채우기 · 사진을 틀 가운데에 빈틈없이 맞춰요" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
+        <Icon name="fill" />
       </button>
-      <button type="button" onClick={onEnd} title="Esc" className={`${btn} bg-ink text-white hover:bg-ink-soft`}>
-        다 옮겼어요
+      <button type="button" onClick={onEnd} aria-label="완료" title="완료 (Enter)" className={`${btn} bg-ink text-white hover:bg-ink-soft`}>
+        <Icon name="check" />
       </button>
     </>
   );
@@ -5157,6 +5660,16 @@ function MaskFace({ item, scale, mask, moving, onPhoto, children }: Masked & { c
   const { w, h } = item;
   const s = mask.shape;
   const size = photoSize(mask, w, h);
+  const spotBox = { l: w / 2 + mask.dx * w - size.w / 2, t: h / 2 + mask.dy * h - size.h / 2, w: size.w, h: size.h };
+  /** 끈 만큼 (Shift: 가로나 세로 한 방향으로만 — 피그마처럼) */
+  const slide = (e: React.PointerEvent, d: { x: number; y: number }): [number, number] => {
+    let [x, y] = [(e.clientX - d.x) / scale, (e.clientY - d.y) / scale];
+    if (e.shiftKey) {
+      if (Math.abs(x) > Math.abs(y)) y = 0;
+      else x = 0;
+    }
+    return [x, y];
+  };
   const clip = shapePath({ ...s, radius: (s.radius ?? (s.kind === "rect" ? 6 : 0)) * scale, corners: s.corners && (s.corners.map((c) => c * scale) as typeof s.corners) }, w * scale, h * scale, (s.size / 2) * scale);
   const spot: React.CSSProperties = {
     left: (w / 2 + mask.dx * w - size.w / 2) * scale,
@@ -5196,12 +5709,12 @@ function MaskFace({ item, scale, mask, moving, onPhoto, children }: Masked & { c
           }}
           onPointerMove={(e) => {
             const d = from.current;
-            if (d) onPhoto(movePhoto(item, d.mask, (e.clientX - d.x) / scale, (e.clientY - d.y) / scale), false);
+            if (d) onPhoto(movePhoto(item, d.mask, ...slide(e, d)), false);
           }}
           onPointerUp={(e) => {
             const d = from.current;
             from.current = null;
-            if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 1) onPhoto(movePhoto(item, d.mask, (e.clientX - d.x) / scale, (e.clientY - d.y) / scale), true);
+            if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 1) onPhoto(movePhoto(item, d.mask, ...slide(e, d)), true);
           }}
           onPointerCancel={() => {
             from.current = null;
@@ -5209,7 +5722,45 @@ function MaskFace({ item, scale, mask, moving, onPhoto, children }: Masked & { c
           }}
         />
       )}
+      {moving &&
+        ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [number, number][]).map(([cx, cy]) => (
+          <PhotoCorner key={`${cx}${cy}`} item={item} mask={mask} scale={scale} corner={[cx, cy]} left={(spotBox.l + ((cx + 1) / 2) * spotBox.w) * scale} top={(spotBox.t + ((cy + 1) / 2) * spotBox.h) * scale} onPhoto={onPhoto} />
+        ))}
     </>
+  );
+}
+
+/** 흐린 원본의 모서리 손잡이: 끌면 비율 그대로 커지고 작아져요 (Alt: 가운데 기준) */
+function PhotoCorner({ item, mask, scale, corner, left, top, onPhoto }: { item: PickItem; mask: PickMask; scale: number; corner: [number, number]; left: number; top: number; onPhoto: (m: PickMask, done: boolean) => void }) {
+  const from = useRef<{ x: number; y: number; mask: PickMask } | null>(null);
+  const at = (e: React.PointerEvent, d: { x: number; y: number; mask: PickMask }) => scalePhoto(item, d.mask, corner, (e.clientX - d.x) / scale, (e.clientY - d.y) / scale, e.altKey);
+  return (
+    <span
+      data-no-shot
+      title="끌어서 크기 바꾸기 · 비율은 그대로 (Alt: 가운데 기준)"
+      className={`absolute z-10 flex h-6 w-6 touch-none items-center justify-center pointer-coarse:h-11 pointer-coarse:w-11 ${corner[0] === corner[1] ? "cursor-nwse-resize" : "cursor-nesw-resize"}`}
+      style={{ left, top, transform: "translate(-50%, -50%)" }}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        from.current = { x: e.clientX, y: e.clientY, mask };
+      }}
+      onPointerMove={(e) => {
+        const d = from.current;
+        if (d) onPhoto(at(e, d), false);
+      }}
+      onPointerUp={(e) => {
+        const d = from.current;
+        from.current = null;
+        if (d) onPhoto(at(e, d), true);
+      }}
+      onPointerCancel={() => {
+        from.current = null;
+        onPhoto(item.mask!, false);
+      }}
+    >
+      <span className="h-3.5 w-3.5 rounded-sm border-2 border-sky-500 bg-white shadow" />
+    </span>
   );
 }
 
@@ -5277,7 +5828,11 @@ function TextFace({
   onToggle,
   onFocus,
   onKeyDown,
+  links,
+  onLinks,
 }: {
+  links: TextLink[]; // 🔗 글자 일부에 건 링크
+  onLinks: (links: TextLink[], text?: string) => void; // text = 주소를 새로 넣었을 때 바뀐 글
   onFit: (w: number, h: number) => void; // 저절로 커지는 글상자의 글 크기 (보드 칸)
   onToggle: (line: number) => void;
   item: TextItem;
@@ -5341,6 +5896,7 @@ function TextFace({
     return () => ro.disconnect();
   }, [auto, editing]);
   const words = (editing ? draft : item.text) || "글을 써요";
+  let starts: number[] = []; // 줄마다 글 전체에서 시작하는 자리 (링크 자리 맞추기)
   const measure = auto && (
     <div ref={ruler} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 w-max whitespace-pre-wrap break-words" style={{ ...textStyle, whiteSpace: "pre-wrap", maxWidth: room * scale }}>
       {words.endsWith("\n") ? `${words}\u200b` : words}
@@ -5368,7 +5924,78 @@ function TextFace({
   const left = (e: React.FocusEvent) => {
     if (!inTextBar(e.relatedTarget)) onDone();
   };
+  // 🔗 Ctrl+K: 고른 글자에 링크 걸기 · 링크 안에 커서가 있으면 고치기 · 아무것도 안 골랐으면 주소를 그 자리에 넣기
+  const [ask, setAsk] = useState<{ from: number; to: number; value: string } | null>(null);
+  const [caret, setCaret] = useState(0);
+  const openAsk = (t: HTMLTextAreaElement) => {
+    const a = t.selectionStart;
+    const b = t.selectionEnd;
+    const on = a === b ? linkAt(links, a) : undefined;
+    setAsk(on ? { from: on.from, to: on.to, value: on.href } : { from: a, to: b, value: "" });
+  };
+  const applyAsk = (value: string | null, name?: string) => {
+    if (!ask) return;
+    const href = value === null ? null : safeHref(value);
+    if (value !== null && !href) return;
+    if (href && ask.from === ask.to) {
+      // 고른 글자가 없으면 주소를 그대로 글에 넣고 링크로
+      const shown = projectOf(href) ? (name ?? "프로젝트") : value!.trim();
+      const text = draft.slice(0, ask.from) + shown + draft.slice(ask.to);
+      onLinks(setLink(shiftLinks(links, draft, text), ask.from, ask.from + shown.length, href), text);
+    } else onLinks(setLink(links, ask.from, ask.to, href));
+    setAsk(null);
+    requestAnimationFrame(() => areaRef.current?.focus());
+  };
+  const askBox = ask && (
+    <div
+      data-text-bar
+      role="dialog"
+      aria-label="링크 걸기"
+      onPointerDown={(e) => e.stopPropagation()}
+      className="absolute left-0 top-full z-20 mt-2 flex items-center gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-neutral-200"
+    >
+      <Icon name="link" />
+      <LinkInput
+        value={ask.value}
+        onApply={(h, name) => applyAsk(h, name)}
+        onCancel={() => {
+          setAsk(null);
+          areaRef.current?.focus();
+        }}
+      />
+      {ask.value && (
+        <button type="button" aria-label="링크 해제" title="링크 해제" onClick={() => applyAsk(null)} className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+          <Icon name="unlink" />
+        </button>
+      )}
+    </div>
+  );
+  // 커서가 링크 안에 있으면 작은 표시: 주소 · 열기 · 고치기
+  const here = editing && !ask ? linkAt(links, caret) : undefined;
+  const hereChip = here && (
+    <div data-text-bar onPointerDown={(e) => e.stopPropagation()} className="absolute left-0 top-full z-20 mt-2 flex max-w-72 items-center gap-1 rounded-lg bg-white py-1 pl-2 pr-1 text-xs text-neutral-700 shadow-md ring-1 ring-neutral-200">
+      <a href={here.href} {...linkTarget(here.href)} title={projectOf(here.href) ? "프로젝트로 이동" : `${here.href} 새 탭으로 열기`} className="min-w-0 underline underline-offset-2">
+        <LinkLabel href={here.href} />
+      </a>
+      <button
+        type="button"
+        title="링크 해제 (주소 고치기: Ctrl+K)"
+        aria-label="링크 해제"
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={() => onLinks(setLink(links, here.from, here.to, null))}
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11"
+      >
+        <Icon name="unlink" />
+      </button>
+    </div>
+  );
   const areaKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !item.curve) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAsk(e.currentTarget);
+      return;
+    }
     if (e.key === "Escape") e.currentTarget.blur();
     if (e.key === "Tab" && !item.curve && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -5430,6 +6057,7 @@ function TextFace({
               onClick={tap}
               onBlur={left}
               onKeyDown={areaKey}
+              onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
               className="w-full resize-none rounded-lg border border-neutral-200 p-2 text-base outline-none focus:border-neutral-400"
               style={{ fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight }}
             />
@@ -5482,10 +6110,12 @@ function TextFace({
         onClick={tap}
         onBlur={left}
         onKeyDown={areaKey}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPointerDown={(e) => e.stopPropagation()}
         className={`${boxCls} block resize-none outline-none placeholder:text-current placeholder:opacity-30`}
         style={{ ...textStyle, ...bg }}
       />
+      {askBox || hereChip}
       </>
     );
   }
@@ -5504,7 +6134,8 @@ function TextFace({
       {curved
         ? curved
         : item.text
-        ? item.text.split("\n").map((raw, i) => {
+        ? item.text.split("\n").map((raw, i, all) => {
+            if (i === 0) starts = all.map((_, n) => all.slice(0, n).reduce((a, l) => a + l.length + 1, 0));
             const { mark, depth, head, on, text } = lineOf(raw);
             return (
               <span key={i} className="block" style={{ minHeight: lineH }}>
@@ -5525,7 +6156,24 @@ function TextFace({
                     {on ? <><Icon name="select" />{" "}</> : "☐ "}
                   </span>
                 )}
-                <span className={on ? "line-through opacity-50" : ""}>{text}</span>
+                <span className={on ? "line-through opacity-50" : ""}>
+                  {piecesOf(text, starts[i] + raw.length - text.length, links).map((p, k) =>
+                    p.href ? (
+                      <a
+                        key={k}
+                        href={p.href}
+                        {...linkTarget(p.href)}
+                        title={projectOf(p.href) ? "프로젝트로 이동" : `${p.href} 새 탭으로 열기`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        style={linkLook(item)}
+                      >
+                        {p.s}
+                      </a>
+                    ) : (
+                      p.s
+                    ),
+                  )}
+                </span>
               </span>
             );
           })

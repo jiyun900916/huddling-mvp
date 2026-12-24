@@ -3,6 +3,8 @@
 // 📐 모양 막대 (slices S49 · decisions D79): 위치 · 크기 · 회전 · 뒤집기 · 투명도 · 모서리를 숫자로
 // 여러 개를 골랐는데 값이 다르면 "혼합됨" — 숫자를 쓰면 모두 그 값이 돼요
 import { useState } from "react";
+import { linkTarget, projectOf } from "@/lib/textLinks";
+import LinkInput from "./LinkInput";
 import { LINE_H, isLine } from "@/lib/boardGeo";
 import Icon from "./Icon";
 import { DEFAULT_RATIO, hasCorners, leanOf, radiusOfShape, sidesOf } from "@/lib/shapePath";
@@ -16,6 +18,7 @@ export const hasRadius = (it: BoardItem) => it.type === "pick" || (it.type === "
 export const radiusOf = (it: BoardItem) => (it.type === "shape" ? radiusOfShape(it) : (it.radius ?? (it.type === "text" ? 2 : 6)));
 const isRect = (it: BoardItem): it is ShapeItem => it.type === "shape" && it.kind === "rect";
 const isFlat = (it: BoardItem) => it.type === "shape" && isLine(it.kind); // 선은 높이가 없어요
+let keepOpen = true; // 위치 · 크기 펼침 (고를 때마다 새로 그려져도 기억)
 
 export default function PropBar({
   items,
@@ -25,7 +28,11 @@ export default function PropBar({
   align,
   quick,
   children,
+  onHref,
+  askLink = 0,
 }: {
+  onHref?: (href: string | null) => void; // 🔗 객체 링크 걸기 · 빼기 (null)
+  askLink?: number; // Ctrl+K를 누를 때마다 1씩 — 링크 칸을 열어요
   items: BoardItem[];
   onSet: (field: PropField, n: number) => void;
   onQuarter: () => void; // 90° 돌리기
@@ -34,7 +41,25 @@ export default function PropBar({
   quick?: React.ReactNode; // 복제 · 앞뒤 순서 (D209): 좌표보다 먼저 보여요
   children?: React.ReactNode; // 그룹 단추 (D80)
 }) {
-  const [open, setOpen] = useState(false); // 위치 · 크기 숫자는 눌러야 펼쳐요 (D209)
+  // 위치 · 크기 숫자는 처음부터 펼쳐 둬요 (사용자 2026-12-24: 도형 · 사진 · 글 등 고르는 모든 것에 보이게)
+  // 접으면 그 뒤로 고르는 것도 접힌 채로 — 이 창을 닫기 전까지 기억해요
+  const [open, setOpenNow] = useState(keepOpen);
+  // 🔗 객체 링크 칸
+  const href = items.length === 1 ? items[0].href : undefined;
+  const [linking, setLinking] = useState(false);
+  const [seen, setSeen] = useState(askLink); // 고를 때 이미 있던 Ctrl+K는 안 열어요
+  if (askLink !== seen) {
+    // Ctrl+K: 링크 칸 열기 (걸려 있으면 주소 고치기)
+    setSeen(askLink);
+    if (onHref) {
+      setOpenNow(true);
+      setLinking(true);
+    }
+  }
+  const setOpen = (v: boolean) => {
+    keepOpen = v;
+    setOpenNow(v);
+  };
   /** 모두 같으면 그 값, 다르면 null(혼합됨) */
   const same = (of: (it: BoardItem) => number, list = items) => {
     const v = Math.round(of(list[0]));
@@ -83,6 +108,42 @@ export default function PropBar({
           </>
         )}
         <Num label="투명도" face="◐" unit="%" value={same((it) => it.opacity ?? 100)} onSet={(n) => onSet("opacity", n)} />
+        {onHref && (
+          <span className="relative">
+            <button
+              type="button"
+              className={`${btn} ${href || linking ? "bg-neutral-100" : ""} pointer-coarse:h-11 pointer-coarse:w-11`}
+              aria-label={href ? `링크 해제 · ${projectOf(href) ? "프로젝트 링크" : href}` : "링크 걸기"}
+              aria-expanded={href ? undefined : linking}
+              title={href ? `링크 해제 · ${projectOf(href) ? "프로젝트 링크" : href} (고치기: Ctrl+K)` : "링크 걸기 (Ctrl+K)"}
+              onClick={() => (href ? (onHref(null), setLinking(false)) : setLinking(!linking))}
+            >
+              <Icon name={href ? "unlink" : "link"} />
+            </button>
+            {linking && (
+              <span role="dialog" aria-label="링크 걸기" className="absolute right-0 top-full z-30 mt-1 flex items-start gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-neutral-200">
+                <LinkInput
+                  value={href}
+                  onCancel={() => setLinking(false)}
+                  onApply={(h) => {
+                    onHref(h);
+                    setLinking(false);
+                  }}
+                />
+                {href && (
+                  <>
+                    <a href={href} {...linkTarget(href)} aria-label="링크 열기" title="링크 열기" className={`${btn} pointer-coarse:h-11 pointer-coarse:w-11`}>
+                      {icon("M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5")}
+                    </a>
+                    <button type="button" aria-label="링크 해제" title="링크 해제" onClick={() => (onHref(null), setLinking(false))} className={`${btn} pointer-coarse:h-11 pointer-coarse:w-11`}>
+                      <Icon name="unlink" />
+                    </button>
+                  </>
+                )}
+              </span>
+            )}
+          </span>
+        )}
         {(allOf("polygon") || allOf("star")) && <SideNum kind={allOf("star") ? "star" : "polygon"} value={asShape(sidesOf)} onSet={(n) => onSet("sides", n)} />}
         {allOf("star") && <Num label="안쪽 크기 (작을수록 뾰족해요)" face="뾰족" unit="%" value={asShape((s) => s.ratio ?? DEFAULT_RATIO)} onSet={(n) => onSet("ratio", n)} />}
         {allOf("trapezoid") && <Num label="윗변 길이 (100% = 아랫변과 같아요)" face="윗변" unit="%" value={asShape(leanOf)} onSet={(n) => onSet("lean", n)} />}

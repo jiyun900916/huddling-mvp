@@ -45,6 +45,7 @@ for (const id of ids) {
     else if (/메모.*써|써 보세요/.test(title)) await page.keyboard.type("좋아요", { delay: 40 });
     else if (/할 일을 쓰고/.test(title)) { await page.keyboard.type("시안 정리", { delay: 40 }); await page.keyboard.press("Enter"); }
     else if (/붙여 넣어요/.test(title)) await page.keyboard.type("https://www.behance.net", { delay: 10 });
+    else if (/붙여 넣고 담기/.test(title)) { await dlg.getByRole("button", { name: "예시 링크 넣기" }).click().catch(() => {}); await page.waitForTimeout(300); await page.keyboard.press("Enter"); } // [예시 링크 넣기] → 담기
   }
   if (res !== "완료") await page.screenshot({ path: `C:/dev/huddling-mvp/submit/_t-${id}.png` });
   out.push(`${res === "완료" ? "✅" : "❌"} ${id}: ${res} (준비 ${readyAt ? Math.round((readyAt - t0) / 1000) : "?"}초)`);

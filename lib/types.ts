@@ -288,10 +288,12 @@ interface BoardItemBase {
   locked?: boolean; // 🔒 잠금 (D214): 옮기기 · 크기 · 돌리기 · 고치기 · 지우기를 막아요. 잠금 풀기만 돼요
   hidden?: boolean; // 👁 눈 끄기 — 보드에서 안 보여요, 레이어 목록에서 다시 켜요 (D44)
   opacity?: number; // 투명도 0~100 (D79). 없으면 100
+  href?: string; // 🔗 객체 링크: 모서리 🔗 표시를 누르면 새 탭으로 열려요 (http · https만)
   flipX?: boolean; // 좌우 뒤집기 (D79)
   flipY?: boolean; // 위아래 뒤집기
   radius?: number; // 모서리 둥글기, 보드 칸 (D79). 자료 · 포스트잇 · 네모
   group?: string; // 같은 값끼리 한 묶음 (D80)
+  sys?: SysRole; // 🧩 디자인 시스템 틀에서 풀어 나온 칸이면 무슨 자리였는지 — 다시 묶을 때 그 자리로 돌아가요
   tidy?: boolean; // 🧹 자동 정리가 만든 구역 · 제목 (D144). 다시 정리하면 새로 만들어요. 내가 고치면 내 것이 돼요
   set?: string; // 어느 묶음이 만들었나요 (D149)
 }
@@ -348,6 +350,13 @@ export type CurveKind = "arch" | "dip" | "wave" | "circle" | "draw";
 export type Curve = { kind: CurveKind; pts?: number[] };
 
 /** 포스트잇(bg 있음) · 글상자(bg 없음) — S25b ① */
+/** 🔗 글 속 링크: text의 from ~ to 글자에 건 주소 */
+export interface TextLink {
+  from: number;
+  to: number;
+  href: string;
+}
+
 /** 🅰️ 글 역할 (D48): 역할을 지정한 글은 그 역할 스타일(글꼴·두께·크기·색)로 보여요 */
 export type TextRole = "title" | "subtitle" | "body" | "caption";
 export type RoleLook = Omit<TextStyle, "align">;
@@ -360,6 +369,9 @@ export interface TextItem extends BoardItemBase, TextStyle {
   bg: string | null;
   auto?: boolean; // 글에 맞춰 저절로 커지는 글상자 (D75). 크기 손잡이를 끌면 고정돼요
   strike?: boolean; // 취소선 (D77)
+  links?: TextLink[]; // 🔗 글자 일부에 건 링크 (text 안의 자리)
+  linkColor?: string | null; // 링크 글자 색. 없으면 기본 파랑, null = 글 색 그대로
+  linkLine?: boolean; // false = 링크 밑줄 없애기
   curve?: Curve; // 있으면 선을 따라 휘어요 (D78)
   lined?: boolean; // 🗒️ 줄 메모지: 풀칠 띠 + 옅은 줄 (D72). 체크칸은 글 줄 앞 "☐ " · "☑ "
   list?: boolean; // 예전 ☑ 할 일 메모 (D39) — 보드를 열 때 lib/noteText.ts가 바꿔요
@@ -509,7 +521,20 @@ export interface StyleItem extends BoardItemBase {
   image?: StyleImage;
   tags: string[];
   memo: string;
+  // 🧩 디자인 시스템 틀 (2026-12-23 사용자): 정해진 자리(컬러 · 글꼴 · 톤 · 규칙 · 이미지)에 넣으면 여백 · 간격이 늘 같게 정리돼요
+  system?: boolean;
+  names?: string[]; // 색 이름 (colors와 같은 차례)
+  tone?: string;
+  rules?: string[];
+  images?: StyleImage[]; // 이미지 자리 (대표 이미지 image는 안 써요)
+  drafted?: SystemPart[]; // 리픽이 자동으로 채운 자리 — 사용자가 고치면 빠져요
+  from?: Partial<Record<SystemPart, string>>; // 초안을 어디서 가져왔는지 (자료 이름)
+  edited?: SysEdit[]; // 사용자가 직접 고친 자리 — [업데이트]할 때 남길지 물어봐요
+  labels?: Partial<Record<SystemPart, string>>; // 자리 이름을 바꿨을 때 (예: 톤 → 말투)
 }
+export type SysEdit = SystemPart | "title" | "labels";
+export type SysRole = "title" | "label" | "color" | "hex" | "name" | "tone" | "font" | "rule" | "image";
+export type SystemPart = "colors" | "fonts" | "tone" | "rules" | "images";
 
 /** 🔗 연결선: from 칸 → to 칸. 칸을 옮기면 따라와요. x·y·w·h는 안 써요(0) (D43) */
 export interface LinkItem extends BoardItemBase {

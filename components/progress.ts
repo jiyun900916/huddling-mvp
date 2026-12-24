@@ -229,4 +229,6 @@ export function startJob(total: number, label: string) {
 export const useLoadLabel = () => useSyncExternalStore(listen, () => jobLabel || "불러오는 중", () => "불러오는 중");
 export const useLoadPercent = () => useSyncExternalStore(listen, () => shown, () => 0);
 /** 회색 칸은 내려갔지만 사진을 아직 꺼내는 중 */
+/** 예시 만들기 같은 긴 일이 도는 중 — 가운데 큰 표시 대신 아래 작은 막대로 보여요 (처음 로딩 · 화면을 가리지 않게) */
+export const useJobRunning = () => useSyncExternalStore(listen, () => on && job[1] > 0, () => false);
 export const useLoadingPhotos = () => useSyncExternalStore(listen, () => on && !screens && (photos[1] > 0 || job[1] > 0 || closing) && Date.now() - startedAt > SLOW, () => false);

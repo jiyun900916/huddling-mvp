@@ -84,3 +84,14 @@ export function paletteName(colors: string[], taken: string[] = []): string {
   for (let i = 2; taken.includes(out); i++) out = `${name} ${i}`;
   return out;
 }
+
+/** 🧩 색 하나의 이름 (디자인 시스템 틀): "딥 그린" · "크림" · "차콜" 처럼 짧게. 사용자가 고쳐 써요 */
+export function colorName(hex: string): string {
+  const { family, tone } = lookAt(hex);
+  if (family === "gray") return tone === "light" ? "화이트" : tone === "deep" ? "차콜" : "그레이";
+  if (family === "orange" && tone === "light") return "크림";
+  if (family === "orange" && tone === "deep") return "브라운";
+  if (family === "yellow" && tone === "light") return "아이보리";
+  const head = tone === "light" ? "라이트 " : tone === "deep" ? "딥 " : tone === "muted" ? "소프트 " : "";
+  return head + COLOR[family];
+}

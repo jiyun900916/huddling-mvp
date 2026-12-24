@@ -69,6 +69,32 @@ export function movePhoto(it: PickItem, m: PickMask, sx: number, sy: number): Pi
   return { ...m, dx: lim(m.dx + (x * sign(it.flipX)) / it.w), dy: lim(m.dy + (y * sign(it.flipY)) / it.h) };
 }
 
+/**
+ * 흐린 원본의 모서리를 끌어 사진 크기 바꾸기 (피그마 자르기처럼)
+ * - 사진 비율은 늘 그대로, 반대쪽 모서리가 제자리에 있어요
+ * - center = true(Alt)면 가운데를 기준으로 커지고 작아져요
+ * corner: 끄는 모서리 (-1 왼쪽/위, 1 오른쪽/아래), sx · sy: 화면에서 끈 만큼(보드 단위)
+ */
+export function scalePhoto(it: PickItem, m: PickMask, corner: [number, number], sx: number, sy: number, center: boolean): PickMask {
+  const [lx, ly] = turn(sx, sy, -it.rotate);
+  const [x, y] = [lx * sign(it.flipX), ly * sign(it.flipY)];
+  const { w, h } = it;
+  const p = photoSize(m, w, h);
+  const c = { x: w / 2 + m.dx * w, y: h / 2 + m.dy * h };
+  const [cx, cy] = corner;
+  const pin = center ? c : { x: c.x - (cx * p.w) / 2, y: c.y - (cy * p.h) / 2 }; // 움직이지 않는 자리
+  const tip = { x: c.x + (cx * p.w) / 2 + x, y: c.y + (cy * p.h) / 2 + y }; // 끌고 있는 모서리
+  const half = center ? 2 : 1;
+  // 가로 · 세로로 끈 것 중 더 큰 쪽을 따라요 (비율은 그대로)
+  const nw = Math.max(cx * (tip.x - pin.x) * half, cy * (tip.y - pin.y) * half * m.ratio, 8);
+  const base = Math.max(w, h * m.ratio);
+  const k = Math.min(Math.max(nw / base, ZOOM.min), ZOOM.max);
+  const q = photoSize({ ...m, k }, w, h);
+  const nc = center ? c : { x: pin.x + (cx * q.w) / 2, y: pin.y + (cy * q.h) / 2 };
+  const lim = (v: number) => Math.min(Math.max(v, -3), 3);
+  return { ...m, k: Math.round(k * 1000) / 1000, dx: lim((nc.x - w / 2) / w), dy: lim((nc.y - h / 2) / h) };
+}
+
 /** 마스크한 사진을 도형처럼 보기 (막대가 도형과 같은 칸을 써요) */
 export const asShape = (it: PickItem): ShapeItem | null =>
   it.mask ? { ...it.mask.shape, id: it.id, type: "shape", x: it.x, y: it.y, w: it.w, h: it.h, rotate: it.rotate, z: it.z, opacity: it.opacity, flipX: it.flipX, flipY: it.flipY, group: it.group } : null;

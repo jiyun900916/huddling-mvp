@@ -5,7 +5,7 @@ import { PAGE } from "./ui";
 // 정말 불러오는 동안에만 보여요. 빨리 끝나면 안 보이게 회색 칸은 0.2초, 아이콘 · %는 0.5초 넘게 걸릴 때만 나와요 (globals.css)
 
 import { useEffect, type CSSProperties } from "react";
-import { holdLoading, useLoadLabel, useLoadPercent, useLoadingPhotos } from "./progress";
+import { holdLoading, useJobRunning, useLoadLabel, useLoadPercent, useLoadingPhotos } from "./progress";
 
 // 칸 너비(비율)를 섞어서 진짜 사진 줄처럼 보이게
 const ROWS = [
@@ -65,7 +65,30 @@ function LoadingIcon({ late }: { late?: boolean }) {
 }
 
 /** 자리는 잡혔고 사진을 꺼내는 중일 때 (app/layout에 한 번) */
-export const PhotoLoading = () => (useLoadingPhotos() ? <LoadingIcon /> : null);
+export function PhotoLoading() {
+  const photos = useLoadingPhotos();
+  return useJobRunning() ? <JobBar /> : photos ? <LoadingIcon /> : null;
+}
+
+/** ⏳ 예시 준비 막대: 화면 아래 가운데 작게. 안내 창보다 위에 떠서 늘 보이고, 누르는 건 막지 않아요.
+ *  "예시 1/3 준비 중"과 %로 멈춘 게 아닌 걸 알려요 (느린 컴퓨터 · 처음 로딩). 화면읽기에는 몇 번째 예시인지만 읽혀요 */
+function JobBar() {
+  const percent = useLoadPercent();
+  const label = useLoadLabel();
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[100] flex justify-center px-4 [@media(max-height:480px)]:bottom-2">
+      <div className="flex w-64 max-w-full flex-col gap-1.5 rounded-xl bg-neutral-800/90 px-3.5 py-2.5 text-white shadow-lg backdrop-blur-md">
+        <div className="flex items-center justify-between text-xs font-medium">
+          <span role="status">{label}</span>
+          <span aria-hidden className="tabular-nums text-white/70">{percent}%</span>
+        </div>
+        <div aria-hidden className="h-1 overflow-hidden rounded-full bg-white/20">
+          <div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${percent}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** home = 홈(필름통 + 두 줄) · project = 프로젝트 화면 · rows = 줄만 (일정 · 보드) */
 export default function Loading({ shape, label = "불러오는 중" }: { shape: "home" | "project" | "rows"; label?: string }) {

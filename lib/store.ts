@@ -129,8 +129,31 @@ export function onStoreChange(cb: () => void): () => void {
   return () => b.removeEventListener("change", cb);
 }
 
+let hush = 0; // ⚡ 큰 일(예시 만들기) 중에는 알림을 1초에 한 번으로 모아요 — 저장할 때마다 화면 전체를 다시 읽지 않게 (처음 로딩)
+let held: ReturnType<typeof setTimeout> | undefined;
 function emitChange() {
+  if (hush > 0) {
+    held ??= setTimeout(() => {
+      held = undefined;
+      getBus().dispatchEvent(new Event("change"));
+    }, 1000);
+    return;
+  }
   getBus().dispatchEvent(new Event("change"));
+}
+/** fn이 도는 동안 바뀜 알림을 모아서 (1초에 한 번) 보내요. 끝나면 바로 한 번 더 */
+export async function fewerChanges<T>(fn: () => Promise<T>): Promise<T> {
+  hush++;
+  try {
+    return await fn();
+  } finally {
+    hush--;
+    if (!hush) {
+      clearTimeout(held);
+      held = undefined;
+      getBus().dispatchEvent(new Event("change"));
+    }
+  }
 }
 
 const now = () => new Date().toISOString();
@@ -719,6 +742,33 @@ export async function setPickLookHash(id: string, lookHash: string): Promise<voi
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
   store.put(safe({ ...pick, lookHash } satisfies Pick));
+  await finished(tx);
+}
+
+/** ⚡ 예시 사진 원본으로 바꾸기 (처음 로딩 · 썸네일 먼저): 처음엔 작은 썸네일로 저장하고, 원본이 오면 그림만 바꿔요.
+ *  지운 자료 · 사진이 아닌 자료는 그대로. 순서 · 메모 · 수정 시각은 안 바뀌어요 */
+export async function setPickImage(id: string, image: Blob): Promise<void> {
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick || pick.kind !== "image" || pick.deletedAt) return;
+  store.put(safe({ ...pick, image } satisfies Pick));
+  await finished(tx);
+  emitChange();
+}
+
+/** ⚡ 예시에서 아직 못 채운 것 (원본 사진 · 문서). 창을 닫아도 다음에 이어서 채워요 */
+export interface SampleRest { key: string; imgs: [pickId: string, file: string][]; docs: boolean }
+export async function getSampleRest(drawerId: string): Promise<SampleRest | undefined> {
+  return getSetting<SampleRest>(`sampleRest:${drawerId}`);
+}
+export async function setSampleRest(drawerId: string, rest: SampleRest | null): Promise<void> {
+  if (rest) return setSetting(`sampleRest:${drawerId}`, rest);
+  const db = await openDb();
+  const tx = db.transaction("settings", "readwrite");
+  tx.objectStore("settings").delete(`sampleRest:${drawerId}`);
   await finished(tx);
 }
 

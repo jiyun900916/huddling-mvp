@@ -22,7 +22,7 @@ import TourRunner from "./TourRunner";
 import { TOURS, type Tour } from "./tours";
 import { setTourRunning } from "./tourReset";
 import { NewProjectDialog } from "./NewProject";
-import { fillSampleOrigins, removeOldSamples, sampleForTour, type SampleKey } from "./sampleDrawer";
+import { fillSampleOrigins, removeOldSamples, resumeSampleRest, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SAMPLE_SPECS } from "./sampleProjects";
 import { onUsageGuide } from "./UsageGuide";
 import RepickMark from "./RepickMark";
@@ -230,7 +230,7 @@ export default function Remote() {
 
   // 전에 만든 카페 예시에 문서 채우기 (D138) — 어느 화면을 열어도
   useEffect(() => {
-    removeOldSamples().then(fillSampleOrigins).catch(() => {});
+    removeOldSamples().then(fillSampleOrigins).then(resumeSampleRest).catch(() => {}); // ⚡ 다 못 받은 예시 원본도 이어서
   }, []);
   // 🎁 어디서든 [저작권 및 이용 안내]를 누르면 (D174)
   useEffect(() => onUsageGuide(() => setHelp("usage")), []);

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V3 — 기능 소개 (대문 영역 + 기능 설명 페이지) 시안</title>
+<!--
+  V3 (2026-12-24) — "기능이 많은데 사용자가 알 길이 없다"
+  ① 대문 영역: 왼쪽 영역 목록(펼침) + 오른쪽 큰 웹 화면 위에 폰 화면 겹치기. 고르면 그림이 바뀌어요
+  ② 새로 생겼어요: 무드보드 · 사진 옮기기 · 링크 — 그림 + 이름 한 줄
+  ③ 기능 설명 페이지(/about/features): 기능 찾기 + 왼쪽 영역 + 기능 줄. 줄을 펼치면 그림 · 3단계 · [따라 해 보기]
+  글은 짧게 — 긴 설명은 펼쳤을 때만
+-->
+<style>
+@font-face{font-family:P;src:url(../../../public/about/fonts/PretendardVariable.woff2) format("woff2");font-weight:100 900}
+:root{--ink:#1E2B45;--sub:#5B6678;--line:#E6E2DA;--cream:#F7F3EC;--sage:#E4EBE3;--hl:#FDE68A;--amber:#F5B91F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:P,sans-serif;color:#171717;background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.tag{display:block;text-align:center;background:var(--amber);color:#19212D;font-weight:700;font-size:13px;padding:8px 10px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 40px}
+.eyebrow{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.02em}
+h2{font-size:40px;line-height:1.2;letter-spacing:-.03em;margin-top:10px}
+h2 em{font-style:normal;background:linear-gradient(transparent 62%,var(--hl) 62%)}
+.lead{font-size:17px;color:var(--sub);margin-top:12px}
+:focus-visible{outline:2px solid #0EA5E9;outline-offset:2px;border-radius:8px}
+
+/* ① 할 수 있는 것 */
+.can{background:var(--cream);padding:88px 0 96px}
+.can .grid{display:grid;grid-template-columns:360px 1fr;gap:56px;margin-top:44px;align-items:start}
+.acc{border-top:1px solid var(--line)}
+.acc>li{list-style:none;border-bottom:1px solid var(--line)}
+.acc .hd{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;text-align:left;font-size:19px;font-weight:700;color:#8A8F98}
+.acc .hd .n{font-size:12px;font-weight:600;color:#A3A3A3;min-width:22px}
+.acc .hd .cnt{margin-left:auto;font-size:12px;font-weight:600;color:#A3A3A3}
+.acc li.on .hd{color:#111}
+.acc .bd{display:none;padding:0 0 18px 34px}
+.acc li.on .bd{display:block}
+.acc .bd p{font-size:15px;color:var(--sub);margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.chips span.new::after{content:"NEW";margin-left:5px;font-size:10px;font-weight:800;color:#B45309}
+.all{display:inline-flex;align-items:center;gap:6px;margin-top:22px;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px}
+.stage{position:relative;padding-bottom:40px}
+.web{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(30,43,69,.45);border:1px solid var(--line)}
+.web .bar{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #eee}
+.web .bar i{width:9px;height:9px;border-radius:50%;background:#E5E5E5}
+.web img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.phone{position:absolute;right:-18px;bottom:0;width:150px;border-radius:26px;border:6px solid #19212D;overflow:hidden;background:#fff;box-shadow:0 24px 40px -20px rgba(0,0,0,.5)}
+.phone img{display:block;width:100%;aspect-ratio:9/19;object-fit:cover;object-position:top}
+
+/* ② 새로 생겼어요 */
+.new{padding:88px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}
+.nf img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:var(--pos,50% 80%);border-radius:14px;border:1px solid var(--line);background:#fafafa}
+.nf h3{font-size:19px;margin-top:16px}
+.nf p{font-size:15px;color:var(--sub);margin-top:6px}
+.nf kbd{font:600 12px P;border:1px solid #d4d4d4;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#404040;background:#fff}
+
+/* ③ 기능 설명 페이지 */
+.page{border-top:8px solid #F2F2F2;padding:72px 0 100px}
+.page .top{display:flex;align-items:end;justify-content:space-between;gap:24px}
+.find{display:flex;align-items:center;gap:10px;width:380px;height:48px;border:1.5px solid var(--ink);border-radius:99px;padding:0 18px;font-size:16px;color:#A3A3A3;background:#fff}
+.page .grid{display:grid;grid-template-columns:200px 1fr;gap:48px;margin-top:40px}
+nav ul{list-style:none;position:sticky;top:20px}
+nav a{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;font-size:15px;color:#404040;text-decoration:none}
+nav a b{font-size:12px;font-weight:600;color:#A3A3A3}
+nav a.on{background:var(--ink);color:#fff}
+nav a.on b{color:#C7CEDA}
+.sec+.sec{margin-top:48px}
+.sec h3{font-size:22px;display:flex;align-items:baseline;gap:10px}
+.sec h3 small{font-size:13px;color:#A3A3A3;font-weight:600}
+.rows{margin-top:14px;border-top:1px solid #EEE}
+.row{border-bottom:1px solid #EEE}
+.row>button{width:100%;display:grid;grid-template-columns:1fr auto 20px;align-items:center;gap:14px;min-height:56px;text-align:left}
+.row .nm{font-size:16px;font-weight:600}
+.row .nm small{display:inline;font-size:14px;font-weight:400;color:#8A8F98;margin-left:10px}
+.row .nm .new{font-size:10px;font-weight:800;color:#B45309;margin-left:6px;vertical-align:2px}
+.row kbd{font:600 12px P;border:1px solid #d4d4d4;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#404040}
+.row .ar{color:#A3A3A3;transition:transform .2s}
+.row.on .ar{transform:rotate(90deg)}
+.row .dt{display:none;grid-template-columns:1.1fr 1fr;gap:28px;padding:4px 0 24px}
+.row.on .dt{display:grid}
+.row .dt img{width:100%;border-radius:12px;border:1px solid var(--line);aspect-ratio:16/10;object-fit:cover;object-position:50% 80%}
+.row ol{list-style:none;counter-reset:s}
+.row ol li{counter-increment:s;display:flex;gap:10px;font-size:15px;line-height:1.5;padding:6px 0}
+.row ol li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--sage);color:var(--ink);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.try{display:inline-flex;align-items:center;gap:6px;margin-top:14px;height:40px;padding:0 16px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;font-size:14px}
+.note{max-width:1180px;margin:0 auto;padding:24px 40px 60px;font-size:13px;color:#A3A3A3}
+
+@media (max-width:760px){
+  .wrap{padding:0 20px}
+  h2{font-size:30px}
+  .can,.new{padding:56px 0}
+  .can .grid,.page .grid{grid-template-columns:1fr;gap:28px}
+  .stage{order:-1}
+  .phone{width:96px;right:-6px;border-width:4px;border-radius:18px}
+  .cards{grid-template-columns:1fr;gap:28px}
+  .page .top{flex-direction:column;align-items:stretch}
+  .find{width:100%}
+  nav ul{position:static;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  nav a{white-space:nowrap;gap:6px;border:1px solid #E5E5E5}
+  .row .nm small{display:block;margin:2px 0 0}
+  .row .dt{grid-template-columns:1fr}
+  .row kbd{display:none}
+}
+@media (pointer:coarse){.acc .hd,.row>button{min-height:56px}nav a{min-height:44px}}
+</style></head>
+<body>
+<span class="tag">시안 · 대문에 넣을 영역 ①② + 새 기능 설명 페이지 ③</span>
+
+<!-- ① 대문: 리픽으로 할 수 있는 것 -->
+<section class="can" aria-labelledby="can-h">
+  <div class="wrap">
+    <p class="eyebrow">01 / 할 수 있는 것</p>
+    <h2 id="can-h">담고, 찾고, <em>펼쳐 놓고</em>, 끝까지.</h2>
+    <p class="lead">기능 110여 가지를 다섯 가지로 묶었어요.</p>
+    <div class="grid">
+      <div id="left"><ul class="acc" id="acc"></ul></div>
+      <div class="stage" aria-hidden="true">
+        <div class="web"><div class="bar"><i></i><i></i><i></i></div><img id="webImg" alt=""></div>
+        <div class="phone"><img id="phoneImg" alt=""></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 새로 생겼어요 -->
+<section class="new" aria-labelledby="new-h">
+  <div class="wrap">
+    <p class="eyebrow">02 / 새로 생겼어요</p>
+    <h2 id="new-h">보드가 <em>더 자유로워졌어요</em></h2>
+    <div class="cards">
+      <article class="nf"><img src="../../무드보드/1-세로흐름-3기둥.jpg" alt="사진 29장이 세 기둥으로 정리된 보드"><h3>무드보드로 한 번에</h3><p>안 고르면 전체, 고르면 고른 것만.</p></article>
+      <article class="nf"><img src="../../무드보드/6-사진옮기기-아이콘버튼-모서리손잡이.jpg" alt="틀 안 사진을 옮기며 흐린 원본이 보이는 화면"><h3>보이고 싶은 곳만</h3><p>틀은 그대로, 안의 사진만 옮기고 키워요.</p></article>
+      <article class="nf"><img style="--pos:70% 55%" src="그림/링크-프로젝트-고르기.jpg" alt="링크 칸 아래 내 프로젝트 목록"><h3>링크로 이어 두기</h3><p>주소 · 글자 · 다른 프로젝트까지. <kbd>Ctrl</kbd> <kbd>K</kbd></p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 기능 설명 페이지 -->
+<section class="page" aria-labelledby="page-h">
+  <div class="wrap">
+    <div class="top">
+      <div><p class="eyebrow">새 페이지 · /about/features</p><h2 id="page-h">리픽 기능 전체</h2></div>
+      <label class="find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E2B45" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>기능 찾기 — 링크, 무드보드, 초성…</span></label>
+    </div>
+    <div class="grid">
+      <nav aria-label="기능 영역"><ul id="nav"></ul></nav>
+      <div id="secs"></div>
+    </div>
+  </div>
+</section>
+<p class="note">시안이에요. 글 · 그림 · 개수는 실제로 넣을 때 다시 맞춰요. 그림은 리픽 화면 원본 파일을 불러왔어요.</p>
+
+<script>
+const APP="../../../public/about/images/app/", SHOT="../../화면/2026-12-23-V1/", MB="../../무드보드/";
+// ① 다섯 묶음
+const GROUPS=[
+  {t:"담기",p:"링크 · 캡처 · 사진 · 문서를 붙여 넣어요.",c:["링크 자동 제목","캡처 붙여 넣기","폰 카메라","문서 미리보기","이미 담은 자료 알림","다른 프로젝트에서 가져오기"],web:APP+"01-project.webp",ph:SHOT+"10-프로젝트-자료-폰.png"},
+  {t:"찾기",p:"기억나는 한마디면 돼요.",c:["초성 ㄹㄱ","비슷한 말","사진 색","문서 속 글자","왜 걸렸는지"],web:APP+"04-search.webp",ph:SHOT+"03-홈-찾기-오렌지-폰.png"},
+  {t:"정리",p:"레퍼런스 · 시안 · 최종본을 나눠요.",c:["종류 나누기","시안 노트","최종본 v1·v2","확정 ⭐","수정 요청"],web:APP+"02-stage.webp",ph:SHOT+"11-프로젝트-자료-전체-폰.png"},
+  {t:"보드",p:"펼쳐 놓고 꾸며요.",c:["무드보드","사진 옮기기","링크","자동 정리","도형 · 펜","숫자로 위치 · 크기","디자인 시스템 틀","이미지로 내보내기"],nw:["무드보드","사진 옮기기","링크"],web:APP+"03-board.webp",ph:SHOT+"01-홈-첫화면-폰.png"},
+  {t:"일정 · 보관",p:"할 일과 백업까지.",c:["달력 · 타임라인","할 일 담당자","프로젝트 상태","백업 · 불러오기",".repick 파일"],web:APP+"05-copy.webp",ph:SHOT+"02-홈-전체-폰.png"},
+];
+const acc=document.getElementById("acc");
+GROUPS.forEach((g,i)=>{
+  const li=document.createElement("li");
+  li.innerHTML=`<button class="hd" aria-expanded="false" aria-controls="b${i}"><span class="n">0${i+1}</span>${g.t}<span class="cnt">${g.c.length}</span></button><div class="bd" id="b${i}"><p>${g.p}</p><div class="chips">${g.c.map(x=>`<span${(g.nw||[]).includes(x)?' class="new"':""}>${x}</span>`).join("")}</div></div>`;
+  li.querySelector("button").onclick=()=>open(i);
+  acc.append(li);
+});
+const more=document.createElement("a");more.className="all";more.href="#page-h";more.textContent="기능 전체 보기 ›";
+left.append(more);
+function open(i){
+  [...acc.children].forEach((li,k)=>{li.classList.toggle("on",k===i);li.querySelector("button").setAttribute("aria-expanded",k===i)});
+  webImg.src=GROUPS[i].web;phoneImg.src=GROUPS[i].ph;
+}
+open(+(new URLSearchParams(location.hash.slice(1)).get("g")??3));
+
+// ③ 기능 목록 (일부 — 실제 페이지엔 전부)
+const F=[
+ ["보드",[
+  {n:"무드보드로 정리",s:"세로 흐름 · 가로 줄",new:1,img:MB+"1-세로흐름-3기둥.jpg",st:["보드에서 [편집하기]를 눌러요","[무드보드]를 누르고 방향 · 기둥 수를 골라요","안 고르면 사진 전체, 고르면 고른 것만 정리돼요"],open:1},
+  {n:"사진 옮기기",s:"틀 안의 사진만",new:1,k:"두 번 누르기",img:MB+"7-모서리-끌어-비율대로-키움.jpg",st:["사진을 두 번 눌러요","끌어서 옮기고, 흐린 모서리로 키워요","Enter로 끝내요"]},
+  {n:"링크 걸기",s:"객체 · 글자 · 프로젝트",new:1,k:"Ctrl K",img:"그림/링크-글자일부.png",st:["글자나 객체를 골라요","Ctrl K를 누르고 주소나 프로젝트 이름을 써요","링크 해제는 사선 🔗 버튼"]},
+  {n:"숫자로 위치 · 크기",s:"X Y W H · 회전 · 투명도"},
+  {n:"자동 정리",s:"비슷한 것끼리 7가지 모양"},
+  {n:"도형 · 펜 · 지우개",s:"꾹 누르면 반듯하게",k:"S · P · E"},
+  {n:"이미지로 내보내기",s:"PNG 한 장"},
+ ]],
+ ["찾기",[
+  {n:"초성으로 찾기",s:"ㄹㄱ → 로고"},
+  {n:"사진 색으로 찾기",s:"오렌지 → 주황 사진"},
+  {n:"문서 속 글자로 찾기",s:"PDF · 엑셀 안까지"},
+ ]],
+];
+const NAV=[["담기",14],["찾기",11],["정리",16],["보드",42],["일정",12],["보관",7],["예시 · 배우기",8]];
+nav.innerHTML=NAV.map(([t,n])=>`<li><a href="#" class="${t==="보드"?"on":""}" ${t==="보드"?'aria-current="true"':""}>${t}<b>${n}</b></a></li>`).join("");
+secs.innerHTML=F.map(([t,list])=>`<div class="sec"><h3>${t}<small>${list.length}개 중 일부</small></h3><div class="rows">${list.map((f,i)=>`
+ <div class="row${f.open?" on":""}"><button aria-expanded="${!!f.open}"><span class="nm">${f.n}${f.new?'<span class="new">NEW</span>':""}<small>${f.s}</small></span>${f.k?`<kbd>${f.k}</kbd>`:"<span></span>"}<svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+ ${f.st?`<div class="dt"><img src="${f.img}" alt=""><div><ol>${f.st.map(x=>`<li>${x}</li>`).join("")}</ol><a class="try" href="#">따라 해 보기 ›</a></div></div>`:""}</div>`).join("")}</div></div>`).join("");
+secs.querySelectorAll(".row>button").forEach(b=>b.onclick=()=>{const r=b.parentElement;if(!r.querySelector(".dt"))return;const on=!r.classList.contains("on");r.classList.toggle("on",on);b.setAttribute("aria-expanded",on)});
+</script>
+</body></html>

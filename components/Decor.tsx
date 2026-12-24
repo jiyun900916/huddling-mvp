@@ -5,6 +5,7 @@
 // - LineBar: 화살표·🐷·밑줄 선 모양 (D40) · 펜 고르기는 도구 막대 ToolDock으로 옮김 (D41)
 // - TextBar: 글을 누르면 글 바로 위에 뜨는 막대 — 색 · 글꼴 · 크기 · 굵게 · 취소선 · 체크박스 · 정렬 · 배경 · 역할 (D77)
 
+import { LINK_BLUE, hasLinks, linkLook } from "@/lib/textLinks";
 import { useEffect, useRef, useState } from "react";
 import {
   FONTS,
@@ -220,8 +221,8 @@ export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLine
   );
 }
 
-type Pop = "color" | "font" | "size" | "align" | "curve" | "bg" | "role";
-const POP_W: Record<Pop, number> = { color: 284, font: 224, size: 176, align: 190, curve: 168, bg: 284, role: 232 };
+type Pop = "color" | "font" | "size" | "align" | "curve" | "bg" | "role" | "link";
+const POP_W: Record<Pop, number> = { color: 284, font: 224, size: 176, align: 190, curve: 168, bg: 284, role: 232, link: 284 };
 
 /** ✍️ 글 막대 (D39 · D77): 글을 누르면 글 바로 위에 떠요. 자리는 Board의 FloatBar가 잡아요 */
 export function TextBar({
@@ -235,7 +236,9 @@ export function TextBar({
   onRole,
   ownDrawer,
   onScope,
+  onLinkLook,
 }: {
+  onLinkLook: (patch: Pick<TextItem, "linkColor" | "linkLine">) => void; // 🔗 링크 글자 색 · 밑줄
   item: TextItem;
   onList: (act: ListAct) => void; // ☑ · • · 1. · 들여쓰기 (D72 · D96)
   onLined: (on: boolean) => void; // 🗒️ 일반 · 줄 메모지 (D72)
@@ -362,6 +365,16 @@ export function TextBar({
           T
         </span>,
       )}
+      {hasLinks(item) &&
+        opener(
+          "link",
+          "링크 모양 · 색 · 밑줄",
+          <span className="flex h-6 w-5 flex-col items-center justify-center text-sm" aria-hidden>
+            <span className="leading-[1.1]" style={linkLook(item)}>
+              ab
+            </span>
+          </span>,
+        )}
       {opener(
         "role",
         "글 역할",
@@ -378,6 +391,32 @@ export function TextBar({
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="글자 색">
               <NoteColors ink grid size="h-6 w-6" base={TEXT_COLORS} value={item.color} what={(n) => `글자 ${n}`} onPick={(color) => onStyle({ color })} />
             </div>
+          )}
+
+          {pop.id === "link" && (
+            <>
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="링크 글자 색">
+                <button
+                  type="button"
+                  aria-pressed={item.linkColor === null}
+                  title="글 색 그대로"
+                  onClick={() => onLinkLook({ linkColor: null })}
+                  className={`h-6 rounded-md px-1.5 text-xs ring-1 pointer-coarse:h-11 ${item.linkColor === null ? "bg-ink text-white ring-ink" : "text-neutral-700 ring-neutral-200 hover:bg-neutral-100"}`}
+                >
+                  글 색 그대로
+                </button>
+                <NoteColors ink grid size="h-6 w-6" base={[[LINK_BLUE, "링크 파랑"], ...TEXT_COLORS.filter(([c]) => c !== LINK_BLUE)]} value={item.linkColor === null ? "" : (item.linkColor ?? LINK_BLUE)} what={(n) => `링크 ${n}`} onPick={(c) => onLinkLook({ linkColor: c })} />
+              </div>
+              <button
+                type="button"
+                aria-pressed={item.linkLine !== false}
+                onClick={() => onLinkLook({ linkLine: item.linkLine === false ? undefined : false })}
+                className={`flex h-8 items-center justify-between rounded-lg px-2 text-sm pointer-coarse:h-11 ${item.linkLine !== false ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-100"}`}
+              >
+                <span className="underline underline-offset-2">밑줄</span>
+                <span className="text-xs text-neutral-500">{item.linkLine !== false ? "켜짐" : "꺼짐"}</span>
+              </button>
+            </>
           )}
 
           {pop.id === "font" && (

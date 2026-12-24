@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A안 — 소개 페이지 고치기 (시안)</title>
+<style>
+@font-face{font-family:P;src:url(../../../public/about/fonts/PretendardVariable.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{font-family:P,sans-serif;color:#202124;background:#fff;-webkit-font-smoothing:antialiased}
+.tag{display:block;text-align:center;border-radius:0;background:#F5B91F;color:#19212D;font-weight:700;font-size:13px;padding:8px 10px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 7vw}
+header img{height:30px}
+nav{display:flex;gap:28px;align-items:center;font-size:15px}
+.go{background:#19212D;color:#fff;padding:12px 20px;border-radius:10px;font-weight:700;font-size:15px}
+.hero{text-align:center;padding:72px 7vw 40px}
+.hero small{display:inline-block;font-size:14px;color:#5f6773;border:1px solid #e3e7ee;border-radius:99px;padding:6px 14px;margin-bottom:22px}
+.hero h1{font-size:64px;line-height:1.18;letter-spacing:-.03em;color:#19212D}
+.hero p{font-size:19px;line-height:1.65;color:#4b5260;margin:22px auto 30px;max-width:560px}
+.ctas{display:flex;gap:10px;justify-content:center}
+.cta{display:inline-block;background:#19212D;color:#fff;padding:16px 26px;border-radius:12px;font-weight:700;font-size:17px}
+.cta.line{background:#fff;color:#19212D;border:1px solid #d5dae2}
+/* 비포 · 애프터 */
+.ba{margin:56px auto 0;max-width:1120px;position:relative;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(25,33,45,.25);aspect-ratio:16/9.4;border:1px solid #e3e7ee}
+.ba .side{position:absolute;inset:0}
+.ba .after{background:#EDF1F6;display:grid;place-items:center;padding:6% 4% 6% 52%}.ba .after img{width:100%;border-radius:12px;box-shadow:0 16px 40px -12px rgba(25,33,45,.3)}
+.ba .before{clip-path:inset(0 52% 0 0);background:#d9dde4;padding:26px}
+.ba .knob{position:absolute;top:0;bottom:0;left:48%;width:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.ba .knob b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);display:grid;place-items:center;font-size:18px;color:#19212D}
+.lab{position:absolute;top:18px;font-size:14px;font-weight:700;padding:7px 12px;border-radius:99px;z-index:2}
+.lab.l{left:18px;background:#19212D;color:#fff}.lab.r{right:18px;background:#fff;color:#19212D;border:1px solid #e3e7ee}
+.mess{position:relative;height:100%}
+.f{position:absolute;background:#fff;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;color:#333;white-space:nowrap}
+.f i{display:block;width:120px;height:78px;border-radius:6px;margin-bottom:6px;background:linear-gradient(135deg,#1f3a2e,#e56926)}
+.f.k{background:#FEE500}.f.w{background:#f1f3f4}
+/* 기능 줄 (Milanote 방식) */
+.feat{display:grid;grid-template-columns:1fr 1.5fr;gap:64px;align-items:center;max-width:1180px;margin:0 auto;padding:110px 7vw 0}
+.feat.rev{grid-template-columns:1.5fr 1fr}.feat.rev .txt{order:2}
+.feat small{font-size:14px;font-weight:700;color:#8a6a10;letter-spacing:.04em}
+.feat h2{font-size:40px;line-height:1.25;letter-spacing:-.02em;color:#19212D;margin:12px 0 16px}
+.feat p{font-size:18px;line-height:1.7;color:#4b5260}
+.feat a{display:inline-block;margin-top:18px;font-weight:700;color:#19212D;border-bottom:2px solid #F5B91F;padding-bottom:2px}
+.shot{background:#EDF1F6;border-radius:22px;padding:28px}
+.shot img{width:100%;display:block;border-radius:12px;box-shadow:0 16px 40px -12px rgba(25,33,45,.3)}
+.rest{max-width:1180px;margin:120px auto 0;padding:0 7vw 120px;color:#8b93a0}
+.rest h3{font-size:15px;font-weight:600;letter-spacing:.04em;margin-bottom:14px}
+.rest div{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.rest span{display:block;border:1px dashed #cfd5de;border-radius:12px;padding:22px;font-size:15px}
+@media (max-width:700px){
+ header{padding:16px 20px}nav{display:none}header img{height:24px}.go{padding:10px 14px;font-size:14px}
+ .hero{padding:40px 20px 20px}.hero h1{font-size:36px}.hero p{font-size:16px}
+ .cta{padding:14px 18px;font-size:15px}
+ .ba{margin:36px 0 0;border-radius:14px;aspect-ratio:3/4}
+ .f{font-size:11px;padding:7px 8px}.f i{width:80px;height:52px}
+ .feat,.feat.rev{grid-template-columns:1fr;gap:24px;padding:72px 20px 0}.feat.rev .txt{order:0}
+ .feat h2{font-size:28px}.feat p{font-size:16px}.shot{padding:14px;border-radius:16px}
+ .rest{padding:0 20px 80px;margin-top:80px}.rest div{grid-template-columns:1fr 1fr}
+}
+@media (max-width:700px){body .ba .after{padding:58% 5% 5% 5%;place-items:end center}body .ba .before{clip-path:inset(0 0 52% 0);padding:56px 14px 0}body .mess{height:44%}body .ba .knob{left:0;right:0;top:48%;bottom:auto;width:auto;height:3px}body .lab.r{top:auto;bottom:auto;top:calc(48% + 16px)}}
+</style></head><body>
+<div class="tag">A안 · 지금 소개 페이지(/about)를 고친 모습</div>
+<header><img src="../../../public/about/images/horizontal-primary.svg" alt="Repick"><nav><span>따라 해보기</span><span>예시</span><span>브랜드</span></nav><span class="go">리픽 시작하기</span></header>
+
+<section class="hero">
+ <small>디자이너의 서류가방</small>
+ <h1>흩어진 자료를 모아,<br>필요할 때 다시.</h1>
+ <p>카톡 · 다운로드 폴더 · 메일에 흩어진 시안과 레퍼런스를<br>프로젝트별로 담고, 기억나는 말 한마디로 꺼내요.</p>
+ <div class="ctas"><span class="cta">리픽 시작하기</span><span class="cta line">예시로 둘러보기</span></div>
+ <div class="ba">
+  <div class="side after"><img src="../../../public/about/images/app/01-project.webp" alt=""></div>
+  <div class="side before"><div class="mess">
+   <div class="f" style="left:2%;top:6%"><i></i>최종_진짜최종(2).png</div>
+   <div class="f k" style="left:24%;top:16%">카톡 · 로고 수정본 보내드려요!</div>
+   <div class="f w" style="left:4%;top:38%">다운로드 / 스크린샷 2026-12-03 오후 4.12.png</div>
+   <div class="f" style="left:22%;top:52%"><i style="background:linear-gradient(135deg,#f6e7c8,#e56926)"></i>시안3_수정_v4.jpg</div>
+   <div class="f w" style="left:3%;top:72%">메일 · RE: RE: 라벨 견적서 첨부</div>
+   <div class="f k" style="left:20%;top:86%">카톡 · 그 오렌지색 컵 사진 뭐였죠?</div>
+  </div></div>
+  <span class="lab l">리픽 쓰기 전</span><span class="lab r">리픽 쓴 뒤</span>
+  <div class="knob"><b>⇆</b></div>
+ </div>
+</section>
+
+<section class="feat">
+ <div class="txt"><small>01 · 담기</small><h2>프로젝트별로<br>한 가방에</h2><p>링크 · 캡처 · 문서를 붙여 넣으면 레퍼런스 · 시안 · 최종본으로 나눠 담겨요.</p><a>따라 해 보기 ›</a></div>
+ <div class="shot"><img src="../../../public/about/images/app/01-project.webp" alt=""></div>
+</section>
+<section class="feat rev">
+ <div class="txt"><small>02 · 찾기</small><h2>기억나는 말<br>한마디로</h2><p>"오렌지"만 쳐도 메모 · 파일 이름 · 문서 속 글자까지 뒤져서 찾아 줘요.</p><a>따라 해 보기 ›</a></div>
+ <div class="shot"><img src="../../../public/about/images/app/04-search.webp" alt=""></div>
+</section>
+<section class="feat">
+ <div class="txt"><small>03 · 시안 기록</small><h2>무엇이 언제<br>바뀌었는지</h2><p>같은 날 올린 시안과 수정 요청을 시안 노트에 남겨요. 최종본이 헷갈리지 않아요.</p><a>따라 해 보기 ›</a></div>
+ <div class="shot"><img src="../../../public/about/images/app/02-stage.webp" alt=""></div>
+</section>
+<section class="feat rev">
+ <div class="txt"><small>04 · 펼치기</small><h2>보드에 펼쳐<br>나란히 비교</h2><p>자료를 보드에 놓고 메모와 선으로 이어 생각을 정리해요.</p><a>따라 해 보기 ›</a></div>
+ <div class="shot"><img src="../../../public/about/images/app/03-board.webp" alt=""></div>
+</section>
+
+<div class="rest"><h3>그 아래는 지금 소개 페이지 내용을 그대로 둬요</h3>
+<div><span>리픽이 필요한 순간</span><span>프로젝트 예시 8개</span><span>브랜드 · 컬러 · 서체</span><span>브랜드 자료 받기</span></div></div>
+</body></html>

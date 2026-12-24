@@ -53,7 +53,7 @@ export default function PaintBar({
             type="button"
             tabIndex={tabIndex}
             aria-pressed={tab === t}
-            title={`${label} 색${c === null ? " (지금 없음)" : ""}`}
+            title={`${label} 색${c === null ? " · 지금 없어요, 색을 고르면 생겨요" : ""}`}
             onClick={() => setTab(t)}
             className={`flex h-7 items-center gap-1 rounded-md px-2 text-xs ${tab === t ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
           >
@@ -71,7 +71,6 @@ export default function PaintBar({
         onNone={() => now !== null && off()}
         onPick={(c) => onChange(tab === "line" ? { color: c, noLine: undefined } : { fillColor: c })}
       />
-      {now === null && <span className="text-[11px] text-neutral-500">{tab === "line" ? "선" : "면"}이 없어요 · 색을 고르면 생겨요</span>}
     </div>
   );
 }

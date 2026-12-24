@@ -7,7 +7,9 @@ import { startJob } from "./progress";
 import { ensureFont, fontOf } from "@/lib/fonts";
 import { SAMPLE_SEEN } from "./sampleSeen";
 import { addFiles } from "./addFiles";
-import { prepareImage } from "@/lib/image";
+import { prepareImage, type PreparedImage } from "@/lib/image";
+import { pdfFirstLook } from "@/lib/pdf";
+import { docTextOf } from "@/lib/office";
 import {
   createDrawer,
   getFirstVisitDay,
@@ -32,6 +34,10 @@ import {
   setDrawerStatus,
   updatePickChanges,
   updatePickInfo,
+  setPickImage,
+  fewerChanges,
+  getSampleRest,
+  setSampleRest,
   canKeepFiles,
   FilesBlockedError,
   StorageFullError,
@@ -58,13 +64,59 @@ const MIME: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   hwpx: "application/hwp+zip",
 };
-async function getFile(url: string, name: string, type: string): Promise<File | null> {
+async function getFile(url: string, name: string, type: string, low = false): Promise<File | null> {
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, low ? { priority: "low" } : undefined);
     return r.ok ? new File([await r.arrayBuffer()], name, { type }) : null;
   } catch {
     return null; // 인터넷이 끊겼으면 그 자료만 빼고 만들어요
   }
+}
+
+/** ⚡ 미리 만들어 둔 예시 짐 (pack.json · 처음 로딩 줄이기): 썸네일 · 생김새 지문 · 문서 미리보기 · 문서 글.
+ *  브라우저가 사진을 풀고 다시 그리는 일을 건너뛰어요. 파일 크기가 다르면(예시 파일을 바꿨으면) 그 자료만 예전처럼 직접 만들어요 */
+interface PackImage { size: number; w: number; h: number; hash: string; look: string; thumb: string }
+interface PackDoc { size: number; thumb: string | null; pages?: number; text?: string }
+interface SamplePack { img: Record<string, PackImage>; doc: Record<string, PackDoc> }
+async function getPack(dir: string): Promise<SamplePack | null> {
+  try {
+    const r = await fetch(dir + "pack.json");
+    return r.ok ? ((await r.json()) as SamplePack) : null;
+  } catch {
+    return null;
+  }
+}
+async function blobOf(data: string): Promise<Blob> {
+  return (await fetch(data)).blob(); // data: 주소 → 그림
+}
+const dataOf = (b: Blob) =>
+  new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result as string);
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(b);
+  });
+/** 화면이 굳지 않게 자료 하나마다 숨 돌리기 (느린 컴퓨터 · 처음 로딩) */
+const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** 🧰 pack.json 만들기 (개발용 /drafts/sample-pack · 기록/도구/sample-pack.mjs). 앱과 똑같은 함수로 만들어요 */
+export async function makeSamplePack(key: SampleKey): Promise<SamplePack> {
+  const spec: SampleSpec = SAMPLE_SPECS[key];
+  const dir = `/samples/${key}/`;
+  const out: SamplePack = { img: {}, doc: {} };
+  for (const it of spec.items) {
+    const f = await getFile(dir + it.f, it.f, "image/webp");
+    if (!f) throw new Error(`못 받음 ${it.f}`);
+    const p = await prepareImage(f);
+    out.img[it.f] = { size: f.size, w: p.width, h: p.height, hash: p.imageHash, look: p.lookHash, thumb: await dataOf(p.thumb) };
+  }
+  for (const x of spec.docs) {
+    const f = await getFile(dir + x.f, x.name, MIME[x.name.split(".").pop() ?? ""] ?? "application/octet-stream");
+    if (!f) throw new Error(`못 받음 ${x.f}`);
+    const look = /\.pdf$/i.test(x.name) ? await pdfFirstLook(f).catch(() => null) : null;
+    out.doc[x.f] = { size: f.size, thumb: look?.thumb ? await dataOf(look.thumb) : null, pages: look?.pageCount, text: await docTextOf(f, x.name).catch(() => undefined) };
+  }
+  return out;
 }
 
 /** 예시 파일을 다 못 받았어요 (인터넷) — 반쪽짜리 예시를 만들지 않아요 (D205) */
@@ -84,13 +136,15 @@ const makingIds = new Set<string>();
 /** 사용자가 직접 만든 내 프로젝트인지 (예시 · 예시를 만드는 중인 것은 빼요) */
 export const isMine = (d: { id: string; sample?: unknown }) => !d.sample && !makingIds.has(d.id);
 
-export async function createSampleDrawer(key: SampleKey = "moru"): Promise<string> {
+export async function createSampleDrawer(key: SampleKey = "moru", label = "예시 만드는 중"): Promise<string> {
   const spec: SampleSpec = SAMPLE_SPECS[key];
   // ⏳ 만들 단계 수를 처음부터 정해요: 받기 1 + 자료 + 문서 + 마무리 1 (D281)
-  const job = startJob(1 + spec.items.length + spec.docs.length + 1, "예시 만드는 중");
+  const job = startJob(1 + spec.items.length + spec.docs.length + 1, label);
+  building++;
   try {
-    return await buildSample(key, spec, job.tick);
+    return await fewerChanges(() => buildSample(key, spec, job.tick)); // 저장할 때마다 화면을 다시 그리지 않게
   } finally {
+    building--;
     job.end();
   }
 }
@@ -98,13 +152,18 @@ export async function createSampleDrawer(key: SampleKey = "moru"): Promise<strin
 async function buildSample(key: SampleKey, spec: SampleSpec, tick: () => void): Promise<string> {
   const base = await getFirstVisitDay();
   const dir = `/samples/${key}/`;
-  // 그림 · 문서를 한꺼번에 받아 둬요
+  const fonts = fontsReady([spec.system.title[0], spec.system.body[0], "pretendard"]); // 글꼴은 받는 동안 같이 불러요 (처음 로딩)
+  // ⚡ 썸네일 먼저 (처음 로딩): 미리 만든 짐(pack.json)만 받아 작은 그림으로 먼저 채워요.
+  //    원본 사진 · 문서는 예시가 보인 뒤에 뒤에서 하나씩 받아 바꿔요 (fillRest). 짐이 없으면 예전처럼 다 받고 만들어요
+  const pack = await getPack(dir);
+  const light = !!pack && spec.items.every((it) => pack.img[it.f]);
+  const docsLater = light && spec.status !== "done"; // 완료 프로젝트에는 나중에 자료를 넣을 수 없어서 문서는 지금
   const [imgs, docs] = await Promise.all([
-    Promise.all(spec.items.map((it) => getFile(dir + it.f, it.f, "image/webp"))),
-    Promise.all(spec.docs.map((x) => getFile(dir + x.f, x.name, MIME[x.name.split(".").pop() ?? ""] ?? "application/octet-stream"))),
+    Promise.all(spec.items.map((it) => (light ? null : getFile(dir + it.f, it.f, "image/webp")))),
+    Promise.all(spec.docs.map((x) => (docsLater ? null : getDoc(dir, x)))),
   ]);
 
-  const missing = imgs.filter((f) => !f).length + docs.filter((f) => !f).length;
+  const missing = (light ? 0 : imgs.filter((f) => !f).length) + (docsLater ? 0 : docs.filter((f) => !f).length);
   if (missing) throw new SampleDownloadError(missing); // 아직 아무것도 저장 안 했어요
   tick(); // 받기 끝
 
@@ -112,9 +171,11 @@ async function buildSample(key: SampleKey, spec: SampleSpec, tick: () => void): 
   makingIds.add(d.id);
   try {
     await markSampleDrawer(d.id, true); // 다 만들 때까지 '만드는 중'
-    await fillSample(d.id, key, spec, base, imgs, docs, tick);
+    const later = await fillSample(d.id, key, spec, base, imgs, docs, tick, pack, fonts, light, docsLater);
     if ((await peekDrawer(d.id))?.deletedAt) throw new SampleGone(); // 만드는 사이 지웠으면 남은 것까지 치워요
-    await markSampleDrawer(d.id); // 다 만들었어요
+    if (later.length || docsLater) await setSampleRest(d.id, { key, imgs: later, docs: docsLater }); // 남은 일을 적어 두고
+    await markSampleDrawer(d.id); // 다 만들었어요 → 이제 보여요
+    if (later.length || docsLater) queueRest(d.id); // 원본은 뒤에서
     tick(); // 마무리 끝
     return d.id;
   } catch (e) {
@@ -127,7 +188,30 @@ async function buildSample(key: SampleKey, spec: SampleSpec, tick: () => void): 
   }
 }
 
-async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, imgs: (File | null)[], docs: (File | null)[], tick: () => void) {
+const getDoc = (dir: string, x: { f: string; name: string }) => getFile(dir + x.f, x.name, MIME[x.name.split(".").pop() ?? ""] ?? "application/octet-stream");
+
+/** 문서 넣기 (예시를 만들 때 · 나중에 채울 때 같이 써요) */
+async function putSampleDocs(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, docs: (File | null)[], pack: SamplePack | null, made: { id: string; origin: SampleOrigin }[], tick: () => void = () => {}) {
+  const at = (n: number, t = "14:00:00") => new Date(`${shift(base, n)}T${t}`).toISOString();
+  const from = (file: string): SampleOrigin => ({ sample: key, name: spec.label, file, v: SAMPLE_POLICY_V });
+  for (let i = 0; i < spec.docs.length; i++) {
+    const f = docs[i];
+    const when = at(spec.docs[i].d, "09:30:00");
+    const file = spec.docs[i].f;
+    const ready = f && pack?.doc[file]?.size === f.size ? pack.doc[file] : null;
+    if (f && ready) {
+      // ⚡ 미리 만든 미리보기 · 글로 바로 저장 (addFiles와 같은 값)
+      const p = await savePick({ kind: "file", file: f, fileName: f.name, memo: spec.docs[i].memo, drawerId, thumb: ready.thumb ? await blobOf(ready.thumb) : null, pageCount: ready.pages, docText: ready.text });
+      made.push({ id: p.id, origin: from(file) });
+      await updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when });
+    } else if (f) await addFiles([f], { drawerId, stage: "doc", memo: spec.docs[i].memo, strict: true, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
+    tick(); // 문서 하나
+    await breathe();
+  }
+  if (docs.some(Boolean)) await markSampleDocsAdded(drawerId);
+}
+
+async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, base: string, imgs: (File | null)[], docs: (File | null)[], tick: () => void, pack: SamplePack | null = null, fonts?: Promise<unknown>, light = false, docsLater = false): Promise<[string, string][]> {
   const d = { id: drawerId };
   const at = (n: number, t = "14:00:00") => new Date(`${shift(base, n)}T${t}`).toISOString();
   const dir = `/samples/${key}/`;
@@ -159,30 +243,31 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
   let cover: { id: string; ratio: number } | null = null;
   const made: { id: string; origin: SampleOrigin }[] = []; // 🎁 출처 (D174)
   const from = (file: string): SampleOrigin => ({ sample: key, name: spec.label, file, v: SAMPLE_POLICY_V });
+  const later: [string, string][] = []; // 원본을 나중에 받을 사진 [자료 id, 파일]
   const putDocs = async () => {
     docsIn = true;
-    for (let i = 0; i < spec.docs.length; i++) {
-      const f = docs[i];
-      const when = at(spec.docs[i].d, "09:30:00");
-      const file = spec.docs[i].f;
-      if (f) await addFiles([f], { drawerId: d.id, stage: "doc", memo: spec.docs[i].memo, strict: true, onPick: (p) => { made.push({ id: p.id, origin: from(file) }); void updatePickInfo(p.id, { stage: "ref", topic: "", taskId: null, stampAt: when }); } });
-      tick(); // 문서 하나
-    }
-    if (docs.some(Boolean)) await markSampleDocsAdded(d.id);
+    if (docsLater) spec.docs.forEach(() => tick()); // 문서는 예시가 보인 뒤에 (fillRest)
+    else await putSampleDocs(d.id, key, spec, base, docs, pack, made, tick);
   };
   for (const { it, i } of order) {
     if (!docsIn && it.stage !== "ref") await putDocs();
     const f = imgs[i];
-    if (!f) {
+    const lite = light ? pack!.img[it.f] : null; // ⚡ 썸네일 먼저
+    if (!f && !lite) {
       tick(); // 받지 못한 자료도 한 단계로 넘겨요
       continue;
     }
     await alive();
     const taskId = ids.get(it.task);
     const topic = spec.tasks.find((t) => t.key === it.task)?.name ?? "";
-    const prepared = await prepareImage(f);
+    const ready = lite ?? (f && pack?.img[it.f]?.size === f.size ? pack.img[it.f] : null);
+    const small = ready ? await blobOf(ready.thumb) : null;
+    const prepared: PreparedImage = ready
+      ? { image: f ?? small!, thumb: small!, imageHash: ready.hash, lookHash: ready.look, width: ready.w, height: ready.h } // ⚡ 미리 만든 것 (원본이 아직 없으면 그림도 썸네일로 잠깐)
+      : await prepareImage(f!);
     const p = await savePick({ kind: "image", ...prepared, memo: it.memo, drawerId: d.id, stage: it.stage, topic, taskId });
     made.push({ id: p.id, origin: from(it.f) });
+    if (!f) later.push([p.id, it.f]);
     await updatePickInfo(p.id, { stage: it.stage, topic, taskId: taskId ?? null, stampAt: at(it.d, it.t) });
     if (it.changes) await updatePickChanges(p.id, it.changes);
     if (it.ver) await setPickVerName(p.id, it.ver);
@@ -195,6 +280,7 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
       approve.set(taskId, g);
     }
     tick(); // 자료 하나 저장 끝
+    await breathe();
   }
   if (!docsIn) await putDocs();
   for (const g of approve.values()) if (g.on.length) await setApproved(g.on, true);
@@ -205,9 +291,71 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
     const c = await getFile(dir + spec.card, spec.card, "image/webp");
     if (c) await setDrawerCardPhoto(d.id, c);
   }
-  await fontsReady([spec.system.title[0], spec.system.body[0], "pretendard"]); // 글 길이를 재기 전에 글꼴부터 (D285)
+  await (fonts ?? fontsReady([spec.system.title[0], spec.system.body[0], "pretendard"])); // 글 길이를 재기 전에 글꼴부터 (D285)
   await saveBoard(d.id, systemBoard(spec.label, spec.system, cover)); // 보드 맨 위에 디자인 시스템 (D169)
   await setDrawerStatus(d.id, spec.status);
+  return later;
+}
+
+/** ⚡ 예시 남은 일 채우기: 원본 사진으로 바꾸고, 문서를 넣어요. 하나씩 · 낮은 순서로 받아서 화면을 막지 않아요.
+ *  한 장 끝날 때마다 남은 목록을 저장해요 → 창을 닫았다 와도 이어서 (resumeSampleRest) */
+const rests = new Map<string, Promise<void>>();
+let restLine: Promise<void> = Promise.resolve();
+let building = 0; // 지금 만드는 예시 수 — 그동안은 남은 일을 미뤄요 (보이는 게 먼저)
+/** 이 예시의 남은 일이 다 끝날 때까지 (따라 하기가 문서 · 원본을 쓸 때). 줄을 서 있으면 바로 시작해요 */
+export function sampleFull(drawerId: string): Promise<void> {
+  let job = rests.get(drawerId);
+  if (!job) {
+    job = fewerChanges(() => fillRest(drawerId)).catch(() => {}).finally(() => rests.delete(drawerId));
+    rests.set(drawerId, job);
+  }
+  return job;
+}
+function queueRest(drawerId: string) {
+  restLine = restLine.then(async () => {
+    while (building > 0) await new Promise((r) => setTimeout(r, 500));
+    await sampleFull(drawerId);
+  });
+}
+/** 앱을 열 때: 전에 다 못 채운 예시를 이어서 */
+export async function resumeSampleRest(): Promise<void> {
+  for (const d of await listDrawers()) if (d.sample && !d.building && (await getSampleRest(d.id))) queueRest(d.id);
+}
+async function fillRest(drawerId: string): Promise<void> {
+  const rest = await getSampleRest(drawerId);
+  if (!rest) return;
+  const gone = async () => {
+    const d = await peekDrawer(drawerId);
+    if (d && !d.deletedAt) return false;
+    await setSampleRest(drawerId, null);
+    return true;
+  };
+  const key = rest.key as SampleKey;
+  const spec: SampleSpec | undefined = SAMPLE_SPECS[key];
+  if (!spec || (await gone())) return void (await setSampleRest(drawerId, null));
+  const dir = `/samples/${key}/`;
+  // 문서 먼저 (사진은 썸네일이 이미 보여요 · 문서는 아직 없어요), 그다음 원본 사진
+  if (rest.docs) {
+    const docs = await Promise.all(spec.docs.map((x) => getDoc(dir, x)));
+    if (docs.some((f) => !f)) return; // 다 받았을 때만 넣어요 (반쪽 문서 X) — 다음에 이어서
+    if (await gone()) return;
+    const made: { id: string; origin: SampleOrigin }[] = [];
+    await putSampleDocs(drawerId, key, spec, await getFirstVisitDay(), docs, await getPack(dir), made);
+    await setPickOrigins(made);
+    rest.docs = false;
+    await setSampleRest(drawerId, rest);
+  }
+  while (rest.imgs.length) {
+    const [id, file] = rest.imgs[0];
+    const f = await getFile(dir + file, file, "image/webp", true);
+    if (!f) return; // 인터넷이 끊겼어요 — 다음에 이어서
+    if (await gone()) return;
+    await setPickImage(id, f);
+    rest.imgs.shift();
+    await setSampleRest(drawerId, rest);
+    await breathe();
+  }
+  await setSampleRest(drawerId, null);
 }
 
 /** 🎨 보드 맨 위 "디자인 시스템" 구역 (D169). 자료는 그 아래로 저절로 놓여요 */
@@ -268,21 +416,21 @@ function systemBoard(label: string, s: SampleSystem, cover: { id: string; ratio:
 
 /** 따라 하기 연습용 예시 (D168): 있으면 그것, 없으면 새로 만들어요. 내 프로젝트는 건드리지 않아요 */
 const making = new Map<SampleKey, Promise<string>>();
-export function sampleForTour(key: SampleKey = "moru"): Promise<string> {
+export function sampleForTour(key: SampleKey = "moru", label?: string): Promise<string> {
   // 동시에 두 번 불려도 (따라 하기 + 소개 링크, 개발 모드의 두 번 실행) 예시는 하나만 만들어요
   const busy = making.get(key);
   if (busy) return busy;
-  const job = findOrMakeSample(key).finally(() => making.delete(key));
+  const job = findOrMakeSample(key, label).finally(() => making.delete(key));
   making.set(key, job);
   return job;
 }
-async function findOrMakeSample(key: SampleKey): Promise<string> {
+async function findOrMakeSample(key: SampleKey, label?: string): Promise<string> {
   const name = SAMPLE_SPECS[key].name;
   const d = (await listDrawers()).find((x) => x.sample && x.name === name);
   if (d && !d.building) return d.id;
   if (d) await purgeBuildingSample(d.id); // 만들다 멈춘 예시는 지우고 새로 (D205)
   if (!(await canKeepFiles())) throw new FilesBlockedError();
-  return createSampleDrawer(key);
+  return createSampleDrawer(key, label);
 }
 
 /** 예시만 모두 지워요 (D169). 내가 만든 프로젝트 · 자료는 그대로 — 예시 사진을 내 프로젝트에도 담았으면 그 사진도 남아요 */

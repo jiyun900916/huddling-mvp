@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C안 — A · B 섞기 (시안)</title>
+<!--
+  C안 (2026-12-24) — 참고 사이트에서 매력적인 점만 모아 리픽 내용으로 다시 만든 그림용 시안
+  ① 첫 화면: cosmos처럼 담긴 자료 사진이 둘레에 떠 있고, 가운데 검색창 (B안의 '한마디면 찾아요' 훅)
+  ② 결과 미리보기: Heptabase처럼 은은한 바탕 위에 큰 앱 화면 한 장
+  ③ 전과 후: A안의 비교 슬라이더 (카드 2개 → 그림 한 장)
+  ④ 이렇게 써요: Granola처럼 왼쪽 단계 목록 + 오른쪽 큰 화면 (카드 없이 여백으로)
+  ⑤ 바탕색 띠: Granola의 색 띠 + Linear의 얇은 선으로 나눈 세 가지 약속
+  ⑥ 시작: 입력칸 하나
+-->
+<style>
+@font-face{font-family:P;src:url(../../../public/about/fonts/PretendardVariable.woff2) format("woff2");font-weight:100 900}
+:root{--ink:#1E2B45;--sub:#5B6678;--line:#E6E2DA;--cream:#F7F3EC;--sage:#E4EBE3;--hl:#FDE68A}
+*{box-sizing:border-box;margin:0}
+body{font-family:P,sans-serif;color:#171717;background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.tag{display:block;text-align:center;background:#F5B91F;color:#19212D;font-weight:700;font-size:13px;padding:8px 10px}
+header{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:18px 40px}
+header img{height:28px}
+.hd{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--sub)}
+.hd i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px}
+.btn{border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;color:#171717;background:#fff}
+
+/* ① 첫 화면 — 둘레에 떠 있는 자료 사진 */
+.hero{position:relative;overflow:hidden;background:var(--cream);padding:40px 40px 0;margin-top:-64px;padding-top:120px}
+.float{position:absolute;border-radius:14px;box-shadow:0 14px 30px -14px rgba(30,43,69,.45);overflow:hidden;background:#fff}
+.float img{display:block;width:100%;height:100%;object-fit:cover}
+.f1{width:150px;height:112px;left:5%;top:120px;transform:rotate(-8deg)}
+.f2{width:120px;height:120px;left:12%;top:330px;transform:rotate(6deg)}
+.f3{width:132px;height:100px;left:2%;top:510px;transform:rotate(-3deg);opacity:.85}
+.f4{width:160px;height:120px;right:5%;top:110px;transform:rotate(7deg)}
+.f5{width:118px;height:118px;right:13%;top:330px;transform:rotate(-6deg)}
+.f6{width:136px;height:102px;right:3%;top:520px;transform:rotate(4deg);opacity:.85}
+.hero .in{position:relative;z-index:2;max-width:760px;margin:0 auto;text-align:center}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+.hero h1{font-size:60px;line-height:1.15;letter-spacing:-.035em;margin-top:18px;color:#111}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--hl) 62%)}
+.hero p.lead{font-size:18px;color:var(--sub);margin:16px 0 30px}
+.search{display:flex;align-items:center;gap:14px;max-width:640px;margin:0 auto;background:#fff;border:2px solid var(--ink);border-radius:99px;padding:15px 22px;font-size:22px;box-shadow:0 16px 36px -16px rgba(30,43,69,.45);text-align:left}
+.search svg{flex:none}
+.cur{display:inline-block;width:2px;height:26px;background:var(--ink);vertical-align:middle;margin-left:2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.search .hint{margin-left:auto;font-size:13px;color:#a3a3a3;border:1px solid #e5e5e5;border-radius:6px;padding:2px 7px}
+.words{display:flex;gap:8px;justify-content:center;margin:14px 0 0;flex-wrap:wrap;font-size:14px}
+.words span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:8px 14px;color:#404040}
+.words span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* ② 결과 미리보기 — 은은한 바탕 위 큰 화면 한 장 */
+.stage{position:relative;z-index:2;max-width:1040px;margin:44px auto 0;padding:22px 22px 0;border-radius:24px 24px 0 0;background:linear-gradient(160deg,#EFE6D6,#DCE6DC 55%,#E9E2F0)}
+.stage .win{background:#fff;border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 -1px 0 rgba(0,0,0,.04),0 20px 40px -20px rgba(30,43,69,.35)}
+.bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid #f0f0f0}
+.bar i{width:9px;height:9px;border-radius:50%;background:#e5e5e5}
+.stage img{display:block;width:100%}
+.stage .note{position:absolute;right:-18px;top:70px;background:#fff;border-radius:12px;padding:10px 14px;font-size:13px;color:#404040;box-shadow:0 12px 26px -12px rgba(30,43,69,.4);transform:rotate(3deg)}
+.stage .note b{color:var(--ink)}
+
+/* 공통 구역 제목 (Linear: 굵은 제목 + 흐린 부제) */
+.sec{max-width:1120px;margin:0 auto;padding:120px 40px 0}
+.h{font-size:38px;line-height:1.25;letter-spacing:-.03em;color:#111}
+.h span{color:#9aa3b2}
+
+/* ③ 전과 후 — 비교 슬라이더 */
+.ba{position:relative;margin-top:36px;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#fff;border:1px solid var(--line)}
+.ba .after{position:absolute;inset:0;background:var(--sage);display:flex;align-items:center;justify-content:center;padding:4%}
+.ba .after img{width:100%;border-radius:12px;box-shadow:0 18px 36px -18px rgba(30,43,69,.4)}
+.ba .before{position:absolute;inset:0;width:50%;overflow:hidden;background:#F2F1EF;border-right:3px solid #fff}
+.mess{position:absolute;inset:0;width:200%}
+.mess div{position:absolute;background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;color:#404040;box-shadow:0 8px 20px -10px rgba(0,0,0,.25);white-space:nowrap}
+.mess div small{display:block;color:#a3a3a3;font-size:12px}
+.handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--ink);font-weight:700}
+.lab{position:absolute;top:16px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px}
+.lab.l{left:16px;background:#fff;color:#525252}.lab.r{right:16px;background:var(--ink);color:#fff}
+.cap{display:flex;justify-content:space-between;margin-top:14px;font-size:15px;color:var(--sub)}
+
+/* ④ 이렇게 써요 — 왼쪽 단계 · 오른쪽 큰 화면 */
+.steps{display:grid;grid-template-columns:260px 1fr;gap:64px;margin-top:44px}
+.idx{position:sticky;top:40px;align-self:start;display:flex;flex-direction:column}
+.idx a{display:flex;gap:12px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line);font-size:16px;color:#9aa3b2;text-decoration:none}
+.idx a b{font-size:12px;font-weight:600;width:22px}
+.idx a.on{color:#111;font-weight:700}
+.idx a.on b{color:var(--ink)}
+.idx a:last-child{border-bottom:1px solid var(--line)}
+.flow{display:flex;flex-direction:column;gap:96px}
+.one h3{font-size:24px;letter-spacing:-.02em;color:#111}
+.one p{font-size:16px;color:var(--sub);margin:8px 0 20px;line-height:1.6}
+.pic{border-radius:20px;padding:5% 5% 0;overflow:hidden}
+.pic img{display:block;width:100%;border-radius:12px 12px 0 0;box-shadow:0 -1px 0 rgba(0,0,0,.04),0 18px 36px -18px rgba(30,43,69,.35)}
+.c1{background:linear-gradient(160deg,#F3E9D8,#E9DCC6)}
+.c2{background:linear-gradient(160deg,#E2EADF,#CFDCCF)}
+.c3{background:linear-gradient(160deg,#E7E3EF,#D8D3E6)}
+.c4{background:linear-gradient(160deg,#F1E4DA,#E6D2C4)}
+.one a.try{display:inline-block;margin-top:16px;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none}
+
+/* ⑤ 색 띠 — 서류가방 + 세 가지 약속 */
+.band{margin-top:140px;background:var(--ink);color:#fff;padding:96px 40px}
+.band .in{max-width:1120px;margin:0 auto}
+.band h2{font-size:56px;line-height:1.15;letter-spacing:-.035em}
+.band h2 span{color:#F5B91F}
+.band p.s{font-size:18px;color:#B9C3D4;margin-top:16px;max-width:560px;line-height:1.6}
+.three{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid rgba(255,255,255,.18)}
+.three div{padding:22px 24px 0 0}
+.three div+div{padding-left:24px;border-left:1px solid rgba(255,255,255,.18)}
+.three b{display:block;font-size:18px;margin-bottom:6px}
+.three span{font-size:15px;color:#B9C3D4;line-height:1.55}
+
+/* ⑥ 시작 */
+.start{max-width:720px;margin:0 auto;padding:120px 40px 120px;text-align:center}
+.start h2{font-size:40px;letter-spacing:-.03em;color:#111}
+.start p{font-size:16px;color:var(--sub);margin:10px 0 26px}
+.inp{display:flex;gap:8px}.inp span{flex:1;border:1px solid #d4d4d4;border-radius:12px;padding:16px;text-align:left;color:#a3a3a3;font-size:16px}
+.inp b{background:var(--ink);color:#fff;border-radius:12px;padding:16px 22px;font-size:16px}
+
+
+/* 원본 그림으로 직접 그린 앱 화면 (캡처 그림 안 씀) */
+.app{background:#fff;padding:22px 24px 26px;font-size:14px;color:#262626}
+.app .q{font-size:15px;font-weight:700;margin-bottom:14px}.app .q span{color:#8a8a8a;font-weight:500}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.rc{border:1px solid #ececec;border-radius:12px;overflow:hidden;background:#fff}
+.rc .th{aspect-ratio:4/3;background:#f4f4f4}.rc .th img{width:100%;height:100%;object-fit:cover;display:block}
+.rc .tx{padding:10px 12px 12px}.rc .t1{font-size:13px;font-weight:700}.rc .t2{font-size:12px;color:#666;margin-top:4px;line-height:1.45}
+.rc .t3{margin-top:8px;font-size:11px;color:#8a8a8a}.rc mark{background:#FDE68A;color:inherit;padding:0 1px}
+.st{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;margin-right:4px}
+.s-ref{background:#EEF2F7;color:#536275}.s-con{background:#FFF1DB;color:#9A5B00}.s-fin{background:#E3F1E6;color:#2F6B3C}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}
+.col h4{font-size:13px;margin-bottom:8px;color:#404040}.col h4 span{color:#a3a3a3;font-weight:500}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.drop{border:2px dashed #C9C2B4;border-radius:14px;padding:26px;text-align:center;color:#7a7368;font-size:14px;background:rgba(255,255,255,.55)}
+.drop .row{display:flex;justify-content:center;gap:10px;margin-top:16px}
+.drop .row img{width:84px;height:84px;object-fit:cover;border-radius:10px;box-shadow:0 8px 18px -8px rgba(0,0,0,.35)}
+.drop .row img:nth-child(1){transform:rotate(-6deg)}.drop .row img:nth-child(3){transform:rotate(5deg)}
+.chips{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}.chips span{background:#fff;border:1px solid #e5e5e5;border-radius:99px;padding:5px 11px;font-size:12px;color:#525252}
+.tl{display:flex;gap:10px;align-items:center;margin-bottom:14px}.tl div{position:relative;flex:1}.tl img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;display:block}
+.tl div.on img{outline:2px solid #171717;outline-offset:2px}.tl small{position:absolute;left:6px;top:6px;background:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:600}
+.note2{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;border:1px solid #ececec;border-radius:12px;padding:14px}
+.note2 img{width:100%;border-radius:8px;display:block}.note2 ol{padding-left:18px;margin-top:6px;line-height:1.8}
+.board{position:relative;background:#fff;background-image:radial-gradient(#d9d9d9 1px,transparent 1px);background-size:18px 18px;padding:18px}
+.sys{border:2px dashed #d4d4d4;border-radius:14px;padding:14px 16px;background:#fff;display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.sw{display:flex;gap:8px}.sw div{flex:1}.sw i{display:block;aspect-ratio:1;border-radius:8px;border:1px solid #eee}.sw b{display:block;font-size:11px;margin-top:4px;font-family:ui-monospace,monospace}
+.sys .lbl{font-size:11px;color:#8a8a8a;margin-bottom:6px}.sys .tone{margin-top:10px;font-weight:700;color:#19382C;font-size:13px}
+.sys .rules{font-size:12px;line-height:1.7;color:#404040}.sys .ft{font-family:Georgia,serif;font-size:26px;color:#19382C;letter-spacing:.08em}
+.pins{display:flex;gap:10px;margin-top:14px;overflow:hidden}.pins img{height:96px;border-radius:8px;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+.copy{position:relative}.copy .menu{position:absolute;left:8%;right:8%;bottom:10%;background:#fff;border-radius:14px;box-shadow:0 18px 40px -14px rgba(0,0,0,.4);padding:14px 16px}
+.copy .menu b{display:block;margin-bottom:8px}.copy .menu div{padding:7px 0;border-top:1px solid #f0f0f0;font-size:13px}.copy .menu i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.fin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fin img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;outline:3px solid #0B78C9;outline-offset:-3px;display:block}
+@media (max-width:700px){.res{grid-template-columns:1fr 1fr}.res .rc:nth-child(n+3){display:none}.cols{grid-template-columns:1fr 1fr}.cols .col:nth-child(3){display:none}.note2{grid-template-columns:1fr}.sys{grid-template-columns:1fr}.pins img{height:64px}.tl div:nth-child(n+4){display:none}}
+
+@media (max-width:700px){
+ header{padding:14px 16px}header img{height:22px}.hd .x{display:none}
+ .hero{padding:96px 16px 0}
+ .f1{width:84px;height:64px;left:-14px;top:84px}.f4{width:90px;height:68px;right:-16px;top:80px}
+ .f2,.f3,.f5,.f6{display:none}
+ .hero h1{font-size:36px}.hero p.lead{font-size:15px;margin-bottom:22px}
+ .search{font-size:18px;padding:13px 18px}.search .hint{display:none}
+ .words{font-size:13px}.words span{padding:7px 12px}
+ .stage{margin-top:30px;padding:12px 12px 0;border-radius:18px 18px 0 0}.stage .note{display:none}
+ .sec{padding:80px 16px 0}.h{font-size:27px}
+ .ba{aspect-ratio:4/5}.ba .after{padding:6%}
+ .mess div{font-size:12px;padding:8px 10px}
+ .cap{font-size:13px}
+ .steps{grid-template-columns:1fr;gap:28px;margin-top:28px}
+ .idx{display:none}
+ .flow{gap:64px}.one h3{font-size:21px}.one p{font-size:15px}
+ .band{margin-top:96px;padding:64px 16px}.band h2{font-size:34px}.band p.s{font-size:15px}
+ .three{grid-template-columns:1fr;margin-top:36px}.three div,.three div+div{padding:18px 0;border-left:0;border-bottom:1px solid rgba(255,255,255,.18)}
+ .start{padding:80px 16px}.start h2{font-size:28px}
+}
+</style></head><body>
+<div class="tag">C안 · A안 + B안 섞기 (홈 맨 위, 처음 온 사람에게만)</div>
+<header><img src="../../../public/about/images/horizontal-primary.svg" alt="Repick"><div class="hd"><span class="x"><i></i>가입 없이 바로 써요</span><span class="btn">백업 불러오기</span></div></header>
+
+<!-- ① 첫 화면 -->
+<section class="hero">
+ <div class="float f1"><img src="../../../public/samples/moru/20.webp" alt=""></div>
+ <div class="float f2"><img src="../../../public/samples/bun/02.webp" alt=""></div>
+ <div class="float f3"><img src="../../../public/samples/room/03.webp" alt=""></div>
+ <div class="float f4"><img src="../../../public/samples/tide/05.webp" alt=""></div>
+ <div class="float f5"><img src="../../../public/samples/objet/04.webp" alt=""></div>
+ <div class="float f6"><img src="../../../public/samples/vow/03.webp" alt=""></div>
+ <div class="in">
+  <span class="eyebrow">🗂 디자인 자료를 프로젝트별로</span>
+  <h1>그 자료,<br><em>한마디면</em> 찾아요.</h1>
+  <p class="lead">예시 프로젝트 8개가 이미 담겨 있어요. <span style="display:inline-block">아무 말이나 쳐 보세요.</span></p>
+  <div class="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>로고<span class="cur"></span></span><span class="hint">Enter</span></div>
+  <div class="words"><span>오렌지</span><span class="on">로고</span><span>견적서</span><span>크라프트</span><span>포스터</span></div>
+ </div>
+ <!-- ② 결과 미리보기 -->
+ <div class="stage">
+  <div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="app"><div class="q">‘로고’ 결과 15개 <span>· 메모 · 문서 속 글자에서 찾았어요</span></div><div class="res"><div class="rc"><div class="th"><img src="../../../public/samples/moru/10.webp" alt=""></div><div class="tx"><div class="t1"><span class="st s-fin">최종본</span>모루 커피</div><div class="t2"><mark>로고</mark> 확정 — 딥그린 바탕 · 크림 글자 · 오렌지 해</div><div class="t3">메모에 ‘로고’ 포함</div></div></div><div class="rc"><div class="th"><img src="../../../public/samples/moru/08.webp" alt=""></div><div class="tx"><div class="t1"><span class="st s-con">시안</span>모루 커피</div><div class="t2">B안 해 + 세리프 <mark>로고</mark>. 운영팀 픽</div><div class="t3">메모에 ‘로고’ 포함</div></div></div><div class="rc"><div class="th"><img src="../../../public/samples/moru/04.webp" alt=""></div><div class="tx"><div class="t1"><span class="st s-ref">레퍼런스</span>모루 커피</div><div class="t2">컵에도 같은 영문 <mark>로고</mark> 쓰기로</div><div class="t3">메모에 ‘로고’ 포함</div></div></div><div class="rc"><div class="th"><img src="../../../public/samples/moru/07.webp" alt=""></div><div class="tx"><div class="t1"><span class="st s-con">시안</span>모루 커피</div><div class="t2">A안 글자만 — 간판에선 잘 읽히는데 좀 심심함</div><div class="t3">메모에 ‘로고’ 포함</div></div></div></div></div></div>
+  <div class="note">메모 · 문서 속 글자까지 찾아요</div>
+ </div>
+</section>
+
+<!-- ③ 전과 후 -->
+<section class="sec">
+ <h2 class="h">카톡, 메일, 다운로드 폴더에 흩어진 자료.<br><span>리픽에선 프로젝트 하나에 모여요.</span></h2>
+ <div class="ba">
+  <div class="after"><div class="app" style="width:100%;border-radius:12px;box-shadow:0 18px 36px -18px rgba(30,43,69,.4)"><div class="q">모루 커피 리뉴얼 <span>· 자료 28개</span></div><div class="cols"><div class="col"><h4>레퍼런스 <span>6</span></h4><div class="mini"><img src="../../../public/samples/moru/01.webp" alt=""><img src="../../../public/samples/moru/06.webp" alt=""><img src="../../../public/samples/moru/02.webp" alt=""><img src="../../../public/samples/moru/05.webp" alt=""></div></div><div class="col"><h4>시안 <span>14</span></h4><div class="mini"><img src="../../../public/samples/moru/07.webp" alt=""><img src="../../../public/samples/moru/08.webp" alt=""><img src="../../../public/samples/moru/13.webp" alt=""><img src="../../../public/samples/moru/14.webp" alt=""></div></div><div class="col"><h4>최종본 <span>3</span></h4><div class="mini"><img src="../../../public/samples/moru/10.webp" alt=""><img src="../../../public/samples/moru/11.webp" alt=""><img src="../../../public/samples/moru/12.webp" alt=""><img src="../../../public/samples/moru/20.webp" alt=""></div></div></div></div></div>
+  <div class="before"><div class="mess">
+   <div style="left:6%;top:12%;transform:rotate(-3deg)">최종_진짜최종(2).png<small>다운로드</small></div>
+   <div style="left:20%;top:30%;transform:rotate(2deg)">로고 수정본 보내드려요!<small>카톡</small></div>
+   <div style="left:4%;top:47%;transform:rotate(-1deg)">RE: RE: 라벨 견적서 첨부<small>메일</small></div>
+   <div style="left:24%;top:63%;transform:rotate(3deg)">스크린샷 2026-12-03 오후 4.12<small>바탕화면</small></div>
+   <div style="left:8%;top:80%;transform:rotate(-2deg)">그 오렌지색 컵 사진 뭐였죠?<small>카톡</small></div>
+  </div></div>
+  <span class="lab l">전 · 여기저기</span><span class="lab r">후 · 프로젝트 하나에</span>
+  <div class="handle">↔</div>
+ </div>
+ <div class="cap"><span>"어디 있더라?" 찾는 데만 10분</span><span>레퍼런스 · 시안 · 최종본이 한눈에</span></div>
+</section>
+
+<!-- ④ 이렇게 써요 -->
+<section class="sec">
+ <h2 class="h">담고, 기록하고, 펼쳐 봐요.<br><span>작업 흐름 그대로예요.</span></h2>
+ <div class="steps">
+  <nav class="idx"><a class="on"><b>01</b>담기</a><a><b>02</b>시안 기록</a><a><b>03</b>보드</a><a><b>04</b>다시 쓰기</a></nav>
+  <div class="flow">
+   <div class="one"><h3>담기</h3><p>링크 · 캡처 · 문서를 붙여 넣으면 끝. 레퍼런스 · 시안 · 최종본으로 저절로 나뉘어요.</p>
+    <div class="pic c1" style="padding:5%"><div class="drop">링크 · 캡처 · 문서를 여기에 붙여 넣기 (Ctrl+V)<div class="row"><img src="../../../public/samples/moru/05.webp" alt=""><img src="../../../public/samples/moru/03.webp" alt=""><img src="../../../public/samples/moru/02.webp" alt=""></div><div class="chips"><span>MORU_작업의뢰서.docx</span><span>MORU_일정과견적.xlsx</span><span>pinterest.com/…</span></div></div></div><a class="try">예시에서 해 보기 ›</a></div>
+   <div class="one"><h3>시안 기록</h3><p>무엇이 언제 바뀌었는지, 시간 순서대로 노트처럼 남아요.</p>
+    <div class="pic c2" style="padding:5%"><div class="app" style="border-radius:12px"><div class="q">2026.12.21 <span>· 시안 5개</span></div><div class="tl"><div class=""><small>14:20</small><img src="../../../public/samples/moru/13.webp" alt=""></div><div class=""><small>14:25</small><img src="../../../public/samples/moru/14.webp" alt=""></div><div class=""><small>15:00</small><img src="../../../public/samples/moru/21.webp" alt=""></div><div class=""><small>15:02</small><img src="../../../public/samples/moru/22.webp" alt=""></div><div class="on"><small>15:30</small><img src="../../../public/samples/moru/20.webp" alt=""></div></div><div class="note2"><img src="../../../public/samples/moru/20.webp" alt=""><div><span class="st s-con">시안</span><b style="font-size:13px">수정 요청</b><ol><li>파우치 크라프트 → 밤색</li></ol><div style="margin-top:8px;color:#666;font-size:12px">파우치 두 종 + 딥그린 컵 연출 — 제안서 표지</div></div></div></div></div><a class="try">예시에서 해 보기 ›</a></div>
+   <div class="one"><h3>보드</h3><p>나란히 펼쳐 놓고 비교해요. 색 · 글꼴은 디자인 시스템으로 정리돼요.</p>
+    <div class="pic c3" style="padding:5%"><div class="board" style="border-radius:12px"><div class="sys"><div><div class="lbl">컬러</div><div class="sw"><div><i style="background:#19382C"></i><b>#19382C</b></div><div><i style="background:#4D2C21"></i><b>#4D2C21</b></div><div><i style="background:#E56926"></i><b>#E56926</b></div><div><i style="background:#FAF1DD"></i><b>#FAF1DD</b></div></div><div class="lbl" style="margin-top:12px">톤</div><div class="tone" style="margin-top:0">따뜻하고 조용하게, 동네 단골에게 말하듯</div></div><div><div class="lbl">글꼴</div><div class="ft">MORU</div><div class="lbl" style="margin-top:10px">규칙</div><div class="rules">· 해 폭은 900px 기준 120px<br>· 대표 로고 · 컵은 딥그린, 파우치는 밤색<br>· 300 g 표기는 접착선에 걸리지 않게</div></div></div><div class="pins"><img src="../../../public/samples/moru/20.webp" alt=""><img src="../../../public/samples/moru/21.webp" alt=""><img src="../../../public/samples/moru/22.webp" alt=""><img src="../../../public/samples/moru/14.webp" alt=""></div></div></div><a class="try">예시에서 해 보기 ›</a></div>
+   <div class="one"><h3>다시 쓰기</h3><p>지난 프로젝트의 최종본을 새 프로젝트로 바로 복사해요.</p>
+    <div class="pic c4" style="padding:5%"><div class="app copy" style="border-radius:12px;min-height:300px"><div class="q">최종본 <span>3개 고름</span></div><div class="fin"><img src="../../../public/samples/moru/12.webp" alt=""><img src="../../../public/samples/moru/11.webp" alt=""><img src="../../../public/samples/moru/10.webp" alt=""></div><div class="menu"><b>어디에 복사할까요? <span style="color:#8a8a8a;font-weight:500;font-size:12px">원본은 그대로 남아요</span></b><div><i style="background:#E08A4F"></i>예시 · 2027 바닷빛 문화축제</div><div><i style="background:#B9A27E"></i>예시 · 소금빵 가게 첫 오픈 준비</div><div style="color:#a3a3a3">+ 새 프로젝트 이름</div></div></div></div><a class="try">예시에서 해 보기 ›</a></div>
+  </div>
+ </div>
+</section>
+
+<!-- ⑤ 색 띠 -->
+<section class="band"><div class="in">
+ <h2>잘 정리된<br><span>서류가방</span>처럼.</h2>
+ <p class="s">필요한 자료가 늘 같은 자리에 있어서, 찾는 시간 대신 만드는 시간이 늘어나요.</p>
+ <div class="three">
+  <div><b>가입 없이 바로</b><span>지금 이 화면에서 바로 써요</span></div>
+  <div><b>내 브라우저에만 저장</b><span>자료가 밖으로 나가지 않아요</span></div>
+  <div><b>백업 파일 하나로</b><span>다른 컴퓨터로도 그대로 옮겨요</span></div>
+ </div>
+</div></section>
+
+<!-- ⑥ 시작 -->
+<section class="start"><h2>내 프로젝트 담기 시작</h2><p>이름 하나만 정하면 바로 담을 수 있어요.</p>
+ <div class="inp"><span>프로젝트 이름 (예: 졸업 전시 포스터)</span><b>만들기</b></div></section>
+</body></html>

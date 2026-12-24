@@ -438,7 +438,7 @@ function Head({ title, onAdd, addLabel }: { title: string; onAdd?: () => void; a
   );
 }
 
-function PhotoChooser({ photos, onPick, onClose }: { photos: StylePhoto[]; onPick: (p: StylePhoto) => void; onClose: () => void }) {
+export function PhotoChooser({ photos, onPick, onClose }: { photos: StylePhoto[]; onPick: (p: StylePhoto) => void; onClose: () => void }) {
   return (
     <div className="rounded-lg border border-neutral-200 p-2" onPointerDown={stop}>
       <div className="mb-1.5 flex items-center text-[11px] text-neutral-500">

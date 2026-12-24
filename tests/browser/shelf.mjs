@@ -11,6 +11,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await page.waitForTimeout(3000);
     const project = page.url();
     // 예시에 문서 다섯 가지 (D169) · 엑셀 안의 표도 보여요
+    // 문서는 예시가 보인 뒤에 들어와요 (처음 로딩: 썸네일 먼저) → [문서 5]가 될 때까지 기다려요
+    await page.getByRole("button", { name: /^문서\s*5/ }).first().waitFor({ timeout: 45000 }).catch(() => {});
     await page.getByRole("button", { name: /^문서/ }).first().click();
     const docs = ["MORU_작업의뢰서.docx", "MORU_디자인제안.pptx", "MORU_시안회의록.hwpx", "MORU_일정과견적.xlsx", "MORU_수정본검수표.pdf"];
     let seen = 0;

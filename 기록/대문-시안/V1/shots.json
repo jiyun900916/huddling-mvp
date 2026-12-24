@@ -1,0 +1,22 @@
+{
+  "label": "대문 테스트시안 - V1",
+  "base": "https://huddling-mvp-jet.vercel.app",
+  "shots": [
+    {
+      "name": "pc-1-첫화면",
+      "note": "들어오자마자 보이는 화면"
+    },
+    {
+      "name": "pc-2-전체",
+      "note": "아래까지 전체"
+    },
+    {
+      "name": "phone-1-첫화면",
+      "note": "들어오자마자 보이는 화면"
+    },
+    {
+      "name": "phone-2-전체",
+      "note": "아래까지 전체"
+    }
+  ]
+}

@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 다른 서비스 화면을 찍은 참고 사진 — 남의 화면이라 GitHub에 올리지 않아요
+기록/참고-대문/
