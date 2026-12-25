@@ -15,6 +15,7 @@ import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
 import {
+  listDrawers,
   getViewerMemoSide,
   setViewerMemoSide,
   type MemoSide,
@@ -88,7 +89,14 @@ export default function ImageViewer({
 
   const vp = useViewport();
   const wide = vp.w >= 768;
-  const PAD = wide ? 40 : 12;
+  // 🪟 자세히 보기 (2026-12-25 시안 기록/대문-시안/자료추가/상세-시안.png): PC 왼쪽 메뉴가 있으면 메뉴는 두고 밝은 앱 화면으로
+  //    위 위치 줄(‹ 돌아가기 / 프로젝트 / 구분) · 가운데 큰 그림 · 오른쪽 정보 칸. 폰 · 보드 화면은 예전처럼 어두운 전체 화면
+  const [navOn] = useState(() => typeof document !== "undefined" && document.body.dataset.nav === "on");
+  const light = !!pick && navOn && vp.w >= 1024;
+  const SIDE = light ? 240 : 0; // 왼쪽 메뉴 넓이
+  const TOP = light ? 72 : 0; // 위치 줄
+  const PAD = light ? 32 : wide ? 40 : 12;
+  const [drawerName, setDrawerName] = useState("");
   const [side, setSide] = useState<MemoSide>("auto");
   const [hidePanel, setHidePanel] = useState(false);
   const editMemo = useEditMemo();
@@ -99,6 +107,11 @@ export default function ImageViewer({
   useEffect(() => {
     if (pick) void getViewerMemoSide().then((s) => setSide(s));
   }, [pick]);
+  useEffect(() => {
+    if (!light || !pick) return;
+    const id = /^\/drawer\/([^/?#]+)/.exec(window.location.pathname)?.[1] ?? pick.drawerIds[0];
+    void listDrawers().then((ds) => setDrawerName((ds.find((d) => d.id === id)?.name ?? "").replace(/^예시\s*·\s*/, "")));
+  }, [light, pick]);
 
   // 뒤 화면이 같이 스크롤되지 않게 (닫으면 그 자리 그대로)
   useEffect(() => {
@@ -112,7 +125,9 @@ export default function ImageViewer({
 
   // 설명 자리: 직접 고른 게 없으면 그림 비율로
   const ratio = nat ? nat.w / nat.h : 1;
-  const place: "side" | "bottom" = !wide
+  const place: "side" | "bottom" = light
+    ? "side"
+    : !wide
     ? "bottom"
     : side === "auto"
       ? ratio >= 2
@@ -126,13 +141,14 @@ export default function ImageViewer({
   const areaW = Math.max(
     120,
     vp.w -
+      SIDE -
       PAD * 2 -
       (atSide ? PANEL + GAP : 0) -
       (wide && order.length > 1 ? 96 : 0),
   );
   const areaH = Math.max(
     120,
-    vp.h - PAD * 2 - TOOL - (showPanel && !atSide ? panelH + 12 : 0),
+    vp.h - TOP - PAD * 2 - TOOL - (showPanel && !atSide ? panelH + 12 : 0),
   );
 
   // ── 배율: fit(화면 맞춤) 또는 직접 고른 배율
@@ -396,10 +412,15 @@ export default function ImageViewer({
         .join(" · ")
     : "";
   const hasInfo = !!(memo || cur?.origin);
-  const tbtn =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap font-medium text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-35 disabled:hover:bg-transparent";
-  const pbtn =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  const tbtn = light
+    ? "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-35 disabled:hover:bg-transparent"
+    : "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap font-medium text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-35 disabled:hover:bg-transparent";
+  const pbtn = light
+    ? "inline-flex min-h-10 items-center justify-start gap-2 rounded-lg px-2 text-[14px] text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-ink"
+    : "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  // 밝은 화면 색 (어두운 화면 색과 짝)
+  const sub = light ? "text-neutral-500" : "text-[#AAB4C3]";
+  const line = light ? "border-neutral-200" : "border-[#343B46]";
 
   // ── 설명 패널
   const router = useRouter();
@@ -417,46 +438,53 @@ export default function ImageViewer({
           ? { width: PANEL, maxHeight: areaH + TOOL }
           : { width: Math.max(boxW, wide ? 420 : 0) || undefined }
       }
-      className={`flex shrink-0 overflow-y-auto rounded-2xl bg-[#1B2029] p-5 text-[#E2E8F0] shadow-2xl ring-1 ring-white/10 ${atSide ? "flex-col" : "max-w-full"} ${row ? "flex-row items-start gap-6" : "flex-col"}`}
+      className={`flex shrink-0 overflow-y-auto ${light ? "self-stretch border-l border-neutral-200 bg-white pl-7 text-neutral-800" : "rounded-2xl bg-[#1B2029] p-5 text-[#E2E8F0] shadow-2xl ring-1 ring-white/10"} ${atSide ? "flex-col" : "max-w-full"} ${row ? "flex-row items-start gap-6" : "flex-col"}`}
     >
       <div className={row ? "min-w-0 flex-1" : ""}>
-        {kicker && <p className="text-[13px] text-[#AAB4C3]">{kicker}</p>}
+        {light && (
+          <>
+            <p className="text-xl font-bold text-neutral-900">{kicker || "자료"}</p>
+            <p className="mt-1 text-[13px] text-neutral-500">{new Date(cur.stampAt ?? cur.createdAt).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+            <p className="mt-6 mb-2 text-[13px] font-bold text-neutral-700">메모</p>
+          </>
+        )}
+        {kicker && !light && <p className={`text-[13px] ${sub}`}>{kicker}</p>}
         {memo ? (
           <p
-            className={`text-[14px] leading-[1.6] break-words whitespace-pre-wrap ${kicker ? "mt-2" : ""} ${atSide ? "" : "line-clamp-3 hover:line-clamp-none"}`}
+            className={`text-[14px] leading-[1.6] break-words whitespace-pre-wrap ${kicker && !light ? "mt-2" : ""} ${atSide ? "" : "line-clamp-3 hover:line-clamp-none"}`}
           >
             {memo}
           </p>
         ) : (
           !cur.origin && (
-            <p className="text-[13px] text-[#AAB4C3]">
-              {kicker ? "" : "아직 메모가 없어요"}
+            <p className={`text-[13px] ${sub}`}>
+              {kicker && !light ? "" : "아직 메모가 없어요"}
             </p>
           )
         )}
       </div>
       {(cur.origin || nat) && (
         <div
-          className={`flex flex-col gap-1 text-[13px] text-[#AAB4C3] ${row ? "shrink-0 border-l border-[#343B46] pl-6" : hasInfo || kicker ? "mt-4 border-t border-[#343B46] pt-4" : ""}`}
+          className={`flex flex-col gap-1 text-[13px] ${sub} ${row ? `shrink-0 border-l ${line} pl-6` : hasInfo || kicker ? `mt-4 border-t ${line} pt-4` : ""}`}
         >
           {cur.origin && (
             <>
               <p>
-                <span className="mr-2 text-[#AAB4C3]/70">출처</span>
-                <span className="text-[#E2E8F0]">{cur.origin.name}</span>
+                <span className="mr-2 opacity-70">출처</span>
+                <span className={light ? "text-neutral-800" : "text-[#E2E8F0]"}>{cur.origin.name}</span>
               </p>
               <p>
-                <span className="mr-2 text-[#AAB4C3]/70">용도</span>체험 ·
+                <span className="mr-2 opacity-70">용도</span>체험 ·
                 학습용
               </p>
-              <UsageLink className="inline-flex w-fit items-center gap-1 text-[#E2E8F0] hover:text-white">
+              <UsageLink className={`inline-flex w-fit items-center gap-1 ${light ? "text-neutral-800 hover:text-ink" : "text-[#E2E8F0] hover:text-white"}`}>
                 이용 범위 보기 <Icon name="next" />
               </UsageLink>
             </>
           )}
           {nat && loaded && (
             <p>
-              <span className="mr-2 text-[#AAB4C3]/70">원본</span>
+              <span className="mr-2 opacity-70">원본</span>
               {nat.w.toLocaleString()} × {nat.h.toLocaleString()}
             </p>
           )}
@@ -465,8 +493,10 @@ export default function ImageViewer({
       <div
         className={
           row
-            ? "flex shrink-0 flex-col items-stretch gap-0.5 border-l border-[#343B46] pl-4"
-            : "mt-4 flex flex-wrap items-center gap-1 border-t border-[#343B46] pt-3"
+            ? `flex shrink-0 flex-col items-stretch gap-0.5 border-l ${line} pl-4`
+            : light
+              ? "mt-6 flex flex-col items-stretch gap-0.5 border-t border-neutral-200 pt-4"
+              : `mt-4 flex flex-wrap items-center gap-1 border-t ${line} pt-3`
         }
       >
         <button
@@ -489,7 +519,7 @@ export default function ImageViewer({
             <Icon name="board" /> 보드에서 보기
           </button>
         )}
-        {wide && (
+        {wide && !light && (
           <button
             type="button"
             onClick={() => chooseSide(atSide ? "bottom" : "side")}
@@ -520,25 +550,48 @@ export default function ImageViewer({
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[60] bg-black/90"
+      className={light ? "fixed inset-y-0 right-0 z-[60] flex flex-col bg-white" : "fixed inset-0 z-[60] bg-black/90"}
+      style={light ? { left: SIDE } : undefined}
       role="dialog"
       aria-modal="true"
       aria-label="크게 보기"
       onMouseMove={wake}
       onMouseDown={closeOnEmpty}
     >
+      {/* 📍 위치 줄: ‹ 돌아가기 / 프로젝트 / 구분 (밝은 화면) */}
+      {light && (
+        <div className="flex shrink-0 items-center gap-2.5 px-8 text-sm text-neutral-600" style={{ height: TOP }}>
+          <button type="button" onClick={onClose} className="-ml-2 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-neutral-700 hover:bg-neutral-100">
+            <Icon name="prev" /> 돌아가기
+          </button>
+          {drawerName && (
+            <>
+              <span aria-hidden className="text-neutral-300">/</span>
+              <button type="button" onClick={onClose} className="truncate hover:text-neutral-900 hover:underline">
+                {drawerName}
+              </button>
+            </>
+          )}
+          {cur && (
+            <>
+              <span aria-hidden className="text-neutral-300">/</span>
+              <span className="font-semibold text-neutral-900">{STAGE[cur.stage ?? "ref"]}</span>
+            </>
+          )}
+        </div>
+      )}
       {/* 그림 + 설명 한 묶음, 화면 가운데 */}
       <div
-        onMouseDown={closeOnEmpty}
-        className="flex h-full w-full items-center justify-center"
-        style={{ padding: PAD }}
+        onMouseDown={light ? undefined : closeOnEmpty}
+        className={light ? "flex min-h-0 w-full flex-1 items-stretch" : "flex h-full w-full items-center justify-center"}
+        style={{ padding: light ? `0 ${PAD}px ${PAD}px` : PAD }}
       >
         <div
-          onMouseDown={closeOnEmpty}
-          className={`flex max-h-full max-w-full ${atSide ? "flex-row items-start" : "flex-col items-center"}`}
-          style={{ gap: atSide ? GAP : 12 }}
+          onMouseDown={light ? undefined : closeOnEmpty}
+          className={light ? "flex w-full flex-row items-stretch" : `flex max-h-full max-w-full ${atSide ? "flex-row items-start" : "flex-col items-center"}`}
+          style={{ gap: light ? 28 : atSide ? GAP : 12 }}
         >
-          <div className="flex flex-col items-center">
+          <div className={light ? "relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-2xl bg-[#f5f5f4] py-4" : "flex flex-col items-center"}>
             <div
               ref={boxRef}
               onPointerDown={onDown}
@@ -547,7 +600,7 @@ export default function ImageViewer({
               style={{
                 width: boxW,
                 height: boxH,
-                background: loaded ? back : undefined,
+                background: loaded && !light ? back : undefined,
                 cursor: !nat
                   ? "default"
                   : dragging
@@ -613,7 +666,7 @@ export default function ImageViewer({
             </div>
             {/* 그림 아래 가운데 도구 (그림을 가리지 않게 바깥에) */}
             <div
-              className={`mt-3 flex h-11 items-center gap-0.5 rounded-full bg-[#1B2029]/95 px-1.5 shadow-lg ring-1 ring-white/10 ${fade}`}
+              className={`mt-3 flex h-11 items-center gap-0.5 rounded-full px-1.5 ${light ? "bg-white shadow-md ring-1 ring-neutral-200" : "bg-[#1B2029]/95 shadow-lg ring-1 ring-white/10"} ${fade}`}
               role="toolbar"
               aria-label="배율"
             >
@@ -639,7 +692,7 @@ export default function ImageViewer({
                 <Icon name="minus" />
               </button>
               <span
-                className="w-14 text-center text-sm tabular-nums text-white/90"
+                className={`w-14 text-center text-sm tabular-nums ${light ? "text-neutral-700" : "text-white/90"}`}
                 aria-live="polite"
               >
                 {pct}%
@@ -654,13 +707,13 @@ export default function ImageViewer({
               >
                 <Icon name="plus" />
               </button>
-              <span className="mx-1 h-5 w-px bg-white/15" />
+              <span className={`mx-1 h-5 w-px ${light ? "bg-neutral-200" : "bg-white/15"}`} />
               <button
                 type="button"
                 onClick={() => zoomTo(null)}
                 aria-pressed={zoom === null}
                 aria-label="화면 맞춤"
-                className={`${tbtn} ${zoom === null ? "bg-white/15" : ""}`}
+                className={`${tbtn} ${zoom === null ? (light ? "bg-ink/10 text-ink" : "bg-white/15") : ""}`}
                 title="화면 맞춤 (0)"
               >
                 <Icon name="focus" />{" "}
@@ -671,14 +724,14 @@ export default function ImageViewer({
                 onClick={() => zoomTo(1)}
                 aria-pressed={zoom === 1}
                 aria-label="원본 크기"
-                className={`${tbtn} ${zoom === 1 ? "bg-white/15" : ""}`}
+                className={`${tbtn} ${zoom === 1 ? (light ? "bg-ink/10 text-ink" : "bg-white/15") : ""}`}
                 title="원본 크기 (1)"
               >
                 1:1<span className="hidden sm:inline"> 원본 크기</span>
               </button>
               {pick && hidePanel && (
                 <>
-                  <span className="mx-1 h-5 w-px bg-white/15" />
+                  <span className={`mx-1 h-5 w-px ${light ? "bg-neutral-200" : "bg-white/15"}`} />
                   <button
                     type="button"
                     onClick={() => setHidePanel(false)}
@@ -713,7 +766,8 @@ export default function ImageViewer({
             aria-label="이전 자료"
             onClick={() => go(-1)}
             disabled={idx <= 0}
-            className={`absolute top-1/2 left-3 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-[#1B2029]/90 text-xl text-white ring-1 ring-white/10 hover:bg-[#262d39] disabled:opacity-30 sm:left-5 ${fade}`}
+            className={`absolute top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full text-xl disabled:opacity-30 ${light ? "bg-white text-neutral-700 shadow-md ring-1 ring-neutral-200 hover:text-ink" : "bg-[#1B2029]/90 text-white ring-1 ring-white/10 hover:bg-[#262d39]"} ${fade}`}
+            style={{ left: light ? PAD + 16 : undefined }}
           >
             <Icon name="prev" />
           </button>
@@ -722,7 +776,8 @@ export default function ImageViewer({
             aria-label="다음 자료"
             onClick={() => go(1)}
             disabled={idx >= order.length - 1}
-            className={`absolute top-1/2 right-3 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-[#1B2029]/90 text-xl text-white ring-1 ring-white/10 hover:bg-[#262d39] disabled:opacity-30 sm:right-5 ${fade}`}
+            className={`absolute top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full text-xl disabled:opacity-30 ${light ? "bg-white text-neutral-700 shadow-md ring-1 ring-neutral-200 hover:text-ink" : "right-3 bg-[#1B2029]/90 text-white ring-1 ring-white/10 hover:bg-[#262d39] sm:right-5"} ${fade}`}
+            style={{ right: light ? PAD + (atSide ? PANEL + 28 : 0) + 16 : undefined }}
           >
             <Icon name="next" />
           </button>
@@ -730,7 +785,8 @@ export default function ImageViewer({
       )}
       {order.length > 1 && (
         <span
-          className={`absolute top-4 left-4 rounded-full bg-[#1B2029]/90 px-3 py-1.5 text-sm tabular-nums text-white ring-1 ring-white/10 ${fade}`}
+          className={`absolute rounded-full px-3 py-1.5 text-sm tabular-nums ${light ? "bg-white/90 text-neutral-600 ring-1 ring-neutral-200" : "top-4 left-4 bg-[#1B2029]/90 text-white ring-1 ring-white/10"} ${fade}`}
+          style={light ? { top: TOP + 16, left: PAD + 16 } : undefined}
         >
           {idx + 1} / {order.length}
         </span>
@@ -742,7 +798,7 @@ export default function ImageViewer({
         aria-label="닫기"
         title="닫기 (Esc)"
         onClick={onClose}
-        className="absolute top-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-[#1B2029]/90 text-lg text-white ring-1 ring-white/15 hover:bg-[#262d39] focus-visible:outline-2 focus-visible:outline-white"
+        className={light ? "absolute top-4 right-6 grid h-10 w-10 place-items-center rounded-lg text-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-ink" : "absolute top-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-[#1B2029]/90 text-lg text-white ring-1 ring-white/15 hover:bg-[#262d39] focus-visible:outline-2 focus-visible:outline-white"}
       >
         <Icon name="close" />
       </button>

@@ -1,0 +1,300 @@
+"use client";
+/**
+ * 🧭 앱 메뉴 (2026-12-25 사용자 "이대로 만들기" · 시안: 기록/대문-시안/새화면)
+ * - PC · 태블릿 가로(lg 1024px 이상): 왼쪽 메뉴 — 홈 · 전체 자료 · 보드 · 일정 · 프로젝트 목록 · 사용 가이드 · 설정 · 백업
+ * - 폰 · 태블릿 세로: 아래 탭 `홈 · 찾기 · ＋담기 · 일정 · 더 보기` (B안: 가운데 ＋담기만 남색 동그라미로 볼록)
+ *   사용자: "엄지손의 가용성 범위가 편한 쪽에" → 엄지가 닿는 아래
+ * - 보드 화면(?view=board)에서는 둘 다 숨겨요 (편집할 자리를 넓게)
+ * - 지금 있는 곳은 연한 남색 바탕 (노란색은 형광펜에만)
+ * 보이는 동안 <body data-nav="on">이라서, 화면 여백 · 로고 자리는 globals.css가 맞춰요.
+ */
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
+import type { Drawer } from "@/lib/types";
+import Icon, { type IconName } from "./Icon";
+import { NewProjectDialog } from "./NewProject";
+import { isMine } from "./sampleDrawer";
+import { useHiddenSamples } from "./useHiddenSamples";
+import { isImageFile } from "@/lib/image";
+import { findUrl } from "@/lib/url";
+
+const LAST = "repick-last-project"; // 보드 · 일정 메뉴가 열 프로젝트 (마지막으로 연 것)
+export const NAV_EVENT = { incoming: "repick:incoming", find: "repick:find", help: "repick:help", backup: "repick:backup" } as const;
+
+const noSub = () => () => {};
+const readLast = () => {
+  try {
+    return localStorage.getItem(LAST);
+  } catch {
+    return null;
+  }
+};
+
+export default function AppNav() {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const router = useRouter();
+  const onHome = pathname === "/";
+  const here = pathname.startsWith("/drawer/") ? decodeURIComponent(pathname.slice(8)) : null;
+  const view = here ? (search.get("view") ?? "grid") : null;
+  const shown = (onHome || !!here) && view !== "board";
+
+  const [drawers, setDrawers] = useState<Drawer[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void listDrawers().then((d) => alive && setDrawers(d)).catch(() => {});
+    load();
+    const off = onStoreChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
+  const [hidden] = useHiddenSamples();
+  const ordered = homeDrawerOrder(drawers);
+  const mine = ordered.filter(isMine);
+  const samples = ordered.filter((d) => d.sample && !hidden.ids.includes(d.id));
+
+  // 마지막으로 연 프로젝트 기억하기 → 보드 · 일정 메뉴
+  const stored = useSyncExternalStore(noSub, readLast, () => null);
+  const last = here ?? stored;
+  useEffect(() => {
+    if (!here) return;
+    try {
+      localStorage.setItem(LAST, here);
+    } catch {}
+  }, [here]);
+  const target = [last, mine[0]?.id, samples[0]?.id].find((id) => id && drawers.some((d) => d.id === id)) ?? null;
+  const targetName = drawers.find((d) => d.id === target)?.name.replace(/^예시\s*·\s*/, "");
+
+  // 화면 여백 맞추기
+  useEffect(() => {
+    if (shown) document.body.dataset.nav = "on";
+    else delete document.body.dataset.nav;
+    return () => {
+      delete document.body.dataset.nav;
+    };
+  }, [shown]);
+
+  const [making, setMaking] = useState(false); // ＋ 새 프로젝트 창
+  const [more, setMore] = useState(false); // 폰 [더 보기]
+  const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기
+  const [note, setNote] = useState("");
+
+  // ?new=1 → 새 프로젝트 창
+  useEffect(() => {
+    if (!onHome || search.get("new") !== "1") return;
+    router.replace("/", { scroll: false });
+    void Promise.resolve().then(() => setMaking(true));
+  }, [onHome, search, router]);
+
+  const goAll = () => {
+    if (onHome) document.getElementById("all")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else router.push("/#all");
+  };
+  const find = () => {
+    if (onHome) window.dispatchEvent(new Event(NAV_EVENT.find));
+    else router.push("/?find=1");
+  };
+  const send = (detail: unknown) => window.dispatchEvent(new CustomEvent(NAV_EVENT.incoming, { detail }));
+  const add = () => {
+    // 프로젝트 화면: 그 화면의 [＋ 추가하기] 메뉴를 열어요. 홈: 무엇을 담을지 고르기
+    const btn = here ? [...document.querySelectorAll<HTMLButtonElement>("main [data-add-main]")].find((b) => b.offsetParent) : null;
+    if (btn) {
+      btn.scrollIntoView({ block: "center" });
+      btn.click();
+      return;
+    }
+    if (!onHome) return router.push("/");
+    setAdding((v) => !v);
+  };
+  const pasteLink = async () => {
+    setAdding(false);
+    try {
+      const got = findUrl(await navigator.clipboard.readText());
+      if (got) return send({ kind: "link", url: got.url, memo: got.note });
+      setNote("복사한 링크가 없어요");
+    } catch {
+      setNote("붙여 넣기를 허용하거나, 검색창에 길게 눌러 붙여 넣어 주세요");
+    }
+    setTimeout(() => setNote(""), 3500);
+  };
+
+  // 닫기: Esc
+  useEffect(() => {
+    if (!more && !adding) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMore(false);
+        setAdding(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [more, adding]);
+
+  if (!shown) return making ? <NewProjectDialog onClose={() => setMaking(false)} /> : null;
+
+  const boardHref = target ? `/drawer/${target}?view=board` : null;
+  const planHref = target ? `/drawer/${target}?view=plan` : null;
+  const side = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink";
+  const sideOn = (on: boolean) => `${side} ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-700 hover:bg-neutral-100"}`;
+  const projRow = (d: Drawer) => (
+    <li key={d.id}>
+      <Link href={`/drawer/${d.id}`} aria-current={here === d.id ? "page" : undefined} className={`${sideOn(here === d.id && view !== "plan")} h-9`} title={d.name}>
+        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
+        <span className="min-w-0 truncate">{d.name.replace(/^예시\s*·\s*/, "")}</span>
+      </Link>
+    </li>
+  );
+
+  const tab = "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ink";
+  const tabOn = (on: boolean) => `${tab} ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-500"}`;
+
+  return (
+    <>
+      {/* 🖥️ 왼쪽 메뉴 */}
+      <nav aria-label="메뉴" data-app-side className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-1 overflow-y-auto border-r border-neutral-200 bg-neutral-50 px-3 py-4 lg:flex">
+        <Link href="/" aria-label="리픽 홈으로" className="mb-3 self-start rounded-md px-2.5 py-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/repick-horizontal.svg" alt="리픽" width={112} height={30} className="h-auto w-[112px]" />
+        </Link>
+        <Link href="/" aria-current={onHome ? "page" : undefined} className={sideOn(onHome)}>
+          <Icon name="home" /> 홈
+        </Link>
+        <button type="button" onClick={goAll} className={sideOn(false)}>
+          <Icon name="grid" /> 전체 자료
+        </button>
+        {boardHref && (
+          <Link href={boardHref} className={sideOn(false)} title={`${targetName} 보드`}>
+            <Icon name="board" /> 보드
+          </Link>
+        )}
+        {planHref && (
+          <Link href={planHref} aria-current={view === "plan" ? "page" : undefined} className={sideOn(view === "plan")} title={`${targetName} 일정`}>
+            <Icon name="cal" /> 일정
+          </Link>
+        )}
+        <h2 className="mt-4 px-2.5 pb-1 text-xs font-medium text-neutral-500">{mine.length ? "내 프로젝트" : "예시 프로젝트"}</h2>
+        <ul className="flex flex-col gap-0.5">{(mine.length ? mine : samples).map(projRow)}</ul>
+        <button type="button" onClick={() => setMaking(true)} className={`${sideOn(false)} h-9 text-neutral-500`}>
+          <Icon name="plus" /> 새 프로젝트
+        </button>
+        {mine.length > 0 && samples.length > 0 && (
+          <>
+            <h2 className="mt-4 flex justify-between px-2.5 pb-1 text-xs font-medium text-neutral-500">
+              예시 <span>{samples.length}</span>
+            </h2>
+            <ul className="flex flex-col gap-0.5">{samples.map(projRow)}</ul>
+          </>
+        )}
+        <div className="mt-auto flex flex-col gap-0.5 pt-4">
+          <button type="button" onClick={() => window.dispatchEvent(new Event(NAV_EVENT.help))} className={sideOn(false)}>
+            <Icon name="help" /> 사용 가이드
+          </button>
+          <a href="/about" className={sideOn(false)}>
+            <Icon name="info" /> 리픽 소개
+          </a>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(NAV_EVENT.backup))} className={sideOn(false)}>
+            <Icon name="box" /> 설정 · 백업
+          </button>
+        </div>
+      </nav>
+
+      {/* 📱 아래 탭 (B안) */}
+      <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch gap-1 border-t border-neutral-200 bg-white px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
+        <Link href="/" aria-current={onHome ? "page" : undefined} className={tabOn(onHome && !adding && !more)}>
+          <Icon name="home" className="text-2xl" /> 홈
+        </Link>
+        <button type="button" onClick={find} className={tabOn(false)}>
+          <Icon name="search" className="text-2xl" /> 찾기
+        </button>
+        <button type="button" onClick={add} aria-expanded={onHome ? adding : undefined} className={`${tab} justify-end font-semibold text-ink`}>
+          <span aria-hidden className="-mt-7 mb-0.5 grid h-14 w-14 place-items-center rounded-full border-4 border-white bg-ink text-white shadow-[0_6px_16px_-4px_rgba(30,43,69,0.5)]">
+            <Icon name="plus" className="text-2xl" />
+          </span>
+          담기
+        </button>
+        {planHref ? (
+          <Link href={planHref} aria-current={view === "plan" ? "page" : undefined} className={tabOn(view === "plan")}>
+            <Icon name="cal" className="text-2xl" /> 일정
+          </Link>
+        ) : (
+          <span className={`${tab} text-neutral-300`} aria-disabled>
+            <Icon name="cal" className="text-2xl" /> 일정
+          </span>
+        )}
+        <button type="button" onClick={() => (setMore((v) => !v), setAdding(false))} aria-expanded={more} className={tabOn(more)}>
+          <Icon name="dots" className="text-2xl" /> 더 보기
+        </button>
+      </nav>
+
+      {/* ＋담기 고르기 · 더 보기: 아래 탭 위에 뜨는 판 */}
+      {(adding || more) && (
+        <div className="fixed inset-0 z-30 lg:hidden" onClick={() => (setAdding(false), setMore(false))}>
+          <div
+            role="menu"
+            aria-label={adding ? "담기" : "더 보기"}
+            onClick={(e) => e.stopPropagation()}
+            className={`absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] w-60 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl ${adding ? "left-1/2 -translate-x-1/2" : "right-2"}`}
+          >
+            {(adding
+              ? ([
+                  ["link", "링크 · 캡처 붙여넣기", () => void pasteLink()],
+                  ["image", "사진 올리기", () => (setAdding(false), document.getElementById("nav-image")?.click())],
+                  ["doc", "문서 올리기", () => (setAdding(false), document.getElementById("nav-doc")?.click())],
+                  ["copy", "자료 복사 · 이동", () => (setAdding(false), window.dispatchEvent(new Event("repick:bring")))],
+                  ["folder", "새 프로젝트", () => (setAdding(false), setMaking(true))],
+                ] as [IconName, string, () => void][])
+              : ([
+                  ["grid", "전체 자료", () => (setMore(false), goAll())],
+                  ...(boardHref ? ([["board", `보드 · ${targetName}`, () => (setMore(false), router.push(boardHref))]] as [IconName, string, () => void][]) : []),
+                  ["help", "사용 가이드", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.help)))],
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 소개 페이지는 public/about 정적 파일이에요
+                  ["info", "리픽 소개", () => (setMore(false), (window.location.href = "/about"))],
+                  ["box", "설정 · 백업", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.backup)))],
+                ] as [IconName, string, () => void][])
+            ).map(([icon, label, run]) => (
+              <button key={label} type="button" role="menuitem" onClick={run} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] text-neutral-800 hover:bg-neutral-100">
+                <Icon name={icon} className="text-neutral-500" />
+                <span className="min-w-0 truncate">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <input
+        id="nav-image"
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="담을 사진 선택"
+        onChange={(e) => {
+          const f = [...(e.target.files ?? [])].find(isImageFile);
+          if (f) send({ kind: "image", file: f });
+          e.target.value = "";
+        }}
+      />
+      <input
+        id="nav-doc"
+        type="file"
+        multiple
+        hidden
+        aria-label="담을 문서 선택"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          if (files.length) send({ kind: "docs", files });
+          e.target.value = "";
+        }}
+      />
+      {note && (
+        <p role="status" className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-max max-w-[calc(100%-2rem)] rounded-xl bg-ink px-4 py-2.5 text-sm text-white lg:hidden">
+          {note}
+        </p>
+      )}
+      {making && <NewProjectDialog onClose={() => setMaking(false)} />}
+    </>
+  );
+}

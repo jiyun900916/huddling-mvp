@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>리픽 자료 추가 창 시안</title>
+<style>
+  :root { --ink:#1E2B45; --tint:rgba(30,43,69,.09); --line:#e5e5e5; --sub:#737373; --txt:#171717; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; color:var(--txt); background:#eef0f3; font-size:15px; padding:32px; }
+  img { display:block; width:100%; height:100%; object-fit:cover; }
+  .row { display:flex; gap:32px; align-items:flex-start; }
+  .cap { font-size:13px; color:var(--sub); margin-bottom:10px; font-weight:600; }
+  .dlg { width:460px; background:#fff; border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,.15); padding:28px; position:relative; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+  h2 { font-size:22px; font-weight:700; }
+  .x { font-size:14px; color:#404040; height:44px; display:flex; align-items:center; gap:4px; }
+  .to { display:flex; align-items:center; gap:10px; margin-top:14px; font-size:14px; color:var(--sub); }
+  .pick { display:flex; align-items:center; gap:8px; height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--line); color:var(--txt); font-weight:600; background:#fff; }
+  .pick.open { border-color:var(--ink); }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  .arr { color:var(--sub); font-size:11px; margin-left:4px; }
+  .menu { position:absolute; left:112px; top:118px; width:280px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.12); padding:6px; z-index:3; }
+  .menu .find { height:38px; border-radius:8px; background:#f4f4f5; display:flex; align-items:center; padding:0 12px; color:#a3a3a3; font-size:13px; margin-bottom:4px; }
+  .menu .it { display:flex; align-items:center; gap:10px; height:44px; padding:0 10px; border-radius:8px; font-size:14px; }
+  .menu .it.on { background:var(--tint); color:var(--ink); font-weight:700; }
+  .menu .it .ck { margin-left:auto; }
+  .menu .it small { color:var(--sub); font-size:12px; margin-left:auto; }
+  .menu hr { border:0; border-top:1px solid #f0f0f0; margin:4px 6px; }
+  .menu .new { color:var(--ink); font-weight:600; }
+  .tabs { display:flex; gap:24px; margin-top:22px; border-bottom:1px solid var(--line); }
+  .tab { padding:0 2px 10px; font-size:15px; color:var(--sub); }
+  .tab.on { color:var(--txt); font-weight:700; border-bottom:2px solid var(--ink); margin-bottom:-1px; }
+  .drop { margin-top:18px; border:1.5px dashed #d4d4d4; border-radius:12px; height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; font-size:14px; color:#525252; }
+  .drop b { color:var(--txt); }
+  .drop .btns { display:flex; gap:8px; }
+  .drop .b2 { height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--line); display:flex; align-items:center; font-size:14px; font-weight:600; color:var(--txt); background:#fff; }
+  .file { display:flex; align-items:center; gap:12px; margin-top:16px; }
+  .file .th { width:48px; height:48px; border-radius:8px; overflow:hidden; flex:none; }
+  .file .nm { font-size:14px; flex:1; min-width:0; }
+  .file .nm span { display:block; font-size:12px; color:var(--sub); margin-top:2px; }
+  .kind { height:36px; padding:0 10px; border-radius:8px; background:#f4f4f5; font-size:13px; font-weight:600; display:flex; align-items:center; gap:4px; }
+  .rm { width:36px; height:36px; display:flex; align-items:center; justify-content:center; color:#a3a3a3; }
+  label { display:block; margin-top:18px; font-size:14px; color:#404040; }
+  .in { margin-top:8px; height:46px; border:1px solid var(--line); border-radius:10px; padding:0 14px; display:flex; align-items:center; font-size:14px; }
+  .in.ph { color:#a3a3a3; }
+  .foot { display:flex; align-items:center; gap:10px; margin-top:22px; }
+  .foot .bring { font-size:13px; color:var(--sub); text-decoration:underline; text-underline-offset:3px; margin-right:auto; }
+  .cancel { height:44px; padding:0 14px; font-size:14px; color:#404040; display:flex; align-items:center; }
+  .save { height:44px; padding:0 18px; border-radius:10px; background:var(--ink); color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; }
+  .lnk { margin-top:18px; display:flex; gap:8px; }
+  .lnk .in { flex:1; margin:0; }
+  .prev { margin-top:14px; display:flex; gap:12px; border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .prev .th { width:84px; height:60px; border-radius:8px; overflow:hidden; flex:none; }
+  .prev p { font-size:14px; font-weight:600; } .prev span { font-size:12px; color:var(--sub); }
+  /* 폰 */
+  .phone { width:390px; height:844px; background:#7b7f87; border-radius:28px; overflow:hidden; position:relative; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:20px 20px 0 0; padding:12px 20px 28px; }
+  .grab { width:40px; height:4px; border-radius:2px; background:#d4d4d4; margin:0 auto 14px; }
+  .sheet .dlg { width:auto; box-shadow:none; padding:0; }
+  .sheet .drop { height:auto; padding:18px 0; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div>
+    <p class="cap">① PC · 저장할 곳 누르면</p>
+    <div class="dlg">
+      <div class="head"><h2>자료 추가</h2><span class="x">닫기 ✕</span></div>
+      <div class="to">저장할 곳 <span class="pick open"><i class="dot" style="background:#5b7bd5"></i>모루 커피 리뉴얼<span class="arr">▲</span></span></div>
+      <div class="menu">
+        <div class="find">프로젝트 찾기</div>
+        <div class="it on"><i class="dot" style="background:#5b7bd5"></i>모루 커피 리뉴얼<span class="ck">✓</span></div>
+        <div class="it"><i class="dot" style="background:#e07a3f"></i>소금빵 가게 첫 오픈 준비</div>
+        <div class="it"><i class="dot" style="background:#b39a6b"></i>스몰네 명의 정원 스몰웨딩</div>
+        <div class="it"><i class="dot" style="background:#d4d4d4"></i>미지정<small>나중에 정하기</small></div>
+        <hr>
+        <div class="it new">＋ 새 프로젝트</div>
+      </div>
+      <div class="tabs"><span class="tab on">파일</span><span class="tab">링크</span></div>
+      <div class="drop">이미지나 문서를 여기에 놓으세요<b>파일 선택</b></div>
+      <div class="file"><span class="th"><img src="../../../public/samples/moru/08.webp"></span><span class="nm">로고_B.png<span>1.2 MB</span></span><span class="kind">시안 ▾</span><span class="rm">✕</span></div>
+      <label>메모</label><div class="in">해 + 세리프 로고. 운영팀 픽</div>
+      <div class="foot"><span class="bring">다른 프로젝트에서 가져오기</span><span class="cancel">취소</span><span class="save">프로젝트에 저장</span></div>
+    </div>
+  </div>
+  <div>
+    <p class="cap">② PC · 링크 탭 · 새 프로젝트 이름 적는 중</p>
+    <div class="dlg">
+      <div class="head"><h2>자료 추가</h2><span class="x">닫기 ✕</span></div>
+      <div class="to">저장할 곳 <span class="pick open" style="padding:0 8px 0 12px"><span style="color:var(--ink)">＋</span> <span style="font-weight:400;color:#171717">카페 메뉴판 리뉴얼</span><span class="kind" style="height:28px;margin-left:6px;background:var(--ink);color:#fff">만들기</span></span></div>
+      <div class="tabs"><span class="tab">파일</span><span class="tab on">링크</span></div>
+      <div class="lnk"><div class="in">https://pinterest.com/pin/cafe-menu…</div><span class="cancel" style="border:1px solid var(--line);border-radius:10px">붙여넣기</span></div>
+      <div class="prev"><span class="th"><img src="../../../public/samples/moru/15.webp"></span><div><p>카페 메뉴판 레이아웃 모음</p><span>pinterest.com · 레퍼런스 ▾</span></div></div>
+      <label>메모</label><div class="in ph">한 줄 메모 (선택)</div>
+      <div class="foot"><span class="bring">다른 프로젝트에서 가져오기</span><span class="cancel">취소</span><span class="save">프로젝트에 저장</span></div>
+    </div>
+  </div>
+  <div>
+    <p class="cap">③ 폰 · 아래에서 올라오는 창</p>
+    <div class="phone"><div class="sheet"><div class="grab"></div>
+      <div class="dlg">
+        <div class="head"><h2>자료 추가</h2><span class="x">닫기 ✕</span></div>
+        <div class="to">저장할 곳 <span class="pick"><i class="dot" style="background:#5b7bd5"></i>모루 커피 리뉴얼<span class="arr">▼</span></span></div>
+        <div class="tabs"><span class="tab on">파일</span><span class="tab">링크</span></div>
+        <div class="drop"><div class="btns"><span class="b2">📷 카메라</span><span class="b2">🖼 사진</span><span class="b2">📄 문서</span></div></div>
+        <div class="file"><span class="th"><img src="../../../public/samples/moru/08.webp"></span><span class="nm">로고_B.png<span>1.2 MB</span></span><span class="kind">시안 ▾</span><span class="rm">✕</span></div>
+        <label>메모</label><div class="in">해 + 세리프 로고. 운영팀 픽</div>
+        <div class="foot"><span class="cancel">취소</span><span class="save" style="flex:1;justify-content:center">프로젝트에 저장</span></div>
+        <p style="text-align:center;margin-top:12px"><span class="bring" style="font-size:13px;color:var(--sub);text-decoration:underline">다른 프로젝트에서 가져오기</span></p>
+      </div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

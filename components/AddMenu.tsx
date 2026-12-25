@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "./Icon";
+import AddDialog from "./AddDialog";
 import AddHere from "./AddHere";
 import BringDialog from "./BringDialog";
 import PasteItem from "./PasteItem";
@@ -34,6 +35,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
   const [target, setTarget] = useState(drawerId);
   const [addStage, setAddStage] = useState<Stage>(stage); // 전체 · 미지정에서 프로젝트를 고른 뒤 올릴 종류
   const [pasted, setPasted] = useState<Incoming | null>(null); // 붙여 넣은 링크 · 캡처
+  const [dialog, setDialog] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안: 메뉴 대신 창 하나)
   const onPasted = (one: Incoming) => {
     setStep("closed");
     setPasted(one);
@@ -116,7 +118,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
             // 막대 메뉴: 왼쪽 자리가 모자라면 버튼 왼쪽에 맞춰 오른쪽으로 펼쳐요 (화면 밖 잘림 막기)
             const mw = touch || innerWidth >= 640 ? 288 : 192;
             setToRight(at.right < mw + 8 && innerWidth - at.left > at.right);
-            setStep(open ? "closed" : "menu");
+            setDialog(true);
           }}
           className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
         >
@@ -199,6 +201,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
           </div>
         )}
       </div>
+      {dialog && <AddDialog drawerId={drawerId} stage={stage} onClose={() => setDialog(false)} />}
       {pasted && <PickDialog incoming={pasted} into={drawerId} onClose={() => setPasted(null)} onSaved={() => setPasted(null)} />}
       {step === "take" && target && <BringDialog into={target} start={stage} onClose={() => setStep("closed")} />}
       {/* 🏠 홈: 예전 [프로젝트에 담기]와 같은 창 — 넣을 곳(새 · 기존 프로젝트)은 창 안에서 골라요 (D223) */}

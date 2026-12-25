@@ -17,7 +17,8 @@ import { StateIcon } from "./WorkState";
 import { putAt, showUndo } from "./Undo";
 import { getSchedule, saveSchedule, setConfirmState, setDrawerStatus, updatePickAsks } from "@/lib/store";
 import { autoDoneItems, byRank, deciderAt, dueLabel, ideasFor, isNoDue, isOver, projectFromTodos, stateOf, todoRows, todoToConfirm, withState, type Idea, type Row } from "@/lib/todos";
-import { StatusSelect } from "./ProjectInfo";
+import Link from "next/link";
+import { useObjectUrl } from "./useObjectUrl";
 import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
@@ -347,27 +348,25 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
 
   const sel = tasks.find((t) => t.id === selTask) ?? null;
   const seg = (on: boolean) =>
-    `rounded-full px-3 py-1 text-sm ${on ? "bg-ink font-medium text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`;
+    `min-h-9 rounded-lg px-3 text-sm pointer-coarse:min-h-11 ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`;
 
   return (
     <div className="flex flex-col gap-3">
-      {/* 🔗 프로젝트 상태를 여기서도 보고 바꿔요 (D246) — 위 프로젝트 정보와 같은 값 */}
-      <p className="flex items-center gap-2 text-sm text-neutral-600">
-        프로젝트 상태 <StatusSelect drawer={drawer} />
-      </p>
+      {/* 프로젝트 상태는 맨 위 제목 옆 하나로 (2026-12-25 일정 시안: 두 번 나오던 것 정리) */}
       {/* 머리: 달 넘기기 · 보기 바꾸기 */}
       <div className="flex flex-wrap items-center gap-2">
         {view === "todo" ? (
           <p className="text-lg font-semibold">할 일 모아 보기</p>
         ) : (<>
-        <button type="button" aria-label="지난달" onClick={() => goMonth(-1)} className="h-8 w-8 rounded-full hover:bg-neutral-100">
-          ◀
-        </button>
-        <p className="min-w-[7.5rem] text-center text-lg font-semibold" aria-live="polite">
+        {/* 2026-12-25 일정 시안: 큰 달 이름 · 작은 ‹ › · [오늘] 글자 단추 */}
+        <p className="mr-1 text-xl font-bold" aria-live="polite">
           {y}년 {m + 1}월
         </p>
-        <button type="button" aria-label="다음 달" onClick={() => goMonth(1)} className="h-8 w-8 rounded-full hover:bg-neutral-100">
-          ▶
+        <button type="button" aria-label="지난달" onClick={() => goMonth(-1)} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+          <Icon name="prev" />
+        </button>
+        <button type="button" aria-label="다음 달" onClick={() => goMonth(1)} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+          <Icon name="next" />
         </button>
         <button
           type="button"
@@ -375,12 +374,12 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
             setMonth(today.slice(0, 7) + "-01");
             setSelDay(today);
           }}
-          className="rounded-lg border border-neutral-200 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100"
+          className="min-h-9 rounded-lg px-2.5 text-sm text-neutral-600 hover:bg-neutral-100 pointer-coarse:min-h-11"
         >
           오늘
         </button>
         </>)}
-        <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
+        <div className="ml-auto flex gap-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
           <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")} className={seg(view === "month")}>
             <Icon name="cal" /> 달력
           </button>
@@ -465,7 +464,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
           {sel ? (
             <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} />
           ) : (
-            <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay && !isNoDue(r))} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} />
+            <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay && !isNoDue(r))} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} picks={picks} drawerId={drawer.id} />
           )}
         </aside>
       </div>
@@ -613,7 +612,7 @@ type GridProps = {
   onBarDown: (e: React.PointerEvent, t: PlanTask, w: Which, kind: Drag["kind"]) => void;
 };
 
-const LANE = 32; // 일 하나 = 계획 16 + 실제 10 + 틈
+const LANE = 22; // 일 하나 = 막대 16 + 틈 (달력은 한 일에 막대 하나)
 function MonthGrid({
   month,
   monthEnd,
@@ -629,10 +628,10 @@ function MonthGrid({
   const start = addDays(month, -parse(month).getDay());
   const weeks = Math.ceil((diff(start, monthEnd) + 1) / 7);
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-      <div className="grid grid-cols-7 border-b border-neutral-200 bg-neutral-50 text-center text-xs text-neutral-500">
-        {WEEK.map((w, i) => (
-          <div key={w} className={`py-1.5 ${i === 0 ? "text-rose-700" : i === 6 ? "text-sky-700" : ""}`}>
+    <div className="overflow-hidden bg-white">
+      <div className="grid grid-cols-7 border-b border-neutral-200 text-xs text-neutral-500">
+        {WEEK.map((w) => (
+          <div key={w} className="px-2 py-2">
             {w}
           </div>
         ))}
@@ -640,7 +639,7 @@ function MonthGrid({
       {Array.from({ length: weeks }, (_, wi) => {
         const w0 = addDays(start, wi * 7);
         const w6 = addDays(w0, 6);
-        const lanes = g.tasks.filter((t) => touches(g.rangeOf(t, "plan"), w0, w6) || touches(g.rangeOf(t, "actual"), w0, w6));
+        const lanes = g.tasks.filter((t) => (g.rangeOf(t, "actual") ? touches(g.rangeOf(t, "actual"), w0, w6) : touches(g.rangeOf(t, "plan"), w0, w6)));
         const ghost = g.live?.kind === "new" && !g.live.row && g.live.moved && touches(g.live.cur, w0, w6) ? g.live.cur : null;
         const height = Math.max(96, 26 + (lanes.length + (ghost ? 1 : 0)) * LANE + 20);
         const pos = (r: DateRange) => {
@@ -661,13 +660,13 @@ function MonthGrid({
                     key={d}
                     data-date={d}
                     onPointerDown={(e) => onCellDown(e, d)}
-                    className={`relative cursor-cell touch-pan-y border-r border-neutral-100 last:border-r-0 select-none ${out ? "bg-neutral-50/70" : g.inPeriod(d) ? "bg-[#fbf6ec]" : ""} ${
-                      g.selDay === d ? "bg-neutral-50 outline-2 -outline-offset-2 outline-neutral-300" : ""
+                    className={`relative cursor-cell touch-pan-y select-none ${g.inPeriod(d) && !out ? "bg-[#fdfaf4]" : ""} ${
+                      g.selDay === d ? "bg-ink/10" : ""
                     }`}
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
-                        d === g.today ? "bg-neutral-800 font-semibold text-white" : out ? "text-neutral-500" : di === 0 ? "text-rose-700" : di === 6 ? "text-sky-700" : "text-neutral-700"
+                        d === g.today ? "bg-ink font-semibold text-white" : out ? "text-neutral-300" : "text-neutral-700"
                       }`}
                     >
                       {Number(d.slice(8))}
@@ -689,14 +688,16 @@ function MonthGrid({
               const sel = g.selTask === t.id;
               return (
                 <div key={t.id}>
-                  {p && touches(p, w0, w6) && (() => {
-                    const q = pos(p);
-                    return <Bar task={t} which="plan" range={p} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
-                  })()}
-                  {a && touches(a, w0, w6) && (() => {
-                    const q = pos(a);
-                    return <Bar task={t} which="actual" range={a} {...q} top={top + 18} height={10} selected={sel} label={!touches(p, w0, w6)} onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
-                  })()}
+                  {/* 한 일에 막대 하나 (2026-12-25 일정 시안 · 사용자 "이 부분도"): 실제가 있으면 실제, 아직이면 계획(점선) · 둘 비교는 타임라인에서 */}
+                  {a && touches(a, w0, w6)
+                    ? (() => {
+                        const q = pos(a);
+                        return <Bar task={t} which="actual" range={a} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
+                      })()
+                    : !a && p && touches(p, w0, w6) && (() => {
+                        const q = pos(p);
+                        return <Bar task={t} which="plan" range={p} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
+                      })()}
                 </div>
               );
             })}
@@ -1008,6 +1009,17 @@ function PlanMark({ which, color }: { which: "plan" | "actual"; color: string })
   );
 }
 
+/** 이날 관련 자료 한 칸: 누르면 그 자료 크게 보기 */
+function DayPic({ pick, drawerId }: { pick: Pick; drawerId: string }) {
+  const url = useObjectUrl(pick.thumb);
+  return (
+    <Link href={`/drawer/${drawerId}?pick=${pick.id}`} aria-label={pick.memo || "자료 크게 보기"} className="block aspect-square overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-ink">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 저장된 썸네일 */}
+      {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+    </Link>
+  );
+}
+
 function DayPanel({
   day,
   tasks,
@@ -1017,6 +1029,8 @@ function DayPanel({
   onPatch,
   onRemove,
   onPickTask,
+  picks,
+  drawerId,
 }: {
   day: string;
   tasks: PlanTask[];
@@ -1026,15 +1040,18 @@ function DayPanel({
   onPatch: (c: DayCheck) => void;
   onRemove: (c: DayCheck) => void;
   onPickTask: (id: string) => void;
+  picks: Pick[];
+  drawerId: string;
 }) {
   const checks = rows.map((r) => r.item);
-  const on = tasks.flatMap((t) =>
-    (["plan", "actual"] as const).filter((w) => touches(t[w], day, day)).map((w) => ({ t, w })),
-  );
+  // 🖼 이날 관련 자료 (2026-12-25 일정 시안): 그날 진행 중인 일에 담은 자료 · 최근 것부터 3장
+  const onIds = new Set(tasks.filter((t) => touches(t.plan, day, day) || touches(t.actual, day, day)).map((t) => t.id));
+  const related = picks.filter((p) => p.taskId && onIds.has(p.taskId) && p.thumb).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const on = tasks.filter((t) => touches(t.plan, day, day) || touches(t.actual, day, day));
   const done = checks.filter(isOver).length;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm font-semibold">
+      <p className="text-lg font-bold">
         {dayTitle(day)}
         {checks.length > 0 && (
           <span className="ml-2 font-normal text-neutral-500">
@@ -1044,14 +1061,14 @@ function DayPanel({
       </p>
       {on.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-neutral-500">진행 중인 일정</p>
-          <ul className="flex flex-col gap-1">
-            {on.map(({ t, w }) => (
-              <li key={t.id + w}>
-                <button type="button" onClick={() => onPickTask(t.id)} className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-sm hover:bg-neutral-100">
-                  <PlanMark which={w} color={colorOf(t.color)} />
-                  <span className="truncate">{t.name}</span>
-                  <span className="ml-auto shrink-0 text-xs text-neutral-500">{w === "plan" ? "계획" : "실제"}</span>
+          <p className="mb-2 text-xs font-semibold text-neutral-600">진행 중인 일</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {on.map((t) => (
+              <li key={t.id}>
+                <button type="button" onClick={() => onPickTask(t.id)} className="flex min-h-9 items-center gap-1.5 rounded-full bg-neutral-100 px-3 text-sm text-neutral-800 hover:bg-neutral-200/70 pointer-coarse:min-h-11">
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} />
+                  {t.name}
+                  {!t.actual && <span className="text-xs text-neutral-500">계획</span>}
                 </button>
               </li>
             ))}
@@ -1078,6 +1095,19 @@ function DayPanel({
         </ul>
         <QuickAdd ideas={ideas} tasks={tasks} onAdd={onAdd} />
       </div>
+      {related.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs text-neutral-500">이날 관련 자료</p>
+          <div className="grid grid-cols-3 gap-2">
+            {related.slice(0, 3).map((p) => (
+              <DayPic key={p.id} pick={p} drawerId={drawerId} />
+            ))}
+          </div>
+          {related.length > 3 && (
+            <p className="mt-1.5 text-xs text-neutral-500">외 {related.length - 3}개</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

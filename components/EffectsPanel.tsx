@@ -22,7 +22,7 @@ const NAMES: [Key, string][] = [
 ];
 const START: Partial<Record<Key, Effects[Key]>> = { drop: START_SHADOW, inner: START_INNER, blur: 4, backdrop: 4, noise: START_NOISE, texture: START_TEXTURE, glass: START_GLASS };
 /** 효과 아이콘 (20칸, 회색 선). 비슷한 짝은 그림으로 구별: 그림자 바깥 ↔ 안, 흐림 자체 ↔ 뒤 */
-const FX_ICON: Record<Key, React.ReactNode> = {
+export const FX_ICON: Record<Key, React.ReactNode> = {
   drop: (
     <>
       <rect x="7" y="7" width="10" height="10" rx="1.5" className="fill-current opacity-30" stroke="none" />
@@ -180,7 +180,7 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
 /** 효과 하나 켜기 · 끄기 아이콘 칸 + 이름 말풍선
  *  - 마우스: 올리면 말풍선 · 키보드: 고르면(Tab) 말풍선
  *  - 터치: 누르면 켜고 끄며 "이름 켜짐/꺼짐"을 1.5초 · 꾹(0.5초) 누르면 켜지 않고 이름만 */
-function FxToggle({ name, on, icon, onToggle }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void }) {
+export function FxToggle({ name, on, icon, onToggle }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void }) {
   const [tip, setTip] = useState<string | null>(null);
   const [hover, setHover] = useState(false);
   const press = useRef<{ timer: number; long: boolean } | null>(null);

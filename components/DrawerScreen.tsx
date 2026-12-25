@@ -1,5 +1,6 @@
 "use client";
-import { PAGE } from "./ui";
+import { BTN_MAIN, PAGE } from "./ui";
+import AddDialog from "./AddDialog";
 
 // 🧱 드로어 화면 (slices S6 · decisions D8 · D9 · D26)
 // /drawer/[id]: 드로어 이름·색·픽 수 + 줄 맞춤(justified-layout) + 30개 넘으면 페이지 숫자
@@ -94,6 +95,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   const tab: InfoTab = onPlan ? "plan" : onBoard ? "board" : "grid";
   const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
+  const [adding, setAdding] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
   const [makeOwn, setMakeOwn] = useState(false); // 🌉 예시 안내의 [내 프로젝트 만들기]
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   useTourReset(() => setStage("all")); // 🧭 따라 하기 시작: 종류 거르기를 풀어요 (D239)
@@ -300,7 +302,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         <span className="flex h-6 shrink-0 items-center">
           <FilmCan color={drawer.color} own={drawer.colorOwn} size="sq" />
         </span>
-        <h1 className="min-w-0 shrink text-base font-semibold leading-6 tracking-[-0.01em] max-sm:flex-1">
+        <h1 className="min-w-0 shrink text-base font-semibold leading-6 tracking-[-0.01em] max-sm:flex-1 sm:text-2xl sm:font-bold sm:leading-8">
           {/* 접혔을 땐 한 줄 …, 펼치면 위 제목 자체가 줄바꿈되어 전체로 (사용자 시안). 예시는 [예시] 배지로만 */}
           <button type="button" onClick={() => setEditInfo(true)} title={`${drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name} · 이름 바꾸기`} className={`block w-full text-left rounded-md decoration-neutral-300 underline-offset-4 hover:underline ${infoOpen[tab] ? "break-keep" : "truncate"}`}>
             {drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name}
@@ -308,10 +310,18 @@ export default function DrawerScreen({ id }: { id: string }) {
         </h1>
         <div className="flex h-6 shrink-0 items-center gap-2 sm:ml-2 sm:flex-1 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
           {drawer.sample && <span className="shrink-0 rounded border border-neutral-300 px-1.5 py-px text-[11px] font-medium leading-4 text-neutral-600">예시</span>}
-          <span className="shrink-0 whitespace-nowrap text-[13px] text-neutral-500">자료 {picks.length}개</span>
-          <span className="shrink-0 sm:ml-auto">
+          <span className="shrink-0 sm:order-first">
             <StatusSelect drawer={drawer} />
           </span>
+          <span className="shrink-0 whitespace-nowrap text-[13px] text-neutral-500">
+            {periodLabel(drawer) && <span className="max-sm:hidden">{periodLabel(drawer)} · </span>}자료 {picks.length}개
+          </span>
+          {/* ＋ 자료 추가 (2026-12-25 일정 시안): PC 머리 오른쪽 · 자료 탭은 아래 [＋ 추가하기]가 있어서 보드 · 일정에서만 */}
+          {(onPlan || onBoard) && (
+            <button type="button" onClick={() => setAdding(true)} className={`${BTN_MAIN} ml-auto max-sm:hidden`}>
+              ＋ 자료 추가
+            </button>
+          )}
         </div>
         <span aria-hidden className="mx-2 mt-1 h-4 w-px shrink-0 self-start bg-[#E5E8EB] max-sm:hidden" />
         {/* 상세 ⌄: 폰은 늘 있어요 — 펼치면 잘린 제목 전체가 보여요 (사용자 규칙) */}
@@ -386,6 +396,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         </div>
       )}
       {makeOwn && <NewProjectDialog onClose={() => setMakeOwn(false)} />}
+      {adding && <AddDialog drawerId={id} onClose={() => setAdding(false)} />}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
@@ -403,7 +414,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             role="tab"
             aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
             onClick={() => router.replace(href, { scroll: false })}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-[15px] ${
               (onPlan ? "plan" : onBoard ? "board" : "grid") === key
                 ? "border-ink font-medium text-neutral-900"
                 : "border-transparent text-neutral-500 hover:text-neutral-900"

@@ -8,6 +8,8 @@ const PDF = (() => { // 작은 2쪽 PDF
   const x = s.length; s += `xref\n0 ${o.length+1}\n0000000000 65535 f \n` + off.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("") + `trailer<</Size ${o.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
   return Buffer.from(s);
 })();
+// ＋ 추가하기 → 자료 추가 창(D327)에 파일 넣고 [프로젝트에 저장]
+const addFiles = async (page, files) => { await page.getByRole("button", { name: /추가하기|자료 추가/ }).first().click(); const dlg = page.getByRole("dialog", { name: "자료 추가" }); await dlg.locator("#add-any").setInputFiles(files); await dlg.getByRole("button", { name: "프로젝트에 저장" }).click(); };
 const names = process.argv[2] ? process.argv[2].split(",") : ["safari","iphone","firefox","chrome","edge","android"];
 for (const n of names) {
   const { ctx, page, errs } = await openKeep(n, SITE); const ver = "";
@@ -60,7 +62,7 @@ for (const n of names) {
     }
     await page.keyboard.press("Escape"); await menu.waitFor({ state: "detached" });
   });
-  await step("PDF 올리기·첫 쪽 그림", async () => { await page.getByRole("button", { name: /^문서/ }).first().click(); await page.waitForTimeout(500); await page.getByRole("button", { name: /추가하기/ }).first().click(); const [f] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("group", { name: "추가하기" }).getByRole("button", { name: /^문서 (추가|올리기)$|^파일$/ }).click()]); await f.setFiles({ name: "검사.pdf", mimeType: "application/pdf", buffer: PDF }); await page.waitForTimeout(6000); const d = (await db()).filter((p) => p.kind === "file" && p.file === PDF.length); if (!d.length) throw Error("no pdf"); if (!d[0].thumb) throw Error("no thumb " + JSON.stringify(d[0])); await page.screenshot({ path: `doc-${n}.png` }); return d[0].thumb; });
+  await step("PDF 올리기·첫 쪽 그림", async () => { await page.getByRole("button", { name: /^문서/ }).first().click(); await page.waitForTimeout(500); await addFiles(page, { name: "검사.pdf", mimeType: "application/pdf", buffer: PDF }); await page.waitForTimeout(6000); const d = (await db()).filter((p) => p.kind === "file" && p.file === PDF.length); if (!d.length) throw Error("no pdf"); if (!d[0].thumb) throw Error("no thumb " + JSON.stringify(d[0])); await page.screenshot({ path: `doc-${n}.png` }); return d[0].thumb; });
   await step("가로 넘침", async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (w > 0) throw Error("넘침 " + w); });
   await step("📅 일정", async () => { await page.getByRole("tab", { name: /일정/ }).click(); await page.waitForTimeout(1500); await page.screenshot({ path: `plan-${n}.png` }); });
   await step("일정 · 보드에 다녀와도 레퍼런스가 보임", async () => {
@@ -211,7 +213,7 @@ for (const n of names) {
     const ask = page.getByRole("alertdialog", { name: "완료한 프로젝트인데 넣을까요?" });
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
     // 1) 추가하기로 파일 넣기 → Esc로 취소하면 아무것도 안 바뀌어요
-    await page.getByRole("button", { name: /추가하기/ }).first().click(); await page.getByLabel("레퍼런스 파일 선택").first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+    await addFiles(page, { name: "a.png", mimeType: "image/png", buffer: png });
     await ask.waitFor(); await page.keyboard.press("Escape"); await ask.waitFor({ state: "detached" }); await page.waitForTimeout(400);
     let now = await dump2(); same(now.n, count, "취소하면 자료 수"); same(now.d.status, "done", "취소하면 상태");
     // 2) 담기 창: [취소]는 창으로 돌아오고, [넣기]는 진행 중으로 바꾼 뒤 담고, 되돌리면 완료로
@@ -224,7 +226,7 @@ for (const n of names) {
     await page.getByRole("button", { name: /되돌리기/ }).click(); await page.waitForTimeout(900); now = await dump2(); same(now.n, count, "되돌리면 자료 수"); same(now.d.status, "done", "되돌리면 상태");
     // 3) 보류 · 미완성 마무리는 묻지 않아요
     await page.goto(SITE + "/drawer/" + d.id); await page.getByRole("button", { name: /^진행 상태:/ }).click(); await page.getByRole("menuitemradio", { name: "보류", exact: true }).click(); await page.waitForTimeout(500);
-    await page.getByRole("button", { name: /추가하기/ }).first().click(); await page.getByLabel("레퍼런스 파일 선택").first().setInputFiles({ name: "b.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(1500);
+    await addFiles(page, { name: "b.png", mimeType: "image/png", buffer: png }); await page.waitForTimeout(1500);
     now = await dump2(); same(now.n, count + 1, "보류면 바로 들어가요"); same(now.d.status, "hold", "보류 상태 그대로");
     await page.goto(SITE); await page.waitForTimeout(2000);
   });

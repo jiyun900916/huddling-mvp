@@ -37,6 +37,57 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
   useEffect(() => {
     nowRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [currentId, drawers.length]);
+  // ↔ 넘칠 때만 옆으로 넘기기 (2026-12-25 사용자: "밀어서 옆으로 넘길 수 있게 · 목록이 넘칠 때")
+  // 폰 = 손가락으로 밀기 · PC = 마우스로 끌기 · 휠 · 양 끝 ‹ › · 넘치는 쪽 끝은 흐리게
+  const rowRef = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  const dragged = useRef(false);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (grid || !el) return;
+    const look = () => setEdge({ l: el.scrollLeft > 2, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const ro = new ResizeObserver(look);
+    ro.observe(el);
+    el.addEventListener("scroll", look, { passive: true });
+    // 세로 휠도 옆으로 (넘칠 때만, 끝에 닿으면 화면 스크롤로 넘겨요)
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if ((e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", look);
+      el.removeEventListener("wheel", wheel);
+    };
+  }, [grid]);
+  const slide = (dir: 1 | -1) => {
+    const el = rowRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const grab = (e: React.PointerEvent<HTMLUListElement>) => {
+    const el = rowRef.current;
+    if (e.pointerType !== "mouse" || e.button !== 0 || !el || el.scrollWidth <= el.clientWidth) return;
+    const x0 = e.clientX;
+    const s0 = el.scrollLeft;
+    dragged.current = false;
+    const move = (m: PointerEvent) => {
+      const dx = m.clientX - x0;
+      if (Math.abs(dx) > 5) dragged.current = true;
+      if (dragged.current) el.scrollLeft = s0 - dx;
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const fade = edge.l || edge.r ? `linear-gradient(to right, ${edge.l ? "transparent, #000 48px" : "#000"}, ${edge.r ? "#000 calc(100% - 48px), transparent" : "#000"})` : undefined;
+  const arrow = "absolute top-1/2 z-10 grid h-11 w-9 -translate-y-1/2 place-items-center rounded-lg bg-white/85 text-xl leading-none text-neutral-600 backdrop-blur-sm hover:text-ink pointer-coarse:hidden"; // 테두리 없이 · 반투명 흰 바탕 살짝 (사용자 2026-12-25)
   const made = (name: string) => drawers.find((d) => d.sample && d.name === name);
   const go = async (key: SampleKey, name: string) => {
     const d = made(name);
@@ -58,7 +109,29 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
   };
   return (
     <nav aria-label={grid ? "예시로 둘러보기" : "다른 예시"} className={grid ? "" : "sticky top-0 z-30 -my-2 bg-white/95 py-2 backdrop-blur"}>
-      <ul className={grid ? "grid grid-cols-2 gap-1" : "flex gap-1 overflow-x-auto [scrollbar-width:none]"}>
+      {!grid && edge.l && (
+        <button type="button" aria-label="앞 예시 보기" onClick={() => slide(-1)} className={`${arrow} left-0`}>
+          ‹
+        </button>
+      )}
+      {!grid && edge.r && (
+        <button type="button" aria-label="다음 예시 보기" onClick={() => slide(1)} className={`${arrow} right-0`}>
+          ›
+        </button>
+      )}
+      <ul
+        ref={grid ? undefined : rowRef}
+        onPointerDown={grid ? undefined : grab}
+        onClickCapture={(e) => {
+          if (!dragged.current) return;
+          dragged.current = false; // 끌어서 넘긴 건 누른 걸로 치지 않아요
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDragStart={(e) => e.preventDefault()}
+        style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+        className={grid ? "grid grid-cols-2 gap-1" : "flex select-none gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}
+      >
         {SAMPLES.map((s) => {
           const d = made(s.spec.name);
           const now = !!currentId && d?.id === currentId; // 도움말 안(지금 보는 예시 없음)에선 다 꺼진 모양

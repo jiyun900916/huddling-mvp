@@ -3852,7 +3852,7 @@ export default function Board({
                 <>
                   {propItems.length === 1 && canCrop(propItems[0]) && (
                     <button type="button" onClick={() => startCrop(propItems[0] as PickItem)} title="자르기 · 원본은 그대로, 보이는 범위만" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
-                      ✂ 자르기
+                      자르기
                     </button>
                   )}
                   <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">

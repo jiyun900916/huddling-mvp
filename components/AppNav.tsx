@@ -15,6 +15,7 @@ import { homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import Icon, { type IconName } from "./Icon";
 import { NewProjectDialog } from "./NewProject";
+import AddDialog from "./AddDialog";
 import { isMine } from "./sampleDrawer";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { isImageFile } from "@/lib/image";
@@ -80,7 +81,8 @@ export default function AppNav() {
 
   const [making, setMaking] = useState(false); // ＋ 새 프로젝트 창
   const [more, setMore] = useState(false); // 폰 [더 보기]
-  const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기
+  const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기 (예전 메뉴 · 지금은 창으로)
+  const [dialog, setDialog] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
   const [note, setNote] = useState("");
 
   // ?new=1 → 새 프로젝트 창
@@ -100,15 +102,9 @@ export default function AppNav() {
   };
   const send = (detail: unknown) => window.dispatchEvent(new CustomEvent(NAV_EVENT.incoming, { detail }));
   const add = () => {
-    // 프로젝트 화면: 그 화면의 [＋ 추가하기] 메뉴를 열어요. 홈: 무엇을 담을지 고르기
-    const btn = here ? [...document.querySelectorAll<HTMLButtonElement>("main [data-add-main]")].find((b) => b.offsetParent) : null;
-    if (btn) {
-      btn.scrollIntoView({ block: "center" });
-      btn.click();
-      return;
-    }
-    if (!onHome) return router.push("/");
-    setAdding((v) => !v);
+    // ＋ 자료 추가 창: 프로젝트 화면이면 그 프로젝트가, 홈이면 마지막 프로젝트가 저장할 곳 (2026-12-25 시안)
+    setMore(false);
+    setDialog(true);
   };
   const pasteLink = async () => {
     setAdding(false);
@@ -295,6 +291,7 @@ export default function AppNav() {
         </p>
       )}
       {making && <NewProjectDialog onClose={() => setMaking(false)} />}
+      {dialog && <AddDialog drawerId={here ?? undefined} onClose={() => setDialog(false)} />}
     </>
   );
 }
