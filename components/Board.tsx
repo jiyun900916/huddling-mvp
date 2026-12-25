@@ -4715,6 +4715,11 @@ export default function Board({
             <button type="button" aria-label="확대" title="확대 (Ctrl+↑ · Ctrl+휠)" onClick={() => zoomStep(1)} disabled={zoom >= ZOOM_MAX} className="h-7 w-7 rounded-full hover:bg-neutral-100 disabled:text-neutral-300">
               ＋
             </button>
+            {/* 자료가 화면 밖으로 나가도 바로 돌아오게 (사용성 평가 U-12) */}
+            <span aria-hidden className="h-4 w-px bg-neutral-200" />
+            <button type="button" title="전체 보기 (Shift+1)" onClick={showAll} className="h-7 whitespace-nowrap rounded-full px-2 hover:bg-neutral-100">
+              전체 보기
+            </button>
           </div>
         )}
       </div>

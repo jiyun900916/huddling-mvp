@@ -85,10 +85,10 @@ export default function GuestBar() {
   return (
     <>
       <div data-guestbar className="relative flex w-full items-center justify-end gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500 sm:px-6">
-        {/* 모든 화면 왼쪽 위 리픽 로고 · 누르면 홈 (소개 페이지 위 막대와 같은 가로형 로고 · 124px, 폰 112px) */}
+        {/* 모든 화면 왼쪽 위 리픽 로고 · 누르면 홈 (소개 페이지 위 막대와 같은 가로형 로고 · 112px, 왼쪽 메뉴와 같게 · 사용성 평가 U-23) */}
         <Link href="/" aria-label="리픽 홈으로" className="mr-auto shrink-0 rounded-md py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/repick-horizontal.svg" alt="리픽" width={124} height={33} className="h-auto w-[124px] max-sm:w-[112px]" />
+          <img src="/brand/repick-horizontal.svg" alt="리픽" width={112} height={30} className="h-auto w-[112px]" />
         </Link>
         {/* 폰은 자리가 좁아 초록 점만 — 누르면 저장 안내가 열려요 (D240) */}
         <StorageNote busy={busy} onBackup={() => void download()} />

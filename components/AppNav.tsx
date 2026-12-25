@@ -92,8 +92,10 @@ export default function AppNav() {
     void Promise.resolve().then(() => setMaking(true));
   }, [onHome, search, router]);
 
+  const homeAgain = () => onHome && window.dispatchEvent(new Event("repick:home")); // 홈에서 다시 누르면 첫 화면으로 (U-06)
   const goAll = () => {
-    if (onHome) document.getElementById("all")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // 내 자료가 없으면 전체 자료 칸이 없어요 → 맨 아래 "내 프로젝트 담기 시작"으로 (사용성 평가 U-11)
+    if (onHome) (document.getElementById("all") ?? document.querySelector("[data-start]"))?.scrollIntoView({ behavior: "smooth", block: "start" });
     else router.push("/#all");
   };
   const find = () => {
@@ -153,11 +155,11 @@ export default function AppNav() {
     <>
       {/* 🖥️ 왼쪽 메뉴 */}
       <nav aria-label="메뉴" data-app-side className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-1 overflow-y-auto border-r border-neutral-200 bg-neutral-50 px-3 py-4 lg:flex">
-        <Link href="/" aria-label="리픽 홈으로" className="mb-3 self-start rounded-md px-2.5 py-1">
+        <Link href="/" onClick={homeAgain} aria-label="리픽 홈으로" className="mb-3 self-start rounded-md px-2.5 py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/repick-horizontal.svg" alt="리픽" width={112} height={30} className="h-auto w-[112px]" />
         </Link>
-        <Link href="/" aria-current={onHome ? "page" : undefined} className={sideOn(onHome)}>
+        <Link href="/" onClick={homeAgain} aria-current={onHome ? "page" : undefined} className={sideOn(onHome)}>
           <Icon name="home" /> 홈
         </Link>
         <button type="button" onClick={goAll} className={sideOn(false)}>
@@ -201,7 +203,7 @@ export default function AppNav() {
 
       {/* 📱 아래 탭 (B안) */}
       <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch gap-1 border-t border-neutral-200 bg-white px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
-        <Link href="/" aria-current={onHome ? "page" : undefined} className={tabOn(onHome && !adding && !more)}>
+        <Link href="/" onClick={homeAgain} aria-current={onHome ? "page" : undefined} className={tabOn(onHome && !adding && !more)}>
           <Icon name="home" className="text-2xl" /> 홈
         </Link>
         <button type="button" onClick={find} className={tabOn(false)}>

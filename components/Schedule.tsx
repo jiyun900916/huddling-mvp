@@ -19,6 +19,7 @@ import { getSchedule, saveSchedule, setConfirmState, setDrawerStatus, updatePick
 import { autoDoneItems, byRank, deciderAt, dueLabel, ideasFor, isNoDue, isOver, projectFromTodos, stateOf, todoRows, todoToConfirm, withState, type Idea, type Row } from "@/lib/todos";
 import Link from "next/link";
 import { useObjectUrl } from "./useObjectUrl";
+import { WORK_STATES } from "@/lib/types";
 import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
 
 type Which = "plan" | "actual";
@@ -147,6 +148,16 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
   const tasks = useMemo(() => sched?.tasks ?? [], [sched]);
   // 내가 적은 할 일 + 담아 둔 자료에서 채운 할 일 (D156)
   const rows = useMemo(() => (sched ? todoRows(sched, picks, drawer, today) : []), [sched, picks, drawer, today]);
+  // 이 달 날짜 칸에 보이는 할 일 상태만 범례로 (U-20)
+  const monthStates = WORK_STATES.filter(([k]) => rows.some((r) => r.day.startsWith(month.slice(0, 7)) && !isNoDue(r) && stateOf(r.item) === k));
+  // 폰: 달력에서 날짜 · 막대를 누르면 아래 칸으로 내려가요 (U-17 · 직접 누를 때만, 열 때는 그대로)
+  const tapped = useRef(false);
+  useEffect(() => {
+    if (!tapped.current) return;
+    tapped.current = false;
+    if (window.innerWidth >= 1024) return;
+    document.getElementById("plan-side")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [selDay, selTask]);
   const days: Record<string, DayCheck[]> = {};
   for (const r of rows) if (!isNoDue(r)) (days[r.day] ??= []).push(r.item); // 기한 없는 수정 요청은 달력에 안 놓아요 (D211)
   const ideasOf = (day: string, taskId?: string) => ideasFor({ tasks, picks, rows, day, taskId });
@@ -411,15 +422,29 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         />
       ) : (<>
       <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
-        {view === "month" ? "날짜를 끌어서 할 일 추가" : "날짜 칸을 끌어서 일정 추가"}
+        {/* 사용성 평가 U-20 · U-21: 막대 = 일정, 날짜 칸 표시 = 할 일 · 말을 하나로 · 끌기 말고 버튼도 */}
+        <button type="button" onClick={() => setPending({ range: { start: selDay, end: selDay }, which: "plan" })} className="mr-2 min-h-9 rounded-lg px-2 text-sm font-medium text-ink hover:bg-ink/10 pointer-coarse:min-h-11">
+          ＋ 일정 추가
+        </button>
+        <span className="max-sm:hidden">날짜를 끌어서도 추가해요</span>
         <span className="ml-2 inline-flex items-center gap-1">
           <PlanMark which="plan" color="#737373" /> 계획
           <span className="ml-1 inline-flex"><PlanMark which="actual" color="#737373" /></span> 실제
         </span>
+        {view === "month" && monthStates.length > 0 && (
+          <span className="ml-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>할 일:</span>
+            {monthStates.map(([k, name]) => (
+              <span key={k} className="inline-flex items-center gap-0.5">
+                <StateIcon state={k} size={12} /> {name}
+              </span>
+            ))}
+          </span>
+        )}
       </p>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" onPointerDownCapture={() => ((tapped.current = true), window.setTimeout(() => (tapped.current = false), 1500))}>
           {view === "month" ? (
             <MonthGrid
               month={month}
@@ -460,7 +485,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         </div>
 
         {/* 옆 칸: 고른 일 고치기 또는 하루 체크리스트 */}
-        <aside className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-white p-4 lg:sticky lg:top-4 lg:w-72">
+        <aside id="plan-side" className="w-full shrink-0 scroll-mt-4 rounded-2xl border border-neutral-200 bg-white p-4 lg:sticky lg:top-4 lg:w-72">
           {sel ? (
             <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} picks={picks} drawerId={drawer.id} />
           ) : (
@@ -641,7 +666,9 @@ function MonthGrid({
         const w6 = addDays(w0, 6);
         const lanes = g.tasks.filter((t) => (g.rangeOf(t, "actual") ? touches(g.rangeOf(t, "actual"), w0, w6) : touches(g.rangeOf(t, "plan"), w0, w6)));
         const ghost = g.live?.kind === "new" && !g.live.row && g.live.moved && touches(g.live.cur, w0, w6) ? g.live.cur : null;
-        const height = Math.max(96, 26 + (lanes.length + (ghost ? 1 : 0)) * LANE + 20);
+        // 빈 주는 낮게 (U-18): 막대도 할 일도 없으면 56
+        const busy = lanes.length > 0 || !!ghost || Array.from({ length: 7 }, (_, i) => days[addDays(w0, i)]?.length).some(Boolean);
+        const height = Math.max(busy ? 96 : 56, 26 + (lanes.length + (ghost ? 1 : 0)) * LANE + 20);
         const pos = (r: DateRange) => {
           const s = r.start < w0 ? w0 : r.start;
           const e = r.end > w6 ? w6 : r.end;
@@ -759,6 +786,14 @@ function Gantt({
       );
     });
   const ghost = g.live?.kind === "new" && g.live.moved ? g.live : null;
+  // 오늘이 가운데 오게 열어요 (사용성 평가 U-19)
+  const scroller = useRef<HTMLDivElement>(null);
+  const today = g.today;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || today < month || today > last) return;
+    el.scrollLeft = Math.max(0, (diff(month, today) + 0.5) * DAY_W - el.clientWidth / 2);
+  }, [month, last, today]);
   return (
     <div className="flex overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       {/* 왼쪽: 일 이름 */}
@@ -788,7 +823,7 @@ function Gantt({
         </div>
       </div>
       {/* 오른쪽: 날짜 */}
-      <div className="min-w-0 flex-1 overflow-x-auto">
+      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
         <div style={{ width: monthDays * DAY_W }}>
           <div className="flex h-9 border-b border-neutral-200 bg-neutral-50">
             {dates.map((d) => {

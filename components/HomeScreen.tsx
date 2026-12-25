@@ -390,9 +390,23 @@ export default function HomeScreen() {
   const cards = picks && !trayHidden ? <SampleCards picks={picks} drawers={drawers} making={making} onMake={(k) => void makeSample(k)} /> : null;
   // 전체 자료로 바로 (메뉴 · /#all): 목록이 그려진 뒤에 내려가요
   const ready = picks !== null;
+  // 🏠 홈에서 [홈] · 로고를 다시 누르면 찾기를 끝내고 첫 화면 맨 위로 (사용성 평가 U-06)
+  const toTop = useRef(() => {});
+  useEffect(() => {
+    toTop.current = () => {
+      clearSearch();
+      setFullView(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  useEffect(() => {
+    const on = () => toTop.current();
+    window.addEventListener("repick:home", on);
+    return () => window.removeEventListener("repick:home", on);
+  }, []);
   useEffect(() => {
     if (!ready || window.location.hash !== "#all") return;
-    const t = setTimeout(() => document.getElementById("all")?.scrollIntoView({ block: "start" }), 400);
+    const t = setTimeout(() => (document.getElementById("all") ?? document.querySelector("[data-start]"))?.scrollIntoView({ block: "start" }), 400);
     return () => clearTimeout(t);
   }, [ready]);
   return (
@@ -420,7 +434,7 @@ export default function HomeScreen() {
 
       {/* 🚪 내 프로젝트가 없으면 늘 같은 대문 (2026-12-24 흐름도 개선 4: 빈 첫 화면 · 예시만 있는 화면도) */}
       {(blank || noMine) && <LandingHero samples={!blank} />}
-      {!blank && <BigBox query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {!blank && <BigBox example={demo} query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
       {landing && <LandingWords now={query} onPick={pickWord} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && !demo && (

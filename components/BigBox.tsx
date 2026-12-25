@@ -19,7 +19,9 @@ export default function BigBox({
   drawers,
   scope,
   onScope,
+  example,
 }: {
+  example?: boolean; // 대문 예시 검색어: 누르면 통째로 골라져서 바로 새로 쳐요 (사용성 평가 U-08)
   query: string;
   onQuery: (text: string) => void;
   onClear?: () => void; // ✕: 찾기를 끝내고 원래 목록으로 (D240 · 폰에는 Esc가 없어요)
@@ -63,6 +65,18 @@ export default function BigBox({
         ref={inputRef}
         value={query}
         onChange={(e) => onQuery(e.target.value)}
+        onFocus={(e) => {
+          if (!example) return;
+          const el = e.currentTarget;
+          el.select();
+          el.dataset.picked = "1";
+        }}
+        onMouseUp={(e) => {
+          // 누를 때 커서가 놓이며 고른 게 풀리지 않게 (한 번만)
+          if (!e.currentTarget.dataset.picked) return;
+          e.preventDefault();
+          delete e.currentTarget.dataset.picked;
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
             const url = toPickableUrl(query);

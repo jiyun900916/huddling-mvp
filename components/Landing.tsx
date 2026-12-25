@@ -7,7 +7,7 @@
  * 디자인은 초안이에요. 색 · 크기는 ui.ts · design.md 값만 써요.
  */
 import { useState } from "react";
-import { BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
 import { DemoHead, EditDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 
@@ -138,7 +138,13 @@ export function LandingMore() {
           </div>
         </div>
       </section>
-      <h2 className="text-center text-[24px] font-bold tracking-tight text-neutral-900 sm:text-[30px]">내 프로젝트 담기 시작</h2>
+      {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
+      <section data-start className="flex scroll-mt-6 flex-col items-center gap-4 text-center">
+        <h2 className="text-[24px] font-bold tracking-tight text-neutral-900 sm:text-[30px]">내 프로젝트 담기 시작</h2>
+        <p className="text-[15px] text-neutral-600">아직 담은 내 자료가 없어요. 프로젝트를 만들면 여기 모여요.</p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- ?new=1 → 새 프로젝트 창 (AppNav) */}
+        <a href="/?new=1" className={`${BTN_MAIN} px-6`}>＋ 새 프로젝트</a>
+      </section>
     </div>
   );
 }
