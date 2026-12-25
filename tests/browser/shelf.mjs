@@ -30,10 +30,10 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     const help = page.getByRole("button", { name: "도움말 닫기" });
     if (await help.isVisible()) await help.click();
     // 리모컨에서 새 프로젝트 · 담기 (D139)
-    const nav = page.getByRole("navigation", { name: "프로젝트 리모컨" });
+    // 2026-12-25: 리모컨은 동그라미만 (새 프로젝트) · 자료 복사·이동은 홈 전체 자료 칸에서
     for (const [btn, win] of [["새 프로젝트 만들기", "새 프로젝트 만들기"], ["자료 복사·이동", "자료 복사·이동"]]) {
-      await page.getByRole("button", { name: "리모컨 · 도움말" }).click();
-      await nav.getByRole("button", { name: new RegExp(btn) }).click();
+      if (btn === "새 프로젝트 만들기") { await page.getByRole("button", { name: "리모컨 · 도움말" }).click(); await page.waitForTimeout(300); await page.getByRole("button", { name: btn, exact: true }).last().click(); }
+      else await page.getByRole("button", { name: new RegExp(btn) }).first().click();
       const win1 = page.getByRole("dialog", { name: win });
       ok(`리모컨 → ${btn}`, await win1.waitFor({ timeout: 8000 }).then(() => true, () => false));
       await win1.getByRole("button", { name: "닫기" }).first().click();

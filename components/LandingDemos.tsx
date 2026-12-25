@@ -1,0 +1,479 @@
+"use client";
+/**
+ * 🧪 대문 체험 (2026-12-25 사용자: "참고 사이트에서 직접 체험되는 부분이 좋았어" · "우리 특장점을 보여 줄 수 있는 한 최대한")
+ * 보드를 불러오지 않고 예시 사진(모루 커피)과 화면 움직임만으로 가볍게 보여 줘요.
+ * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
+ * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
+ */
+import { useRef, useState } from "react";
+import { cropStyle } from "@/lib/crop";
+import type { PickCrop } from "@/lib/types";
+
+const IMG = (f: string) => `/samples/moru/${f}.webp`;
+
+/** 체험 칸 제목: 남색 짧은 줄 + 번호 · 이름, 큰 제목, 한 줄 설명 */
+export function DemoHead({ n, tag, title, text, center }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean }) {
+  return (
+    <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : ""}`}>
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <span aria-hidden className="h-0.5 w-6 rounded bg-ink" />
+        {n} · {tag}
+      </p>
+      <h2 className="text-[26px] font-bold leading-snug tracking-tight text-neutral-900 sm:text-[34px]">{title}</h2>
+      <p className="text-[15px] text-neutral-600 sm:text-base">{text}</p>
+    </div>
+  );
+}
+
+const TRY = "inline-flex min-h-11 items-center text-[15px] font-semibold text-ink hover:underline";
+const CHIP = (on: boolean) =>
+  `min-h-11 shrink-0 rounded-full px-4 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ink sm:min-h-10 ${on ? "bg-ink font-semibold text-white" : "bg-white text-neutral-700 ring-1 ring-inset ring-neutral-200 hover:ring-neutral-400"}`;
+
+// ───────────────────────── 01 자동 정리 ─────────────────────────
+// 사진 6장: 0 최종 로고 · 1 매장 외관(레퍼런스) · 2 컵(레퍼런스) · 3 로고 A안 · 4 로고 B안 · 5 해 심볼(최종)
+const TIDY_PH: [string, string][] = [
+  ["10", "확정 로고"],
+  ["01", "매장 외관"],
+  ["04", "컵"],
+  ["07", "로고 A안"],
+  ["08", "로고 B안"],
+  ["11", "해 심볼"],
+];
+type Box = [number, number, number, number, number?]; // 160 × 100 칸 안의 x · y · 너비 · 높이 · 기울기
+type Look = { boxes: Box[]; lines?: string; labels?: [string, number, number][]; dots?: [number, number][] };
+const elbow = (cx: number) => `M80 32V47H${cx}V62`;
+const TIDY_LOOKS: [string, string, string, Look][] = [
+  ["grid", "그리드", "레퍼런스 → 시안 → 최종본을 나란히 비교", {
+    boxes: [[110, 18, 32, 32], [18, 18, 32, 32], [18, 56, 32, 32], [64, 18, 32, 32], [64, 56, 32, 32], [110, 56, 32, 32]],
+    labels: [["레퍼런스", 34, 9], ["시안", 80, 9], ["최종본", 126, 9]],
+  }],
+  ["tree", "트리", "프로젝트 → 작업물 구조를 한눈에", {
+    boxes: [[66, 4, 28, 28], [8, 62, 24, 24], [40, 62, 24, 24], [68, 62, 24, 24], [96, 62, 24, 24], [128, 62, 24, 24]],
+    lines: [20, 52, 80, 108, 140].map(elbow).join(""),
+  }],
+  ["time", "타임라인", "날짜순으로 작업 과정을 따라가요", {
+    boxes: [[110, 24, 20, 20], [6, 24, 20, 20], [32, 56, 20, 20], [58, 24, 20, 20], [84, 56, 20, 20], [136, 56, 20, 20]],
+    lines: "M4 50H156",
+    dots: [[16, 50], [42, 50], [68, 50], [94, 50], [120, 50], [146, 50]],
+    labels: [["15일 전", 16, 92], ["오늘", 146, 92]],
+  }],
+  ["mind", "마인드맵", "가운데에서 아이디어가 뻗어 나가요", {
+    boxes: [[64, 34, 32, 32], [20, 6, 24, 24], [116, 6, 24, 24], [6, 38, 24, 24], [20, 70, 24, 24], [116, 70, 24, 24]],
+    lines: "M80 50L32 18M80 50L128 18M80 50L18 50M80 50L32 82M80 50L128 82",
+  }],
+  ["gallery", "갤러리", "원본 비율 그대로 둘러보기", {
+    boxes: [[28, 6, 34, 42], [28, 52, 34, 30], [66, 6, 34, 26], [66, 36, 34, 46], [104, 6, 34, 34], [104, 44, 34, 38]],
+  }],
+  ["bento", "벤토", "대표 작업을 크게, 나머지는 작게", {
+    boxes: [[38, 4, 55, 55], [96, 4, 26, 26], [96, 33, 26, 26], [38, 62, 26, 26], [67, 62, 26, 26], [96, 62, 26, 26]],
+  }],
+  ["collage", "콜라주", "겹치고 기울여 무드보드처럼", {
+    boxes: [[62, 10, 38, 40, 6], [30, 14, 36, 30, -8], [94, 16, 34, 28, -4], [40, 50, 34, 30, 5], [72, 52, 30, 34, -6], [100, 48, 32, 30, 8]],
+  }],
+  ["herring", "헤링본", "같은 크기로 엇갈려 색감 비교", {
+    boxes: [[34, 12, 22, 32, -15], [64, 12, 22, 32, 15], [94, 12, 22, 32, -15], [50, 54, 22, 32, 15], [80, 54, 22, 32, -15], [110, 54, 22, 32, 15]],
+  }],
+];
+
+export function TidyDemo() {
+  const [now, setNow] = useState(5); // 처음엔 벤토 (새로 생긴 모양)
+  const [, name, hint, look] = TIDY_LOOKS[now];
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <div role="group" aria-label="정리 모양" className="mx-auto grid w-full max-w-lg grid-cols-4 gap-2">
+        {TIDY_LOOKS.map(([k, label], i) => (
+          <button key={k} type="button" aria-pressed={i === now} onClick={() => setNow(i)} className={`${CHIP(i === now)} whitespace-nowrap px-1 max-sm:text-sm sm:px-4`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200"
+        style={{ aspectRatio: "8 / 5", backgroundImage: "radial-gradient(#d4d4d4 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+      >
+        <svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden className="absolute inset-0 h-full w-full">
+          {look.lines && <path d={look.lines} fill="none" stroke="#a3a3a3" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {look.dots?.map(([x, y]) => (
+          <span key={`${x}`} aria-hidden className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" style={{ left: pct(x, 160), top: pct(y, 100) }} />
+        ))}
+        {look.labels?.map(([t, x, y]) => (
+          <span key={t} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-semibold text-neutral-500 sm:text-sm" style={{ left: pct(x, 160), top: pct(y, 100) }}>
+            {t}
+          </span>
+        ))}
+        {TIDY_PH.map(([f, alt], i) => {
+          const [x, y, w, h, r = 0] = look.boxes[i];
+          return (
+            <span
+              key={f}
+              className="absolute overflow-hidden rounded-md bg-neutral-100 shadow-md transition-[left,top,width,height,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+              style={{ left: pct(x, 160), top: pct(y, 100), width: pct(w, 160), height: pct(h, 100), transform: `rotate(${r}deg)` }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+              <img src={IMG(f)} alt={alt} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+            </span>
+          );
+        })}
+      </div>
+      <p className="text-center text-[15px] text-neutral-600" aria-live="polite">
+        <b className="font-semibold text-neutral-900">{name}</b> · {hint}
+      </p>
+    </div>
+  );
+}
+
+// ───────────────────────── 02 꾸미기 ─────────────────────────
+const EDIT_SRC = "20"; // 파우치 두 종 + 딥그린 컵
+const EDIT_ASPECT = 4 / 3;
+const FX_DEMO: [string, string][] = [["shadow", "그림자"], ["blur", "흐림"], ["noise", "노이즈"]];
+const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
+export function EditDemo() {
+  const [tab, setTab] = useState<"adjust" | "crop" | "fx">("adjust");
+  const [sat, setSat] = useState(0);
+  const [exp, setExp] = useState(0);
+  const [fx, setFx] = useState<Record<string, boolean>>({ shadow: true });
+  const [ratio, setRatio] = useState(1.5);
+  const [crop, setCrop] = useState<PickCrop | null>(null); // 보이는 범위 (원본은 그대로)
+  const [draft, setDraft] = useState<PickCrop | null>(null); // 자르는 중
+  const area = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; c: PickCrop; corner: boolean } | null>(null);
+  const filter = `saturate(${1 + sat / 100}) brightness(${1 + exp / 200})${fx.blur ? " blur(2px)" : ""}`;
+  const boxOf = (w: number): PickCrop => ({ x: 0, y: 0, w, h: Math.min(1, (w * ratio) / EDIT_ASPECT) });
+  const fit = (c: PickCrop): PickCrop => {
+    let w = Math.min(1, Math.max(0.25, c.w));
+    let h = (w * ratio) / EDIT_ASPECT;
+    if (h > 1) [h, w] = [1, EDIT_ASPECT / ratio];
+    return { w, h, x: Math.min(1 - w, Math.max(0, c.x)), y: Math.min(1 - h, Math.max(0, c.y)) };
+  };
+  const startCrop = () => {
+    const c = crop ?? boxOf(0.7);
+    setDraft(fit({ ...c, x: crop ? c.x : (1 - c.w) / 2, y: crop ? c.y : (1 - c.h) / 2 }));
+  };
+  const pick = (t: typeof tab) => {
+    setTab(t);
+    if (t === "crop") startCrop();
+    else setDraft(null);
+  };
+  // 자르는 중엔 원본 전체를 비율 그대로 칸 가운데에
+  const fullW = ratio >= EDIT_ASPECT ? 100 : (ratio / EDIT_ASPECT) * 100;
+  const fullH = ratio >= EDIT_ASPECT ? (EDIT_ASPECT / ratio) * 100 : 100;
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <div
+        ref={area}
+        className={`relative w-full overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-neutral-200 ${fx.shadow ? "shadow-[0_18px_40px_-12px_rgba(30,43,69,0.45)]" : ""}`}
+        style={{ aspectRatio: `${EDIT_ASPECT}` }}
+      >
+        {draft ? (
+          <span className="absolute" style={{ left: `${(100 - fullW) / 2}%`, top: `${(100 - fullH) / 2}%`, width: `${fullW}%`, height: `${fullH}%` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+            <img src={IMG(EDIT_SRC)} alt="" draggable={false} className="h-full w-full select-none" style={{ filter }} />
+            <span
+              role="slider"
+              tabIndex={0}
+              aria-label="크롭 상자: 끌어서 옮기고, 오른쪽 아래 모서리로 크기를 바꿔요. 화살표로 옮기기"
+              aria-valuenow={Math.round(draft.w * 100)}
+              aria-valuemin={25}
+              aria-valuemax={100}
+              className="absolute cursor-move touch-none outline-none ring-2 ring-white focus-visible:ring-ink"
+              style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%`, boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)" }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                drag.current = { x: e.clientX, y: e.clientY, c: draft, corner: !!(e.target as HTMLElement).dataset.corner };
+              }}
+              onPointerMove={(e) => {
+                const d = drag.current;
+                const r = e.currentTarget.parentElement?.getBoundingClientRect();
+                if (!d || !r) return;
+                const dx = (e.clientX - d.x) / r.width;
+                const dy = (e.clientY - d.y) / r.height;
+                setDraft(fit(d.corner ? { ...d.c, w: d.c.w + Math.max(dx, (dy * EDIT_ASPECT) / ratio) } : { ...d.c, x: d.c.x + dx, y: d.c.y + dy }));
+              }}
+              onPointerUp={() => (drag.current = null)}
+              onKeyDown={(e) => {
+                const k = e.shiftKey ? 0.1 : 0.02;
+                const m = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, -k], ArrowDown: [0, k] }[e.key];
+                if (!m) return;
+                e.preventDefault();
+                setDraft(fit({ ...draft, x: draft.x + m[0], y: draft.y + m[1] }));
+              }}
+            >
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-white/50" />
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-white/50" />
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-white/50" />
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 top-2/3 h-px bg-white/50" />
+              <span data-corner aria-hidden className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-sm bg-white shadow ring-1 ring-black/30 after:absolute after:-inset-3" />
+            </span>
+          </span>
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+            <img
+              src={IMG(EDIT_SRC)}
+              alt="모루 커피 원두 파우치 두 종과 딥그린 컵"
+              loading="lazy"
+              draggable={false}
+              onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))}
+              className={`absolute select-none ${crop ? "max-w-none" : "inset-0 h-full w-full object-cover"}`}
+              style={{ filter, ...(crop ? cropStyle(crop, ratio, EDIT_ASPECT) : {}) }}
+            />
+            {fx.noise && <span aria-hidden className="absolute inset-0 mix-blend-overlay" style={{ backgroundImage: NOISE }} />}
+          </>
+        )}
+      </div>
+      <div role="group" aria-label="꾸미기" className="flex justify-center gap-2">
+        {([["adjust", "보정"], ["crop", "✂ 자르기"], ["fx", "효과"]] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => pick(k)} className={CHIP(tab === k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="flex min-h-[92px] flex-col items-center justify-center gap-3">
+        {tab === "adjust" && (
+          <div className="grid w-full max-w-sm gap-3">
+            {([["채도", sat, setSat], ["노출", exp, setExp]] as const).map(([label, v, set]) => (
+              <label key={label} className="flex items-center gap-3 text-sm text-neutral-700">
+                <span className="w-10 shrink-0">{label}</span>
+                <input type="range" min={-100} max={100} value={v} onChange={(e) => set(Number(e.target.value))} onDoubleClick={() => set(0)} className="h-11 min-w-0 flex-1 accent-ink" />
+                <span className="w-10 shrink-0 text-right tabular-nums text-neutral-500">{v}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        {tab === "crop" && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => (setCrop(null), setDraft(fit({ ...boxOf(1), x: 0, y: 0 })))} className="min-h-11 rounded-lg px-4 text-sm text-neutral-600 hover:bg-neutral-100">
+              원래 사진
+            </button>
+            <button type="button" onClick={() => (setCrop(draft && draft.w < 0.99 ? draft : null), setDraft(null), setTab("adjust"))} className="min-h-11 rounded-lg bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+              완료
+            </button>
+          </div>
+        )}
+        {tab === "fx" && (
+          <div role="group" aria-label="효과" className="flex flex-wrap justify-center gap-2">
+            {FX_DEMO.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={!!fx[k]} onClick={() => setFx({ ...fx, [k]: !fx[k] })} className={`min-h-11 rounded-lg px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink ${fx[k] ? "bg-ink/10 font-semibold text-ink" : "bg-neutral-100 text-neutral-600"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="text-center text-sm text-neutral-500">
+          {tab === "crop" ? "상자를 끌고, 모서리로 크기를 바꿔요 · 원본은 그대로" : tab === "fx" ? "눌러서 켜고 꺼요" : "끌어 보세요 · 두 번 누르면 0"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 03 시안 기록 ─────────────────────────
+const STAGES: { tag: string; f: string; when: string; memo: string; changes?: string[]; ok?: boolean }[] = [
+  { tag: "레퍼런스", f: "01", when: "15일 전", memo: "매장 외관 — 간판의 해 모양에서 출발" },
+  { tag: "시안 A", f: "07", when: "7일 전", memo: "글자만 — 간판에선 잘 읽히는데 좀 심심함" },
+  { tag: "시안 B", f: "08", when: "7일 전", memo: "해 + 세리프 로고. 운영팀 픽", changes: ["A안 글자에 해 심볼 얹음", "세리프 글꼴로 바꿈"] },
+  { tag: "수정본", f: "09", when: "어제", memo: "회의 반영: 해 폭 180 → 120", changes: ["해 폭 180 → 120", "글자 간격 유지"] },
+  { tag: "최종본", f: "10", when: "오늘", memo: "로고 확정 — 딥그린 바탕 · 크림 글자 · 오렌지 해", changes: ["B안 수정본 그대로 확정"], ok: true },
+];
+
+export function StageDemo() {
+  const [at, setAt] = useState(2);
+  const s = STAGES[at];
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <ol aria-label="시안 흐름" className="relative flex justify-between">
+        <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-neutral-200" />
+        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-ink transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
+        {STAGES.map((x, i) => (
+          <li key={x.tag} className="relative flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              aria-current={i === at ? "step" : undefined}
+              aria-label={`${x.tag} · ${x.when}`}
+              onClick={() => setAt(i)}
+              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none focus-visible:ring-4 ${i === at ? "ring-ink" : i < at ? "ring-ink/40" : "ring-neutral-200"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+              <img src={IMG(x.f)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+            <span className={`text-xs sm:text-sm ${i === at ? "font-semibold text-neutral-900" : "text-neutral-500"}`}>{x.tag}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-neutral-200">
+          {STAGES.map((x, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+            <img key={x.f} src={IMG(x.f)} alt={i === at ? `${x.tag} — ${x.memo}` : ""} loading="lazy" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none ${i === at ? "opacity-100" : "opacity-0"}`} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-3" aria-live="polite">
+          <p className="flex items-center gap-2 text-sm text-neutral-500">
+            <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-semibold text-neutral-700">{s.tag}</span>
+            {s.when}
+            {s.ok && <span className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white">운영팀 컨펌</span>}
+          </p>
+          <p className="text-lg font-semibold text-neutral-900">{s.memo}</p>
+          {s.changes && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-semibold text-neutral-500">바뀐 점</p>
+              <ul className="flex flex-col gap-1">
+                {s.changes.map((c) => (
+                  <li key={c} className="flex gap-2 text-[15px] text-neutral-700">
+                    <span aria-hidden className="text-ink">→</span>
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="mt-2 flex gap-2">
+            <button type="button" disabled={at === 0} onClick={() => setAt(at - 1)} className="min-h-11 rounded-lg px-4 text-sm text-neutral-600 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-50 disabled:opacity-30">
+              이전
+            </button>
+            <button type="button" disabled={at === STAGES.length - 1} onClick={() => setAt(at + 1)} className="min-h-11 rounded-lg px-4 text-sm font-medium text-ink ring-1 ring-inset ring-ink/30 hover:bg-ink/5 disabled:opacity-30">
+              다음 시안
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 04 디자인 시스템 ─────────────────────────
+const SYS_COLORS: [string, string][] = [["#19382C", "딥그린"], ["#4D2C21", "밤색"], ["#E56926", "선셋"], ["#FAF1DD", "크림"]];
+const SYS_RULES = ["해 폭은 900px 기준 120px", "로고 · 컵은 딥그린, 파우치는 밤색", "300 g 표기는 접착선에 걸리지 않게"];
+
+export function SystemDemo() {
+  const [made, setMade] = useState(false);
+  const [copied, setCopied] = useState("");
+  const show = (i: number) => (made ? { transitionDelay: `${i * 90}ms` } : undefined);
+  const fade = `transition-[opacity,transform] duration-500 motion-reduce:transition-none ${made ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`;
+  return (
+    <div className="grid w-full gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-stretch">
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-2">
+          {["01", "06", "10", "03"].map((f) => (
+            // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+            <img key={f} src={IMG(f)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+          ))}
+        </div>
+        <button type="button" onClick={() => setMade(!made)} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium ${made ? "text-neutral-600 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-50" : "bg-ink text-white hover:bg-ink-soft"}`}>
+          {made ? "다시 보기" : "디자인 시스템 만들기"}
+        </button>
+      </div>
+      <div className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-neutral-200" aria-live="polite">
+        {!made && <p className="m-auto text-center text-sm text-neutral-500">모은 자료에서 색 · 글꼴 · 규칙을 한 장으로</p>}
+        <p className={`${fade} font-serif text-2xl text-neutral-900 ${made ? "" : "hidden"}`} style={show(0)}>
+          MORU
+        </p>
+        <div className={`${fade} grid grid-cols-4 gap-2 ${made ? "" : "hidden"}`} style={show(1)}>
+          {SYS_COLORS.map(([hex, name]) => (
+            <button
+              key={hex}
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(hex).catch(() => {});
+                setCopied(hex);
+              }}
+              aria-label={`${name} ${hex} 복사`}
+              className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            >
+              <span className="h-12 rounded-lg ring-1 ring-inset ring-black/10" style={{ background: hex }} />
+              <span className="text-xs font-semibold text-neutral-800">{name}</span>
+              <span className="text-[11px] tabular-nums text-neutral-500">{copied === hex ? "복사했어요" : hex}</span>
+            </button>
+          ))}
+        </div>
+        <dl className={`${fade} grid gap-2 border-t border-neutral-100 pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
+          <div className="flex gap-3">
+            <dt className="w-10 shrink-0 text-neutral-500">글꼴</dt>
+            <dd className="text-neutral-800">제목 Playfair · 본문 Noto Sans KR</dd>
+          </div>
+          <div className="flex gap-3">
+            <dt className="w-10 shrink-0 text-neutral-500">규칙</dt>
+            <dd className="flex flex-col gap-0.5 text-neutral-800">
+              {SYS_RULES.map((r) => (
+                <span key={r}>{r}</span>
+              ))}
+            </dd>
+          </div>
+          <div className="flex gap-3">
+            <dt className="w-10 shrink-0 text-neutral-500">말투</dt>
+            <dd className="text-neutral-800">따뜻하고 조용하게, 동네 단골에게 말하듯</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 05 일정 ─────────────────────────
+const TASKS: { name: string; color: string; plan: [number, number]; photos: string[]; todo: string }[] = [
+  { name: "매장 조사", color: "#d9cbb8", plan: [-15, -12], photos: ["01", "06", "05"], todo: "매장 사진 · 소재 정리해서 공유" },
+  { name: "로고", color: "#a8d8c5", plan: [-11, -1], photos: ["07", "08", "10"], todo: "해 폭 120으로 줄인 수정본 공유" },
+  { name: "라벨 · 파우치", color: "#f4b98f", plan: [-3, 1], photos: ["20", "21", "22"], todo: "실물 봉투 접착선 · 300 g 표기 확인" },
+  { name: "메뉴판", color: "#c9b8ef", plan: [-2, 3], photos: ["02", "15"], todo: "운영팀 메뉴판 검토 의견 받기" },
+  { name: "홍보물", color: "#f4a68f", plan: [-2, 5], photos: ["16", "18"], todo: "쿠폰 · 재오픈 포스터 시안 보내기" },
+  { name: "인쇄 교정", color: "#b8c9e8", plan: [7, 12], photos: [], todo: "출력 색상 · 재단 여백 확인" },
+];
+const D0 = -15;
+const D1 = 12;
+
+export function ScheduleDemo() {
+  const [at, setAt] = useState(2);
+  const x = (d: number) => `${((d - D0) / (D1 - D0 + 1)) * 100}%`;
+  const t = TASKS[at];
+  return (
+    <div className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
+        <div className="relative ml-[5.5rem] h-6 text-[11px] text-neutral-500">
+          <span className="absolute -translate-x-1/2" style={{ left: x(0) }}>오늘</span>
+        </div>
+        <div className="relative flex flex-col gap-1">
+          <span aria-hidden className="absolute bottom-0 top-0 ml-[5.5rem] w-[calc(100%-5.5rem)]">
+            <span className="absolute bottom-0 top-0 w-0.5 bg-ink" style={{ left: x(0) }} />
+          </span>
+          {TASKS.map((k, i) => (
+            <button
+              key={k.name}
+              type="button"
+              aria-pressed={i === at}
+              onClick={() => setAt(i)}
+              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ink ${i === at ? "bg-ink/5" : "hover:bg-neutral-50"}`}
+            >
+              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-neutral-900" : "text-neutral-600"}`}>{k.name}</span>
+              <span className="relative h-5 flex-1">
+                <span className="absolute inset-y-0 rounded-full" style={{ left: x(k.plan[0]), width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`, background: k.color }} />
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3" aria-live="polite">
+        <p className="text-lg font-semibold text-neutral-900">{t.name}</p>
+        <p className="text-[15px] text-neutral-700">
+          <span className="mr-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">할 일</span>
+          {t.todo}
+        </p>
+        {t.photos.length ? (
+          <div className="grid grid-cols-3 gap-2">
+            {t.photos.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+              <img key={f} src={IMG(f)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-500">아직 담은 자료가 없어요</p>
+        )}
+        <p className="text-sm text-neutral-500">일정을 누르면 그때 담은 자료가 바로 보여요</p>
+      </div>
+    </div>
+  );
+}
+
+export { TRY };

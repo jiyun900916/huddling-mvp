@@ -7,6 +7,7 @@ import PickMenuProvider from "@/components/PickMenu";
 import { DocViewerHost } from "@/components/DocFile";
 import { PhotoLoading } from "@/components/Loading";
 import Remote from "@/components/Remote";
+import AppNav from "@/components/AppNav";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
 import UndoHost from "@/components/Undo";
@@ -59,6 +60,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* 리모컨은 지금 주소(usePathname)를 읽어서 Suspense로 감싸요 — 안 감싸면 배포 빌드가 멈춰요 (Next.js 16) */}
           <Suspense fallback={null}>
             <Remote />
+          </Suspense>
+          {/* 🧭 왼쪽 메뉴 · 아래 탭 (2026-12-25) — 주소를 읽어서 Suspense로 감싸요 */}
+          <Suspense fallback={null}>
+            <AppNav />
           </Suspense>
           <UndoHost />
           <UploadProgress />

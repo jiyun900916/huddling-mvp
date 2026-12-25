@@ -16,8 +16,7 @@ import { useFindMore } from "./findMore";
 import FoundMore from "./FoundMore";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
-import NewProject, { NewProjectInline } from "./NewProject";
-import SampleBrowse from "./SampleBrowse";
+import { NewProjectInline } from "./NewProject";
 import { MADE_KEY, START_KEY } from "./ResetDialog";
 const noSub = () => () => {};
 const madeBefore = () => {
@@ -47,6 +46,7 @@ import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, s
 import { SampleShowButton } from "./SampleHideDialog";
 import { SampleLine } from "./SampleNav";
 import FilmIntro from "./FilmIntro";
+import HomeDash, { SampleCards } from "./HomeDash";
 import { DEMO_WORDS, LandingAll, LandingFold, LandingHero, LandingMore, LandingWords } from "./Landing";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { useTourReset, whenNoTour } from "./tourReset";
@@ -255,6 +255,25 @@ export default function HomeScreen() {
 
   const closeDialog = useCallback(() => setPending(null), []);
 
+  // 🧭 아래 탭 · 왼쪽 메뉴 (AppNav): [＋담기]로 고른 것 · [찾기] · [전체 자료]
+  useEffect(() => {
+    const take = (e: Event) => setPending((e as CustomEvent<Incoming>).detail);
+    const find = () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector<HTMLInputElement>("[data-bigbox] input:not([type=file])")?.focus({ preventScroll: true });
+    };
+    window.addEventListener("repick:incoming", take);
+    window.addEventListener("repick:find", find);
+    if (new URLSearchParams(window.location.search).get("find") === "1") {
+      window.history.replaceState(null, "", "/");
+      setTimeout(find, 600);
+    }
+    return () => {
+      window.removeEventListener("repick:incoming", take);
+      window.removeEventListener("repick:find", find);
+    };
+  }, []);
+
   // 저장 알림 (S1b · D31-1): "OO에 픽했어요 [보러 가기]" 3초
   const [notice, setNotice] = useState<SavedNotice | null>(null);
   const onSaved = useCallback((pick: Pick, drawer: Drawer) => {
@@ -367,11 +386,18 @@ export default function HomeScreen() {
   };
 
   // 🎞️ 먼저 둘러보기 (예시 선택 판 + 선택된 예시 칸 · 2026-12-25 · 예전 SampleTray 카드 8장 대신)
-  const sampleBrowse = picks ? <SampleBrowse picks={picks} drawers={drawers} making={making} onMake={(k, go) => void makeSample(k, go)} /> : null;
-  const browse = madeOnce || trayHidden ? null : sampleBrowse;
+  // 🏠 새 홈 (2026-12-25): 처음 온 사람은 예시 카드 8개 (예전 둘러보기 판 대신 · 원본 기록/대문-시안/새화면)
+  const cards = picks && !trayHidden ? <SampleCards picks={picks} drawers={drawers} making={making} onMake={(k) => void makeSample(k)} /> : null;
+  // 전체 자료로 바로 (메뉴 · /#all): 목록이 그려진 뒤에 내려가요
+  const ready = picks !== null;
+  useEffect(() => {
+    if (!ready || window.location.hash !== "#all") return;
+    const t = setTimeout(() => document.getElementById("all")?.scrollIntoView({ block: "start" }), 400);
+    return () => clearTimeout(t);
+  }, [ready]);
   return (
     <main
-      className={`flex flex-1 flex-col items-center gap-6 ${PAGE_PAD} py-10 sm:py-16`}
+      className={`flex flex-1 flex-col items-center gap-6 ${PAGE_PAD} py-10 sm:py-16 lg:py-8`}
       onDragStart={() => (inner.current = true)}
       onDragEnd={() => (inner.current = false)}
       onDragOver={(e) => {
@@ -452,8 +478,7 @@ export default function HomeScreen() {
         <section className="flex w-full flex-col items-center gap-5 text-center">
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
           <>
-            <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." />
-            {browse}
+            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." /> : cards}
             {/* 🎁 만들어 본 사람은 예시 입구 한 줄만 (흐름도 개선 3) · 처음 사람(대문)은 둘러보기 칸 그대로 */}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
           </>
@@ -469,9 +494,8 @@ export default function HomeScreen() {
             <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
             {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
           </div>
+          {cards}
           <LandingMore />
-          <NewProjectInline title="아직 내 프로젝트가 없어요" sub="이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요." />
-          {!trayHidden && sampleBrowse}
           {/* 숨긴 뒤 다시 켜는 길이 대문에도 있어야 해요 (2026-12-24 · 숨기면 되돌리기 말고는 길이 없었어요) */}
           {trayHidden && <SampleShowButton drawers={drawers} />}
         </>
@@ -557,13 +581,11 @@ export default function HomeScreen() {
         )
       ) : (
         <>
-          {landing && !(noMine && browse) && <LandingMore />}
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>
-            <NewProjectInline title={madeOnce ? "새 프로젝트 만들기" : "아직 내 프로젝트가 없어요"} sub={madeOnce ? "이름을 적고 [만들기]를 누르면 바로 시작해요." : "이름을 적고 [만들기]를 누르면 내 프로젝트가 생겨요."} />
-            {browse}
-            {landing && browse && <LandingMore />}
+            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요." /> : cards}
+            {landing && <LandingMore />}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
             {madeOnce && <LandingFold />}
           </>
@@ -571,7 +593,18 @@ export default function HomeScreen() {
           {/* D241: 홈 만들기 칸이 있는 동안엔 [＋ 새 프로젝트]를 숨겨요 (같은 일 두 곳 X) */}
           {/* D242: 보고 있는 예시는 여기 실제 목록처럼 보여요 (둘러보기 칸에서 고른 것만 · 숨긴 예시는 안 보여요) */}
           {/* 🎞️ 둘러보기 칸이 선택된 예시를 바로 보여 줘서, 그동안은 아래 "예시 프로젝트 미리보기"를 안 그려요 (2026-12-25) */}
-          {!(noMine && browse) && <DrawerShelves picks={picks} drawers={drawers} preview={noMine} add={noMine ? undefined : <NewProject />} />}
+          {/* 🏠 쓰던 사람 (2026-12-25): 내 프로젝트 · 최근 자료 · 다가오는 일정 → 아래 전체 자료 (예전 홈 목록 그대로) */}
+          {!noMine && <div className={`flex ${PAGE} flex-col`}><HomeDash picks={picks} drawers={drawers} /></div>}
+          {!noMine ? (
+            <section id="all" aria-labelledby="all-h" className={`flex ${PAGE} scroll-mt-4 flex-col gap-3 border-t border-neutral-200 pt-8`}>
+              <h2 id="all-h" className="text-[19px] font-bold tracking-tight text-neutral-900 sm:text-[22px]">
+                전체 자료
+              </h2>
+              <DrawerShelves picks={picks} drawers={drawers} />
+            </section>
+          ) : (
+            madeOnce && <DrawerShelves picks={picks} drawers={drawers} preview />
+          )}
         </>
       )}
 

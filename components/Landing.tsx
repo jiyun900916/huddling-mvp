@@ -3,12 +3,13 @@
  * 🚪 새 대문 (대문 V2 · B안, 2026-12-23 사용자 선택)
  * 내 프로젝트를 한 번도 만든 적 없는 사람에게만 홈 맨 위에 보여요.
  * - 첫 화면 훅: 검색창에 예시 말이 쳐진 채 결과가 바로 보여요 (mymind 방식)
- * - 아래: 리픽 쓰기 전 · 후 → 이렇게 써요 카드 3장 → 내 프로젝트 만들기
+ * - 아래: 체험 5가지(자동 정리 · 시안 기록 · 꾸미기 · 디자인 시스템 · 일정, 2026-12-25) → 전 · 후 → 내 프로젝트 만들기
  * 디자인은 초안이에요. 색 · 크기는 ui.ts · design.md 값만 써요.
  */
 import { useState } from "react";
 import { BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
+import { DemoHead, EditDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 
 /** 대문에서 눌러 보는 예시 검색어 — 기본 예시 3개에서 결과가 나오는 말만 */
 export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "포스터"] as const;
@@ -77,16 +78,42 @@ const BEFORE: [string, string][] = [
   ["그 오렌지색 컵 사진 뭐였죠?", "카톡"],
 ];
 
-const HOW = [
-  { img: "/about/images/app/01-project.webp", title: "담기", text: "링크 · 캡처 · 문서를 붙여 넣으면 끝", tour: "add-link" },
-  { img: "/about/images/app/02-stage.webp", title: "시안 기록", text: "무엇이 언제 바뀌었는지 노트로", tour: "stage-kind" },
-  { img: "/about/images/app/03-board.webp", title: "보드", text: "나란히 펼쳐 놓고 비교", tour: "board-tidy" },
-];
 
-/** 대문 아래쪽: 전 · 후 비교 → 이렇게 써요 */
+/** 대문 아래쪽 (2026-12-25 체험형): 01 자동 정리 → 02 시안 기록 → 03 꾸미기 → 04 디자인 시스템 → 05 일정 → 전 · 후 비교
+ *  사용자: "직접 체험되는 부분이 좋았어" · "우리 특장점을 보여 줄 수 있는 한 최대한". 체험은 LandingDemos.tsx */
 export function LandingMore() {
   return (
-    <div className="flex w-full max-w-[1180px] flex-col gap-16 pt-10 sm:gap-24 sm:pt-16">
+    <div className="flex w-full max-w-[1180px] flex-col gap-20 pt-12 text-left sm:gap-32 sm:pt-20">
+      <section className="flex flex-col items-center gap-8">
+        <DemoHead center n="01" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
+        <TidyDemo />
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+        <a href="/?tour=board-tidy&from=landing" className={TRY}>내 보드에서 해 보기 ›</a>
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
+        <div className="flex flex-col gap-4">
+          <DemoHead n="02" tag="시안 기록" title={<>무엇이 언제 왜<br />바뀌었는지 남아요</>} text="레퍼런스에서 최종본까지, 시안마다 메모와 바뀐 점이 붙어요." />
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+          <a href="/?tour=stage-kind&from=landing" className={TRY}>따라 해 보기 ›</a>
+        </div>
+        <StageDemo />
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+        <div className="order-2 lg:order-1">
+          <EditDemo />
+        </div>
+        <div className="order-1 flex flex-col gap-4 lg:order-2">
+          <DemoHead n="03" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
+        </div>
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
+        <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요. 색을 누르면 코드가 복사돼요." />
+        <SystemDemo />
+      </section>
+      <section className="flex flex-col gap-8">
+        <DemoHead n="05" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
+        <ScheduleDemo />
+      </section>
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[26px] font-bold tracking-tight text-neutral-900 sm:text-[34px]">리픽 쓰기 전과 후</h2>
         <div className="grid gap-10 pt-2 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-neutral-200">
@@ -105,31 +132,11 @@ export function LandingMore() {
           <div className="flex flex-col sm:pl-10">
             <span className="self-start rounded-full bg-ink px-3 py-1 text-sm font-semibold text-white">{/* 전후 비교는 중요해서 남색 면 (사용자 2026-12-24) */}후 · 프로젝트 하나에</span>
             {/* eslint-disable-next-line @next/next/no-img-element -- 소개 페이지와 같은 정적 사진 */}
-            <img src="/about/images/app/01-project.webp" alt="모루 커피 리뉴얼 프로젝트 — 레퍼런스 · 시안 · 최종본이 나뉘어 있어요" className="mt-3 w-full rounded-xl border border-neutral-100" />
+            <img src="/about/images/app/01-project.webp" alt="모루 커피 리뉴얼 프로젝트 — 레퍼런스 · 시안 · 최종본이 나뉘어 있어요" loading="lazy" className="mt-3 w-full rounded-xl border border-neutral-100" />
             <p className="mt-4 text-[15px] text-neutral-600">레퍼런스 · 시안 · 최종본이 나뉘어 한눈에</p>
           </div>
         </div>
       </section>
-
-      <section className="flex flex-col gap-6">
-        <h2 className="text-center text-[26px] font-bold tracking-tight text-neutral-900 sm:text-[34px]">이렇게 써요</h2>
-        <div className="grid gap-10 pt-2 sm:grid-cols-3 sm:gap-8">
-          {HOW.map((h) => (
-            <a key={h.title} href={`/?tour=${h.tour}&from=landing`} className="group flex flex-col">
-              <span className="block h-[180px] overflow-hidden rounded-xl bg-neutral-100 px-4 pt-4 group-hover:bg-neutral-200/70 sm:h-[210px]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- 소개 페이지와 같은 정적 사진 */}
-                <img src={h.img} alt="" className="w-full rounded-t-lg" />
-              </span>
-              <span className="flex flex-col gap-1 pt-4">
-                <b className="text-lg text-neutral-900">{h.title}</b>
-                <span className="text-[15px] text-neutral-500">{h.text}</span>
-                <span className="mt-2 text-[15px] font-semibold text-ink group-hover:underline">따라 해 보기 ›</span>
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
       <h2 className="text-center text-[24px] font-bold tracking-tight text-neutral-900 sm:text-[30px]">내 프로젝트 담기 시작</h2>
     </div>
   );

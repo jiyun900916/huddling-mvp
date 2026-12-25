@@ -46,6 +46,16 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
     };
   }, [open]);
 
+  // 🧭 왼쪽 메뉴 · 더 보기의 [설정 · 백업] (AppNav) → 이 메뉴를 열어요
+  useEffect(() => {
+    const go = () => {
+      window.scrollTo({ top: 0 });
+      if (!open) setTimeout(() => button.current?.click(), 50);
+    };
+    window.addEventListener("repick:backup", go);
+    return () => window.removeEventListener("repick:backup", go);
+  }, [open]);
+
   const toggle = () => {
     if (open) return setOpen(false);
     setChoosing(false);

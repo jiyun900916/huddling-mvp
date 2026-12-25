@@ -66,7 +66,7 @@ export default function UploadProgress() {
   if (!n || n.total < 1) return null;
   const pct = Math.round((n.done / n.total) * 100);
   return (
-    <div role="status" aria-label="담는 중" className="fixed inset-x-0 bottom-4 z-[70] mx-auto flex w-[calc(100%-1rem)] max-w-md flex-col gap-1.5 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg">
+    <div role="status" aria-label="담는 중" data-lift className="fixed inset-x-0 bottom-4 z-[70] mx-auto flex w-[calc(100%-1rem)] max-w-md flex-col gap-1.5 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate">
           {n.cancelled ? "멈추는 중… (지금 파일까지만 담아요)" : `${n.total}개 중 ${Math.min(n.done + 1, n.total)}번째 담는 중`}

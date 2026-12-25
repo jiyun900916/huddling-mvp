@@ -86,6 +86,15 @@ export async function openMoru(page) {
 }
 /** 첫 화면 둘러보기 칸에서 모루 커피 리뉴얼 열기 (없으면 false) */
 export async function openFromBrowse(page, name = /^모루 커피 리뉴얼/) {
+  // 🏠 새 홈 (2026-12-25): 예시 카드 [모루 커피 리뉴얼 예시 열기]
+  const label = new RegExp(name.source.replace(/^\^/, "^") + ".*예시 열기$");
+  const card = page.locator("#sample-cards").getByRole("button", { name: label }).or(page.locator("#sample-cards").getByRole("link", { name: label }));
+  if (await card.first().waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+    await card.first().scrollIntoViewIfNeeded();
+    await card.first().click();
+    await page.waitForURL(/drawer/, { timeout: 90000 });
+    return true;
+  }
   const tab = page.getByRole("tab", { name });
   if (!(await tab.first().waitFor({ timeout: 8000 }).then(() => true, () => false))) return false;
   await tab.first().scrollIntoViewIfNeeded();

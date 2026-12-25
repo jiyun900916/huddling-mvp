@@ -64,7 +64,7 @@ for (const n of names) {
   await step("가로 넘침", async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (w > 0) throw Error("넘침 " + w); });
   await step("📅 일정", async () => { await page.getByRole("tab", { name: /일정/ }).click(); await page.waitForTimeout(1500); await page.screenshot({ path: `plan-${n}.png` }); });
   await step("일정 · 보드에 다녀와도 레퍼런스가 보임", async () => {
-    await page.getByRole("tab", { name: /^(\S+ )?자료$/ }).click(); await page.getByRole("button", { name: /^전체/ }).first().click(); // 앞에서 📄 문서를 골라 뒀어요
+    await page.getByRole("tab", { name: /^(\S+ )?자료$/ }).click(); await page.locator("main").getByRole("button", { name: /^전체/ }).first().click(); // 왼쪽 메뉴 [전체 자료]와 헷갈리지 않게 main 안에서 (2026-12-25) · 앞에서 📄 문서를 골라 뒀어요
     const refs = page.getByRole("region", { name: "레퍼런스", exact: true });
     for (const t of [/일정/, /보드/]) {
       await page.getByRole("tab", { name: t }).click(); await page.waitForTimeout(1200);

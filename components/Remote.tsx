@@ -13,10 +13,8 @@
 // - 📖 사용 방법은 처음 온 사람에게 한 번만 자동으로 (이 브라우저에 기억)
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import BringDialog from "./BringDialog";
-import Icon from "./Icon";
-import { FilmCan } from "./Film";
 import HelpDialog, { type HelpTab } from "./HelpDialog";
 import TourRunner from "./TourRunner";
 import { TOURS, type Tour } from "./tours";
@@ -59,15 +57,6 @@ const NONE: Drawer[] = [];
 const go = (id: string) =>
   document.getElementById(`shelf-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-/** 지금 화면 위쪽에 걸쳐 있는 드로어 */
-function currentId(drawers: Drawer[]): string | null {
-  let cur: string | null = null;
-  for (const d of drawers) {
-    const el = document.getElementById(`shelf-${d.id}`);
-    if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) cur = d.id;
-  }
-  return cur;
-}
 
 // ---------- 선 아이콘 (20×20, 그림 자체가 정가운데) ----------
 
@@ -110,6 +99,8 @@ const ICON = {
     </>,
   ),
   close: svg(<path d="M5 5l10 10M15 5L5 15" />, 1.8),
+  plus: svg(<path d="M10 4.5v11M4.5 10h11" />, 1.8),
+  top: svg(<path d="M10 16V4.5M5 9.5 10 4.5l5 5" />, 1.8),
 };
 
 const HELP: { tab: HelpTab; label: string; short: string }[] = [
@@ -154,10 +145,8 @@ export default function Remote() {
   const [stored, setStored] = useState<Drawer[]>(NONE); // 다른 화면에선 직접 불러와요
   // 예시는 R 목록에 안 넣어요 — R → [따라 해보기]의 "예시로 둘러보기"에서만 (2026-12-24 사용자). 숫자 단축키 1~9도 내 프로젝트에만
   const drawers = useMemo(() => (r?.drawers ?? homeDrawerOrder(stored)).filter((d) => !d.sample), [r, stored]);
-  const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [cur, setCur] = useState<string | null>(null);
   const [help, setHelp] = useState<HelpTab | null>(null);
   const [tour, setTour] = useState<{ t: Tour; n: number; fromList?: boolean } | null>(null); // 🧭 따라 하기 (D168)
   const back = useSyncExternalStore(onBack, readBack, () => null); // ↩ 소개 페이지로 돌아갈 자리
@@ -236,6 +225,17 @@ export default function Remote() {
   }, []);
   // 🎁 어디서든 [저작권 및 이용 안내]를 누르면 (D174)
   useEffect(() => onUsageGuide(() => setHelp("usage")), []);
+  // 🧭 왼쪽 메뉴 · 더 보기의 [사용 가이드] · ＋담기의 [자료 복사·이동] (AppNav)
+  useEffect(() => {
+    const go = () => setHelp("guide");
+    const bring = () => setAsk("bring");
+    window.addEventListener("repick:help", go);
+    window.addEventListener("repick:bring", bring);
+    return () => {
+      window.removeEventListener("repick:help", go);
+      window.removeEventListener("repick:bring", bring);
+    };
+  }, []);
   // 🎬 보드 도구 안내 [활용 영상 보기] → 따라 해보기 탭의 영상 자리로
   useEffect(() => {
     const go = () => {
@@ -292,8 +292,6 @@ export default function Remote() {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawers, onShelves]);
 
-  const row = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100";
-  const here = pathname.startsWith("/drawer/") ? decodeURIComponent(pathname.slice(8)) : null;
 
   // 🪟 소개 페이지 위 도움말 창 (D194): 도움말 창만. 닫으면 소개 페이지에 알리고, 따라 하기는 리픽을 열어 시작해요
   if (embed)
@@ -312,85 +310,11 @@ export default function Remote() {
     <>
       <div
         ref={boxRef}
+        data-lift
         // 접혀 있을 때 보이지 않는 빈칸이 아래 버튼(보드 도구)의 누름을 가로채지 않게 (D159)
         className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [@media(max-height:480px)]:bottom-2 [@media(max-height:480px)]:right-2 [body:has([data-toast])_&]:bottom-24"
       >
-        {open && (
-          <nav
-            aria-label="프로젝트 리모컨"
-            className="pointer-events-auto flex max-h-[45vh] w-56 flex-col rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:absolute sm:bottom-0 sm:right-[calc(100%+12px)] sm:max-h-[60vh]"
-          >
-            <div className="min-h-0 overflow-y-auto">
-            {drawers.map((d, i) => {
-              const on = d.id === (onShelves ? cur : here);
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  aria-current={on ? "true" : undefined}
-                  onClick={() => {
-                    setOpen(false);
-                    if (onShelves) go(d.id);
-                    else router.push(`/drawer/${d.id}`);
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-100 ${
-                    on ? "bg-neutral-100 font-semibold text-neutral-900" : "text-neutral-600"
-                  }`}
-                >
-                  <FilmCan color={d.color} own={d.colorOwn} />
-                  <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                  {d.pinnedAt && (
-                    <span aria-hidden className="text-xs">
-                      <Icon name="pin" />
-                    </span>
-                  )}
-                  {onShelves && i < 9 && (
-                    <kbd className="hidden rounded border border-neutral-200 px-1.5 text-[10px] font-normal text-neutral-500 [@media(hover:hover)]:inline">
-                      {i + 1}
-                    </kbd>
-                  )}
-                </button>
-              );
-            })}
-            </div>
-            <div className={`flex shrink-0 flex-col text-neutral-900 ${drawers.length ? "mt-1 border-t border-neutral-100 pt-1" : ""}`}>
-              {(
-                [
-                  ["new", null, "새 프로젝트 만들기"],
-                  ["bring", "copy", "자료 복사·이동"],
-                ] as const
-              ).map(([key, icon, label]) =>
-                key === "bring" && !drawers.length ? null : (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      setAsk(key);
-                    }}
-                    className={row}
-                  >
-                    <span className="grid w-5 shrink-0 place-items-center">
-                      {icon ? <Icon name={icon} /> : "＋"}
-                    </span>
-                    {label}
-                  </button>
-                ),
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className={`${row} shrink-0 text-neutral-500`}
-            >
-              <span aria-hidden className="w-5 shrink-0 text-center">↑</span>
-              맨 위로
-            </button>
-          </nav>
-        )}
+        {/* 예전 프로젝트 목록 판은 없앴어요 (2026-12-25 사용자: 맨 위로 · 새 프로젝트도 동그라미로) — 목록은 왼쪽 메뉴 · 자료 복사·이동은 ＋담기 · 원본 기록/대문-시안/새화면 */}
 
         {/* 세로 한 줄: 모든 칸이 52px, 가운데가 같은 줄 */}
         <div className="flex w-13 flex-col gap-2.5">
@@ -401,6 +325,29 @@ export default function Remote() {
               open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
             }`}
           >
+            {/* ↑ 맨 위로 · ＋ 새 프로젝트 (2026-12-25 사용자: "동그라미로 있었으면") */}
+            {(
+              [
+                ["top", "맨 위로", "위로", () => window.scrollTo({ top: 0, behavior: "smooth" })],
+                ["plus", "새 프로젝트 만들기", "새 프로젝트", () => setAsk("new")],
+              ] as const
+            ).map(([icon, label, short, run]) => (
+              <div key={icon} className="relative h-11 w-13">
+                <button
+                  type="button"
+                  aria-label={label}
+                  onClick={() => {
+                    setOpen(false);
+                    run();
+                  }}
+                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+                >
+                  <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">{label}</span>
+                  <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">{short}</span>
+                </button>
+                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-neutral-800">{ICON[icon]}</span>
+              </div>
+            ))}
             {/* 리픽 소개 페이지(/about) */}
             <div className="relative h-11 w-13">
               <a
@@ -447,7 +394,6 @@ export default function Remote() {
             aria-label={open ? "리모컨 닫기" : "리모컨 · 도움말"}
             aria-expanded={open}
             onClick={() => {
-              if (!open) setCur(currentId(drawers));
               setOpen((v) => !v);
             }}
             /* 브랜드 가이드: 지름 48px, 심벌 24px. 기본 #EDF1F6 · 마우스 오버 #DCE8F8 · 누름 #C9DAF2 (가이드 값보다 한 단계 진하게) · 열림 #19212D */

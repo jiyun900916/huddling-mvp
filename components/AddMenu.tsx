@@ -108,6 +108,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
       <div className={listed ? "flex w-full justify-center" : "relative"}>
         {!listed && <button
           type="button"
+          data-add-main={bar ? undefined : ""}
           aria-expanded={open}
           onClick={(e) => {
             const at = e.currentTarget.getBoundingClientRect();

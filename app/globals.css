@@ -207,3 +207,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dim-in, .dim-out, .rise-in, .rise-out { animation: none; }
 }
+
+/* 🧭 왼쪽 메뉴 · 아래 탭 (AppNav, 2026-12-25): 보이는 동안 body[data-nav="on"] */
+@media (min-width: 1024px) {
+  body[data-nav="on"] { padding-left: 15rem; }
+  body[data-nav="on"] [data-guestbar] > a[aria-label="리픽 홈으로"] { display: none; }
+}
+@media (max-width: 1023.98px) {
+  body[data-nav="on"] { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  /* 아래에 뜨는 알림 · 리모컨은 탭 막대 위로 */
+  body[data-nav="on"] [data-lift] { translate: 0 calc(-4.5rem - env(safe-area-inset-bottom)); }
+}
