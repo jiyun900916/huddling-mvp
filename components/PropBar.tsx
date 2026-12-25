@@ -5,6 +5,7 @@
 import { BLEND_MODES, type BlendMode } from "@/lib/gradient";
 import type { Effects } from "@/lib/effects";
 import EffectsPanel from "./EffectsPanel";
+import { FIELD } from "./ui";
 import { useState } from "react";
 import { linkTarget, projectOf } from "@/lib/textLinks";
 import LinkInput from "./LinkInput";
@@ -126,7 +127,7 @@ export default function PropBar({
                 aria-label="블렌드 모드"
                 value={now}
                 onChange={(e) => onBlend(e.target.value === "normal" ? undefined : (e.target.value as BlendMode))}
-                className="h-7 rounded-md bg-neutral-100 px-1.5 text-xs text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11"
+                className={FIELD}
               >
                 {now === "" && <option value="">여러 가지</option>}
                 {BLEND_MODES.map(([k, n]) => (

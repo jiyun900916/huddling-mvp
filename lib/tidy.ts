@@ -6,10 +6,12 @@
 // - mind    마인드맵: 프로젝트 이름이 가운데, 작업물이 양쪽으로 (아이디어 연결)
 // - gallery 갤러리: 작업물마다 원본 비율 · 같은 간격 (전체 작업물 탐색)
 // - collage 콜라주: 작업물마다 살짝 겹치고 기울게 (감성적인 무드보드 제작)
+// - bento   벤토: 작업물마다 큰 칸 하나 + 작은 칸들. 칸 비율에 맞춰 가운데를 보여 줘요 (원본은 그대로, 2026-12-25)
 // - herring 헤링본: 모두 같은 크기, 줄마다 반 칸씩 어긋나게, 비슷한 색끼리 (색감 · 패턴 · 분위기 탐색)
 // 정리한 자료에는 mark(무슨 모양 · 기울기 · 놓은 자리)를 남겨서, 기울기를 바꾸거나 한 장을 펼칠 때 그 묶음만 다시 놓아요.
 
 import { hullOf } from "./boardGeo";
+import { centerCrop } from "./crop";
 import { DEFAULT_TEXT_STYLE } from "./fonts";
 import { PICK_STAGES, type BoardItem, type LinkItem, type Pick, type PickItem, type PickStage, type PlanTask, type TidyBy, type TidyMark } from "./types";
 
@@ -117,7 +119,7 @@ export type TidyLook = { tilt: number; way: TidyMark["way"]; gap?: number; by?: 
 export type Tidied = { items: BoardItem[]; box: Box; moved: number; lanes: number; stayed: number; set: string };
 
 /** 자료 하나: 보드 칸 + 위에 얹은 것까지 차지하는 자리 */
-type Card = { it: PickItem; p: Pick; box: Box; ratio: number; open: boolean; loaded: boolean }; // loaded = 위에 얹은 메모 · 그림이 있어요
+type Card = { it: PickItem; p: Pick; box: Box; ratio: number; raw: number; open: boolean; loaded: boolean }; // raw = 원본 비율, ratio = 보이는 비율(자른 사진) // loaded = 위에 얹은 메모 · 그림이 있어요
 /** 배치 결과. 자리는 모두 왼쪽 위 (0, 0) 기준이고, 마지막에 한꺼번에 옮겨요 */
 // turn = 놓은 다음 제자리에서 돌릴 각도 · pivot = 기울기를 바꿔도 안 움직이는 점
 type Plan = { spots: { c: Card; x: number; y: number; turn?: number }[]; made: BoardItem[]; w: number; h: number; pivot?: { x: number; y: number }; view?: Box };
@@ -635,6 +637,74 @@ function collagePlan(cells: Cell[], { color }: Look): Plan {
   return settle(plan);
 }
 
+/** 🍱 벤토 칸 자리 (3칸 너비 기준, [열, 줄, 너비, 높이]). 6장마다 큰 칸이 왼쪽 ↔ 오른쪽
+ *  1장: 큰 칸 · 2장: 큰 칸 + 세로로 긴 칸 · 3장: 큰 칸 + 작은 칸 둘 · 그다음은 3칸씩 한 줄, 남는 줄은 넓게 */
+export function bentoSlots(n: number): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  let row = 0;
+  let flip = false;
+  let left = n;
+  while (left > 0) {
+    const [big, side] = flip ? [1, 0] : [0, 2];
+    if (left === 1) out.push([0, row, 3, 2]);
+    else if (left === 2) out.push([big, row, 2, 2], [side, row, 1, 2]);
+    else out.push([big, row, 2, 2], [side, row, 1, 1], [side, row + 1, 1, 1]);
+    const used = Math.min(left, 3);
+    left -= used;
+    row += 2;
+    // 작은 칸 한 줄 (3장), 남으면 넓게
+    if (left > 0) {
+      const k = Math.min(left, 3);
+      if (k === 1) out.push([0, row, 3, 1]);
+      else if (k === 2) out.push(flip ? [0, row, 1, 1] : [0, row, 2, 1], flip ? [1, row, 2, 1] : [2, row, 1, 1]);
+      else out.push([0, row, 1, 1], [1, row, 1, 1], [2, row, 1, 1]);
+      left -= k;
+      row += 1;
+    }
+    flip = !flip;
+  }
+  return out;
+}
+
+function bentoPlan(cells: Cell[], { color }: Look): Plan {
+  const plan: Plan = { spots: [], made: [], w: 0, h: 0 };
+  const U = 220; // 작은 칸 한 변
+  const step = U + gap;
+  const WALL = 3 * (3 * (U + GAP) + 150);
+  const HEAD = 84;
+  let [x, y, row, used] = [0, 0, 0, 0];
+  for (const c of cells) {
+    const all = galleryOrder(c);
+    const still = (k: Card) => isDoc(k) || k.loaded;
+    const photos = all.filter((k) => !still(k));
+    const part: Plan = { spots: [], made: [], w: 0, h: 0 };
+    bentoSlots(photos.length).forEach(([cx, cy, cw, ch], i) => {
+      const k = photos[i];
+      const w = cw * U + (cw - 1) * gap;
+      const h = ch * U + (ch - 1) * gap;
+      // 가운데를 칸 비율대로. 직접 옮긴 범위가 있으면 그 가운데를 지켜요
+      const size = centerCrop(k.raw, w / h);
+      const was = k.it.crop;
+      const mid = was ? { x: was.x + was.w / 2, y: was.y + was.h / 2 } : { x: 0.5, y: 0.5 };
+      const crop = { ...size, x: Math.min(1 - size.w, Math.max(0, mid.x - size.w / 2)), y: Math.min(1 - size.h, Math.max(0, mid.y - size.h / 2)), auto: true as const };
+      const full = size.w >= 0.999 && size.h >= 0.999;
+      const it = { ...k.it, w, h, rotate: 0, crop: full ? undefined : crop };
+      part.spots.push({ c: { ...k, it, box: hullOf(it), ratio: w / h }, x: cx * step, y: cy * step });
+    });
+    const b0 = part.spots.length ? hullOfPlan(part) : { x: 0, y: 0, w: 0, h: -GAP };
+    footer(part, [{ name: "", list: all.filter(still) }], b0.x, b0.y + b0.h + GAP + 16, 3 * step, color);
+    const b = hullOfPlan(part);
+    const flatW = Math.max(3 * (U + GAP) - GAP, CARD_W);
+    if (x > 0 && used + flatW > WALL) [x, y, row, used] = [0, y + row + 120, 0, 0];
+    used += flatW + 150;
+    plan.made.push(words(c.name, x, y, Math.max(b.w, CARD_W), 64, 36, color));
+    for (const s of part.spots) plan.spots.push({ ...s, x: x + s.x - b.x, y: y + HEAD + s.y - b.y });
+    row = Math.max(row, HEAD + b.h);
+    x += Math.max(b.w, CARD_W) + 150;
+  }
+  return settle({ ...plan, pivot: { x: 0, y: 0 } });
+}
+
 type Look0 = { color: string; title: string; style: TidyStyle; look: TidyLook };
 type Source = { picks: Pick[]; tasks: PlanTask[]; ratioOf: (p: Pick) => number; lookOf: (p: Pick) => string | undefined };
 /** 다시 놓을 때: 기울기의 가운데 점을 그 자리에 두고, 원래 자리(ox, oy)도 이어받아요 */
@@ -747,12 +817,15 @@ export function tidyBoard(items: BoardItem[], { picks, tasks, ratioOf, lookOf }:
   const placed = movable.filter((m) => !loose(m.id) || (!slot.has(m.pickId) && slot.add(m.pickId)));
   const cards = placed.map((it): Card => {
     const p = pickOf.get(it.pickId)!;
-    const ratio = ratioOf(p);
+    const raw = ratioOf(p);
+    // 🍱 벤토가 자른 건 다른 모양에서 원래 사진으로, 직접 자른 건 그 비율대로 (2026-12-25)
+    if (it.crop?.auto && style !== "bento") it = { ...it, crop: undefined };
+    const ratio = it.crop ? (raw * it.crop.w) / it.crop.h : raw;
     const back = -(it.mark?.turn ?? 0); // 지난번에 기울인 만큼 먼저 되돌려요
     const on = (loose(it.id) ? undefined : riders.get(it.id))?.map((r) => turned(r, it.x + it.w / 2, it.y + it.h / 2, back));
     if (on) riders.set(it.id, on);
     const next = on ? { ...it, rotate: it.rotate + back } : { ...it, w: CARD_W, h: Math.round(Math.min(Math.max(CARD_W / ratio, 110), 320)), rotate: 0 };
-    return { it: next, p, box: boundsOf([next, ...(on ?? [])].map(hullOf)), ratio, open: !!keep?.open.has(it.id), loaded: !!on };
+    return { it: next, p, box: boundsOf([next, ...(on ?? [])].map(hullOf)), ratio, raw, open: !!keep?.open.has(it.id), loaded: !!on };
   });
   const cardsOf = new Map<string, Card[]>();
   for (const c of cards) cardsOf.set(c.p.id, [...(cardsOf.get(c.p.id) ?? []), c]); // Alt로 복제한 자료는 원본 옆에
@@ -773,7 +846,7 @@ export function tidyBoard(items: BoardItem[], { picks, tasks, ratioOf, lookOf }:
     const stage = PICK_STAGES.find(([, , label]) => label === l.name)![0];
     return { name: l.name, stages: works.map((k) => cardsIn(k.picks, stage)), names: works.map((k) => k.name), works: true };
   });
-  const plan = { grid: gridPlan, mind: mindPlan, treeH: treeHPlan, treeV: treeVPlan, time: timePlan, herring: herringPlan, collage: collagePlan, gallery: galleryPlan }[style](cells, {
+  const plan = { grid: gridPlan, mind: mindPlan, treeH: treeHPlan, treeV: treeVPlan, time: timePlan, herring: herringPlan, collage: collagePlan, gallery: galleryPlan, bento: bentoPlan }[style](cells, {
     color,
     title,
     look,

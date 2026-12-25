@@ -1,6 +1,7 @@
 "use client";
 
 // 🎨 면 · 선 (slices S53 · decisions D83): 도형과 이어진 펜 선이 같이 써요. 색을 따로 고르고, 각각 [색 없음]으로 없애요
+import { SEG, SEG_ITEM, SEG_OFF, SEG_ON } from "./ui";
 import { useState } from "react";
 import NoteColors from "./NoteColors";
 import GradientEditor from "./GradientEditor";
@@ -59,7 +60,7 @@ export default function PaintBar({
   );
   return (
     <div className="flex basis-full flex-wrap items-center gap-1 max-sm:justify-center" role="group" aria-label="면 · 선 색">
-      <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 · 선 선택">
+      <div className={SEG} role="group" aria-label="면 · 선 선택">
         {(
           [
             ["line", "선", line],
@@ -73,14 +74,14 @@ export default function PaintBar({
             aria-pressed={tab === t}
             title={`${label} 색${c === null ? " · 지금 없어요, 색을 고르면 생겨요" : ""}`}
             onClick={() => setTab(t)}
-            className={`flex h-7 items-center gap-1 rounded-md px-2 text-xs ${tab === t ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+            className={`${SEG_ITEM} flex items-center gap-1 ${tab === t ? SEG_ON : SEG_OFF}`}
           >
             {swatch(c, t === "line")} {label}
           </button>
         ))}
       </div>
       {grad && tab === "fill" && (
-        <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 채우기 종류">
+        <div className={SEG} role="group" aria-label="면 채우기 종류">
           {(
             [
               ["solid", "단색"],
@@ -102,7 +103,7 @@ export default function PaintBar({
                 const first = photos?.[0];
                 onChange({ imageFill: value.imageFill ?? { pickId: first?.id ?? "", fit: "fill" }, ...on() }); // 사진이 없으면 빈 칸 → 업로드
               }}
-              className={`h-7 rounded-md px-2 text-xs disabled:opacity-40 ${mode === k ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+              className={`${SEG_ITEM} disabled:opacity-40 ${mode === k ? SEG_ON : SEG_OFF}`}
             >
               {n}
             </button>
@@ -110,11 +111,11 @@ export default function PaintBar({
         </div>
       )}
       {grad && tab === "fill" && mode === "image" && value.imageFill && photos ? (
-        <div className="basis-full pt-1">
+        <div className="@container basis-full pt-1">
           <ImageFillEditor value={value.imageFill} photos={photos} boxRatio={boxRatio} onUpload={onUpload} tabIndex={tabIndex} onChange={(imageFill) => onChange({ imageFill })} onLive={(imageFill) => onLive?.({ imageFill })} />
         </div>
       ) : g ? (
-        <div className="basis-full pt-1">
+        <div className="@container basis-full pt-1">
           <GradientEditor value={g} tabIndex={tabIndex} onChange={(gradient) => onChange({ gradient, ...(fillColor === null ? { fillColor: gradient.stops[0]?.color } : {}) })} />
         </div>
       ) : (

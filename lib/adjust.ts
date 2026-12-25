@@ -19,6 +19,19 @@ export function cropBox(c: Crop | undefined, ratio: number, w: number, h: number
   const dx = Math.min(mx, Math.max(-mx, c?.dx ?? 0)), dy = Math.min(my, Math.max(-my, c?.dy ?? 0));
   return { x: (w - bw) / 2 + dx * w, y: (h - bh) / 2 + dy * h, w: bw, h: bh, dx, dy };
 }
+/** ✂️ 크롭 상자 화면용 (2026-12-25): 원본에서 도형에 보이는 범위 (원본 너비 · 높이를 1로). R = 도형 가로 ÷ 세로 */
+export function cropFrac(c: Crop | undefined, ratio: number, R: number) {
+  const b = cropBox(c, ratio, R, 1);
+  return { x: -b.x / b.w, y: -b.y / b.h, w: R / b.w, h: 1 / b.h };
+}
+/** 크롭 상자(원본 비율 좌표, 왼쪽 위 x · y와 너비 w) → 저장 값. 상자 비율은 도형 비율로 고정이에요 */
+export function fracCrop(f: { x: number; y: number; w: number }, ratio: number, R: number): Crop {
+  const b1 = cropBox(undefined, ratio, R, 1);
+  const bw = R / f.w;
+  const bh = bw / (ratio || 1);
+  const k = Math.max(1, bw / b1.w);
+  return { k, dx: (-f.x * bw - (R - bw) / 2) / R, dy: -f.y * bh - (1 - bh) / 2 };
+}
 export type AdjustKey = "exposure" | "contrast" | "saturation" | "temperature" | "tint" | "highlights" | "shadows";
 export const ADJUSTS: [AdjustKey, string][] = [
   ["exposure", "노출"],

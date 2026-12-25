@@ -16,6 +16,7 @@ import PaintBar from "./PaintBar";
 import { SideNum } from "./Num";
 import { INK_COLORS, dashOf } from "./Stickers";
 import StrokeBar from "./StrokeBar";
+import { GROUP_TITLE, ICON_BTN, SEG, SEG_OFF, SEG_ON } from "./ui";
 
 /** 목록 차례: 선 | 기본 | 변의 수를 바꾸는 도형. [모양, 단축키] */
 export const SHAPE_GROUPS: [ShapeKind, string][][] = [
@@ -210,45 +211,78 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
 }
 
 /** 도형 고르기 · 고른 도형 바꾸기 (도구 막대와 위 막대가 같이 써요) */
-export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, onLive, onUpload }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void; photos?: Pick[]; onLive?: (patch: Partial<ShapeItem>) => void; onUpload?: (f: File) => void }) {
+export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, onLive, onUpload, stack }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void; photos?: Pick[]; onLive?: (patch: Partial<ShapeItem>) => void; onUpload?: (f: File) => void; stack?: boolean }) {
   const box = value as Partial<ShapeItem>;
   const line = isLine(value.kind);
   // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (면이 있는 도형끼리 · 선 ↔ 화살표). 그리기 전에는 도구 막대 목록에서 골라요 (D160)
   const kinds = drawn && value.kind !== "free" ? SHAPE_GROUPS.flat().map(([k]) => k).filter((k) => isLine(k) === line) : [];
+  const shapes = kinds.length > 0 && (
+    <div className={`${SEG} ${stack ? "flex-wrap self-start" : ""}`} role="group" aria-label="모양">
+      {kinds.map((k) => (
+        <button
+          key={k}
+          type="button"
+          tabIndex={tabIndex}
+          aria-label={SHAPE_NAMES[k]}
+          title={SHAPE_NAMES[k]}
+          aria-pressed={value.kind === k}
+          onClick={() => onChange({ kind: k })}
+          className={`flex h-7 w-8 items-center justify-center rounded-md pointer-coarse:h-10 pointer-coarse:w-10 ${value.kind === k ? SEG_ON : SEG_OFF}`}
+        >
+          <ShapeIcon kind={k} className="h-4 w-4" />
+        </button>
+      ))}
+    </div>
+  );
+  const sides = !drawn && (value.kind === "polygon" || value.kind === "star") && (
+    <SideNum kind={value.kind} value={sidesOf(value)} tabIndex={tabIndex} onSet={(sides) => onChange({ sides })} />
+  );
+  const stroke = <StrokeBar size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />;
+  const del = onDelete && (
+    <button type="button" onClick={onDelete} aria-label="도형 삭제" title="삭제 (Delete)" className={ICON_BTN}>
+      <Icon name="trash" />
+    </button>
+  );
+  const paint =
+    line || isOpen(value) ? (
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="도형 색">
+        <NoteColors ink size="h-6 w-6" base={INK_COLORS} value={value.color} what={(n) => `도형 색 ${n}`} tabIndex={tabIndex} onPick={(color) => onChange({ color })} />
+      </div>
+    ) : (
+      <PaintBar grad photos={drawn ? photos : undefined} onLive={onLive} onUpload={onUpload} boxRatio={box.w && box.h ? box.w / box.h : 1} value={value} fillColor={fillOf(value)} base={INK_COLORS} tabIndex={tabIndex} onChange={onChange} />
+    );
+  // 🎛 꾸미기 패널 안: 위에서 아래로 묶음마다 제목 (2026-12-25)
+  if (stack)
+    return (
+      <div className="flex flex-col gap-5" role="group" aria-label="도형 꾸미기">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-neutral-900">도형</h3>
+          {del}
+        </div>
+        {(shapes || sides) && (
+          <section className="flex flex-col gap-2" aria-label="모양">
+            <h4 className={GROUP_TITLE}>모양</h4>
+            {shapes}
+            {sides}
+          </section>
+        )}
+        <section className="flex flex-col gap-2" aria-label="선 굵기">
+          <h4 className={GROUP_TITLE}>선 굵기 · 모양</h4>
+          <div className="flex flex-wrap items-center gap-2">{stroke}</div>
+        </section>
+        <section className="flex flex-col gap-2" aria-label="색">
+          <h4 className={GROUP_TITLE}>색</h4>
+          {paint}
+        </section>
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start" role="toolbar" aria-label="도형 막대">
-      {kinds.length > 0 && <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="모양">
-        {kinds.map((k) => (
-          <button
-            key={k}
-            type="button"
-            tabIndex={tabIndex}
-            aria-label={SHAPE_NAMES[k]}
-            title={SHAPE_NAMES[k]}
-            aria-pressed={value.kind === k}
-            onClick={() => onChange({ kind: k })}
-            className={`flex h-7 w-8 items-center justify-center rounded-md ${value.kind === k ? "bg-white shadow-sm" : ""}`}
-          >
-            <ShapeIcon kind={k} className="h-4 w-4" />
-          </button>
-        ))}
-      </div>}
-      {!drawn && (value.kind === "polygon" || value.kind === "star") && (
-        <SideNum kind={value.kind} value={sidesOf(value)} tabIndex={tabIndex} onSet={(sides) => onChange({ sides })} />
-      )}
-      <StrokeBar size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />
-      {onDelete && (
-        <button type="button" onClick={onDelete} aria-label="도형 삭제" title="삭제 (Delete)" className="flex h-7 w-7 items-center justify-center rounded-md text-sm hover:bg-neutral-100">
-          <Icon name="trash" />
-        </button>
-      )}
-      {line || isOpen(value) ? (
-        <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="도형 색">
-          <NoteColors ink size="h-6 w-6" base={INK_COLORS} value={value.color} what={(n) => `도형 색 ${n}`} tabIndex={tabIndex} onPick={(color) => onChange({ color })} />
-        </div>
-      ) : (
-        <PaintBar grad photos={drawn ? photos : undefined} onLive={onLive} onUpload={onUpload} boxRatio={box.w && box.h ? box.w / box.h : 1} value={value} fillColor={fillOf(value)} base={INK_COLORS} tabIndex={tabIndex} onChange={onChange} />
-      )}
+      {shapes}
+      {sides}
+      {stroke}
+      {del}
+      {paint}
     </div>
   );
 }

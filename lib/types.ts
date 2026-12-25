@@ -308,7 +308,17 @@ export interface PickItem extends BoardItemBase {
   pickId: string;
   mark?: TidyMark;
   mask?: PickMask; // ◇ 도형 모양대로 잘라 보여요 (D161)
+  crop?: PickCrop; // ✂️ 원본에서 보이는 범위 (2026-12-25). 원본은 그대로, 칸이 크롭 상자예요. 없으면 가운데를 꽉 채워요
   bin?: string; // 🧹 직접 나눈 이름 "후보 A" (D152). 보드를 정리할 때만 써요. 자료 정보는 안 바꿔요
+}
+
+/** ✂️ 자르기: 원본 너비 · 높이를 1로 본 보이는 범위 (lib/crop.ts) */
+export interface PickCrop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  auto?: true; // 🍱 벤토 정리가 칸에 맞춰 자른 것. 다른 모양으로 정리하면 원래 사진으로 돌아가요
 }
 
 /** ◇ 클리핑 마스크 (D161): 칸의 자리 · 크기 = 도형, 사진은 그 안에서 따로 움직여요 */
@@ -330,7 +340,7 @@ export type TidyBy = "work" | "stage" | "date" | "tone" | "hand";
 /** 🧹 자동 정리가 이 자료를 어떻게 놓았나요 (D149). x · y · w · h · turn이 지금과 다르면 사람이 옮긴 거예요 */
 export interface TidyMark {
   set: string;
-  style: "grid" | "treeH" | "treeV" | "time" | "mind" | "gallery" | "collage" | "herring";
+  style: "grid" | "treeH" | "treeV" | "time" | "mind" | "gallery" | "collage" | "herring" | "bento";
   tilt: number; // 기울기 0~45도
   way: "sym" | "left" | "right"; // 대칭 · 왼쪽 · 오른쪽
   by?: TidyBy; // 나누는 기준. 없으면 작업물 (D152)

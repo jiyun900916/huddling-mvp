@@ -39,11 +39,17 @@ import Loading from "./Loading";
 import NoteColors from "./NoteColors";
 import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, radiusOf, type PropField } from "./PropBar";
+import EffectsPanel from "./EffectsPanel";
+import CropLayer from "./CropLayer";
+import { DockPanel, EdgePanel, edgeWidth, useDocked } from "./SidePanel";
+import { BLEND_MODES, type BlendMode } from "@/lib/gradient";
+import { FIELD, GROUP_TITLE } from "./ui";
 import { LEAN_RANGE, SIDES, isOpen, radiusOfShape, shapePath } from "@/lib/shapePath";
 import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
 import { cutSide, type Side } from "@/lib/sides";
 import { FaceBar, FaceLayer, firstStep, joinFaces, paintFace, stackOf, type Brush, type FaceStep } from "./FaceLayer";
 import { SideEraser } from "./SideEraser";
+import { cropOf, cropStyle, centerCrop, imageRect, type Rect as CropRect } from "@/lib/crop";
 import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, scalePhoto, unMask } from "@/lib/mask";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import StickerWords from "./StickerWords";
@@ -118,6 +124,7 @@ import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, t
   type TidyMark,
   PickItem,
   PickMask,
+  PickCrop,
   type StyleFont,
   type StyleImage,
   type StyleItem,
@@ -330,6 +337,7 @@ const TIDY = [
   ["time", "타임라인", "작업 과정 보기", "time"],
   ["mind", "마인드맵", "아이디어 연결", "mind"],
   ["gallery", "갤러리", "전체 작업물 살펴보기", "gallery"],
+  ["bento", "벤토", "대표 작업 돋보이게", "bento"],
   ["collage", "콜라주", "무드보드 만들기", "collage"],
   ["herring", "헤링본", "색감 · 패턴 · 분위기 탐색", "herring"],
 ] as const;
@@ -361,6 +369,7 @@ function TidyPeek({ how }: { how: (typeof TIDY)[number][3] }) {
       </>
     ),
     gallery: [box(3, 8, 13, 14, 0, 1), box(18, 5, 12, 20, 0, 2), box(32, 8, 13, 14, 0, 3)],
+    bento: [box(9, 2, 19, 17, 0, 1), box(30, 2, 9, 8, 0, 2), box(30, 11, 9, 8, 0, 3), box(9, 21, 9, 7, 0, 4), box(20, 21, 8, 7, 0, 5), box(30, 21, 9, 7, 0, 6)],
     collage: [box(4, 4, 16, 12, -8, 1), box(20, 6, 14, 18, 6, 2), box(31, 3, 13, 10, -4, 3), box(8, 17, 13, 9, 5, 4)],
     herring: [0, 1, 2, 3].map((i) => box(4 + i * 10, 6 + (i % 2) * 4, 9, 14, i % 2 ? 15 : -15, i)),
   };
@@ -595,6 +604,8 @@ export default function Board({
   const [dockOpen, setDockOpen] = useState(false); // 도구 막대 펼침
   const [panning, setPanning] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const docked = useDocked(); // 🎛 꾸미기 패널: PC · 폰 가로 = 보드 옆에 붙이기, 폰 세로 = 엣지 패널 (2026-12-25)
+  const [edgeOpen, setEdgeOpen] = useState(false);
   const [boxH, setBoxH] = useState(0);
   const barRef = useRef<HTMLDivElement>(null); // 위쪽 막대 (글 · 도형을 고르면 여러 줄이 돼요)
   const [barMore, setBarMore] = useState(0); // 막대가 한 줄보다 커진 만큼 (D75)
@@ -804,6 +815,15 @@ export default function Board({
   }, [placed, saved, fit, boxH, width, spread, barMore]);
   const ox = clampX(off.x);
   const oy = clampY(off.y);
+  const dockOn = edit && docked;
+  const lastW = useRef({ w: 0, dock: dockOn });
+  useEffect(() => {
+    const was = lastW.current;
+    lastW.current = { w: width, dock: dockOn };
+    if (!was.w || !width || was.w === width || was.dock === dockOn) return;
+    const id = requestAnimationFrame(() => setZoom((z) => Math.max(ZOOM_MIN, z * (was.w / width))));
+    return () => cancelAnimationFrame(id);
+  }, [width, dockOn]);
   // 막대가 커져 보드 창이 내려간 만큼 판을 올려, 보던 게 제자리에 있게 해요. 고른 것이 위로 가려지진 않게 (D75)
   const held = barMore && active ? items.find((it) => it.id === active) : undefined;
   const lift = held && held.type !== "link" ? Math.max(0, Math.min(barMore, hullOf(held).y * scale + oy - 40)) : barMore;
@@ -1526,6 +1546,36 @@ export default function Board({
   const setPhoto = (it: PickItem, mask: PickMask, done: boolean) => {
     setPhotoing({ id: it.id, live: done ? undefined : mask });
     if (done) commit(items.map((s) => (s.id === it.id ? { ...it, mask } : s)));
+  };
+
+  // ---------- ✂️ 자르기 (2026-12-25): 원본은 그대로, 칸 = 크롭 상자 ----------
+  const [cropping, setCropping] = useState<{ id: string; img: CropRect; box: CropRect } | null>(null);
+  const cropPick = (it?: BoardItem) => (it?.type === "pick" ? pickOf.get(it.pickId) : undefined);
+  /** 자를 수 있는 사진: 마스크 · 잠금 · 돌림 · 뒤집기 · 문서는 빼요 */
+  const canCrop = (it?: BoardItem): it is PickItem => {
+    const p = cropPick(it);
+    return !!p && it!.type === "pick" && !it!.mask && !it!.locked && !it!.rotate && !it!.flipX && !it!.flipY && !isDoc(p) && !!(p.image ?? p.thumb);
+  };
+  const startCrop = (it: PickItem) => {
+    const ratio = ratioOf(cropPick(it)!);
+    const box = { x: it.x, y: it.y, w: it.w, h: it.h };
+    setMenu(null);
+    setMulti([]);
+    setActive(it.id);
+    setCropping({ id: it.id, box, img: imageRect(box, it.crop ?? centerCrop(ratio, it.w / it.h), ratio) });
+  };
+  const endCrop = (save: boolean) => {
+    const c = cropping;
+    setCropping(null);
+    if (!save || !c) return;
+    const r = (n: number) => Math.round(n * 10) / 10;
+    commit(update(c.id, { x: r(c.box.x), y: r(c.box.y), w: r(c.box.w), h: r(c.box.h), crop: cropOf(c.img, c.box) } as Patch));
+  };
+  /** 원래 사진: 원본 전체가 보이게 칸을 넓혀요 (지금 보이는 부분은 제자리) */
+  const uncrop = () => {
+    const c = cropping;
+    if (!c) return;
+    setCropping({ ...c, box: c.img });
   };
 
   // ---------- ◇ 면 나누기 (D165) ----------
@@ -2912,6 +2962,18 @@ export default function Board({
         setAskLink((n) => n + 1);
         return;
       }
+      // ◇ Ctrl+Alt+M 마스크 만들기 · 마스크 사진이면 풀기 (피그마와 같은 키, 2026-12-25)
+      if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyM" && edit && !typing(e)) {
+        const one = items.find((it) => it.id === active);
+        if (maskPair) {
+          e.preventDefault();
+          maskSel();
+        } else if (one?.type === "pick" && one.mask) {
+          e.preventDefault();
+          unmask(one);
+        }
+        return;
+      }
       // ⧉ Ctrl+G 묶기 · Ctrl+Shift+G 풀기 (D80)
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyG" && edit && !typing(e)) {
         e.preventDefault(); // 브라우저 찾기 창 대신
@@ -3562,6 +3624,154 @@ export default function Board({
   const activeOffice = activeItem && canUnpack(activeItem) ? activeItem : null; // 💼 글씨가 든 스티커 (D101)
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
+  // 🎛 꾸미기 패널 내용: 도형(모양 · 선 · 색) → 효과 → 블렌드. 고른 것이 없으면 없음
+  const panelItems = edit && !inPhoto ? propItems : [];
+  const blendNow = panelItems.length && panelItems.every((it) => (it.blend ?? "normal") === (panelItems[0].blend ?? "normal")) ? (panelItems[0].blend ?? "normal") : "";
+  const panelBody = panelItems.length > 0 && (
+    <div className="flex flex-col gap-6">
+      {activeShape && (
+        <ShapeBar
+          stack
+          drawn
+          value={activeShape}
+          photos={fillPhotos}
+          onLive={(patch) => {
+            // 🖼 보정을 끄는 동안: 화면만 바꾸고, 놓을 때 처음 모습을 되돌리기 기록에 (한 번)
+            if (!liveBase.current) liveBase.current = items;
+            setSaved(update(activeShape.id, patch as Patch));
+          }}
+          onChange={(patch) => {
+            const base = liveBase.current ?? items;
+            liveBase.current = null;
+            commit(update(activeShape.id, patch as Patch), base);
+          }}
+          onDelete={() => remove(activeShape.id)}
+          onUpload={(f) => void uploadFill(f, activeShape.id)}
+        />
+      )}
+      <section className="flex flex-col gap-3 border-t border-neutral-100 pt-5" aria-label="효과">
+        <h3 className="text-sm font-semibold text-neutral-900">효과</h3>
+        <EffectsPanel inline items={panelItems.map((it) => (it.type === "pick" && asShape(it)) || it)} onFx={(fx) => setProps(panelItems, () => ({ fx }))} />
+      </section>
+      <section className="flex flex-col gap-2 border-t border-neutral-100 pt-5" aria-label="블렌드 모드">
+        <label htmlFor="panel-blend" className={GROUP_TITLE}>블렌드 모드 · 아래와 섞이는 방식</label>
+        <select id="panel-blend" value={blendNow} onChange={(e) => setProps(panelItems, () => ({ blend: e.target.value === "normal" ? undefined : (e.target.value as BlendMode) }))} className={FIELD}>
+          {blendNow === "" && <option value="">여러 가지</option>}
+          {BLEND_MODES.map(([k, n]) => (
+            <option key={k} value={k}>{n}</option>
+          ))}
+        </select>
+      </section>
+    </div>
+  );
+
+  // ▤ 레이어 목록 (D44): 보드 위에 띄우거나(좁은 화면) 오른쪽 패널의 레이어 탭에 (2026-12-25)
+  const layerRows = (
+    <>
+                {items.some((s) => s.hidden) && (
+                  <button
+                    type="button"
+                    onClick={() => commit(items.map((s) => (s.hidden ? { ...s, hidden: undefined } : s)))}
+                    className="mb-1 rounded-lg px-3 py-1.5 text-left text-xs text-sky-700 hover:bg-sky-50"
+                  >
+                    <Icon name="eye" /> 모두 보이기
+                  </button>
+                )}
+                {items.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
+                {[...items]
+                  .filter((it) => it.type !== "pick" || pickOf.has(it.pickId))
+                  // 앞에 있는 것부터 · 선은 그 위 · 구역은 맨 아래
+                  .sort((a, b) => {
+                    const rank = (it: BoardItem) => (it.type === "link" ? 2 : it.type === "frame" ? 0 : 1);
+                    return rank(b) - rank(a) || b.z - a.z;
+                  })
+                  .map((it) => (
+                    <div
+                      key={it.id}
+                      role="listitem"
+                      className={`group/ly flex items-center gap-1 rounded-lg pr-1 ${active === it.id || multi.includes(it.id) ? "bg-sky-50" : "hover:bg-neutral-100"}`}
+                    >
+                      <button
+                        type="button"
+                        disabled={it.hidden}
+                        title="누르면 골라요 · Shift · Ctrl을 누른 채 누르면 여러 개"
+                        onClick={(e) => {
+                          // ☑ 레이어에서 여러 개 고르기 (D214): 고른 뒤 자물쇠로 한꺼번에 잠가요
+                          if (e.shiftKey || e.ctrlKey || e.metaKey) return toggleMulti(it.id);
+                          setMulti([]);
+                          setActive(it.id);
+                          if (it.type === "link") {
+                            const a = items.find((s) => s.id === it.from);
+                            const b = items.find((s) => s.id === it.to);
+                            if (a && b) goRegion(boundsOf([a, b]));
+                          } else goRegion(it);
+                        }}
+                        className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left ${it.hidden ? "cursor-default text-neutral-500" : ""}`}
+                      >
+                        <span className="w-5 shrink-0 text-center text-xs" aria-hidden>
+                          {iconOf(it)}
+                        </span>
+                        <span className={`min-w-0 truncate ${it.hidden ? "line-through decoration-neutral-300" : ""}`}>{nameOf(it)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${nameOf(it)} ${it.locked ? "잠금 풀기" : "잠그기"}`}
+                        aria-pressed={!!it.locked}
+                        title={it.locked ? "잠금 풀기" : "잠그기"}
+                        onClick={() => {
+                          // 🔒 고른 레이어 중 하나면 고른 것 모두 같이 (D214)
+                          const chosen = multi.length ? multi : active ? [active] : [];
+                          const ids = chosen.includes(it.id) ? chosen : [it.id];
+                          const shut = !it.locked;
+                          commit(items.map((s) => (ids.includes(s.id) ? { ...s, locked: shut || undefined } : s)));
+                          if (shut) {
+                            setMulti([]);
+                            setActive(null);
+                          }
+                          showHint(shut ? `${ids.length > 1 ? `${ids.length}개를 ` : ""}잠갔어요 · 보드에서 옮기거나 삭제할 수 없어요` : `${ids.length > 1 ? `${ids.length}개 ` : ""}잠금을 풀었어요`);
+                        }}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.locked ? "text-neutral-900" : "text-neutral-500 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
+                      >
+                        <LockIcon open={!it.locked} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${nameOf(it)} ${it.hidden ? "보이기" : "숨기기"}`}
+                        aria-pressed={!it.hidden}
+                        title={it.hidden ? "보이기" : "숨기기"}
+                        onClick={() => setHidden(it.id, !it.hidden)}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.hidden ? "text-neutral-500" : "text-neutral-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
+                      >
+                        <EyeIcon off={!!it.hidden} />
+                      </button>
+                    </div>
+                  ))}
+    </>
+  );
+  const layerList = (cls: string) => (
+    <div role="list" aria-label="레이어 목록" className={`flex min-h-0 flex-col overflow-y-auto rounded-xl bg-white p-1 text-sm ${cls}`}>
+      {layerRows}
+    </div>
+  );
+
+  // 📱 엣지 패널을 열면: 고른 것이 패널에 가리지 않게 왼쪽 보이는 곳 가운데로 (크면 조금 줄여요)
+  const reveal = () => {
+    const it = panelItems.length === 1 ? panelItems[0] : null;
+    if (!it || !fit) return;
+    const b = hullOf(it);
+    const room = width - edgeWidth(width);
+    const z = Math.max(ZOOM_MIN, Math.min(zoom, (room - 32) / (b.w * fit), (viewH - 96) / (b.h * fit)));
+    const sc = fit * z;
+    const top = oy + b.y * sc;
+    const y = top > 48 && top + b.h * sc < viewH - 96 && z === zoom ? oy : viewH / 2 - (b.y + b.h / 2) * sc;
+    flyTo(z, room / 2 - (b.x + b.w / 2) * sc, y);
+  };
+  const openEdge = (open: boolean) => {
+    setEdgeOpen(open);
+    if (open) reveal();
+  };
+  if (edgeOpen && !panelItems.length) setEdgeOpen(false); // 고른 것이 없어지면 닫아요
+
   const tiltBar = edit && liveMark && (
     <TiltBar
       mark={liveMark}
@@ -3615,14 +3825,21 @@ export default function Board({
             onApply={() => endFaces(true)}
           />
         )}
-        {edit && propItems.length > 0 && !inPhoto && (
+        {edit && cropping && (
+          <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-2" role="toolbar" aria-label="자르기">
+            <span className="text-sm font-medium text-neutral-900">자르기</span>
+            <span className="text-xs text-neutral-500 max-sm:hidden">모서리를 끌어 범위 · 안을 끌어 위치 · Shift 비율 그대로</span>
+            <button type="button" onClick={uncrop} className="h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-neutral-100 pointer-coarse:h-11">원래 사진</button>
+            <button type="button" onClick={() => endCrop(false)} className="h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-neutral-100 pointer-coarse:h-11">취소</button>
+            <button type="button" onClick={() => endCrop(true)} className="h-8 rounded-lg bg-ink px-4 text-xs font-medium text-white hover:bg-ink-soft pointer-coarse:h-11">완료</button>
+          </div>
+        )}
+        {edit && propItems.length > 0 && !inPhoto && !cropping && (
           <div className="min-w-0 basis-full">
             <PropBar
               key={propItems.map((it) => it.id).join()}
               items={propItems.map((it) => (it.type === "pick" && asShape(it)) || it)}
               onSet={(f, n) => setProp(propItems, f, n)}
-              onBlend={(blend) => setProps(propItems, () => ({ blend }))}
-              onFx={(fx) => setProps(propItems, () => ({ fx }))}
               onQuarter={() => quarter(propItems)}
               onFlip={(a) => flip(propItems, a)}
               askLink={askLink}
@@ -3633,6 +3850,11 @@ export default function Board({
               align={propItems.length === 1 && <AlignButtons where={homeOf(propItems[0]) ? `${homeOf(propItems[0])!.name || "구역"} 구역` : "보드"} onAlign={(k) => alignOne(propItems[0], k)} />}
               quick={
                 <>
+                  {propItems.length === 1 && canCrop(propItems[0]) && (
+                    <button type="button" onClick={() => startCrop(propItems[0] as PickItem)} title="자르기 · 원본은 그대로, 보이는 범위만" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                      ✂ 자르기
+                    </button>
+                  )}
                   <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
                     ⧉ 복제
                   </button>
@@ -3665,7 +3887,7 @@ export default function Board({
                 </button>
               )}
               {maskPair && (
-                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요" className="h-8 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-medium text-white hover:bg-ink-soft">
+                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요 (Ctrl+Alt+M)" className="h-8 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-medium text-white hover:bg-ink-soft">
                   <MaskIcon /> 마스크
                 </button>
               )}
@@ -3763,27 +3985,7 @@ export default function Board({
           <div data-prop-bar className="min-w-0 basis-full">
             <LineBar item={activeLine} onChange={(patch) => commit(update(activeLine.id, patch))} />
           </div>
-        ) : activeShape ? (
-          <div data-prop-bar className="min-w-0 basis-full max-sm:max-h-28 max-sm:overflow-y-auto">
-            <ShapeBar
-              drawn
-              value={activeShape}
-              photos={fillPhotos}
-              onLive={(patch) => {
-                // 🖼 보정 막대를 끄는 동안: 화면만 바꾸고, 놓을 때 처음 모습을 되돌리기 기록에 (한 번)
-                if (!liveBase.current) liveBase.current = items;
-                setSaved(update(activeShape.id, patch as Patch));
-              }}
-              onChange={(patch) => {
-                const base = liveBase.current ?? items;
-                liveBase.current = null;
-                commit(update(activeShape.id, patch as Patch), base);
-              }}
-              onDelete={() => remove(activeShape.id)}
-              onUpload={(f) => void uploadFill(f, activeShape.id)}
-            />
-          </div>
-        ) : activeMask ? (
+        ) : activeShape ? null /* 🎛 도형 꾸미기는 꾸미기 패널로 (2026-12-25) */ : activeMask ? (
           <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1.5 max-sm:max-h-28 max-sm:overflow-y-auto" role="group" aria-label="마스크">
             {inPhoto ? (
               <PhotoBar mask={inPhoto.live ?? activeMask.mask!} onChange={(m, done) => setPhoto(activeMask, m, done)} onEnd={() => setPhotoing(null)} />
@@ -3877,9 +4079,10 @@ export default function Board({
         {phone && tiltBar}
       </div>
 
+      <div className="relative flex gap-3">
       <div
         ref={boxRef}
-        className={`relative isolate w-full touch-none overflow-hidden rounded-xl ring-1 ${edit ? "ring-sky-300" : `ring-neutral-200 ${panning ? "cursor-grabbing" : ""}`}`}
+        className={`relative isolate min-w-0 flex-1 touch-none overflow-hidden rounded-xl ring-1 ${edit ? "ring-sky-300" : `ring-neutral-200 ${panning ? "cursor-grabbing" : ""}`}`}
         // 보드 = 화면 높이에 맞춘 창 (D42). 안에서만 움직여요
         style={{ height: `calc(100dvh - ${Math.round(boxTop + barMore) + 16}px)`, minHeight: 420, backgroundColor: paper ?? PAPER, backgroundImage: dotted?.image, backgroundSize: dotted && `${dotted.gap}px ${dotted.gap}px`, backgroundPosition: `${ox}px ${oy - lift}px` }}
         onPointerDownCapture={(e) => {
@@ -4187,6 +4390,7 @@ export default function Board({
                 {p ? (
                   <PickFace
                     pick={p}
+                    crop={it.type === "pick" && !it.mask && it.crop ? { c: it.crop, ratio: ratioOf(p), aspect: it.w / it.h } : undefined}
                     masked={it.type === "pick" && it.mask ? { item: it, scale, mask: (inPhoto?.id === it.id && inPhoto.live) || it.mask, moving: inPhoto?.id === it.id, onPhoto: (m, done) => setPhoto(it, m, done) } : undefined}
                     onOpen={() => {
                       if (justDragged.current) return;
@@ -4374,6 +4578,10 @@ export default function Board({
             }}
           />
         )}
+        {cropping && scale > 0 && (() => {
+          const p = cropPick(items.find((s) => s.id === cropping.id));
+          return p ? <CropLayer pick={p} scale={scale} img={cropping.img} box={cropping.box} onChange={(img, box) => setCropping({ ...cropping, img, box })} onDone={endCrop} /> : null;
+        })()}
         {selItems.length > 1 &&
           (() => {
             const b = boundsOf(selItems.map(hullOf));
@@ -4469,8 +4677,8 @@ export default function Board({
           />
         )}
         {!phone && tiltBar}
-        {fit > 0 && (
-          // ▤ 레이어 목록: 👁로 개체별 숨기기 · 줄을 누르면 그 칸으로 (D44)
+        {fit > 0 && !(edit && docked) && (
+          // ▤ 레이어 목록: 👁로 개체별 숨기기 · 줄을 누르면 그 칸으로 (D44). PC 편집 중엔 오른쪽 패널의 레이어 탭에
           <div className="absolute left-2 top-2 flex max-h-[calc(100%-1rem)] flex-col items-start gap-1.5" style={{ zIndex: 100002 }} onPointerDown={(e) => e.stopPropagation()}>
             <button
               type="button"
@@ -4481,88 +4689,7 @@ export default function Board({
               ▤ 레이어
               {items.some((s) => s.hidden) && <span className={layersOpen ? "text-neutral-300" : "text-neutral-500"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
             </button>
-            {layersOpen && (
-              <div role="list" aria-label="레이어 목록" className="flex min-h-0 w-64 max-w-[calc(100vw-3rem)] flex-col overflow-y-auto rounded-xl bg-white p-1 text-sm shadow-lg ring-1 ring-neutral-200">
-                {items.some((s) => s.hidden) && (
-                  <button
-                    type="button"
-                    onClick={() => commit(items.map((s) => (s.hidden ? { ...s, hidden: undefined } : s)))}
-                    className="mb-1 rounded-lg px-3 py-1.5 text-left text-xs text-sky-700 hover:bg-sky-50"
-                  >
-                    <Icon name="eye" /> 모두 보이기
-                  </button>
-                )}
-                {items.length === 0 && <p className="px-3 py-3 text-xs text-neutral-500">보드에 아직 놓인 게 없어요</p>}
-                {[...items]
-                  .filter((it) => it.type !== "pick" || pickOf.has(it.pickId))
-                  // 앞에 있는 것부터 · 선은 그 위 · 구역은 맨 아래
-                  .sort((a, b) => {
-                    const rank = (it: BoardItem) => (it.type === "link" ? 2 : it.type === "frame" ? 0 : 1);
-                    return rank(b) - rank(a) || b.z - a.z;
-                  })
-                  .map((it) => (
-                    <div
-                      key={it.id}
-                      role="listitem"
-                      className={`group/ly flex items-center gap-1 rounded-lg pr-1 ${active === it.id || multi.includes(it.id) ? "bg-sky-50" : "hover:bg-neutral-100"}`}
-                    >
-                      <button
-                        type="button"
-                        disabled={it.hidden}
-                        title="누르면 골라요 · Shift · Ctrl을 누른 채 누르면 여러 개"
-                        onClick={(e) => {
-                          // ☑ 레이어에서 여러 개 고르기 (D214): 고른 뒤 자물쇠로 한꺼번에 잠가요
-                          if (e.shiftKey || e.ctrlKey || e.metaKey) return toggleMulti(it.id);
-                          setMulti([]);
-                          setActive(it.id);
-                          if (it.type === "link") {
-                            const a = items.find((s) => s.id === it.from);
-                            const b = items.find((s) => s.id === it.to);
-                            if (a && b) goRegion(boundsOf([a, b]));
-                          } else goRegion(it);
-                        }}
-                        className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left ${it.hidden ? "cursor-default text-neutral-500" : ""}`}
-                      >
-                        <span className="w-5 shrink-0 text-center text-xs" aria-hidden>
-                          {iconOf(it)}
-                        </span>
-                        <span className={`min-w-0 truncate ${it.hidden ? "line-through decoration-neutral-300" : ""}`}>{nameOf(it)}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`${nameOf(it)} ${it.locked ? "잠금 풀기" : "잠그기"}`}
-                        aria-pressed={!!it.locked}
-                        title={it.locked ? "잠금 풀기" : "잠그기"}
-                        onClick={() => {
-                          // 🔒 고른 레이어 중 하나면 고른 것 모두 같이 (D214)
-                          const chosen = multi.length ? multi : active ? [active] : [];
-                          const ids = chosen.includes(it.id) ? chosen : [it.id];
-                          const shut = !it.locked;
-                          commit(items.map((s) => (ids.includes(s.id) ? { ...s, locked: shut || undefined } : s)));
-                          if (shut) {
-                            setMulti([]);
-                            setActive(null);
-                          }
-                          showHint(shut ? `${ids.length > 1 ? `${ids.length}개를 ` : ""}잠갔어요 · 보드에서 옮기거나 삭제할 수 없어요` : `${ids.length > 1 ? `${ids.length}개 ` : ""}잠금을 풀었어요`);
-                        }}
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.locked ? "text-neutral-900" : "text-neutral-500 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
-                      >
-                        <LockIcon open={!it.locked} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`${nameOf(it)} ${it.hidden ? "보이기" : "숨기기"}`}
-                        aria-pressed={!it.hidden}
-                        title={it.hidden ? "보이기" : "숨기기"}
-                        onClick={() => setHidden(it.id, !it.hidden)}
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white ${it.hidden ? "text-neutral-500" : "text-neutral-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/ly:opacity-100"}`}
-                      >
-                        <EyeIcon off={!!it.hidden} />
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            )}
+            {layersOpen && layerList("w-64 max-w-[calc(100vw-3rem)] shadow-lg ring-1 ring-neutral-200")}
           </div>
         )}
         {fit > 0 && (
@@ -4675,6 +4802,20 @@ export default function Board({
             )}
           </p>
         )}
+      </div>
+      {edit && docked && (
+        <DockPanel
+          tabs={[
+            { key: "props", label: "꾸미기", icon: "palette", body: panelBody || undefined },
+            { key: "layers", label: "레이어", icon: "rows", body: layerList("flex-1 p-0"), badge: items.filter((s) => s.hidden).length || undefined },
+          ]}
+        />
+      )}
+      {edit && !docked && panelBody && (
+        <EdgePanel open={edgeOpen} onOpen={openEdge} width={edgeWidth(width)}>
+          {panelBody}
+        </EdgePanel>
+      )}
       </div>
 
       {/* ✍️ 글 바로 위에 뜨는 글 막대 (D77) */}
@@ -5819,11 +5960,13 @@ function PhotoCorner({ item, mask, scale, corner, left, top, onPhoto }: { item: 
 function PickFace({
   masked,
   pick,
+  crop,
   onOpen,
   onFocus,
   onKeyDown,
 }: {
   masked?: Masked;
+  crop?: { c: PickCrop; ratio: number; aspect: number }; // ✂️ 자른 사진: 원본은 그대로, 보이는 범위만
   pick: Pick;
   onOpen: () => void;
   onFocus: () => void;
@@ -5834,8 +5977,15 @@ function PickFace({
   const face = isDoc(pick) ? (
     <DocPreview pick={pick} />
   ) : src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
-    <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
+    crop ? (
+      <span className="relative block h-full w-full overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
+        <img src={src} alt="" draggable={false} className="absolute max-w-none" style={cropStyle(crop.c, crop.ratio, crop.aspect)} />
+      </span>
+    ) : (
+      // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
+      <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
+    )
   ) : (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white p-2 text-center">
       <span className="text-2xl font-semibold text-neutral-300">{pick.siteName.slice(0, 1).toUpperCase()}</span>
