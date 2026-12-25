@@ -462,7 +462,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         {/* 옆 칸: 고른 일 고치기 또는 하루 체크리스트 */}
         <aside className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-white p-4 lg:sticky lg:top-4 lg:w-72">
           {sel ? (
-            <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} />
+            <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} picks={picks} drawerId={drawer.id} />
           ) : (
             <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay && !isNoDue(r))} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} picks={picks} drawerId={drawer.id} />
           )}
@@ -906,7 +906,11 @@ function TaskEditor({
   onPatch,
   onRemove,
   onClose,
+  picks,
+  drawerId,
 }: {
+  picks: Pick[];
+  drawerId: string;
   task: PlanTask;
   today: string;
   rows: Row[]; // 이 일(카테고리)의 할 일
@@ -980,6 +984,25 @@ function TaskEditor({
         </ul>
         <QuickAdd key={task.id} ideas={ideas} tasks={[]} taskId={task.id} onAdd={(c) => onAdd(addOn, c)} />
       </div>
+      {/* 🖼 이 일의 자료 (2026-12-25 사용자 "막대에 시안 사진 더하기"): 이 일에 담은 사진 · 레퍼런스 → 시안 → 최종본 순 */}
+      {(() => {
+        const ORDER: Record<string, number> = { ref: 0, confirm: 1, final: 2 };
+        const mine = picks
+          .filter((p) => p.taskId === task.id && p.thumb && !p.deletedAt)
+          .sort((a, b) => (ORDER[a.stage ?? "ref"] ?? 3) - (ORDER[b.stage ?? "ref"] ?? 3) || a.createdAt.localeCompare(b.createdAt));
+        if (!mine.length) return null;
+        return (
+          <div>
+            <p className="mb-2 text-xs font-medium text-neutral-500">이 일의 자료 {mine.length}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {mine.slice(0, 6).map((p) => (
+                <DayPic key={p.id} pick={p} drawerId={drawerId} />
+              ))}
+            </div>
+            {mine.length > 6 && <p className="mt-1.5 text-xs text-neutral-500">외 {mine.length - 6}개</p>}
+          </div>
+        );
+      })()}
       {task.plan && task.actual && (
         <p className="text-xs text-neutral-500">
           {(() => {
