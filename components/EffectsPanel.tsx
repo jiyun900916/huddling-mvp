@@ -1,10 +1,9 @@
 "use client";
 
-// ✨ 효과 칸 (2026-12-25 사용자 · 보드 채우기 2단계): 모양 막대의 [효과]를 누르면 열려요
-// - 바깥쪽 그림자 · 안쪽 그림자: X · Y · 흐림 · 퍼짐 · 색 · 불투명도
-// - 레이어 흐림 · 배경 흐림: 흐림 정도
-// - 노이즈(모든 것) · 텍스처 · 유리(도형만) — 4단계
-// - 켜기 단추로 하나씩 켜고 꺼요 · 숫자는 Enter나 다른 곳을 누르면 적용 (되돌리기 한 번)
+// ✨ 효과 칸 (2026-12-25 사용자 · 보드 채우기 2단계 · 아이콘화 같은 날)
+// - 아이콘 칸 7개(4 + 3): 누르면 켜고 꺼요. 이름은 PC = 올리면 말풍선, 폰 = 누르면 잠깐 · 꾹 누르면 이름만
+// - 켠 효과만 아래에 이름 + 설정이 펼쳐져요: 그림자(X · Y · 흐림 · 퍼짐 · 색 · 불투명도) · 흐림 정도 · 노이즈 · 텍스처 · 유리
+// - 숫자는 Enter나 다른 곳을 누르면 적용 (되돌리기 한 번)
 import { useEffect, useRef, useState } from "react";
 import { START_GLASS, START_INNER, START_NOISE, START_SHADOW, START_TEXTURE, hasFx, type Effects, type Shadow } from "@/lib/effects";
 import type { BoardItem } from "@/lib/types";
@@ -22,6 +21,44 @@ const NAMES: [Key, string][] = [
   ["glass", "유리"],
 ];
 const START: Partial<Record<Key, Effects[Key]>> = { drop: START_SHADOW, inner: START_INNER, blur: 4, backdrop: 4, noise: START_NOISE, texture: START_TEXTURE, glass: START_GLASS };
+/** 효과 아이콘 (20칸, 회색 선). 비슷한 짝은 그림으로 구별: 그림자 바깥 ↔ 안, 흐림 자체 ↔ 뒤 */
+const FX_ICON: Record<Key, React.ReactNode> = {
+  drop: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="1.5" className="fill-current opacity-30" stroke="none" />
+      <rect x="3.5" y="3.5" width="10" height="10" rx="1.5" className="fill-white" />
+    </>
+  ),
+  inner: (
+    <>
+      <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" />
+      <path d="M6 14V6h8" strokeWidth={3} className="opacity-30" />
+    </>
+  ),
+  blur: <rect x="4" y="4" width="12" height="12" rx="1.5" strokeDasharray="2 2" />,
+  backdrop: (
+    <>
+      <rect x="2.5" y="2.5" width="10" height="10" rx="1.5" strokeDasharray="2 2" />
+      <rect x="7.5" y="7.5" width="10" height="10" rx="1.5" className="fill-white" />
+    </>
+  ),
+  noise: (
+    <>
+      <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" />
+      {[[7, 7], [11, 6.5], [14, 9], [6.5, 11], [10, 10.5], [13, 13], [8, 14], [11.5, 14.5]].map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="0.9" className="fill-current" stroke="none" />
+      ))}
+    </>
+  ),
+  texture: <path d="M4 4l2 1 2-1 2 1 2-1 2 1 2-1v2l-1 2 1 2-1 2 1 2-1 2H4l1-2-1-2 1-2-1-2 1-2z" />,
+  glass: (
+    <>
+      <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+      <path d="M6 10l4-4M6 14l8-8" className="opacity-60" />
+    </>
+  ),
+};
+
 const only = (lo: number, hi: number) => (n: number) => Math.min(hi, Math.max(lo, n));
 
 export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem[]; onFx: (fx: Effects | undefined) => void; inline?: boolean }) {
@@ -59,55 +96,62 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
       </div>
     );
   };
+  const list = NAMES.filter(([k]) => shape || (k !== "texture" && k !== "glass"));
+  const toggle = (k: Key, on: boolean) => put({ [k]: on ? undefined : START[k] });
+  const settings = (k: Key, n: string) => (
+    <>
+      {(k === "drop" || k === "inner") && shadowRow(k, fx[k]!)}
+      {k === "noise" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Num label="노이즈 양" face="양" unit="%" value={fx.noise!.amount} onSet={(v) => put({ noise: { ...fx.noise!, amount: only(1, 100)(v) } })} />
+          <Num label="알갱이 크기" face="크기" value={fx.noise!.size} onSet={(v) => put({ noise: { ...fx.noise!, size: only(1, 10)(v) } })} />
+        </div>
+      )}
+      {k === "texture" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Num label="텍스처 크기" face="크기" value={fx.texture!.size} onSet={(v) => put({ texture: { ...fx.texture!, size: only(1, 10)(v) } })} />
+          <Num label="텍스처 세기" face="세기" value={fx.texture!.strength} onSet={(v) => put({ texture: { ...fx.texture!, strength: only(1, 40)(v) } })} />
+        </div>
+      )}
+      {k === "glass" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Num label="유리 흐림" face="흐림" value={fx.glass!.blur} onSet={(v) => put({ glass: { ...fx.glass!, blur: only(0, 100)(v) } })} />
+          <Num label="가장자리 빛" face="빛" unit="%" value={fx.glass!.light} onSet={(v) => put({ glass: { ...fx.glass!, light: only(0, 100)(v) } })} />
+          <Num label="흰빛" face="흰빛" unit="%" value={fx.glass!.tint} onSet={(v) => put({ glass: { ...fx.glass!, tint: only(0, 100)(v) } })} />
+        </div>
+      )}
+      {(k === "blur" || k === "backdrop") && (
+        <div className="flex flex-col gap-1">
+          <Num label={`${n} 정도`} face="흐림" value={fx[k] as number} onSet={(v) => put({ [k]: Math.max(1, Math.min(100, v)) })} />
+          {k === "backdrop" && <p className={CAPTION}>면이 반투명할 때 보여요</p>}
+        </div>
+      )}
+    </>
+  );
   const body = (
     <>
-          {NAMES.filter(([k]) => shape || (k !== "texture" && k !== "glass")).map(([k, n]) => {
-            const on = fx[k] !== undefined;
-            return (
-              <div key={k} className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className={`text-sm ${on ? "font-medium text-neutral-900" : "text-neutral-600"}`}>{n}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={`${n} 켜기`}
-                    onClick={() => put({ [k]: on ? undefined : START[k] })}
-                    className="relative -my-1 grid h-8 w-11 place-items-center pointer-coarse:h-11"
-                  >
-                    <span aria-hidden className={`h-5 w-9 rounded-full transition-colors ${on ? "bg-ink" : "bg-neutral-200"}`} />
-                    <span aria-hidden className={`absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-white shadow transition-[left] ${on ? "left-[1.375rem]" : "left-2"}`} />
-                  </button>
-                </div>
-                {on && (k === "drop" || k === "inner") && shadowRow(k, fx[k]!)}
-                {on && k === "noise" && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Num label="노이즈 양" face="양" unit="%" value={fx.noise!.amount} onSet={(v) => put({ noise: { ...fx.noise!, amount: only(1, 100)(v) } })} />
-                    <Num label="알갱이 크기" face="크기" value={fx.noise!.size} onSet={(v) => put({ noise: { ...fx.noise!, size: only(1, 10)(v) } })} />
-                  </div>
-                )}
-                {on && k === "texture" && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Num label="텍스처 크기" face="크기" value={fx.texture!.size} onSet={(v) => put({ texture: { ...fx.texture!, size: only(1, 10)(v) } })} />
-                    <Num label="텍스처 세기" face="세기" value={fx.texture!.strength} onSet={(v) => put({ texture: { ...fx.texture!, strength: only(1, 40)(v) } })} />
-                  </div>
-                )}
-                {on && k === "glass" && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Num label="유리 흐림" face="흐림" value={fx.glass!.blur} onSet={(v) => put({ glass: { ...fx.glass!, blur: only(0, 100)(v) } })} />
-                    <Num label="가장자리 빛" face="빛" unit="%" value={fx.glass!.light} onSet={(v) => put({ glass: { ...fx.glass!, light: only(0, 100)(v) } })} />
-                    <Num label="흰빛" face="흰빛" unit="%" value={fx.glass!.tint} onSet={(v) => put({ glass: { ...fx.glass!, tint: only(0, 100)(v) } })} />
-                  </div>
-                )}
-                {on && (k === "blur" || k === "backdrop") && (
-                  <div className="flex flex-col gap-1">
-                    <Num label={`${n} 정도`} face="흐림" value={fx[k] as number} onSet={(v) => put({ [k]: Math.max(1, Math.min(100, v)) })} />
-                    {k === "backdrop" && <p className={CAPTION}>면이 반투명할 때 보여요</p>}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+      {/* 아이콘 칸: 누르면 켜고 꺼요. 이름은 PC = 올리면 말풍선, 폰 = 누르면 잠깐 · 꾹 누르면 이름만 (2026-12-25 사용자) */}
+      <div className="grid grid-cols-4 gap-1.5">
+        {list.map(([k, n]) => (
+          <FxToggle key={k} name={n} on={fx[k] !== undefined} icon={FX_ICON[k]} onToggle={() => toggle(k, fx[k] !== undefined)} />
+        ))}
+      </div>
+      {/* 켠 효과만 이름과 설정을 펼쳐요 */}
+      {list
+        .filter(([k]) => fx[k] !== undefined)
+        .map(([k, n]) => (
+          <section key={k} aria-label={n} className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium text-neutral-900">{n}</h4>
+              <button type="button" onClick={() => toggle(k, true)} aria-label={`${n} 끄기`} className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
+                  <path d="M5 5l10 10M15 5L5 15" />
+                </svg>
+              </button>
+            </div>
+            {settings(k, n)}
+          </section>
+        ))}
     </>
   );
   // 꾸미기 패널 안: 버튼 없이 바로 펼쳐요
@@ -128,6 +172,62 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
         <div role="dialog" aria-label="효과" className={`absolute left-0 top-full z-50 mt-2 flex max-h-[70vh] w-72 flex-col gap-3 overflow-y-auto ${POPOVER}`}>
           {body}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** 효과 하나 켜기 · 끄기 아이콘 칸 + 이름 말풍선
+ *  - 마우스: 올리면 말풍선 · 키보드: 고르면(Tab) 말풍선
+ *  - 터치: 누르면 켜고 끄며 "이름 켜짐/꺼짐"을 1.5초 · 꾹(0.5초) 누르면 켜지 않고 이름만 */
+function FxToggle({ name, on, icon, onToggle }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void }) {
+  const [tip, setTip] = useState<string | null>(null);
+  const [hover, setHover] = useState(false);
+  const press = useRef<{ timer: number; long: boolean } | null>(null);
+  const hide = useRef(0);
+  const flash = (text: string) => {
+    setTip(text);
+    window.clearTimeout(hide.current);
+    hide.current = window.setTimeout(() => setTip(null), 1500);
+  };
+  useEffect(() => () => window.clearTimeout(hide.current), []);
+  const shown = tip ?? (hover ? name : null);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label={name}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+        onPointerLeave={() => setHover(false)}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHover(true)}
+        onBlur={() => setHover(false)}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse") return;
+          const p = { long: false, timer: window.setTimeout(() => ((p.long = true), flash(name)), 500) };
+          press.current = p;
+        }}
+        onPointerUp={() => press.current && window.clearTimeout(press.current.timer)}
+        onPointerCancel={() => press.current && window.clearTimeout(press.current.timer)}
+        onContextMenu={(e) => press.current && e.preventDefault()}
+        onClick={(e) => {
+          const p = press.current;
+          press.current = null;
+          if (p?.long) return; // 꾹 누름 = 이름만
+          onToggle();
+          if (p) flash(`${name} ${on ? "꺼짐" : "켜짐"}`);
+        }}
+        className={`grid h-11 w-full place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink ${on ? "bg-ink/10 text-ink" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200/70"}`}
+      >
+        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {icon}
+        </svg>
+      </button>
+      {shown && (
+        <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white shadow">
+          {shown}
+          <span aria-hidden className="absolute left-1/2 top-full -translate-x-1/2 border-x-4 border-t-4 border-x-transparent border-t-ink" />
+        </span>
       )}
     </div>
   );
