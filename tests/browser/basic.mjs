@@ -151,6 +151,8 @@ for (const n of names) {
     await page.keyboard.press("Escape"); await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+a"); await W();
     await hit(page.getByRole("button", { name: "면 나누기" })); await W(700);
     const faces = page.locator("[data-face]"), f0 = await faces.count(); must(f0 === n0 + 3, `면이 ${f0}개예요`);
+    // 폰: 점선이 화면 맨 아래에 걸려 화면 밖을 누를 수 있어요 → 조금 내린 뒤 자리를 재요
+    if (phone) { await page.evaluate(() => scrollBy(0, 200)); await W(300); }
     const spot = await page.locator("[data-wall] path").first().evaluate((e) => { const p = e.getPointAtLength(e.getTotalLength() * 0.4), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; });
     await at(...spot); must((await faces.count()) === f0 - 1, "선을 눌러도 안 합쳐져요");
     await hit(page.getByRole("button", { name: /^적용/ })); await W(700); must((await S.count()) === f0 - 1, "적용이 안 돼요");
