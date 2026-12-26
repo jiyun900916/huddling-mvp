@@ -85,7 +85,7 @@ export function LandingMore() {
   return (
     // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 넉넉히 · 01 · 04는 연한 크림 바탕을 화면 끝까지 (번갈아 리듬)
     <div className="flex w-full max-w-[1180px] flex-col gap-24 pt-12 text-left sm:gap-36 sm:pt-20">
-      <section className="flex flex-col items-center gap-10 bg-info py-16 shadow-[0_0_0_100vmax_var(--background-color-info)] [clip-path:inset(0_-100vmax)] sm:py-24">
+      <section className="flex flex-col items-center gap-10 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead center n="01" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
         <TidyDemo />
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
@@ -107,7 +107,7 @@ export function LandingMore() {
           <DemoHead n="03" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 shadow-[0_0_0_100vmax_var(--background-color-info)] [clip-path:inset(0_-100vmax)] sm:py-24">
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요. 색을 누르면 코드가 복사돼요." />
         <SystemDemo />
       </section>

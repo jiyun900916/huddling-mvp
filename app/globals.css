@@ -32,6 +32,9 @@ body {
   ::placeholder { color: var(--text-color-tertiary); opacity: 1; }
 }
 
+/* 구역 바탕을 화면 끝까지 (홈 소개 01 · 04). 그림자 + clip-path 방식은 사파리에서 양옆이 잘려서 border-image로 (2026-12-26 WebKit 검사) */
+.full-bleed-info { border-image: linear-gradient(var(--background-color-info), var(--background-color-info)) fill 0 / 0 / 0 100vw; }
+
 /* 사용할 수 없는 것 (D332) — 모양은 여기 한 곳. 부품마다 흐리게 만들지 않아요 (opacity 금지, check:tokens가 막아요)
    - 층 밖에 두어 올림 · 누름 모양이 이 위로 나오지 못해요
    - 처리 중(aria-busy)은 비활성이 아니에요: 모양은 그대로, 커서만 바뀌어요
