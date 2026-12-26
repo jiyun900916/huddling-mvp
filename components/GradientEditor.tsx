@@ -99,7 +99,7 @@ export default function GradientEditor({ value, tabIndex, onChange }: { value: G
               e.preventDefault();
               setStop(i, { at: clamp(s.at + d * (e.shiftKey ? 10 : 1), 0, 100) });
             }}
-            className={`absolute top-0 h-8 w-4 -translate-x-1/2 touch-none rounded-md border-2 shadow-sm after:absolute after:-inset-x-2 after:-inset-y-2 ${sel === i ? "border-ink" : "border-white"}`}
+            className={`absolute top-0 h-8 w-4 -translate-x-1/2 touch-none rounded-md border-2 shadow-sm after:absolute after:-inset-x-2 after:-inset-y-2 ${sel === i ? "border-selected" : "border-white"}`}
             style={{ left: `calc(0.5rem + (100% - 1rem) * ${s.at / 100})`, background: s.color }}
           />
         ))}
@@ -118,7 +118,7 @@ export default function GradientEditor({ value, tabIndex, onChange }: { value: G
         {sortStops(g).map((s) => {
           const i = g.stops.indexOf(s);
           return (
-            <li key={i} className={`flex items-center gap-1.5 rounded-xl p-1 ${sel === i ? "bg-neutral-50 ring-1 ring-neutral-200" : ""}`} onFocus={() => setSel(i)}>
+            <li key={i} className={`flex items-center gap-1.5 rounded-xl p-1 ${sel === i ? "bg-page ring-1 ring-subtle" : ""}`} onFocus={() => setSel(i)}>
               <label className="flex items-center gap-1">
                 <span className="sr-only">위치</span>
                 <input type="number" tabIndex={tabIndex} aria-label={`중지점 ${i + 1} 위치`} min={0} max={100} value={s.at} onChange={(e) => setStop(i, { at: clamp(Math.round(Number(e.target.value) || 0), 0, 100) })} className={num} />

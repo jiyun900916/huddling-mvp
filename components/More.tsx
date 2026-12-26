@@ -37,7 +37,7 @@ export default function More({ lines = 2, box, className = "", children }: { lin
             e.stopPropagation();
             setOpen(!open);
           }}
-          className="relative z-[2] -ml-1 mt-0.5 inline-flex min-h-6 items-center gap-0.5 rounded px-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:outline-none"
+          className="relative z-[2] -ml-1 mt-0.5 inline-flex min-h-6 items-center gap-0.5 rounded px-1 text-xs font-medium text-secondary hover:bg-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
         >
           {open ? "접기" : "자세히"}
           <Icon name="down" className={open ? "rotate-180" : ""} />

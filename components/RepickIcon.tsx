@@ -104,9 +104,9 @@ export const REPICK_PATHS = {
 } as const;
 export type RepickIconName = keyof typeof REPICK_PATHS;
 
-export const LINE = "#1E2B45"; // 곤색 (D188)
-export const ACCENT = "#FFCA36";
-export const TILE = "#F3F6FA";
+export const LINE = "var(--color-gray-900)"; // 값은 app/tokens.css (D332)
+export const ACCENT = "var(--color-yellow-500)";
+export const TILE = "var(--color-gray-100)";
 
 export default function RepickIcon({
   name,
@@ -137,7 +137,7 @@ export default function RepickIcon({
   const s = size ?? 24;
   return (
     <svg aria-hidden width={s} height={s} viewBox="0 0 24 24" className={`inline-block shrink-0 align-[-0.2em] ${className}`}>
-      <path d={d} fill="none" stroke={accent ? LINE : "currentColor"} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={d} fill="none" stroke={accent ? LINE : "currentColor"} strokeWidth={Math.max(1.8, 36 / s)} strokeLinejoin="round" strokeLinecap="round" />
       {accent && <circle cx="20.7" cy="20.7" r="2.3" fill={ACCENT} />}
     </svg>
   );

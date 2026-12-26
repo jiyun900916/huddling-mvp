@@ -96,18 +96,18 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
   return (
     <section aria-label="먼저 둘러보기" className="flex w-full flex-col text-left">
       <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-base font-semibold text-neutral-900">먼저 둘러보기</h2>
-        <span className="text-[13px] text-neutral-500">예시 {SAMPLES.length}개</span>
+        <h2 className="text-base font-semibold text-primary">먼저 둘러보기</h2>
+        <span className="text-caption text-tertiary">예시 {SAMPLES.length}개</span>
         {madeIds.length > 0 && (
-          <button type="button" onClick={hideAll} className={`${BTN_TEXT} -my-2 ml-auto gap-1 px-3 text-[13px] text-neutral-500`}>
+          <button type="button" onClick={hideAll} className={`${BTN_TEXT} -my-2 ml-auto gap-1 px-3 text-caption text-tertiary`}>
             <Icon name="eyeOff" /> 숨기기
           </button>
         )}
       </div>
-      <p className="mb-2 text-[13px] font-semibold text-neutral-500 sm:hidden" aria-hidden>예시 선택</p>
+      <p className="mb-2 text-caption font-semibold text-tertiary sm:hidden" aria-hidden>예시 선택</p>
       {/* 회색 판 = 예시 선택 */}
-      <div className="relative flex items-center rounded-full bg-neutral-100 p-1.5 max-sm:rounded-2xl">
-        <span aria-hidden className="shrink-0 px-3 text-[13px] font-semibold text-neutral-500 max-sm:hidden">예시 선택</span>
+      <div className="relative flex items-center rounded-full bg-muted p-1.5 max-sm:rounded-2xl">
+        <span aria-hidden className="shrink-0 px-3 text-caption font-semibold text-tertiary max-sm:hidden">예시 선택</span>
         <div ref={tray} role="tablist" aria-label="예시 선택" onKeyDown={onKey} className="relative flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SAMPLES.map((x) => {
             const on = x.key === sel;
@@ -126,8 +126,8 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
                 className={`flex h-14 shrink-0 items-center rounded-full p-1 transition-[background-color,box-shadow,padding] duration-300 motion-reduce:transition-none ${on ? "bg-white pr-4 shadow-[0_1px_4px_rgba(0,0,0,0.12)]" : "hover:bg-white/60"}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.src} alt="" decoding="async" style={f.pos ? { objectPosition: f.pos } : undefined} className={`h-12 w-12 rounded-full bg-neutral-200 object-cover ${on ? "ring-2 ring-ink ring-offset-2" : ""}`} />
-                <span className={`overflow-hidden whitespace-nowrap text-[15px] font-semibold text-ink transition-[max-width,opacity,margin] duration-[400ms] motion-reduce:transition-none ${on ? "ml-3 max-w-56 opacity-100" : "max-w-0 opacity-0"}`}>
+                <img src={f.src} alt="" decoding="async" style={f.pos ? { objectPosition: f.pos } : undefined} className={`h-12 w-12 rounded-full bg-press object-cover ${on ? "ring-2 ring-selected ring-offset-2" : ""}`} />
+                <span className={`overflow-hidden whitespace-nowrap text-body font-semibold text-link transition-[max-width,opacity,margin] duration-[400ms] motion-reduce:transition-none ${on ? "ml-3 max-w-56 opacity-100" : "max-w-0 opacity-0"}`}>
                   {x.spec.label}
                 </span>
                 {!on && <span className="sr-only">{x.spec.label}</span>}
@@ -139,22 +139,22 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
 
       {/* 선택된 예시 칸 · ▲ 꼭지가 고른 그림을 가리켜요 */}
       <div ref={box} className="relative mt-4">
-        {notch !== null && <span aria-hidden className="absolute -top-2 h-6 w-6 rotate-45 rounded-tl-md bg-[#F3F6FB] transition-[left] duration-300 motion-reduce:transition-none" style={{ left: notch }} />}
-        <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${s.key}`} className="relative flex flex-col gap-3 rounded-2xl bg-[#F3F6FB] p-5 max-sm:p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-            <span aria-hidden className="h-2 w-2 rounded-full bg-ink" /> 선택된 예시
+        {notch !== null && <span aria-hidden className="absolute -top-2 h-6 w-6 rotate-45 rounded-tl-md bg-muted transition-[left] duration-300 motion-reduce:transition-none" style={{ left: notch }} />}
+        <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${s.key}`} className="relative flex flex-col gap-3 rounded-2xl bg-muted p-5 max-sm:p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-link">
+            <span aria-hidden className="h-2 w-2 rounded-full bg-selected-strong" /> 선택된 예시
           </p>
           <div className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h3 className="text-xl font-bold text-neutral-900 max-sm:text-lg">{s.spec.label}</h3>
-            <span className="flex items-center gap-1 text-[13px] text-neutral-600">
+            <h3 className="text-xl font-bold text-primary max-sm:text-lg">{s.spec.label}</h3>
+            <span className="flex items-center gap-1 text-caption text-secondary">
               <StateIcon state={s.spec.status} size={12} /> {stateName(s.spec.status)} · 자료 {countOf(s)}개
             </span>
             {open ? (
-              <Link href={open} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft max-sm:ml-0 max-sm:w-full max-sm:justify-center">
+              <Link href={open} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
                 이 예시 열기 <Icon name="next" />
               </Link>
             ) : (
-              <button type="button" disabled={making !== null} onClick={() => onMake(s.key, true)} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft disabled:opacity-60 max-sm:ml-0 max-sm:w-full max-sm:justify-center">
+              <button type="button" disabled={making !== null} aria-busy={making !== null} onClick={() => onMake(s.key, true)} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
                 {busy ? "불러오는 중…" : <>이 예시 열기 <Icon name="next" /></>}
               </button>
             )}
@@ -166,8 +166,8 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
           ) : (
             // 아직 안 만든 예시: 원본 그림으로 미리 (누르면 만들고 열려요)
             <div className="flex gap-2 rounded-xl bg-white p-2" aria-busy={busy}>
-              <FilmCanister name={s.spec.label} color={s.spec.system?.colors?.[0]?.[0] ?? "#CBD7EC"} info={<span className="text-xs text-neutral-600">{stateName(s.spec.status)}</span>} onTap={making === null ? () => onMake(s.key, true) : undefined} />
-              <ul aria-label={`${s.spec.label} 자료 미리보기`} className="flex min-w-0 flex-1 gap-2 overflow-hidden rounded-lg bg-neutral-100 p-2">
+              <FilmCanister name={s.spec.label} color={s.spec.system?.colors?.[0]?.[0] ?? "#CBD7EC"} info={<span className="text-xs text-secondary">{stateName(s.spec.status)}</span>} onTap={making === null ? () => onMake(s.key, true) : undefined} />
+              <ul aria-label={`${s.spec.label} 자료 미리보기`} className="flex min-w-0 flex-1 gap-2 overflow-hidden rounded-lg bg-muted p-2">
                 {s.spec.items.slice(0, 8).map((it) => (
                   <li key={it.f} className="shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,9 +179,9 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
           )}
           {open && (
             <nav aria-label="이 예시 안에서" className="flex flex-wrap gap-2">
-              <Link href={`${open}?view=board`} className={`${BTN_TEXT} gap-1.5 bg-white text-[13px]`}><Icon name="board" /> 보드</Link>
-              <Link href={open} className={`${BTN_TEXT} gap-1.5 bg-white text-[13px]`}><Icon name="time" /> 시안 기록</Link>
-              <Link href={`${open}?view=plan`} className={`${BTN_TEXT} gap-1.5 bg-white text-[13px]`}><Icon name="cal" /> 일정</Link>
+              <Link href={`${open}?view=board`} className={`${BTN_TEXT} gap-1.5 bg-white text-caption`}><Icon name="board" /> 보드</Link>
+              <Link href={open} className={`${BTN_TEXT} gap-1.5 bg-white text-caption`}><Icon name="time" /> 시안 기록</Link>
+              <Link href={`${open}?view=plan`} className={`${BTN_TEXT} gap-1.5 bg-white text-caption`}><Icon name="cal" /> 일정</Link>
             </nav>
           )}
         </div>

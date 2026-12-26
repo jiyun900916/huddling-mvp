@@ -140,10 +140,10 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
       {list
         .filter(([k]) => fx[k] !== undefined)
         .map(([k, n]) => (
-          <section key={k} aria-label={n} className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
+          <section key={k} aria-label={n} className="flex flex-col gap-2 border-t border-subtle pt-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium text-neutral-900">{n}</h4>
-              <button type="button" onClick={() => toggle(k, true)} aria-label={`${n} 끄기`} className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+              <h4 className="text-sm font-medium text-primary">{n}</h4>
+              <button type="button" onClick={() => toggle(k, true)} aria-label={`${n} 끄기`} className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-tertiary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11">
                 <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
                   <path d="M5 5l10 10M15 5L5 15" />
                 </svg>
@@ -163,9 +163,9 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
-        className={`flex h-8 items-center gap-1 rounded-lg border px-3 text-xs pointer-coarse:h-11 ${open || any ? "border-neutral-400 bg-neutral-50 font-semibold text-neutral-900" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"}`}
+        className={`flex h-8 items-center gap-1 rounded-lg border px-3 text-xs pointer-coarse:h-11 ${open || any ? "border-control bg-page font-semibold text-primary" : "border-default bg-white text-secondary hover:bg-hover"}`}
       >
-        효과{any && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-neutral-700" />}
+        효과{any && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gray-700" />}
         {any && <span className="sr-only">(켜짐)</span>}
       </button>
       {open && (
@@ -217,14 +217,14 @@ export function FxToggle({ name, on, icon, onToggle }: { name: string; on: boole
           onToggle();
           if (p) flash(`${name} ${on ? "꺼짐" : "켜짐"}`);
         }}
-        className={`grid h-11 w-full place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink ${on ? "bg-ink/10 text-ink" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200/70"}`}
+        className={`grid h-11 w-full place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-selected text-selected" : "bg-surface ring-1 ring-inset ring-default text-tertiary hover:bg-hover"}`}
       >
         <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           {icon}
         </svg>
       </button>
       {shown && (
-        <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white shadow">
+        <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse px-2 py-1 text-xs text-white shadow">
           {shown}
           <span aria-hidden className="absolute left-1/2 top-full -translate-x-1/2 border-x-4 border-t-4 border-x-transparent border-t-ink" />
         </span>

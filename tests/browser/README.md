@@ -16,9 +16,29 @@
 
 ✅면 통과, ❌면 어디서 안 됐는지 아래에 나와요. 화면 사진은 내 사용자 폴더의 `repick-check/result`에 있어요.
 
+## 접근성 · 화면 크기 · 흐름 · 사진 비교 · 스토리북 (Playwright + axe)
+
+앱을 켜 두지 않아도 돼요. 배포용으로 만들어 3300번에서 켰다가, 끝나면 저절로 꺼요. 프로젝트 폴더에서:
+
+| 명령 | 무엇을 |
+|---|---|
+| `npm run test:a11y` | 화면 8가지 × 폰 390 · 태블릿 820 · 노트북 1280 · PC 1920, WCAG 2.2 AA |
+| `npm run test:e2e` | 옆으로 밀림 · 화면 밖 버튼 · 깨진 그림 + 사용자 흐름 7가지 |
+| `npm run test:visual:save` | 지금 화면을 기준 사진으로 저장 (**처음 한 번**, 일부러 화면을 바꾼 뒤) |
+| `npm run test:visual` | 기준 사진과 달라진 곳 찾기 |
+| `npm run storybook` | 부품 보기 → http://localhost:6006 |
+| `npm run test:storybook` | 부품마다 오류 · 접근성 |
+| `npm run test:regression` | 원래 있던 자세한 기능 검사 (`npm run dev`를 켜 두고) |
+
+- 하나만: `npm run test:a11y -- --project=폰 -g 일정`
+- 켜 둔 앱을 검사 (PowerShell): `$env:SITE="http://localhost:3000"; npm run test:a11y` → 끝나면 `Remove-Item Env:SITE`
+- 실패한 사진과 기록: `repick-check/result/playwright-report/index.html`
+- **이미 있는 접근성 문제**는 `e2e/a11y-known.json`에 개수로 적혀 있어요. 새로 생기거나 늘면 ❌예요. 고친 뒤 다시 적기: `$env:UPDATE_A11Y="1"; npm run test:a11y` → `Remove-Item Env:UPDATE_A11Y`
+- 자동으로 못 보는 것은 [docs/16_manual-check.md](../../docs/16_manual-check.md)
+
 ## 새 컴퓨터에서는 (한 번만)
 
-`tests/browser` 폴더에서 `npm install` → `npm run setup` (약 540MB를 `repick-check` 폴더에 받아요. 프로젝트 안에 두면 켜져 있는 앱이 멈춰서 밖에 둬요)
+프로젝트 폴더에서 `npm install`, 그다음 `tests/browser` 폴더에서 `npm install` → `npm run setup` (약 540MB를 `repick-check` 폴더에 받아요. 프로젝트 안에 두면 켜져 있는 앱이 멈춰서 밖에 둬요)
 
 ## 한계
 

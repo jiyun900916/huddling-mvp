@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BringDialog from "./BringDialog";
 import CloseX from "./CloseX";
+import { useDialog } from "./useDialog";
 import Icon from "./Icon";
 import { addFiles } from "./addFiles";
 import { askIfDone, askUser } from "./DoneAsk";
@@ -47,6 +48,7 @@ export default function AddDialog({
   link?: string;
   onClose: () => void;
 }) {
+  const box = useDialog<HTMLDivElement>();
   const router = useRouter();
   const touch = useTouch();
   const first = stage === "all" || stage === "doc" ? "ref" : stage;
@@ -146,7 +148,9 @@ export default function AddDialog({
         // 종류가 같은 것끼리 한 번에 담아요 (못 담은 까닭은 addFiles가 알려 줘요)
         const groups = new Map<PickStage | "doc", File[]>();
         for (const f of files) groups.set(f.stage, [...(groups.get(f.stage) ?? []), f.file]);
-        for (const [s, list] of groups) await addFiles(list, { drawerId: to, stage: s, memo: memo.trim() || undefined });
+        let saved = 0;
+        for (const [s, list] of groups) await addFiles(list, { drawerId: to, stage: s, memo: memo.trim() || undefined, onSaved: () => saved++ });
+        if (!saved) return; // 하나도 못 담았으면 창과 적은 메모를 그대로 둬요 (D332)
       }
       onClose();
       if (to !== drawerId) router.push(`/drawer/${to}`);
@@ -166,7 +170,7 @@ export default function AddDialog({
         setTab(k);
         setError("");
       }}
-      className={`-mb-px min-h-11 border-b-2 px-1 text-[15px] ${tab === k ? "border-ink font-semibold text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800"}`}
+      className={`-mb-px min-h-11 border-b-2 px-1 text-body ${tab === k ? "border-selected font-semibold text-primary" : "border-transparent text-tertiary hover:text-primary"}`}
     >
       {name}
     </button>
@@ -181,27 +185,27 @@ export default function AddDialog({
   if (bring && to) return <BringDialog into={to} start={stage ?? "all"} onClose={onClose} />; // 가져오기는 보던 칸 그대로 (문서 칸이면 문서)
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="add-title" className="flex max-h-[92dvh] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="add-title" className="flex max-h-[92dvh] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="add-title" className="text-xl font-bold text-neutral-900">
+          <h2 id="add-title" className="text-xl font-bold text-primary">
             자료 추가
           </h2>
           <CloseX onClose={onClose} className="-mr-2" />
         </div>
 
         {/* 📍 저장할 곳 */}
-        <div className="mt-3 flex items-center gap-3 text-sm text-neutral-500">
+        <div className="mt-3 flex items-center gap-3 text-sm text-tertiary">
           <span className="shrink-0">저장할 곳</span>
           <div ref={pickerRef} className="relative min-w-0">
             {making ? (
               <form
-                className="flex min-h-11 items-center gap-1 rounded-lg border border-ink bg-white pl-3 pr-1"
+                className="flex min-h-11 items-center gap-1 rounded-lg border border-selected bg-white pl-3 pr-1"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void makeProject();
                 }}
               >
-                <span aria-hidden className="text-ink">
+                <span aria-hidden className="text-link">
                   ＋
                 </span>
                 <input
@@ -211,12 +215,12 @@ export default function AddDialog({
                   maxLength={40}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="새 프로젝트 이름"
-                  className="w-40 min-w-0 bg-transparent text-sm text-neutral-900 outline-none sm:w-48"
+                  className="w-40 min-w-0 bg-transparent text-sm text-primary outline-none sm:w-48"
                 />
-                <button type="submit" className="h-8 rounded-md bg-ink px-2.5 text-xs font-semibold text-white pointer-coarse:h-9">
+                <button type="submit" className="h-8 rounded-md bg-action px-2.5 text-xs font-semibold text-on-action pointer-coarse:h-9">
                   만들기
                 </button>
-                <button type="button" onClick={() => setMaking(false)} aria-label="새 프로젝트 그만두기" className="grid h-8 w-8 place-items-center rounded-md text-neutral-500 hover:bg-neutral-100">
+                <button type="button" onClick={() => setMaking(false)} aria-label="새 프로젝트 그만두기" className="grid h-8 w-8 place-items-center rounded-md text-tertiary hover:bg-hover">
                   ✕
                 </button>
               </form>
@@ -226,7 +230,7 @@ export default function AddDialog({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
-                className={`flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-white px-3 font-semibold text-neutral-900 ${open ? "border-ink" : "border-neutral-200 hover:border-neutral-400"}`}
+                className={`flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-white px-3 font-semibold text-primary ${open ? "border-selected" : "border-default hover:border-control"}`}
               >
                 {here ? (
                   <>
@@ -234,17 +238,17 @@ export default function AddDialog({
                     <span className="truncate">{nameOf(here)}</span>
                   </>
                 ) : (
-                  <span className="text-neutral-500">{drawers?.length === 0 ? "프로젝트 만들기" : "고르기"}</span>
+                  <span className="text-tertiary">{drawers?.length === 0 ? "프로젝트 만들기" : "고르기"}</span>
                 )}
-                <span aria-hidden className={`text-[10px] text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`}>
+                <span aria-hidden className={`text-[10px] text-tertiary transition-transform ${open ? "rotate-180" : ""}`}>
                   ▼
                 </span>
               </button>
             )}
             {open && (
-              <div className="absolute left-0 top-full z-10 mt-1.5 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg">
+              <div className="absolute left-0 top-full z-10 mt-1.5 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-default bg-white p-1.5 shadow-lg">
                 {(drawers?.length ?? 0) > 5 && (
-                  <input autoFocus aria-label="프로젝트 찾기" value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 찾기" className="mb-1 h-10 w-full rounded-lg bg-neutral-100 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink" />
+                  <input autoFocus aria-label="프로젝트 찾기" value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 찾기" className="mb-1 h-10 w-full rounded-lg bg-surface ring-1 ring-inset ring-control px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus" />
                 )}
                 <ul role="listbox" aria-label="저장할 곳" className="max-h-60 overflow-y-auto">
                   {shown.map((d) => (
@@ -258,12 +262,12 @@ export default function AddDialog({
                           setOpen(false);
                           setError("");
                         }}
-                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm ${d.id === to ? "bg-ink/10 font-semibold text-ink" : "text-neutral-800 hover:bg-neutral-100"}`}
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm ${d.id === to ? "bg-selected font-semibold text-selected" : "text-primary hover:bg-hover"}`}
                       >
                         <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
                         <span className="min-w-0 flex-1 truncate">{nameOf(d)}</span>
-                        {d.sample && <span className="shrink-0 text-xs font-normal text-neutral-500">예시</span>}
-                        {isDone(d) && <span className="shrink-0 text-xs font-normal text-neutral-500">완료</span>}
+                        {d.sample && <span className="shrink-0 text-xs font-normal text-tertiary">예시</span>}
+                        {isDone(d) && <span className="shrink-0 text-xs font-normal text-tertiary">완료</span>}
                         {d.id === to && (
                           <span aria-hidden className="shrink-0">
                             <Icon name="check" />
@@ -272,9 +276,9 @@ export default function AddDialog({
                       </button>
                     </li>
                   ))}
-                  {!shown.length && <li className="px-3 py-2 text-sm text-neutral-500">찾는 프로젝트가 없어요</li>}
+                  {!shown.length && <li className="px-3 py-2 text-sm text-tertiary">찾는 프로젝트가 없어요</li>}
                 </ul>
-                <div className="mx-2 my-1 h-px bg-neutral-100" />
+                <div className="mx-2 my-1 h-px bg-muted" />
                 <button
                   type="button"
                   onClick={() => {
@@ -282,7 +286,7 @@ export default function AddDialog({
                     setMaking(true);
                     setOpen(false);
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold text-ink hover:bg-neutral-100"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold text-link hover:bg-hover"
                 >
                   ＋ 새 프로젝트
                 </button>
@@ -291,7 +295,7 @@ export default function AddDialog({
           </div>
         </div>
 
-        <div role="tablist" aria-label="담을 것" className="mt-5 flex gap-6 border-b border-neutral-200">
+        <div role="tablist" aria-label="담을 것" className="mt-5 flex gap-6 border-b border-default">
           {tabBtn("file", "파일")}
           {tabBtn("link", "링크")}
         </div>
@@ -309,7 +313,7 @@ export default function AddDialog({
                 setOver(false);
                 put(e.dataTransfer.files);
               }}
-              className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 text-sm text-neutral-600 ${touch ? "py-5" : "py-7"} ${over ? "border-ink bg-ink/5" : "border-neutral-300"}`}
+              className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 text-sm text-secondary ${touch ? "py-5" : "py-7"} ${over ? "border-selected bg-selected" : "border-default"}`}
             >
               {touch ? (
                 <div className="flex flex-wrap justify-center gap-2">
@@ -320,7 +324,7 @@ export default function AddDialog({
               ) : (
                 <>
                   <span>이미지나 문서를 여기에 놓으세요</span>
-                  <button type="button" onClick={() => pickFile("add-any")} className="min-h-11 rounded-lg px-3 font-semibold text-neutral-900 underline-offset-4 hover:underline">
+                  <button type="button" onClick={() => pickFile("add-any")} className="min-h-11 rounded-lg px-3 font-semibold text-primary underline-offset-4 hover:underline">
                     파일 선택
                   </button>
                 </>
@@ -333,22 +337,22 @@ export default function AddDialog({
               <ul aria-label="담을 파일" className="mt-3 flex max-h-56 flex-col gap-1 overflow-y-auto">
                 {files.map((f) => (
                   <li key={f.id} className="flex items-center gap-3">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-neutral-100 text-xl text-neutral-500">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-xl text-tertiary">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 고른 파일 미리보기 */}
                       {f.url ? <img src={f.url} alt="" className="h-full w-full object-cover" /> : <Icon name="doc" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-neutral-900">{f.file.name || "찍은 사진"}</span>
-                      <span className="block text-xs text-neutral-500">{kb(f.file.size)}</span>
+                      <span className="block truncate text-sm text-primary">{f.file.name || "찍은 사진"}</span>
+                      <span className="block text-xs text-tertiary">{kb(f.file.size)}</span>
                     </span>
                     {f.stage === "doc" ? (
-                      <span className="shrink-0 px-2 text-xs text-neutral-500">문서</span>
+                      <span className="shrink-0 px-2 text-xs text-tertiary">문서</span>
                     ) : (
                       <select
                         aria-label={`${f.file.name || "찍은 사진"} 자료 구분`}
                         value={f.stage}
                         onChange={(e) => setFiles((now) => now.map((x) => (x.id === f.id ? { ...x, stage: e.target.value as PickStage } : x)))}
-                        className="h-9 shrink-0 cursor-pointer rounded-lg bg-neutral-100 px-2 text-[13px] font-semibold text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11"
+                        className="h-9 shrink-0 cursor-pointer rounded-lg bg-surface ring-1 ring-inset ring-control px-2 text-caption font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11"
                       >
                         {PICK_STAGES.map(([s]) => (
                           <option key={s} value={s}>
@@ -361,7 +365,7 @@ export default function AddDialog({
                       type="button"
                       aria-label={`${f.file.name || "찍은 사진"} 빼기`}
                       onClick={() => setFiles((now) => now.filter((x) => x.id !== f.id))}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-tertiary hover:bg-hover hover:text-secondary"
                     >
                       ✕
                     </button>
@@ -383,7 +387,7 @@ export default function AddDialog({
                 }}
                 placeholder="https://"
                 inputMode="url"
-                className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3.5 text-sm outline-none focus-visible:border-ink"
+                className="h-11 min-w-0 flex-1 rounded-lg border border-default px-3.5 text-sm outline-none focus-visible:border-selected"
               />
               <button
                 type="button"
@@ -402,18 +406,18 @@ export default function AddDialog({
               </button>
             </div>
             {findUrl(url, true) && (
-              <p className="mt-3 flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-neutral-700">
-                <span aria-hidden className="text-neutral-500">
+              <p className="mt-3 flex items-center gap-2 rounded-xl border border-default px-3 py-2.5 text-sm text-secondary">
+                <span aria-hidden className="text-tertiary">
                   <Icon name="link" />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{siteNameOf(findUrl(url, true)!.url)}</span>
-                <span className="shrink-0 text-xs text-neutral-500">레퍼런스</span>
+                <span className="shrink-0 text-xs text-tertiary">레퍼런스</span>
               </p>
             )}
           </>
         )}
 
-        <label htmlFor="add-memo" className="mt-5 text-sm text-neutral-700">
+        <label htmlFor="add-memo" className="mt-5 text-sm text-secondary">
           메모
         </label>
         <input
@@ -422,24 +426,24 @@ export default function AddDialog({
           maxLength={MEMO_MAX}
           onChange={(e) => setMemo(e.target.value)}
           placeholder="한 줄 메모 (선택)"
-          className="mt-2 h-11 rounded-lg border border-neutral-200 px-3.5 text-sm outline-none focus-visible:border-ink"
+          className="mt-2 h-11 rounded-lg border border-default px-3.5 text-sm outline-none focus-visible:border-selected"
         />
 
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
+          <p role="alert" className="mt-3 text-sm text-error">
             {error}
           </p>
         )}
 
         <div className="mt-6 flex items-center gap-2 max-sm:flex-col-reverse max-sm:items-stretch">
-          <button type="button" onClick={() => to && setBring(true)} disabled={!to} className="mr-auto min-h-11 text-[13px] text-neutral-500 underline underline-offset-4 hover:text-neutral-800 max-sm:mx-auto">
+          <button type="button" onClick={() => to && setBring(true)} disabled={!to} title={!to ? "먼저 담을 프로젝트를 골라 주세요" : undefined} className="mr-auto min-h-11 text-caption text-tertiary underline underline-offset-4 hover:text-primary max-sm:mx-auto">
             다른 프로젝트에서 가져오기
           </button>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className={BTN_TEXT}>
               취소
             </button>
-            <button type="button" onClick={() => void save()} disabled={busy} className={`${BTN_MAIN} max-sm:flex-1`}>
+            <button type="button" onClick={() => void save()} disabled={busy} aria-busy={busy} className={`${BTN_MAIN} max-sm:flex-1`}>
               {busy ? "저장하는 중…" : "프로젝트에 저장"}
             </button>
           </div>

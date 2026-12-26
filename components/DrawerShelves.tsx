@@ -204,10 +204,10 @@ function Shelf({
 
   const empty = picks.length === 0;
   const endCls =
-    "flex shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-200/80 text-xs text-neutral-600 hover:bg-neutral-300/80";
+    "flex shrink-0 flex-col items-center justify-center rounded-lg bg-press text-xs text-secondary hover:bg-gray-300/80";
   // ‹ › 점 양옆 (D230): 점과 같은 회색으로 작게, 마우스를 올리면 진하게 · 끝에서는 흐리게 · 폰(마우스 없음)은 밀어서 넘겨서 안 그려요
   const pageArrow =
-    "flex h-6 w-8 items-center justify-center rounded text-base leading-none text-neutral-400 enabled:hover:text-neutral-900 disabled:opacity-30 [@media(hover:none)]:hidden"
+    "flex h-6 w-8 items-center justify-center rounded text-base leading-none text-tertiary enabled:hover:text-primary [@media(hover:none)]:hidden"
 
   return (
     <section id={`shelf-${id}`} className="group/head w-full scroll-mt-4" aria-label={`${name} 프로젝트`}>
@@ -230,7 +230,7 @@ function Shelf({
                   onClick={() => setEditing(true)}
                   aria-label={`${name} 프로젝트 정보 수정`}
                   title="정보 수정"
-                  className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                  className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-tertiary hover:bg-hover hover:text-primary"
                 >
                   <Icon name="edit" />
                 </button>
@@ -255,14 +255,14 @@ function Shelf({
             aria-pressed={showMemo}
             aria-label={showMemo ? `${name} 메모 숨기기` : `${name} 사진에 메모 보이기`}
             onClick={() => onToggleMemo(id, !showMemo)}
-            disabled={empty}
+            disabled={empty} title={empty ? "자료를 담으면 쓸 수 있어요" : undefined}
             className={shelfTool(showMemo)}
           >
             <ToolIcon name={showMemo ? "메모 숨기기" : "메모"} />
             <ToolWord on={showMemo}>{showMemo ? "메모 숨기기" : "메모 보기"}</ToolWord>
           </button>
           <StageFilter {...data} />
-          <button type="button" aria-label={`${name} ${open ? "접기" : "펼치기"}`} onClick={() => onToggle(id, !open)} aria-expanded={open} disabled={empty} className={shelfTool(open)}>
+          <button type="button" aria-label={`${name} ${open ? "접기" : "펼치기"}`} onClick={() => onToggle(id, !open)} aria-expanded={open} disabled={empty} title={empty ? "자료를 담으면 쓸 수 있어요" : undefined} className={shelfTool(open)}>
             <ToolIcon name={open ? "접기" : "펼치기"} />
             <ToolWord on={open}>{open ? "접기" : "펼치기"}</ToolWord>
           </button>
@@ -280,7 +280,7 @@ function Shelf({
         <div className="flex items-stretch" style={{ minHeight: h * 2 + GAP + (h >= 160 ? 28 : 24) }}>
           {canister}
           <FilmStrip attached>
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-3 py-3 text-center text-sm text-neutral-500">
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-3 py-3 text-center text-sm text-tertiary">
               <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} onAllTime={data.whole?.period ? data.whole.onClear : undefined} />
             </div>
           </FilmStrip>
@@ -344,7 +344,7 @@ function Shelf({
                             className={endCls}
                             style={{ width }}
                           >
-                            <span className="text-neutral-500">＋{more}장</span>
+                            <span className="text-tertiary">＋{more}장</span>
                             펼치기 ▾
                           </button>
                         ),
@@ -377,11 +377,11 @@ function Shelf({
                     onClick={() => goPage(i)}
                     className="flex h-6 w-6 items-center justify-center"
                   >
-                    <span className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-neutral-800" : "bg-neutral-300"}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-gray-800" : "bg-gray-300"}`} />
                   </button>
                 ))
               ) : (
-                <p className="px-1 text-center text-xs tabular-nums text-neutral-500">
+                <p className="px-1 text-center text-xs tabular-nums text-tertiary">
                   {page + 1} / {pages}
                 </p>
               )}
@@ -416,14 +416,14 @@ function CountTip({ n }: { n: number }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-describedby="sample-count-tip"
-        className="-my-2 flex h-10 items-center gap-1 rounded px-1 text-sm text-neutral-500 hover:text-neutral-800"
+        className="-my-2 flex h-10 items-center gap-1 rounded px-1 text-sm text-tertiary hover:text-primary"
       >
-        자료 {n}개 <Icon name="info" className="text-neutral-500" />
+        자료 {n}개 <Icon name="info" className="text-tertiary" />
       </button>
       <span
         id="sample-count-tip"
         role="tooltip"
-        className={`${TIP_LG} absolute top-full z-30 mt-1 max-sm:inset-x-0 sm:left-0 sm:w-max sm:max-w-[18rem] text-[13px] leading-relaxed ${open ? "block" : "hidden"}`}
+        className={`${TIP_LG} absolute top-full z-30 mt-1 max-sm:inset-x-0 sm:left-0 sm:w-max sm:max-w-[18rem] text-caption leading-relaxed ${open ? "block" : "hidden"}`}
       >
         지금 보이는 예시에 든 이미지 · 링크 · 문서 수예요.
         <br />
@@ -582,30 +582,30 @@ export default function DrawerShelves({
       {preview ? (
         <div className="relative flex min-w-0 flex-col gap-1">{/* relative: 폰에선 ⓘ 말풍선이 이 칸 폭에 맞춰 펼쳐져요 */}
           <div className="flex flex-wrap items-center">
-            <h2 className="text-lg font-bold text-neutral-900">예시 프로젝트 미리보기</h2>
-            <span aria-hidden className="mx-4 h-3.5 w-px bg-neutral-200" />
+            <h2 className="text-lg font-bold text-primary">예시 프로젝트 미리보기</h2>
+            <span aria-hidden className="mx-4 h-3.5 w-px bg-gray-200" />
             <CountTip n={shownSamplePicks} />
           </div>
-          <p className="text-[13px] text-neutral-500">예시는 내 프로젝트 수에 들어가지 않아요. 마음껏 눌러 보세요.</p>
+          <p className="text-caption text-tertiary">예시는 내 프로젝트 수에 들어가지 않아요. 마음껏 눌러 보세요.</p>
         </div>
       ) : (
       <div className="flex min-w-0 flex-wrap items-center">
-        <h2 className="flex items-baseline gap-1.5 text-lg font-bold text-neutral-900">
-          내 프로젝트<span className="text-sm font-normal text-neutral-500">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
+        <h2 className="flex items-baseline gap-1.5 text-lg font-bold text-primary">
+          내 프로젝트<span className="text-sm font-normal text-tertiary">{statusOn.length ? `${drawers.length} / ${allDrawers.length}` : mineDrawers}</span>
         </h2>
         {/* 전체 자료: 묶음 보기에선 카드 대신 이 버튼으로 (누르면 줄 보기의 [전체]로 가요) · 바탕 없이, 마우스를 올리면 연한 회색 */}
         {(
           <>
-            <span aria-hidden className="mx-4 h-3.5 w-px bg-neutral-200" />
+            <span aria-hidden className="mx-4 h-3.5 w-px bg-gray-200" />
             <button
               type="button"
               onClick={() => {
                 choose("shelves");
                 setTimeout(() => document.getElementById("shelf-all")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
               }}
-              className="-mx-2 h-8 shrink-0 rounded-lg px-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+              className="-mx-2 h-8 shrink-0 rounded-lg px-2 text-sm font-medium text-secondary hover:bg-hover"
             >
-              내 자료 <span className="font-normal text-neutral-500">{minePicks}</span>
+              내 자료 <span className="font-normal text-tertiary">{minePicks}</span>
             </button>
           </>
         )}
@@ -616,7 +616,7 @@ export default function DrawerShelves({
         <button
           type="button"
           onClick={() => setHideAsk("show")}
-          className="ml-6 flex shrink-0 items-center gap-1 rounded px-1 text-[13px] text-neutral-500 hover:text-neutral-900"
+          className="ml-6 flex shrink-0 items-center gap-1 rounded px-1 text-caption text-tertiary hover:text-primary"
         >
           <Icon name={anyHidden ? "eyeOff" : "eye"} /> 예시 표시 설정
         </button>
@@ -641,7 +641,7 @@ export default function DrawerShelves({
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:justify-between">
         <div className="flex items-center gap-2">
           {hasPicks && allDrawers.length > 0 && <StatusFilter drawers={allDrawers} on={statusOn} onChange={setStatusOn} />}
-          {hasPicks && <div className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-1" role="group" aria-label="보기 바꾸기">
+          {hasPicks && <div className="flex items-center gap-0.5 rounded-lg bg-muted p-1" role="group" aria-label="보기 바꾸기">
             {(
               [
                 ["shelves", "[:rows:] 줄 보기"],
@@ -653,14 +653,14 @@ export default function DrawerShelves({
                 type="button"
                 aria-pressed={view === v}
                 onClick={() => choose(v)}
-                className={`h-7 rounded-md px-3 text-sm ${view === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                className={`h-7 rounded-md px-3 text-sm ${view === v ? "bg-white font-semibold text-primary shadow-sm" : "text-secondary hover:text-primary"}`}
               >
                 <IconText>{label}</IconText>
               </button>
             ))}
           </div>}
         </div>
-        {hasPicks && !preview && <span aria-hidden className="mx-1 h-6 w-px bg-neutral-200 max-sm:hidden" />}
+        {hasPicks && !preview && <span aria-hidden className="mx-1 h-6 w-px bg-gray-200 max-sm:hidden" />}
         <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-1.5">
           {/* ＋ 자료 추가하기 (D216): 홈에서도 바로 이미지 · 문서 · 링크 · 캡처를 올리고, 넣을 프로젝트를 골라요 */}
           {hasPicks && !preview && drawers.some((d) => !d.deletedAt) && <MoveMenu />}
@@ -673,8 +673,8 @@ export default function DrawerShelves({
 
   // 🔎 고른 상태의 프로젝트가 하나도 없을 때
   const noneFound = statusOn.length > 0 && drawers.length === 0 && (
-    <div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-4 py-12 text-center">
-      <p className="font-medium text-neutral-800">고른 상태의 프로젝트가 없어요</p>
+    <div role="status" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-default px-4 py-12 text-center">
+      <p className="font-medium text-primary">고른 상태의 프로젝트가 없어요</p>
       <button type="button" onClick={() => setStatusOn([])} className={BTN_SUB}>
         모든 상태 보기
       </button>
@@ -683,7 +683,7 @@ export default function DrawerShelves({
 
   // 예시를 모두 숨겨서 보이는 게 없으면, 할 일을 알려요 (D235) — 줄 보기 · 묶음 보기 같게 (D239)
   const allHiddenNote = shelves.length > 0 && shelves.every((x) => isHidden(x.drawer)) && (
-    <p className="rounded-xl border border-dashed border-neutral-300 px-5 py-10 text-center text-sm text-neutral-500">
+    <p className="rounded-xl border border-dashed border-default px-5 py-10 text-center text-sm text-tertiary">
       예시를 모두 숨겼어요. [＋ 새 프로젝트]로 내 프로젝트를 만들거나, 위의 [예시 표시 설정]에서 다시 보이게 할 수 있어요.
     </p>
   );
@@ -725,7 +725,7 @@ export default function DrawerShelves({
                 onClick={() =>
                   document.getElementById(`shelf-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
                 }
-                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-100"
+                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-default px-3 py-1 text-sm text-secondary hover:bg-hover"
               >
                 <span className="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                 {d.pinnedAt && <span aria-hidden><Icon name="pin" /></span>}
@@ -740,9 +740,9 @@ export default function DrawerShelves({
         <Fragment key={s.id}>
         {s.id === firstSample && !preview && ( // 미리보기 제목이 이미 "예시"라 겹쳐요
           <div id="samples-mine" className="-mb-4 flex scroll-mt-20 items-center gap-3 pt-2">
-            <h2 className="text-base font-bold text-neutral-500">체험 중인 예시</h2>
-            <span className="text-sm text-neutral-500">둘러보기용이에요 · 지워도 괜찮아요</span>
-            <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+            <h2 className="text-base font-bold text-tertiary">체험 중인 예시</h2>
+            <span className="text-sm text-tertiary">둘러보기용이에요 · 지워도 괜찮아요</span>
+            <span aria-hidden className="h-px flex-1 bg-gray-200" />
           </div>
         )}
         <Shelf

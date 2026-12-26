@@ -1,6 +1,6 @@
 "use client";
 import { usePaced } from "./progress";
-import { AUTO_GRID } from "./ui";
+import { AUTO_GRID, chip } from "./ui";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
 // - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가하기 ▾]
@@ -37,6 +37,7 @@ export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 export function StageBar({
   drawerId,
   stage,
+  main,
   counts,
   onStage,
   onDocLink,
@@ -44,6 +45,7 @@ export function StageBar({
 }: {
   drawerId: string;
   stage: StageFilter;
+  main?: boolean; // 내 프로젝트에서는 [추가하기]가 핵심, 예시에서는 [내 프로젝트 만들기]가 핵심 (D332)
   counts: Record<StageFilter, number>;
   onStage: (s: StageFilter) => void;
   onDocLink?: (url: string, name: string) => Promise<boolean>; // 🔗 문서 링크 (D60)
@@ -65,18 +67,18 @@ export function StageBar({
             type="button"
             aria-pressed={stage === k}
             onClick={() => onStage(k)}
-            className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? "bg-white font-semibold text-ink ring-1 ring-ink" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
+            className={chip(stage === k)}
           >
             <IconText>{label}</IconText>
-            <span className={`ml-1 text-xs text-neutral-600`}>{counts[k]}</span>
+            <span className={`ml-1 text-xs text-secondary`}>{counts[k]}</span>
           </button>
         ))}
       </div>
       <span className="ml-auto flex items-center">{children}</span>
-      <AddMenu key={stage} drawerId={drawerId} stage={stage} bar />
+      <AddMenu key={stage} drawerId={drawerId} stage={stage} bar main={main} />
       {stage === "doc" && onDocLink && (
         <form
-          className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-neutral-200 bg-white p-2"
+          className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-default bg-white p-2"
           onSubmit={(e) => {
             e.preventDefault();
             void onDocLink(link, linkName).then((ok) => {
@@ -93,7 +95,7 @@ export function StageBar({
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="Google 문서 · 시트 · 슬라이드 · 드라이브 · 오피스 · 노션 주소"
-            className="min-w-0 flex-[2_1_14rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
+            className="min-w-0 flex-[2_1_14rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none focus:border-strong sm:text-sm"
           />
           <input
             aria-label="문서 이름"
@@ -101,9 +103,9 @@ export function StageBar({
             maxLength={100}
             onChange={(e) => setLinkName(e.target.value)}
             placeholder="이름 (예: 견적서 v2)"
-            className="min-w-0 flex-[1_1_8rem] rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-base outline-none focus:border-neutral-900 sm:text-sm"
+            className="min-w-0 flex-[1_1_8rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none focus:border-strong sm:text-sm"
           />
-          <button type="submit" disabled={!link.trim()} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white disabled:opacity-40">
+          <button type="submit" disabled={!link.trim()} title={!link.trim() ? "링크를 넣으면 추가할 수 있어요" : undefined} className="rounded-lg bg-action px-3 py-1.5 text-sm text-on-action">
             링크 추가
           </button>
         </form>
@@ -231,9 +233,9 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
           onChange={(e) => setText(e.target.value)}
           onBlur={() => setEditing(false)}
           placeholder="주제 제목 (비우면 주제 없음)"
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-2 py-1 text-base font-semibold outline-none focus:border-neutral-900 sm:text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-control px-2 py-1 text-base font-semibold outline-none focus:border-strong sm:text-sm"
         />
-        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="rounded-lg bg-ink px-3 py-1 text-sm text-white">
+        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="rounded-lg bg-action px-3 py-1 text-sm text-on-action">
           저장
         </button>
       </form>
@@ -242,8 +244,8 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
   return (
     <h2 className="group/title flex items-center gap-2 font-semibold">
       <span aria-hidden><Icon name="pin" /></span>
-      {topic || <span className="font-normal text-neutral-500">주제 없음</span>}
-      <span className="text-sm font-normal text-neutral-500">{count}</span>
+      {topic || <span className="font-normal text-tertiary">주제 없음</span>}
+      <span className="text-sm font-normal text-tertiary">{count}</span>
       <button
         type="button"
         onClick={() => {
@@ -252,7 +254,7 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
         }}
         aria-label={topic ? `${topic} 묶음 이름 바꾸기` : "주제 이름 붙이기"}
         title={topic ? "묶음 이름을 한 번에 바꿔요" : "이 사진들에 주제 이름을 붙여요"}
-        className="rounded-full px-1.5 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100"
+        className="rounded-full px-1.5 text-sm text-tertiary hover:bg-hover hover:text-primary sm:opacity-0 sm:group-hover/title:opacity-100 sm:focus-visible:opacity-100"
       >
         <Icon name="edit" />
       </button>
@@ -298,7 +300,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
     // 🧩 묶음이 모두 작으면 사진 크기만큼만 — 넓은 화면에서 옆으로 나란히 (사용자 2026-12-22, D299)
     <div ref={box} className={side ? "flex flex-wrap gap-4" : "flex flex-col gap-4"}>
       {keys.length === 1 && keys[0] === "" && (
-        <p className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-500">
+        <p className="w-full rounded-xl border border-default bg-white px-4 py-3 text-sm text-tertiary">
           <Icon name="bulb" /> [⋮] <Icon name="next" /> <b><Icon name="infoItalic" /> 자료 정보</b>에서 주제를 붙이면 주제별로 묶여요
         </p>
       )}
@@ -306,10 +308,10 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
         <section
           key={k || "_none"}
           style={side ? flexOf(groups.get(k)!) : undefined}
-          className={`flex min-w-0 max-w-full flex-col gap-3 rounded-2xl border border-neutral-200 ${PAPER} p-3 shadow-sm sm:p-4`}
+          className={`flex min-w-0 max-w-full flex-col gap-3 rounded-2xl border border-default ${PAPER} p-3 shadow-sm sm:p-4`}
         >
-          <div className="flex items-center gap-2 border-b border-dashed border-neutral-300 pb-2">
-            <span className="font-mono text-xs text-neutral-500 tabular-nums" aria-hidden>
+          <div className="flex items-center gap-2 border-b border-dashed border-default pb-2">
+            <span className="font-mono text-xs text-tertiary tabular-nums" aria-hidden>
               {k ? String(i + 1).padStart(2, "0") : "—"}
             </span>
             <TopicTitle drawerId={drawerId} topic={k} count={groups.get(k)!.length} />
@@ -322,7 +324,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
 }
 
 /** ✏️ 노트에서 바로 고치기 (D182): 누르면 자료 정보(종류 · 작업 · 시간) 창 */
-const EDITABLE = "rounded-md outline-none transition hover:bg-neutral-900/5 hover:ring-1 hover:ring-neutral-300 focus-visible:ring-2 focus-visible:ring-neutral-900";
+const EDITABLE = "rounded-md outline-none transition hover:bg-inverse/5 hover:ring-1 hover:ring-default focus-visible:ring-2 focus-visible:ring-focus";
 function InfoButton({ pick, label, className = "", children }: { pick: Pick; label: string; className?: string; children: React.ReactNode }) {
   const info = usePickInfo();
   return (
@@ -346,7 +348,7 @@ function TaskChip({ task, pick }: { task?: PlanTask; pick?: Pick }) {
       <span className="truncate">{task.name}</span>
     </span>
   ) : (
-    <span className="text-xs text-neutral-500">작업명 미지정</span>
+    <span className="text-xs text-tertiary">작업명 미지정</span>
   );
 }
 
@@ -357,23 +359,23 @@ function StageCard({ pick, task, onView }: { pick: Pick; task?: PlanTask; onView
     openPick(pick, onView);
   };
   return (
-    <article data-pick-id={pick.id} className="group/tile relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white" {...menuHandlers(openMenu, pick)}>
-      <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="block aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+    <article data-pick-id={pick.id} className="group/tile relative flex flex-col overflow-hidden rounded-xl border border-default bg-white" {...menuHandlers(openMenu, pick)}>
+      <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="block aspect-[4/3] w-full overflow-hidden bg-muted">
         {src ? (
           // 사진 전체가 보이게 — 잘리지 않게 (사용자 2026-12-22, D300)
           // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
           <img src={src} alt="" className="h-full w-full object-contain transition-transform group-hover/tile:scale-[1.02]" />
         ) : (
-          <span className="flex h-full items-center justify-center text-sm text-neutral-500">{pickLabel(pick)}</span>
+          <span className="flex h-full items-center justify-center text-sm text-tertiary">{pickLabel(pick)}</span>
         )}
       </button>
       <div className="flex flex-col gap-1 p-2.5">
         <TaskChip task={task} />
-        <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-[11px] whitespace-nowrap text-neutral-600 tabular-nums sm:text-xs">
+        <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-xs whitespace-nowrap text-secondary tabular-nums">
           <Icon name="clock" /> {stampShort(stampOf(pick))}
         </time>
-        {!!pick.changes?.length && <p className="text-xs text-neutral-500"><Icon name="write" /> 변경 사항 {pick.changes.length}개</p>}
-        {pick.memo && <More className="hang text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</More>}
+        {!!pick.changes?.length && <p className="text-xs text-tertiary"><Icon name="write" /> 변경 사항 {pick.changes.length}개</p>}
+        {pick.memo && <More className="hang text-xs text-secondary"><Lead icon="memo" />{pick.memo}</More>}
       </div>
       <PickMenuButton pick={pick} className="hover-dots absolute top-1.5 right-1.5 h-7 w-7 text-sm" />
     </article>
@@ -428,11 +430,11 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
     setEditing(null);
   };
   const row = "flex min-h-7 items-start gap-2";
-  const num = "w-5 shrink-0 text-right font-mono text-xs leading-7 text-neutral-500 tabular-nums";
+  const num = "w-5 shrink-0 text-right font-mono text-xs leading-7 text-tertiary tabular-nums";
   return (
     <section aria-label={title} className="flex flex-col">
-      <p className="text-xs leading-7 font-semibold text-neutral-500">
-        <Icon name="write" /> {title} <span className="font-normal text-neutral-500">{lines.length}</span>
+      <p className="text-xs leading-7 font-semibold text-tertiary">
+        <Icon name="write" /> {title} <span className="font-normal text-tertiary">{lines.length}</span>
       </p>
       <div style={RULED}>
         <ol>
@@ -461,7 +463,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
                     setEditText(l);
                   }}
                   title="눌러서 수정"
-                  className="min-w-0 flex-1 text-left text-sm leading-7 break-words hover:text-neutral-500"
+                  className="min-w-0 flex-1 text-left text-sm leading-7 break-words hover:text-tertiary"
                 >
                   {l}
                 </button>
@@ -470,7 +472,7 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
                 type="button"
                 aria-label={`${i + 1}번째 변경 사항 삭제`}
                 onClick={() => drop(i)}
-                className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-neutral-900 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
+                className="shrink-0 px-1 text-xs leading-7 text-tertiary hover:text-primary sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
               >
                 ✕
               </button>
@@ -487,14 +489,14 @@ export function ChangeList({ pick, title, hint = "예: 로고 크기 120% → 10
               setDraft("");
             }}
           >
-            <span className={`${num} text-neutral-300`}>{lines.length + 1}.</span>
+            <span className={`${num} text-tertiary`}>{lines.length + 1}.</span>
             <input
               aria-label="변경 사항 한 줄 추가"
               value={draft}
               maxLength={CHANGE_LEN}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : hint}
-              className="h-7 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:text-sm"
+              className="h-7 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tertiary sm:text-sm"
             />
           </form>
         )}
@@ -527,11 +529,11 @@ function NoteSpread({
     <article
       data-note-id={pick.id}
       data-pick-id={pick.id}
-      className={`group/tile relative grid overflow-hidden rounded-2xl border border-neutral-200 ${PAPER} shadow-sm min-[600px]:grid-cols-2`}
+      className={`group/tile relative grid overflow-hidden rounded-2xl border border-default ${PAPER} shadow-sm min-[600px]:grid-cols-2`}
       {...menuHandlers(openMenu, pick)}
     >
       {/* 왼쪽 쪽: 그림 — 크기·비율이 달라도 종이 안에 다 보이게 */}
-      <div className="relative flex flex-col border-b border-neutral-200 px-5 pt-7 pb-6 min-[600px]:border-r min-[600px]:border-b-0 sm:px-7 min-[600px]:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
+      <div className="relative flex flex-col border-b border-default px-5 pt-7 pb-6 min-[600px]:border-r min-[600px]:border-b-0 sm:px-7 min-[600px]:shadow-[inset_-16px_0_18px_-18px_rgba(0,0,0,0.25)]">
         {src ? (
           <div className="flex h-56 w-full items-center justify-center sm:h-72 lg:h-[26rem]">
             {/* 🩹 테이프는 사진 윗변에 걸쳐요 — 사진 크기 · 비율이 달라도 늘 같은 자리. 붙이고 뗄 수 있어요 (사용자 2026-12-21, D289) */}
@@ -546,7 +548,7 @@ function NoteSpread({
                   aria-label="테이프 붙이기"
                   title="테이프 붙이기"
                   onClick={() => void setPickTape(pick.id, true)}
-                  className={`${TAPE} rounded-[2px] border border-dashed border-amber-500/60 bg-amber-100/30 opacity-0 transition-opacity focus-visible:opacity-100 active:opacity-100 [@media(hover:hover)]:hover:opacity-100`}
+                  className={`${TAPE} rounded-[2px] border border-dashed border-yellow-500/60 bg-yellow-100/30 opacity-0 transition-opacity focus-visible:opacity-100 active:opacity-100 [@media(hover:hover)]:hover:opacity-100`}
                 />
               ) : (
                 <NoteDecor
@@ -563,7 +565,7 @@ function NoteSpread({
           </div>
         ) : (
           <button type="button" onClick={open} aria-label={`${pickLabel(pick)} 크게 보기`} className="flex h-56 w-full items-center justify-center sm:h-72 lg:h-[26rem]">
-            <span className="text-sm text-neutral-500">{pickLabel(pick)}</span>
+            <span className="text-sm text-tertiary">{pickLabel(pick)}</span>
           </button>
         )}
       </div>
@@ -575,7 +577,7 @@ function NoteSpread({
         <ChangeList pick={pick} title={changesTitle} hint="이전 시안과 달라진 점 (Enter)" />
         <MemoLine pick={pick} />
         <InfoButton pick={pick} label={`시간 수정: ${stampText(stampOf(pick))}`} className="-ml-1 mt-1 w-fit px-1 py-0.5 text-left">
-          <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-xs whitespace-nowrap text-neutral-500 tabular-nums">
+          <time dateTime={stampOf(pick)} title={stampText(stampOf(pick))} className="text-xs whitespace-nowrap text-tertiary tabular-nums">
             <Icon name="clock" /> {stampShort(stampOf(pick))}
             {pick.width && pick.height ? ` · ${pick.width} × ${pick.height}` : pick.fileName ? ` · ${pick.fileName}` : ""}
           </time>
@@ -596,7 +598,7 @@ function MemoLine({ pick }: { pick: Pick }) {
       onClick={() => edit(pick)}
       title="눌러서 수정"
       aria-label={pick.memo ? `메모 수정: ${pick.memo}` : "메모 쓰기"}
-      className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-neutral-600" : "text-neutral-500"}`}
+      className={`${EDITABLE} -ml-1 mt-1 w-fit px-1 py-0.5 text-left text-xs ${pick.memo ? "text-secondary" : "text-tertiary"}`}
     >
       {pick.memo ? <><Icon name="memo" /> {pick.memo}</> : "＋ 메모 쓰기 · 작업 중 기억할 내용"}
     </button>
@@ -813,8 +815,8 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
         }}
         onPointerCancel={() => (start.current = null)}
       >
-        {count > 2 && <div aria-hidden className="absolute inset-x-6 top-4 -bottom-4 rounded-2xl border border-neutral-200 bg-[#e9e5db]" />}
-        {count > 1 && <div aria-hidden className="absolute inset-x-3 top-2 -bottom-2 rounded-2xl border border-neutral-200 bg-[#f1eee6]" />}
+        {count > 2 && <div aria-hidden className="absolute inset-x-6 top-4 -bottom-4 rounded-2xl border border-default bg-[#e9e5db]" />}
+        {count > 1 && <div aria-hidden className="absolute inset-x-3 top-2 -bottom-2 rounded-2xl border border-default bg-[#f1eee6]" />}
         <div ref={page} key={index} className={`relative ${dir === "next" ? "page-next" : dir === "prev" ? "page-prev" : ""}`}>
           {children}
         </div>
@@ -824,27 +826,27 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
         <nav aria-label="노트 넘기기" className="relative mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
           <button
             type="button"
-            disabled={index === 0}
+            disabled={index === 0} title={index === 0 ? "첫 장이에요" : undefined}
             onClick={() => onGo(index - 1)}
-            className="rounded-full px-3 py-1.5 text-neutral-700 hover:bg-neutral-200/60 disabled:opacity-30 disabled:hover:bg-transparent"
+            className="rounded-full px-3 py-1.5 text-secondary hover:bg-press"
           >
             ‹ 이전 장
           </button>
-          <span className="min-w-12 text-center text-neutral-500 tabular-nums" aria-live="polite">
+          <span className="min-w-12 text-center text-tertiary tabular-nums" aria-live="polite">
             {index + 1} / {count}
           </span>
           <button
             type="button"
-            disabled={index === count - 1}
+            disabled={index === count - 1} title={index === count - 1 ? "마지막 장이에요" : undefined}
             onClick={() => onGo(index + 1)}
-            className="rounded-full px-3 py-1.5 text-neutral-700 hover:bg-neutral-200/60 disabled:opacity-30 disabled:hover:bg-transparent"
+            className="rounded-full px-3 py-1.5 text-secondary hover:bg-press"
           >
             다음 장 ›
           </button>
           {/* 📖 넘김 방식 고르기 (D291 → D301): 폰에서도 골라요. 좁은 폰은 아래 줄 가운데, 넓으면 오른쪽 */}
-          <div role="group" aria-label="노트 넘김 방식" className="flex w-full items-center justify-center gap-1.5 text-xs text-neutral-500 min-[600px]:absolute min-[600px]:right-0 min-[600px]:w-auto">
+          <div role="group" aria-label="노트 넘김 방식" className="flex w-full items-center justify-center gap-1.5 text-xs text-tertiary min-[600px]:absolute min-[600px]:right-0 min-[600px]:w-auto">
             <Icon name="read" />
-            <div className="flex gap-0.5 rounded-full bg-neutral-100 p-0.5">
+            <div className="flex gap-0.5 rounded-full bg-muted p-0.5">
               {(
                 [
                   ["soft", "부드럽게"],
@@ -856,7 +858,7 @@ function FlipBook({ count, index, dir, onGo: goTo, children }: { count: number; 
                   type="button"
                   aria-pressed={flip === k}
                   onClick={() => setFlip(k)}
-                  className={`rounded-full px-3 py-1 ${flip === k ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                  className={`rounded-full px-3 py-1 ${flip === k ? "bg-white font-medium text-primary shadow-sm" : "text-secondary hover:text-primary"}`}
                 >
                   {label}
                 </button>
@@ -907,17 +909,17 @@ const sideOl = (n: number) =>
     n > 1 ? "2xl:grid 2xl:grid-cols-2 2xl:content-start 2xl:items-start" : "2xl:items-center"
   }`;
 const SIDE_LI = "flex items-center gap-2 xl:flex-col";
-const SIDE_ARROW = "text-neutral-300 xl:rotate-90 2xl:hidden";
+const SIDE_ARROW = "text-faint xl:rotate-90 2xl:hidden";
 const SIDE_HEAD = "xl:max-w-[1272px] 2xl:max-w-[1408px]";
 
 function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask[]; labels: Map<string, string>; onView: (p: Pick) => void }) {
   const { cur, index, dir, go } = usePages(ps, ps[ps.length - 1]);
   const at = stampOf(cur);
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
+    <section className="flex flex-col gap-3 rounded-2xl border border-default bg-page/60 p-3 pb-4 sm:p-4" aria-label={`${dayLabel(at)} 시안`}>
       <header className={`mx-auto flex w-full max-w-[1120px] items-center gap-2 ${ps.length > 1 ? SIDE_HEAD : ""}`}>
         <h2 className="font-semibold"><Icon name="cal" /> {dayLabel(at)}</h2>
-        <span className="text-sm text-neutral-500">시안 {ps.length}개</span>
+        <span className="text-sm text-tertiary">시안 {ps.length}개</span>
       </header>
       <div className={ps.length > 1 ? SIDE_WRAP : "contents"}>
       {ps.length > 1 && (
@@ -953,7 +955,7 @@ function ConfirmDay({ ps, tasks, labels, onView }: { ps: Pick[]; tasks: PlanTask
             <>
               <TaskChip task={tasks.find((t) => t.id === cur.taskId)} pick={cur} />
               <InfoButton pick={cur} label={`종류 수정: ${labels.get(cur.id) ?? "시안"}`} className="rounded-full">
-                <span className="block rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"><Icon name="ok" /> {labels.get(cur.id)}</span>
+                <span className="block rounded-full border border-default px-2 py-0.5 text-xs text-secondary"><Icon name="ok" /> {labels.get(cur.id)}</span>
               </InfoButton>
             </>
           }
@@ -979,7 +981,7 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
   const dayList = [...days.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="보기 모양" className="flex gap-0.5 self-end rounded-full bg-neutral-100 p-0.5 text-xs">
+      <div role="group" aria-label="보기 모양" className="flex gap-0.5 self-end rounded-full bg-muted p-0.5 text-xs">
         {(
           [
             ["note", "[:read:] 노트"],
@@ -991,7 +993,7 @@ export function ConfirmNotes({ drawerId, picks, tasks, onView }: { drawerId: str
             type="button"
             aria-pressed={mode === k}
             onClick={() => setMode(k)}
-            className={`rounded-full px-3 py-1 ${mode === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+            className={`rounded-full px-3 py-1 ${mode === k ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`}
           >
             <IconText>{label}</IconText>
           </button>
@@ -1049,13 +1051,13 @@ const SECTION_MAX = 12; // 최종본 · 컨펌 칸에 보일 장 수 [가정] D5
 export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: Pick[]; onMore: () => void }) {
   const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
   return (
-    <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+    <div className="flex items-center gap-2 border-b border-default pb-2">
       <h2 className="font-semibold">
         <Icon name={icon} /> {name}
       </h2>
-      <span className="text-sm text-neutral-500">{picks.length}</span>
+      <span className="text-sm text-tertiary">{picks.length}</span>
       <SelectGroup list={picks} />
-      <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+      <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-tertiary hover:bg-hover hover:text-primary">
         {name}만 보기 <Icon name="next" />
       </button>
     </div>
@@ -1101,7 +1103,7 @@ export function StageSection({
       <StageHead stage={stage} picks={picks} onMore={onMore} />
       <JustifiedGroup picks={shown} onView={onView} labelOf={(p) => labels.get(p.id)} highlight={highlight} />
       {picks.length > SECTION_MAX && (
-        <button type="button" onClick={onMore} className="self-center rounded-full px-3 py-1 text-sm text-neutral-500 hover:bg-neutral-100">
+        <button type="button" onClick={onMore} className="self-center rounded-full px-3 py-1 text-sm text-tertiary hover:bg-hover">
           ＋ {picks.length - SECTION_MAX}장 더 보기
         </button>
       )}
@@ -1121,19 +1123,19 @@ function VersionTab({ pick, label, latest, selected, onSelect }: { pick: Pick; l
       aria-label={`${label}${pick.approved ? " 확정본" : latest ? " 최신" : ""} 보기`}
       onClick={onSelect}
       className={`relative block h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-white transition sm:h-24 sm:w-32 ${
-        selected ? "ring-2 ring-neutral-900 ring-offset-2" : "opacity-70 ring-1 ring-neutral-200 hover:opacity-100"
+        selected ? "ring-2 ring-strong ring-offset-2" : "opacity-70 ring-1 ring-subtle hover:opacity-100"
       }`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
         <img src={src} alt="" className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full items-center justify-center text-xs text-neutral-500">{pickLabel(pick)}</span>
+        <span className="flex h-full items-center justify-center text-xs text-tertiary">{pickLabel(pick)}</span>
       )}
       <span className="absolute top-1 left-1 flex gap-1">
-        <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-[11px] font-bold text-neutral-900 shadow-sm">{label}</span>
-        {pick.approved && <span className="rounded-full bg-[#FFF3C4] px-1.5 py-0.5 text-[11px] text-[#6B4A00] shadow-sm"><Icon name="starOn" /></span>}
-        {latest && !pick.approved && <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] text-white shadow-sm">최신</span>}
+        <span className="rounded-full bg-white/95 px-1.5 py-0.5 text-xs font-bold text-primary shadow-sm">{label}</span>
+        {pick.approved && <span className="rounded-full bg-yellow-100 px-1.5 py-0.5 text-xs text-warning shadow-sm"><Icon name="starOn" /></span>}
+        {latest && !pick.approved && <span className="rounded-full bg-state-done px-1.5 py-0.5 text-xs text-white shadow-sm">최신</span>}
       </span>
     </button>
   );
@@ -1145,9 +1147,9 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
     <>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
-        className="ml-auto shrink-0 rounded-lg bg-ink px-3 py-1 text-xs font-medium text-white hover:bg-ink-soft disabled:opacity-50"
+        className="ml-auto shrink-0 rounded-lg bg-action px-3 py-1 text-xs font-medium text-on-action hover:bg-action-hover"
       >
         {busy ? "담는 중…" : "＋ 새 버전 추가"}
       </button>
@@ -1192,7 +1194,7 @@ function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void 
         type="button"
         onClick={() => onSet(true)}
         aria-label="이 버전을 확정본으로"
-        className="inline-flex h-6 items-center gap-1 rounded-full border border-neutral-300 px-2 text-xs font-medium leading-none text-neutral-500 hover:border-[#F5B91F] hover:bg-[#FFF8E6] hover:text-[#7A5A00]"
+        className="inline-flex h-6 items-center gap-1 rounded-full border border-default px-2 text-xs font-medium leading-none text-tertiary hover:border-yellow-500 hover:bg-warning hover:text-warning"
       >
         <Icon name="star" /> 확정하기
       </button>
@@ -1206,7 +1208,7 @@ function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void 
         aria-expanded={open}
         aria-label="확정본 메뉴"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-6 items-center gap-1 rounded-full border border-[#F5D774] bg-[#FFF3C4] px-2 text-xs font-semibold leading-none text-[#6B4A00]"
+        className="inline-flex h-6 items-center gap-1 rounded-full border border-yellow-500 bg-yellow-100 px-2 text-xs font-semibold leading-none text-warning"
       >
         <Icon name="starOn" /> 확정본
         <span className={`flex items-center transition-opacity ${open ? "opacity-100" : "opacity-0 group-hover/approve:opacity-100 group-focus-within/approve:opacity-100 pointer-coarse:opacity-100"}`}>
@@ -1214,7 +1216,7 @@ function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void 
         </span>
       </button>
       {open && (
-        <span role="menu" aria-label="확정본 메뉴" className="absolute left-0 top-full z-20 mt-1 w-max rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+        <span role="menu" aria-label="확정본 메뉴" className="absolute left-0 top-full z-20 mt-1 w-max rounded-menu border border-default bg-surface p-1 shadow-md">
           <button
             type="button"
             role="menuitem"
@@ -1222,7 +1224,7 @@ function ApproveBadge({ on, onSet }: { on: boolean; onSet: (v: boolean) => void 
               setOpen(false);
               onSet(false);
             }}
-            className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-100"
+            className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm text-secondary hover:bg-hover"
           >
             <Icon name="star" /> 확정 취소
           </button>
@@ -1252,13 +1254,13 @@ function FinalGroup({
   const { cur, index, dir, go } = usePages(ps, ps.find((p) => p.approved) ?? ps[ps.length - 1]);
   const n = index + 1;
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 pb-4 sm:p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-default bg-page/60 p-3 pb-4 sm:p-4">
       {/* 제목 줄도 노트와 같은 너비로 가운데 — 넓은 화면에서 [＋ 새 버전 추가]만 멀리 떨어지지 않게 (D298 보완) */}
       <header className={`mx-auto flex w-full max-w-[1120px] items-center gap-2 ${SIDE_HEAD}`}>
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: task ? colorOf(task.color) : "#d4d4d4" }} aria-hidden />
-        <h2 className="truncate font-semibold">{title || <span className="font-normal text-neutral-500">작업명 미지정</span>}</h2>
-        {product && task && <span className="shrink-0 truncate text-sm text-neutral-500">{task.name}</span>}
-        <span className="shrink-0 text-sm text-neutral-500">버전 {ps.length}개</span>
+        <h2 className="truncate font-semibold">{title || <span className="font-normal text-tertiary">작업명 미지정</span>}</h2>
+        {product && task && <span className="shrink-0 truncate text-sm text-tertiary">{task.name}</span>}
+        <span className="shrink-0 text-sm text-tertiary">버전 {ps.length}개</span>
         <UploadVersion busy={busy} onFiles={onUpload} />
       </header>
       <div className={SIDE_WRAP}>
@@ -1294,7 +1296,7 @@ function FinalGroup({
           <>
             <span className="text-lg font-bold">{cur.verName ? `${cur.verName} ` : ""}v{n}</span>
             <ApproveBadge key={cur.id} on={!!cur.approved} onSet={(v) => void setApproved([cur.id], v)} />
-            {n === ps.length && !cur.approved && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs text-white">최신</span>}
+            {n === ps.length && !cur.approved && <span className="rounded-full bg-state-done px-2 py-0.5 text-xs text-white">최신</span>}
             <TaskChip task={task} pick={cur} />
           </>
         }

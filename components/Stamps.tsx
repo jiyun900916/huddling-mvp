@@ -84,7 +84,7 @@ function SizeLine({ label, size, on, off, tabIndex, onPick, onSet }: { label: st
             }}
             onKeyUp={drop}
             onBlur={drop}
-            className={`h-20 w-6 cursor-pointer touch-none ${on ? "accent-sky-500" : "accent-neutral-400"}`}
+            className={`h-20 w-6 cursor-pointer touch-none ${on ? "accent-blue-600" : "accent-gray-400"}`}
             style={{ writingMode: "vertical-lr", direction: "rtl" }}
           />
         </>
@@ -96,7 +96,7 @@ function SizeLine({ label, size, on, off, tabIndex, onPick, onSet }: { label: st
         aria-pressed={on}
         title={`${size}`}
         onClick={onPick}
-        className={`w-full rounded-md text-xs ${off ? "h-9" : "h-7"} ${on ? "bg-sky-500 font-semibold text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
+        className={`w-full rounded-md text-xs ${off ? "h-9" : "h-7"} ${on ? "bg-blue-600 font-semibold text-white" : "bg-surface ring-1 ring-inset ring-default text-secondary hover:bg-hover"}`}
       >
         {label}
       </button>
@@ -108,7 +108,7 @@ function SizeLine({ label, size, on, off, tabIndex, onPick, onSet }: { label: st
 function SizeBar({ value, tabIndex, onChange }: { value: StampStyle; tabIndex: number; onChange: (s: StampStyle) => void }) {
   const off = !!value.noBar;
   return (
-    <div className={`flex shrink-0 flex-col justify-center gap-1 border-l border-neutral-200 pl-2 ${off ? "max-sm:flex-row max-sm:items-center max-sm:justify-between max-sm:border-l-0 max-sm:border-t max-sm:pl-0 max-sm:pt-1.5" : ""}`} role="group" aria-label="도장 크기">
+    <div className={`flex shrink-0 flex-col justify-center gap-1 border-l border-default pl-2 ${off ? "max-sm:flex-row max-sm:items-center max-sm:justify-between max-sm:border-l-0 max-sm:border-t max-sm:pl-0 max-sm:pt-1.5" : ""}`} role="group" aria-label="도장 크기">
       <div className="flex gap-1">
         {SIZE_NAMES.map((label, i) => (
           <SizeLine
@@ -130,7 +130,7 @@ function SizeBar({ value, tabIndex, onChange }: { value: StampStyle; tabIndex: n
         aria-label="크기 막대 보기"
         tabIndex={tabIndex}
         onClick={() => onChange({ ...value, noBar: !off })}
-        className="h-6 whitespace-nowrap rounded-md px-1 text-[11px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+        className="h-6 whitespace-nowrap rounded-md px-1 text-xs text-tertiary hover:bg-hover hover:text-primary"
       >
         {off ? "크기 조절 켜기" : "크기 조절 끄기"}
       </button>
@@ -141,7 +141,7 @@ function SizeBar({ value, tabIndex, onChange }: { value: StampStyle; tabIndex: n
 /** 도장 테두리 모양 고르기 (D92): 원 · 네모 · 둥근 네모 · 별 · 하트 · 육각 · 팔각 */
 export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: boolean; value?: StampFrame; tabIndex?: number; onPick: (f: StampFrame) => void }) {
   return (
-    <div className="flex max-w-full flex-wrap items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="도장 모양">
+    <div className="flex max-w-full flex-wrap items-center rounded-lg bg-muted p-0.5" role="group" aria-label="도장 모양">
       {/* 투표 점은 글자가 없어서 [테두리 없음]도 없어요 */}
       {STAMP_FRAMES.filter((f) => f.d || !dot).map((f) => (
         <button
@@ -152,7 +152,7 @@ export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: b
           title={f.label}
           aria-pressed={value === f.id}
           onClick={() => onPick(f.id)}
-          className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-md ${value === f.id ? "bg-white text-primary shadow-sm" : "text-secondary hover:text-primary"}`}
         >
           <svg viewBox="0 0 100 100" className="h-[18px] w-[18px] overflow-visible" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" aria-hidden>
             {f.d ? (
@@ -161,7 +161,7 @@ export function FramePick({ value = "circle", dot, tabIndex, onPick }: { dot?: b
               // ⊘ 없음 표시: [색 없음] 칸처럼 빨간 사선
               <>
                 <circle cx="50" cy="50" r="45" />
-                <path d="M18 82L82 18" className="stroke-red-500" strokeWidth="11" />
+                <path d="M18 82L82 18" className="stroke-state-urgent" strokeWidth="11" />
               </>
             )}
           </svg>
@@ -226,7 +226,7 @@ export function StampBar({
     onChange({ ...value, text: cut(value.text.slice(0, at) + ch + value.text.slice(end)) });
     requestAnimationFrame(() => el?.setSelectionRange(at + ch.length, at + ch.length));
   };
-  const tile = (on: boolean) => `flex h-11 w-11 items-center justify-center rounded-lg p-1 max-sm:h-10 max-sm:w-10 ${on ? "bg-sky-50 ring-2 ring-sky-500" : "hover:bg-neutral-100"}`;
+  const tile = (on: boolean) => `flex h-11 w-11 items-center justify-center rounded-lg p-1 max-sm:h-10 max-sm:w-10 ${on ? "bg-info ring-2 ring-blue-600" : "hover:bg-hover"}`;
   const row = (rubber: boolean) => (
     <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label={rubber ? "결재 도장" : "반응 도장"}>
       {STAMPS.filter((s) => !!s.rubber === rubber && s.name !== "st-own").map((s) => (
@@ -244,7 +244,7 @@ export function StampBar({
   );
   const mode = (
     <div className="flex items-center gap-2">
-      <div className="flex shrink-0 rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="찍기 · 지우기">
+      <div className="flex shrink-0 rounded-lg bg-muted p-0.5" role="group" aria-label="찍기 · 지우기">
         {([[false, "＋ 찍기"], [true, "− 지우기"]] as const).map(([on, label]) => (
           <button
             key={label}
@@ -252,13 +252,13 @@ export function StampBar({
             tabIndex={tabIndex}
             aria-pressed={wipe === on}
             onClick={() => onWipe(on)}
-            className={`h-7 whitespace-nowrap rounded-md px-2.5 text-xs ${wipe === on ? `bg-white font-semibold shadow-sm text-neutral-900` : "text-neutral-600 hover:text-neutral-900"}`}
+            className={`h-7 whitespace-nowrap rounded-md px-2.5 text-xs ${wipe === on ? `bg-white font-semibold shadow-sm text-primary` : "text-secondary hover:text-primary"}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {wipe && <span className="text-xs text-neutral-500">보드에 찍힌 도장을 누르면 지워져요</span>}
+      {wipe && <span className="text-xs text-tertiary">보드에 찍힌 도장을 누르면 지워져요</span>}
     </div>
   );
   if (wipe) return mode;
@@ -284,7 +284,7 @@ export function StampBar({
                 aria-label={`내 도장 ${m.text || "빈 도장"} 빼기`}
                 title="목록에서 빼기"
                 onClick={() => drop(i)}
-                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-ink hover:text-white hover:ring-ink"
+                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-tertiary shadow-sm ring-1 ring-default hover:bg-inverse hover:text-white hover:ring-strong"
               >
                 −
               </button>
@@ -297,13 +297,13 @@ export function StampBar({
               aria-label="내 도장 만들기"
               title="내 도장 만들기"
               onClick={add}
-              className={`flex h-11 items-center justify-center rounded-lg border border-dashed border-neutral-300 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900 max-sm:h-10 ${mine.length ? "w-11 text-lg max-sm:w-10" : "px-3 text-xs"}`}
+              className={`flex h-11 items-center justify-center rounded-lg border border-dashed border-default text-tertiary hover:border-control hover:text-primary max-sm:h-10 ${mine.length ? "w-11 text-lg max-sm:w-10" : "px-3 text-xs"}`}
             >
               {mine.length ? "＋" : "＋ 내 도장 만들기"}
             </button>
           )}
           {gone && (
-            <button type="button" tabIndex={tabIndex} onClick={() => hold([...mine.slice(0, gone.i), gone.stamp, ...mine.slice(gone.i)], gone.i)} className="h-8 whitespace-nowrap rounded-lg px-2 text-xs text-sky-600 hover:bg-sky-50">
+            <button type="button" tabIndex={tabIndex} onClick={() => hold([...mine.slice(0, gone.i), gone.stamp, ...mine.slice(gone.i)], gone.i)} className="h-8 whitespace-nowrap rounded-lg px-2 text-xs text-blue-600 hover:bg-info">
               뺐어요 · 되돌리기
             </button>
           )}
@@ -322,7 +322,7 @@ export function StampBar({
               onChange={(e) => onChange({ ...value, text: (e.nativeEvent as InputEvent).isComposing ? e.target.value : cut(e.target.value) })}
               onCompositionEnd={(e) => onChange({ ...value, text: cut(e.currentTarget.value) })}
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
-              className="h-8 w-36 min-w-0 rounded-lg max-sm:flex-1 bg-neutral-100 px-2.5 text-sm outline-none focus:ring-1 focus:ring-sky-500 max-sm:text-base"
+              className="h-8 w-36 min-w-0 rounded-lg max-sm:flex-1 bg-surface ring-1 ring-inset ring-control px-2.5 text-sm outline-none focus:ring-1 focus:ring-blue-600 max-sm:text-base"
             />
             <button
               type="button"
@@ -331,38 +331,38 @@ export function StampBar({
               title="아이콘 · 이모지 추가"
               aria-expanded={picking}
               onClick={() => setPicking(!picking)}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${picking ? "bg-sky-50 ring-2 ring-sky-500" : "bg-neutral-100 hover:bg-neutral-200"}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${picking ? "bg-info ring-2 ring-blue-600" : "bg-surface ring-1 ring-inset ring-default hover:bg-hover"}`}
             >
               😊
             </button>
             {value.text && (
-              <button type="button" tabIndex={tabIndex} onClick={() => onChange({ ...value, text: "" })} className="h-8 shrink-0 rounded-lg px-2 text-xs max-sm:px-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+              <button type="button" tabIndex={tabIndex} onClick={() => onChange({ ...value, text: "" })} className="h-8 shrink-0 rounded-lg px-2 text-xs max-sm:px-1 text-tertiary hover:bg-hover hover:text-primary">
                 비우기
               </button>
             )}
           </div>
         )}
         {own && picking && (
-          <div className="w-0 min-w-full rounded-lg border border-neutral-200 bg-white p-1" role="group" aria-label="아이콘 · 이모지">
+          <div className="w-0 min-w-full rounded-lg border border-default bg-white p-1" role="group" aria-label="아이콘 · 이모지">
             <div className="flex max-h-28 flex-wrap overflow-y-auto overscroll-contain">
               {[...ICONS, ...EMOJIS].map((ch) => (
                 <button
                   key={ch}
                   type="button"
                   tabIndex={tabIndex}
-                  disabled={full}
+                  disabled={full} title={full ? "더 넣을 자리가 없어요" : undefined}
                   aria-label={`${ch} 추가`}
                   onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()} // 글자 칸에서 쓰던 자리를 잃지 않게
                   onClick={() => put(ch)}
-                  className="flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none hover:bg-white disabled:opacity-30"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none hover:bg-white"
                   style={ICONS.includes(ch) ? { color: now } : undefined}
                 >
                   {ch}
                 </button>
               ))}
             </div>
-            {full && <p className="px-1 pt-1 text-[11px] text-neutral-500">{TEXT_MAX}자가 다 찼어요 · 지우고 넣어요</p>}
+            {full && <p className="px-1 pt-1 text-xs text-tertiary">{TEXT_MAX}자가 다 찼어요 · 지우고 넣어요</p>}
           </div>
         )}
         {now && (
@@ -416,8 +416,8 @@ export function StampWipeLayer({ stamps, scale, toBoard, onWipe }: { stamps: Sti
       aria-label="찍힌 도장을 눌러 지우기"
     >
       {on && (
-        <div className="pointer-events-none absolute rounded-lg bg-red-500/10 ring-2 ring-red-500" style={{ left: on.x * scale, top: on.y * scale, width: on.w * scale, height: on.h * scale, rotate: `${on.rotate ?? 0}deg` }}>
-          <span className="absolute -right-2.5 -top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-sm font-bold leading-none text-white">−</span>
+        <div className="pointer-events-none absolute rounded-lg bg-state-urgent/10 ring-2 ring-state-urgent" style={{ left: on.x * scale, top: on.y * scale, width: on.w * scale, height: on.h * scale, rotate: `${on.rotate ?? 0}deg` }}>
+          <span className="absolute -right-2.5 -top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-state-urgent text-sm font-bold leading-none text-white">−</span>
         </div>
       )}
     </div>

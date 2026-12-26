@@ -11,6 +11,7 @@
 // - 보기 싫으면 R → 따라 해보기에서 [처음 안내] 끄기 (사용자 "보기 싫으면 끌 수는 있었으면") — 꺼도 ? 를 누르면 보여요
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Switch from "./Switch";
 import { useRouter } from "next/navigation";
 import type { Drawer } from "@/lib/types";
 import { listDrawers } from "@/lib/store";
@@ -222,7 +223,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
   const pad = 6;
   const top = box ? box.top + box.height / 2 > window.innerHeight / 2 : false; // 짚은 곳이 아래쪽이면 말풍선은 위에
   const moving = auto && playing && ready && !over;
-  const btn = "min-h-11 rounded-lg px-4 text-sm text-neutral-600 hover:bg-neutral-100";
+  const btn = "min-h-11 rounded-lg px-4 text-sm text-secondary hover:bg-hover";
   return (
     <div data-tour-ui className="fixed inset-0 z-[200]">
       {/* 바깥을 눌러도 아무 일 없어요 (실수로 닫히지 않게) */}
@@ -234,7 +235,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
           style={{ left: box.left - pad, top: box.top - pad, width: box.width + pad * 2, height: box.height + pad * 2, boxShadow: "0 0 0 200vmax rgb(15 23 42 / 0.55)" }}
         />
       ) : (
-        <div aria-hidden className="absolute inset-0 bg-slate-900/55" />
+        <div aria-hidden className="absolute inset-0 bg-gray-900/55" />
       )}
       {/* 가짜 화살표 (손가락 화면이면 동그라미) — 짚는 곳으로 가서 누르는 척 */}
       {auto && cur && (
@@ -254,18 +255,18 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
         </div>
       )}
       <div role="dialog" aria-modal="true" aria-labelledby="film-intro-title" className={`absolute inset-x-3 mx-auto max-w-md rounded-2xl bg-white p-4 shadow-xl ${top ? "top-3" : "bottom-3"}`}>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-tertiary">
           처음 안내 · {run.step + 1} / {STEPS.length}
         </p>
         <div className="mt-0.5 flex gap-1" aria-hidden>
           {STEPS.map((_, i) => (
-            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-200">
+            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-press">
               {i < run.step || (i === run.step && (!auto || over)) ? (
-                <span className="block h-full w-full bg-ink" />
+                <span className="block h-full w-full bg-selected-strong" />
               ) : i === run.step ? (
                 <span
                   key={`${run.round}:${run.step}`}
-                  className="block h-full bg-ink"
+                  className="block h-full bg-selected-strong"
                   style={{ width: 0, animation: `intro-fill ${DUR}ms linear forwards`, animationPlayState: moving ? "running" : "paused" }}
                 />
               ) : null}
@@ -276,7 +277,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
           <h2 id="film-intro-title" className="mt-2.5 text-base font-semibold">
             {s.title}
           </h2>
-          <p className="mt-0.5 text-sm text-neutral-600">{touch && s.subTouch ? s.subTouch : s.sub}</p>
+          <p className="mt-0.5 text-sm text-secondary">{touch && s.subTouch ? s.subTouch : s.sub}</p>
         </div>
         <div className="mt-3 flex items-center gap-2">
           {auto && !over && (
@@ -309,7 +310,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
             ref={nextRef}
             type="button"
             onClick={() => (last ? end() : goStep(run.step + 1))}
-            className="min-h-11 rounded-lg bg-ink px-5 text-sm text-white hover:bg-ink-soft"
+            className="min-h-11 rounded-lg bg-action px-5 text-sm text-on-action hover:bg-action-hover"
           >
             {last ? "다 봤어요" : "다음"}
           </button>
@@ -327,7 +328,7 @@ export function IntroAgainButton({ drawerId, name }: { drawerId: string; name: s
       onClick={() => startFilmIntro(drawerId)}
       aria-label={`${name} 사용법 안내 보기`}
       title="사용법 안내 보기"
-      className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-ink after:absolute after:-inset-2"
+      className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm text-tertiary hover:bg-hover hover:text-link after:absolute after:-inset-2"
     >
       <Icon name="help" />
     </button>
@@ -355,7 +356,7 @@ export function IntroAgainLink({ onGo }: { onGo?: () => void }) {
     }
   };
   return (
-    <button type="button" onClick={go} disabled={busy} className="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-60">
+    <button type="button" onClick={go} disabled={busy} aria-busy={busy} className="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm text-secondary hover:bg-hover">
       <Icon name="help" /> {busy ? "여는 중…" : "처음 안내 다시 보기"}
     </button>
   );
@@ -373,11 +374,8 @@ export function IntroSwitch() {
     setOff(!off);
   };
   return (
-    <button type="button" role="switch" aria-checked={!off} onClick={flip} className="mt-1 inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-2 text-sm text-neutral-700 hover:bg-neutral-100">
-      <span aria-hidden className={`relative h-5 w-9 rounded-full transition-colors ${off ? "bg-neutral-300" : "bg-ink"}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] ${off ? "left-0.5" : "left-[18px]"}`} />
-      </span>
+    <Switch on={!off} onFlip={flip} className="mt-1 self-start">
       처음 안내 {off ? "꺼짐" : "켜짐"}
-    </button>
+    </Switch>
   );
 }

@@ -4,12 +4,23 @@
   "private": true,
   "scripts": {
     "decor": "node scripts/build-decor.mjs",
-    "predev": "node scripts/build-decor.mjs",
+    "tokens": "node scripts/build-tokens.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "predev": "node scripts/build-decor.mjs && node scripts/build-tokens.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/build-decor.mjs",
+    "prebuild": "node scripts/build-decor.mjs && node scripts/build-tokens.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build:storybook": "storybook build -o storybook-static",
+    "check:stories": "tsc -p stories/tsconfig.json",
+    "test:a11y": "npm --prefix tests/browser run a11y --",
+    "test:e2e": "npm --prefix tests/browser run e2e --",
+    "test:visual": "npm --prefix tests/browser run visual --",
+    "test:visual:save": "npm --prefix tests/browser run visual -- --update-snapshots",
+    "test:storybook": "npm --prefix tests/browser run storybook --",
+    "test:regression": "node tests/browser/run.mjs chrome"
   },
   "dependencies": {
     "cfb": "^1.2.2",
@@ -22,14 +33,21 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/addon-docs": "11.1.0",
+    "@storybook/nextjs-vite": "11.1.0",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "4.3.3",
     "@types/justified-layout": "4.1.4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "storybook": "11.1.0",
+    "storybook-addon-pseudo-states": "11.1.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "8.4.6"
   }
 }

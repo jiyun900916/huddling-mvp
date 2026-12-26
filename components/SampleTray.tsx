@@ -31,10 +31,10 @@ function Face({ s, busy }: { s: Spec; busy?: boolean }) {
         loading="lazy"
         decoding="async"
         style={s.spec.card ? { objectPosition: "50% 50%" } : cover.pos ? { objectPosition: cover.pos } : undefined}
-        className={`aspect-[4/3] w-full rounded-md bg-neutral-100 object-cover`}
+        className={`aspect-[4/3] w-full rounded-md bg-muted object-cover`}
       />
-      <span className="mt-2 block truncate pr-7 text-[13px] font-medium text-neutral-900">{/* 오른쪽은 눈 자리 */}{busy ? "불러오는 중…" : s.spec.label}</span>
-      <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-neutral-500">
+      <span className="mt-2 block truncate pr-7 text-caption font-medium text-primary">{/* 오른쪽은 눈 자리 */}{busy ? "불러오는 중…" : s.spec.label}</span>
+      <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-tertiary">
         <StateIcon state={s.spec.status} size={11} />
         <span className="shrink-0">{stateName(s.spec.status)}</span>
         <span className="truncate">· 자료 {s.spec.items.length + s.spec.docs.length}개</span>
@@ -98,16 +98,16 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
     showUndo("예시 칸을 숨겼어요. [예시 표시 설정]에서 다시 켤 수 있어요.", () => change(before));
   };
   const hideBtn = madeIds.length > 0 && (
-    <button type="button" onClick={hideAll} aria-label="예시 칸 숨기기" className={`${BTN_TEXT} -my-2 -mr-3 shrink-0 gap-1 px-3 text-[13px] text-neutral-500`}>
+    <button type="button" onClick={hideAll} aria-label="예시 칸 숨기기" className={`${BTN_TEXT} -my-2 -mr-3 shrink-0 gap-1 px-3 text-caption text-tertiary`}>
       <Icon name="eyeOff" /> 숨기기
     </button>
   );
 
   if (!open)
     return (
-      <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 border-y border-neutral-200 py-2 pl-1 pr-1 text-left">
-        <h2 className="text-sm font-semibold text-neutral-900">예시 둘러보기</h2>
-        <span className="text-[13px] text-neutral-500">예시 {SAMPLES.length}개 · 보고 있는 예시 {on.length}개</span>
+      <section aria-label="먼저 둘러보기" className="flex w-full max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 border-y border-default py-2 pl-1 pr-1 text-left">
+        <h2 className="text-sm font-semibold text-primary">예시 둘러보기</h2>
+        <span className="text-caption text-tertiary">예시 {SAMPLES.length}개 · 보고 있는 예시 {on.length}개</span>
         <span className="ml-auto flex items-center gap-2">
         {hideBtn}
         <button type="button" onClick={onOpen} aria-expanded={false} className={BTN_TEXT}>
@@ -117,16 +117,16 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
       </section>
     );
   return (
-    <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 text-left max-sm:border-t max-sm:border-neutral-200 max-sm:pt-8 sm:border-l sm:border-neutral-200 sm:pl-10">
+    <section aria-label="먼저 둘러보기" className="flex min-w-0 flex-col gap-4 text-left max-sm:border-t max-sm:border-default max-sm:pt-8 sm:border-l sm:border-default sm:pl-10">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-baseline gap-2 text-base font-semibold text-neutral-900">
+          <h2 className="flex items-baseline gap-2 text-base font-semibold text-primary">
             {folded ? "예시 둘러보기" : "먼저 둘러보기"}
-            <span className="text-[13px] font-normal text-neutral-500">보는 중 {on.length}</span>
+            <span className="text-caption font-normal text-tertiary">보는 중 {on.length}</span>
           </h2>
           {hideBtn}
         </div>
-        <p className="text-[13px] text-neutral-500">누르면 열려요</p>
+        <p className="text-caption text-tertiary">누르면 열려요</p>
       </div>
       <ul aria-label="예시" className="grid grid-cols-3 gap-x-2 gap-y-3 lg:grid-cols-4">
         {SAMPLES.map((s) => {
@@ -135,9 +135,9 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
             <li key={s.key} className="group/card relative min-w-0">
               <button
                 type="button"
-                disabled={!shown && making !== null}
+                disabled={!shown && making !== null} aria-busy={making !== null}
                 onClick={(e) => openSample(s, e.currentTarget)}
-                className={`group block w-full rounded-lg p-1.5 text-left transition-colors disabled:opacity-60 hover:bg-neutral-100`}
+                className={`group block w-full rounded-lg p-1.5 text-left transition-colors hover:bg-hover`}
               >
                 <Face s={s} busy={making === s.key} />
                 {/* 이름은 보이는 글 그대로 + 뒤에 할 일 (보이는 글이 이름 안에 들어가야 해요 · WCAG 2.5.3) */}
@@ -146,12 +146,12 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
               {/* 👁 시안 (사용자 2026-12-24): 알약 단추 대신 제목 줄 오른쪽 끝 눈 (사진 오른쪽 끝에 맞춤 · 사용자) — 원 바탕 없음 · 켜짐 = 파랑 눈 (늘 보임) / 꺼짐 = 회색 빗금 눈 (PC는 올릴 때만 · 폰은 없음, 카드를 누르면 켜져요) · 다시 누르면 꺼져요 — 너무 도드라져서 (사용자) */}
               <button
                 type="button"
-                disabled={!shown && making !== null}
+                disabled={!shown && making !== null} aria-busy={making !== null}
                 onClick={() => (shown ? hide(s) : show(s))}
                 aria-pressed={shown}
                 aria-label={`${s.spec.label} 홈 목록에 보이기`}
                 title={shown ? "홈 목록에 보이는 중 · 누르면 숨기기" : "홈 목록에 보이기"}
-                className={`absolute -right-0.5 bottom-5 grid h-7 w-7 place-items-center rounded-full text-[11px] transition hover:bg-neutral-100 after:absolute after:-inset-2 disabled:opacity-60 ${shown ? "text-[#4F7BC0] hover:text-ink" : "text-neutral-500 hover:text-ink pointer-coarse:hidden pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:focus-visible:opacity-100"}`}
+                className={`absolute -right-0.5 bottom-5 grid h-7 w-7 place-items-center rounded-full text-[11px] transition hover:bg-hover after:absolute after:-inset-2 ${shown ? "text-link hover:text-link" : "text-tertiary hover:text-link pointer-coarse:hidden pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:focus-visible:opacity-100"}`}
               >
                 <Icon name={shown ? "eye" : "eyeOff"} />
               </button>
@@ -160,7 +160,7 @@ export default function SampleTray({ drawers, making, onMake, folded, onOpen }: 
         })}
       </ul>
       {off.length > 1 && off.every((s) => made(s)) && (
-        <button type="button" onClick={() => setIds([])} className={`${BTN_TEXT} self-start text-[13px] text-neutral-500`}>
+        <button type="button" onClick={() => setIds([])} className={`${BTN_TEXT} self-start text-caption text-tertiary`}>
           모두 보기
         </button>
       )}

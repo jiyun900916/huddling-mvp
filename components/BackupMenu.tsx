@@ -11,7 +11,7 @@ import ResetDialog from "./ResetDialog";
 import { ToolArrow } from "./ToolSelect";
 
 /** 맨 위 [백업 내려받기] · [불러오기] 동그란 버튼 모양. 사용 방법 카드도 같은 모양을 써요 */
-export const TOP_PILL = "inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-3 font-medium text-neutral-700";
+export const TOP_PILL = "inline-flex h-8 items-center gap-1 rounded-lg border border-default bg-white px-3 font-medium text-secondary";
 
 type Row = { drawer: Drawer; count: number };
 
@@ -74,17 +74,17 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
     onDownload(ids);
   };
 
-  const line = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-neutral-100 disabled:opacity-40";
+  const line = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-hover";
   return (
     <div ref={box} className="shrink-0 sm:relative">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
-        disabled={busy}
+        disabled={busy} aria-busy={busy}
         onClick={toggle}
         aria-label="프로젝트 백업"
-        className={`flex h-8 items-center gap-1 rounded-lg border px-3 font-medium text-neutral-700 disabled:opacity-50 sm:bg-white sm:hover:border-neutral-400 max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-neutral-100 max-sm:active:bg-neutral-200 ${open ? "sm:border-neutral-500 max-sm:bg-neutral-100" : "sm:border-neutral-200"}`}
+        className={`flex h-8 items-center gap-1 rounded-lg border px-3 font-medium text-secondary sm:bg-white sm:hover:border-control max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
       >
         {busy ? (
           "만드는 중…"
@@ -99,37 +99,37 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         )}
       </button>
       {open && (
-        <div role="group" aria-label="프로젝트 백업" className="absolute right-4 top-full z-50 mt-1.5 w-72 sm:right-0 rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-900 shadow-xl">
-          <button type="button" disabled={!rows} onClick={() => go()} className={line}>
+        <div role="group" aria-label="프로젝트 백업" className="absolute right-4 top-full z-50 mt-1.5 w-72 sm:right-0 rounded-2xl border border-default bg-white p-1.5 text-sm text-primary shadow-xl">
+          <button type="button" disabled={!rows} title={!rows ? "프로젝트를 불러오는 중이에요" : undefined} onClick={() => go()} className={line}>
             <Icon name="all" />
             <span className="flex-1">전체 프로젝트 백업</span>
-            <span className="text-xs text-neutral-500">자료 {total}</span>
+            <span className="text-xs text-tertiary">자료 {total}</span>
           </button>
-          <button type="button" aria-expanded={choosing} disabled={!rows?.length} onClick={() => setChoosing(!choosing)} className={line}>
+          <button type="button" aria-expanded={choosing} disabled={!rows?.length} title={!rows?.length ? "백업할 프로젝트가 아직 없어요" : undefined} onClick={() => setChoosing(!choosing)} className={line}>
             <Icon name="folder" />
             <span className="flex-1">프로젝트 선택해서 백업</span>
             <ToolArrow up={choosing} />
           </button>
           {choosing && rows && (
             <div className="px-1.5 pb-1.5 pt-1">
-              <ul aria-label="내려받을 프로젝트" className="max-h-60 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1">
+              <ul aria-label="내려받을 프로젝트" className="max-h-60 overflow-y-auto rounded-xl border border-default bg-white p-1">
                 {rows.map(({ drawer, count }) => (
                   <li key={drawer.id}>
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-neutral-100">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-hover">
                       <input
                         type="checkbox"
                         checked={on.includes(drawer.id)}
                         onChange={(e) => setOn(e.target.checked ? [...on, drawer.id] : on.filter((x) => x !== drawer.id))}
-                        className="h-4 w-4 shrink-0 accent-ink"
+                        className="h-4 w-4 shrink-0 accent-selected"
                       />
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: drawer.color }} />
                       <span className="min-w-0 flex-1 truncate">{drawer.name}</span>
-                      <span className="text-xs text-neutral-500">{count}</span>
+                      <span className="text-xs text-tertiary">{count}</span>
                     </label>
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={!on.length} onClick={() => go(on)} className="mt-2 w-full rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:bg-neutral-200 disabled:text-neutral-500">
+              <button type="button" disabled={!on.length} title={!on.length ? "백업할 프로젝트를 골라 주세요" : undefined} onClick={() => go(on)} className="mt-2 w-full rounded-lg bg-action py-2.5 font-medium text-on-action hover:bg-action-hover">
                 {on.length ? `${on.length}개 백업` : "프로젝트를 선택해 주세요"}
               </button>
             </div>
@@ -141,7 +141,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
             </button>
           )}
           {/* 🧨 맨 아래 빨간 글씨: 실수로 누르지 않게 메뉴 안에만 (D237) */}
-          <button type="button" disabled={!rows} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-neutral-100`}>
+          <button type="button" disabled={!rows} title={!rows ? "프로젝트를 불러오는 중이에요" : undefined} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-subtle`}>
             <Icon name="trash" />
             <span className="flex-1">처음 상태로 초기화</span>
           </button>
@@ -149,17 +149,17 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
             const pct = Math.min(100, (space.used / space.quota) * 100);
             const tight = pct >= 80;
             return (
-              <div aria-label="저장 공간" className="mt-1 border-t border-neutral-100 px-3 pb-1.5 pt-2.5">
+              <div aria-label="저장 공간" className="mt-1 border-t border-subtle px-3 pb-1.5 pt-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-neutral-500">브라우저 저장 공간</span>
-                  <span className={tight ? "font-medium text-red-600" : "text-neutral-500"}>
+                  <span className="text-tertiary">브라우저 저장 공간</span>
+                  <span className={tight ? "font-medium text-error" : "text-tertiary"}>
                     {size(space.used)} 사용 · {size(Math.max(0, space.quota - space.used))} 남음
                   </span>
                 </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                  <div className={`h-full rounded-full ${tight ? "bg-red-500" : "bg-neutral-400"}`} style={{ width: `${Math.max(pct, 1)}%` }} />
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className={`h-full rounded-full ${tight ? "bg-state-urgent" : "bg-gray-400"}`} style={{ width: `${Math.max(pct, 1)}%` }} />
                 </div>
-                {tight && <p className="mt-1.5 text-xs text-red-600">거의 찼어요. 백업 후 안 쓰는 자료를 지워 주세요.</p>}
+                {tight && <p className="mt-1.5 text-xs text-error">거의 찼어요. 백업 후 안 쓰는 자료를 지워 주세요.</p>}
               </div>
             );
           })()}

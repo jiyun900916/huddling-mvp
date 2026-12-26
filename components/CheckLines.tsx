@@ -52,7 +52,7 @@ export const askTag = (by: string): { label: string; who: React.ReactNode } =>
     : by === NONE || by === ME
       ? {
           label: "",
-          who: <span className="font-normal text-neutral-500">없음</span>,
+          who: <span className="font-normal text-tertiary">없음</span>,
         }
       : by === UNKNOWN
         ? {
@@ -61,7 +61,7 @@ export const askTag = (by: string): { label: string; who: React.ReactNode } =>
               <span
                 title="출처 모름 — 요청이 정말 있었는지 확실치 않아요"
                 aria-label="출처 모름"
-                className="rounded-full bg-neutral-200 px-1.5 font-semibold text-neutral-600"
+                className="rounded-full bg-press px-1.5 font-semibold text-secondary"
               >
                 ?
               </span>
@@ -115,9 +115,9 @@ export function Tag({
   label: string;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-1 text-[11px] leading-7 whitespace-nowrap text-neutral-500 tabular-nums">
+    <span className="flex shrink-0 items-center gap-1 text-xs leading-7 whitespace-nowrap text-tertiary tabular-nums">
       {label && <span>{label}</span>}
-      {who && <span className="font-medium text-neutral-500">{who}</span>}
+      {who && <span className="font-medium text-tertiary">{who}</span>}
       {who && at ? "· " : ""}
       {at && tagTime(at)}
     </span>
@@ -125,11 +125,11 @@ export function Tag({
 }
 
 /** 💊 추가 줄의 알약 버튼 (D217): 둥근 짙은 칩 · ＋ 글자 · 펼치면 표준 화살표(ToolArrow). 아이콘 · 글자 세로 가운데 */
-const PILL = "relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-[#F2F5F9] px-2.5 text-[11px] font-medium leading-none text-ink hover:bg-[#E8EDF4]";
+const PILL = "relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-surface ring-1 ring-inset ring-default px-2.5 text-xs font-medium leading-none text-link hover:bg-hover";
 /** 비어 있으면 마우스를 올렸을 때만 (폰은 늘) — 값이 있으면 늘 보여요 */
 // 📅 👤 비어 있는 기한 · 요청자는 아이콘만 (사용자 2026-12-21, D288). 글씨는 PC는 마우스를 올렸을 때, 폰은 눌렀을 때(고르는 동안) 보여요
-const ICON_PILL = "group/pill relative inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F2F5F9] text-neutral-600 hover:bg-[#E8EDF4] hover:text-ink";
-const PILL_TIP = "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-800 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow transition-opacity [@media(hover:hover)]:group-hover/pill:opacity-100 group-focus-within/pill:opacity-100";
+const ICON_PILL = "group/pill relative inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface ring-1 ring-inset ring-default text-secondary hover:bg-hover hover:text-link";
+const PILL_TIP = "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity [@media(hover:hover)]:group-hover/pill:opacity-100 group-focus-within/pill:opacity-100";
 const HIT = "absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)] cursor-pointer opacity-0"; // 누르는 칸 44px (D278)
 const PEEK = "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/add:opacity-100 [@media(hover:hover)]:group-focus-within/add:opacity-100";
 
@@ -180,14 +180,14 @@ export function Due({
     );
   return (
     <label
-      className={`relative shrink-0 cursor-pointer rounded px-1 text-[11px] leading-6 whitespace-nowrap tabular-nums hover:bg-black/5 ${
+      className={`relative shrink-0 cursor-pointer rounded px-1 text-xs leading-6 whitespace-nowrap tabular-nums hover:bg-black/5 ${
         due
           ? done
-            ? "text-neutral-500"
+            ? "text-tertiary"
             : late
-              ? "bg-red-50 font-semibold text-red-600"
-              : "bg-amber-50 font-medium text-amber-700"
-          : `text-neutral-500 ${quiet ? "sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-within:opacity-100" : ""}`
+              ? "bg-danger font-semibold text-error"
+              : "bg-warning font-medium text-warning"
+          : `text-tertiary ${quiet ? "sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-within:opacity-100" : ""}`
       }`}
     >
       {due
@@ -256,7 +256,7 @@ export function WhoPick({
           onPick(w || value);
           setTyping(false);
         }}
-        className="h-6 w-20 shrink-0 rounded bg-neutral-100 px-1.5 text-xs outline-none focus:ring-1 focus:ring-sky-500"
+        className="h-6 w-20 shrink-0 rounded bg-surface ring-1 ring-inset ring-control px-1.5 text-xs outline-none focus:ring-1 focus:ring-blue-600"
       />
     );
   const choose = (v: string) => {
@@ -446,7 +446,7 @@ export default function CheckLines({
     if (e.key === "Escape") setEditing(null);
   };
   const field =
-    "h-7 min-w-0 flex-1 rounded bg-white/70 px-1 text-base outline-none ring-1 ring-sky-400 sm:text-sm";
+    "h-7 min-w-0 flex-1 rounded bg-white/70 px-1 text-base outline-none ring-1 ring-blue-400 sm:text-sm";
   const open = lines.filter((l) => !l.done);
   const closed = lines.filter((l) => l.done);
   const setDueOf = (id: string, d: string) =>
@@ -460,8 +460,8 @@ export default function CheckLines({
       onClick={() => toggle(l)}
       className={`mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none ${
         l.done
-          ? "border-emerald-600 bg-emerald-600 text-white"
-          : "border-neutral-400 bg-white hover:border-neutral-700"
+          ? "border-state-done bg-state-done text-white"
+          : "border-control bg-white hover:border-strong"
       }`}
     >
       {l.done ? "✓" : ""}
@@ -487,7 +487,7 @@ export default function CheckLines({
           setEditing({ id: l.id, part: "text" });
           setEditText(l.text);
         }}
-        className="min-w-0 flex-1 text-left text-sm leading-7 break-words text-neutral-800 hover:text-neutral-500"
+        className="min-w-0 flex-1 text-left text-sm leading-7 break-words text-primary hover:text-tertiary"
       >
         {l.text}
       </button>
@@ -497,7 +497,7 @@ export default function CheckLines({
       type="button"
       aria-label={`${l.text} 삭제`}
       onClick={() => drop(l)}
-      className="shrink-0 px-1 text-xs leading-7 text-neutral-300 hover:text-neutral-900 sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
+      className="shrink-0 px-1 text-xs leading-7 text-tertiary hover:text-primary sm:opacity-0 sm:group-hover/line:opacity-100 sm:focus-visible:opacity-100"
     >
       ✕
     </button>
@@ -505,10 +505,10 @@ export default function CheckLines({
   return (
     <section aria-label={title} className="flex flex-col">
       <div className="flex items-center gap-2 leading-7">
-        <p className="text-sm font-semibold text-neutral-800">
+        <p className="text-sm font-semibold text-primary">
           {title}{" "}
           {lines.length > 0 && (
-            <span className="ml-1 text-xs font-semibold text-emerald-700">
+            <span className="ml-1 text-xs font-semibold text-success">
               {open.length ? `${open.length}개 남음` : "모두 처리함"}
             </span>
           )}
@@ -518,7 +518,7 @@ export default function CheckLines({
             type="button"
             onClick={() => setHide(!hide)}
             aria-pressed={hide}
-            className="ml-auto rounded px-1.5 text-[11px] text-neutral-500 hover:bg-black/5 hover:text-neutral-600"
+            className="ml-auto rounded px-1.5 text-xs text-tertiary hover:bg-black/5 hover:text-secondary"
           >
             {hide ? "태그 보이기" : "태그 숨기기"}
           </button>
@@ -527,7 +527,7 @@ export default function CheckLines({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className={`${lines.length ? "" : "ml-auto"} rounded px-1.5 text-xs text-neutral-600 hover:bg-black/5`}
+            className={`${lines.length ? "" : "ml-auto"} rounded px-1.5 text-xs text-secondary hover:bg-black/5`}
           >
             ＋ {addLabel}
           </button>
@@ -575,7 +575,7 @@ export default function CheckLines({
         >
           <span
             aria-hidden
-            className="h-4 w-4 shrink-0 rounded-full border border-dashed border-neutral-300"
+            className="h-4 w-4 shrink-0 rounded-full border border-dashed border-default"
           />
           <input
             autoFocus={adding}
@@ -585,7 +585,7 @@ export default function CheckLines({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder={lines.length ? "＋ 한 줄 더 (Enter)" : hint}
-            className="h-7 min-w-48 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400 sm:min-w-40 sm:text-sm"
+            className="h-7 min-w-48 flex-1 bg-transparent text-base outline-none placeholder:text-tertiary sm:min-w-40 sm:text-sm"
           />
           {/* 칸이 좁으면 안내 글이 잘리지 않게, 기한 · 요청자는 아랫줄 오른쪽으로 내려가요 (사용자 2026-12-21) */}
           <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -595,7 +595,7 @@ export default function CheckLines({
             label="요청자"
             value={who}
             names={names}
-            className="text-neutral-500"
+            className="text-tertiary"
             onPick={(w) => {
               setWho(w);
               lastWho = w;
@@ -605,16 +605,16 @@ export default function CheckLines({
         </form>
       )}
       {closed.length > 0 && (
-        <div className="mt-1.5 flex flex-col border-t border-neutral-200 pt-1">
+        <div className="mt-1.5 flex flex-col border-t border-default pt-1">
           <button
             type="button"
             aria-expanded={showDone}
             onClick={() => setShowDone(!showDone)}
-            className="flex h-8 items-center text-left text-xs text-neutral-600"
+            className="flex h-8 items-center text-left text-xs text-secondary"
           >
             완료한 {doneLabel}{" "}
             <span className="ml-1 font-semibold">{closed.length}</span>
-            <span className="ml-auto flex items-center gap-1 text-[11px] text-neutral-500">
+            <span className="ml-auto flex items-center gap-1 text-xs text-tertiary">
               {showDone ? "접기" : "펼치기"} <ToolArrow up={showDone} />
             </span>
           </button>
@@ -635,7 +635,7 @@ export default function CheckLines({
                             done
                             value={l.done.by}
                             names={doers}
-                            className="font-medium text-neutral-600"
+                            className="font-medium text-secondary"
                             onPick={(w) =>
                               save(
                                 lines.map((y) =>
@@ -654,7 +654,7 @@ export default function CheckLines({
                   <div className="-mt-1 flex items-start gap-1 pl-6.5">
                     <span
                       aria-hidden
-                      className="text-xs leading-6 text-emerald-700"
+                      className="text-xs leading-6 text-success"
                     >
                       ↪
                     </span>
@@ -668,7 +668,7 @@ export default function CheckLines({
                         onChange={(e) => setEditText(e.target.value)}
                         onKeyDown={keys}
                         onBlur={commit}
-                        className={`${field} h-6 text-xs placeholder:text-neutral-400 sm:text-xs`}
+                        className={`${field} h-6 text-xs placeholder:text-tertiary sm:text-xs`}
                       />
                     ) : (
                       <button
@@ -677,7 +677,7 @@ export default function CheckLines({
                           setEditing({ id: l.id, part: "how" });
                           setEditText(l.done?.how ?? "");
                         }}
-                        className={`min-w-0 flex-1 text-left text-xs leading-6 break-words ${l.done?.how ? "text-emerald-700" : "text-neutral-500"} hover:opacity-70`}
+                        className={`min-w-0 flex-1 text-left text-xs leading-6 break-words ${l.done?.how ? "text-success" : "text-tertiary"} hover:opacity-70`}
                       >
                         {l.done?.how || "＋ 처리 내용 적기"}
                       </button>

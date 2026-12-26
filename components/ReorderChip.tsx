@@ -160,7 +160,7 @@ export default function ReorderChip({
           onClick={onRemove}
           className={`absolute z-20 flex items-start justify-end ${bigX ? "-top-1.5 -right-1.5 h-11 w-11 p-1.5" : "-top-2 -right-2 h-6 w-6"}`}
         >
-          <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[10px] text-neutral-500 shadow-sm ring-1 ring-neutral-300">
+          <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[10px] text-tertiary shadow-sm ring-1 ring-default">
             <Icon name="close" />
           </span>
         </button>

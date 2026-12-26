@@ -1,17 +1,9 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "./tokens.css"; /* 색 · 글자 · 모서리 · 그림자 · 움직임의 원본 (D332) */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; /* 앱 전체 기본 글꼴 (D121) */
   --font-mono: var(--font-geist-mono);
-  --color-ink: #1E2B45; /* 누르는 것 · 고른 것 곤색 (D188) */
-  --color-ink-soft: #2F4066; /* 마우스를 올렸을 때 */
 }
 
 /* 어두운 모드는 3주차 디자인 때 다시 다듬어요. 지금은 밝은 화면 하나로 고정해요. */
@@ -26,12 +18,38 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--background-color-page);
+  color: var(--text-color-primary);
   /* 줄바꿈 (design.md 글자 길이): 한글 낱말은 중간에서 안 끊고, 띄어쓰기 없는 긴 영어 · 주소는 칸 끝에서 끊어요 */
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* 공통 바탕 규칙 (D332) — base 층이라 화면에서 따로 준 모양이 늘 이겨요 */
+@layer base {
+  /* 키보드 초점: 따로 정하지 않은 곳도 파랑 2px 한 가지로 */
+  :focus-visible { outline: 2px solid var(--outline-color-focus); outline-offset: 2px; }
+  ::placeholder { color: var(--text-color-tertiary); opacity: 1; }
+}
+
+/* 사용할 수 없는 것 (D332) — 모양은 여기 한 곳. 부품마다 흐리게 만들지 않아요 (opacity 금지, check:tokens가 막아요)
+   - 층 밖에 두어 올림 · 누름 모양이 이 위로 나오지 못해요
+   - 처리 중(aria-busy)은 비활성이 아니에요: 모양은 그대로, 커서만 바뀌어요
+   - 어두운 막대 안은 .on-dark: 실버 바탕이 켜진 버튼보다 밝아 보여서 글자색만 바꿔요 */
+:is(button, input, select, textarea):disabled:not([aria-busy="true"], [type="checkbox"], [type="radio"], [type="range"], [data-still]),
+[aria-disabled="true"]:not([aria-busy="true"]),
+label:has(> select:disabled) {
+  background: var(--background-color-disabled);
+  color: var(--text-color-disabled);
+  border-color: var(--border-color-disabled);
+  box-shadow: none;
+  text-decoration: none;
+  transform: none;
+  cursor: not-allowed;
+}
+:is(button:disabled:not([aria-busy="true"], [data-still]), [aria-disabled="true"]:not([aria-busy="true"]), label:has(> select:disabled)) :not(img, [data-keep]) { color: inherit; }
+.on-dark:disabled:not([aria-busy="true"]) { background: transparent; color: var(--text-color-disabled-on-dark); }
+:disabled[aria-busy="true"] { cursor: progress; }
 
 /* 🎞️ 처음 안내 (FilmIntro): 단계마다 막대가 차오르고 · 가짜 화살표가 누르는 척 */
 @keyframes intro-fill { from { width: 0; } to { width: 100%; } }
@@ -120,24 +138,24 @@ body {
     margin-top: 6px;
     min-width: 10rem;
     padding: 6px;
-    border: 1px solid var(--color-neutral-200);
-    border-radius: 14px;
+    border: 1px solid var(--border-color-default);
+    border-radius: var(--radius-menu);
     background: #fff;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-md);
   }
   .roomy-select option {
     gap: 8px;
     padding: 9px 12px;
-    border-radius: 9px;
+    border-radius: var(--radius-badge);
     font-size: 14px;
     font-weight: 400;
     line-height: 1.3;
-    color: var(--color-neutral-800);
+    color: var(--text-color-primary);
     cursor: pointer;
   }
   .roomy-select option::checkmark { display: none; }
-  .roomy-select option:checked { background: var(--color-neutral-100); font-weight: 600; }
-  .roomy-select option:is(:hover, :focus-visible) { background: var(--color-neutral-100); outline: none; }
+  .roomy-select option:checked { background: var(--background-color-hover); font-weight: 600; }
+  .roomy-select option:is(:hover, :focus-visible) { background: var(--background-color-hover); outline: none; }
 }
 
 /* 홈 줄의 그림 버튼 (D125): 평소엔 그림만, 마우스를 올리거나 Tab으로 가면 옆으로 늘어나며 글자가 나와요 */
@@ -200,20 +218,20 @@ body {
 @keyframes dim-out { to { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rise-out { to { opacity: 0; transform: translateY(8px); } }
-.dim-in { animation: dim-in 200ms ease-out both; }
-.dim-out { animation: dim-out 180ms ease-in both; }
-.rise-in { animation: rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.rise-out { animation: rise-out 180ms ease-in both; }
+.dim-in { animation: dim-in var(--motion-dialog) ease-out both; }
+.dim-out { animation: dim-out var(--motion-press) ease-in both; }
+.rise-in { animation: rise-in var(--motion-dialog) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rise-out { animation: rise-out var(--motion-press) ease-in both; }
 @media (prefers-reduced-motion: reduce) {
   .dim-in, .dim-out, .rise-in, .rise-out { animation: none; }
 }
 
 /* 🧭 왼쪽 메뉴 · 아래 탭 (AppNav, 2026-12-25): 보이는 동안 body[data-nav="on"] */
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   body[data-nav="on"] { padding-left: 15rem; }
   body[data-nav="on"] [data-guestbar] > a[aria-label="리픽 홈으로"] { display: none; }
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 63.99rem) {
   body[data-nav="on"] { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   /* 아래에 뜨는 알림 · 리모컨은 탭 막대 위로 */
   body[data-nav="on"] [data-lift] { translate: 0 calc(-4.5rem - env(safe-area-inset-bottom)); }

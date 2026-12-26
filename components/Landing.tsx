@@ -18,10 +18,10 @@ export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "
 export function LandingHero({ samples = true }: { samples?: boolean }) {
   return (
     <section className="flex w-full flex-col items-center gap-3 pt-2 text-center sm:pt-6">
-      <h2 className="text-[32px] font-bold leading-tight tracking-tight text-neutral-900 sm:text-[52px]">
-        그 자료, <span className="bg-[linear-gradient(transparent_62%,#FDE68A_62%)] px-0.5">한마디면</span> 찾아요.
+      <h2 className="text-display tracking-tight text-primary">
+        그 자료, <span className="bg-[linear-gradient(transparent_62%,var(--color-brand-500)_62%)] px-0.5">한마디면</span> 찾아요.
       </h2>
-      <p className="text-[15px] text-neutral-500 sm:text-lg">
+      <p className="text-body text-tertiary sm:text-lg">
         {samples ? (
           <>
             예시 프로젝트가 이미 담겨 있어요. <span className="inline-block">아무 말이나 쳐 보세요.</span>
@@ -48,7 +48,7 @@ export function LandingWords({ now, onPick }: { now: string; onPick: (w: string)
             type="button"
             aria-pressed={on}
             onClick={() => onPick(w)}
-            className={`min-h-11 rounded-full border px-4 text-[15px] sm:min-h-10 ${on ? "border-ink bg-white font-semibold text-ink" : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"}`}
+            className={`min-h-11 rounded-full border px-4 text-body sm:min-h-10 ${on ? "border-selected bg-selected font-semibold text-selected" : "border-default bg-white text-secondary hover:border-control"}`}
           >
             {w}
           </button>
@@ -62,7 +62,7 @@ export function LandingWords({ now, onPick }: { now: string; onPick: (w: string)
 export function LandingAll({ word, total, onAll }: { word: string; total: number; onAll: () => void }) {
   return (
     <div className="flex justify-center">
-      <button type="button" onClick={onAll} className={`${BTN_TEXT} font-semibold text-ink`}>
+      <button type="button" onClick={onAll} className={`${BTN_TEXT} font-semibold text-link`}>
         ‘{word}’ 결과 {total}개 모두 보기 ›
       </button>
     </div>
@@ -85,7 +85,7 @@ export function LandingMore() {
   return (
     // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 넉넉히 · 01 · 04는 연한 크림 바탕을 화면 끝까지 (번갈아 리듬)
     <div className="flex w-full max-w-[1180px] flex-col gap-24 pt-12 text-left sm:gap-36 sm:pt-20">
-      <section className="flex flex-col items-center gap-10 bg-[#f6f5f1] py-16 shadow-[0_0_0_100vmax_#f6f5f1] [clip-path:inset(0_-100vmax)] sm:py-24">
+      <section className="flex flex-col items-center gap-10 bg-info py-16 shadow-[0_0_0_100vmax_var(--background-color-info)] [clip-path:inset(0_-100vmax)] sm:py-24">
         <DemoHead center n="01" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
         <TidyDemo />
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
@@ -107,7 +107,7 @@ export function LandingMore() {
           <DemoHead n="03" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-[#f6f5f1] py-16 shadow-[0_0_0_100vmax_#f6f5f1] [clip-path:inset(0_-100vmax)] sm:py-24">
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 shadow-[0_0_0_100vmax_var(--background-color-info)] [clip-path:inset(0_-100vmax)] sm:py-24">
         <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요. 색을 누르면 코드가 복사돼요." />
         <SystemDemo />
       </section>
@@ -116,32 +116,32 @@ export function LandingMore() {
         <ScheduleDemo />
       </section>
       <section className="flex flex-col gap-6">
-        <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-neutral-900 sm:text-[40px]">리픽 쓰기 전과 후</h2>
-        <div className="grid gap-10 pt-2 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-neutral-200">
+        <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
+        <div className="grid gap-10 pt-2 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-subtle">
           <div className="flex flex-col sm:pr-10">
-            <span className="self-start rounded-full bg-neutral-100 px-3 py-1 text-sm font-semibold text-neutral-600">전 · 자료가 여기저기</span>
+            <span className="self-start rounded-full bg-muted px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <ul className="mt-3">
               {BEFORE.map(([name, where]) => (
-                <li key={name} className="flex justify-between gap-3 border-b border-neutral-100 py-2.5 text-[15px] text-neutral-700">
+                <li key={name} className="flex justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary">
                   <span className="min-w-0 truncate">{name}</span>
-                  <span className="shrink-0 text-neutral-500">{where}</span>
+                  <span className="shrink-0 text-tertiary">{where}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[15px] text-neutral-600">“어디 있더라?” 찾는 데만 10분</p>
+            <p className="mt-4 text-body text-secondary">“어디 있더라?” 찾는 데만 10분</p>
           </div>
           <div className="flex flex-col sm:pl-10">
-            <span className="self-start rounded-full bg-ink px-3 py-1 text-sm font-semibold text-white">{/* 전후 비교는 중요해서 남색 면 (사용자 2026-12-24) */}후 · 프로젝트 하나에</span>
+            <span className="self-start rounded-full bg-brand-500 px-3 py-1 text-sm font-semibold text-primary">{/* 누르는 게 아니라서 연보라 강조 (D332: 남색은 버튼에만) */}후 · 프로젝트 하나에</span>
             {/* eslint-disable-next-line @next/next/no-img-element -- 소개 페이지와 같은 정적 사진 */}
-            <img src="/about/images/app/01-project.webp" alt="모루 커피 리뉴얼 프로젝트 — 레퍼런스 · 시안 · 최종본이 나뉘어 있어요" loading="lazy" className="mt-3 w-full rounded-xl border border-neutral-100" />
-            <p className="mt-4 text-[15px] text-neutral-600">레퍼런스 · 시안 · 최종본이 나뉘어 한눈에</p>
+            <img src="/about/images/app/01-project.webp" alt="모루 커피 리뉴얼 프로젝트 — 레퍼런스 · 시안 · 최종본이 나뉘어 있어요" loading="lazy" className="mt-3 w-full rounded-xl border border-subtle" />
+            <p className="mt-4 text-body text-secondary">레퍼런스 · 시안 · 최종본이 나뉘어 한눈에</p>
           </div>
         </div>
       </section>
       {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
       <section data-start className="flex scroll-mt-6 flex-col items-center gap-4 text-center">
-        <h2 className="text-[24px] font-bold tracking-tight text-neutral-900 sm:text-[30px]">내 프로젝트 담기 시작</h2>
-        <p className="text-[15px] text-neutral-600">아직 담은 내 자료가 없어요. 프로젝트를 만들면 여기 모여요.</p>
+        <h2 className="text-[24px] font-bold tracking-tight text-primary sm:text-[30px]">내 프로젝트 담기 시작</h2>
+        <p className="text-body text-secondary">아직 담은 내 자료가 없어요. 프로젝트를 만들면 여기 모여요.</p>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- ?new=1 → 새 프로젝트 창 (AppNav) */}
         <a href="/?new=1" className={`${BTN_MAIN} px-6`}>＋ 새 프로젝트</a>
       </section>
@@ -154,7 +154,7 @@ export function LandingFold() {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex w-full flex-col items-center">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${BTN_TEXT} gap-1 text-sm text-neutral-600`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${BTN_TEXT} gap-1 text-sm text-secondary`}>
         리픽 소개 {open ? "접기" : "보기"} <ToolArrow up={open} />
       </button>
       {open && <LandingMore />}

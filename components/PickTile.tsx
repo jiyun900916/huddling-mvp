@@ -83,22 +83,22 @@ export default function PickTile({
     />
   ) : (
     <span
-      className={`flex h-full flex-col items-center justify-center gap-1 ${pick.previewAt ? "bg-neutral-100" : "loading"} p-2 text-center ${
+      className={`flex h-full flex-col items-center justify-center gap-1 ${pick.previewAt ? "bg-muted" : "loading"} p-2 text-center ${
         mode === "row" ? "w-[133px] sm:w-[213px]" : "w-full"
       }`}
     >
-      <span className="text-2xl font-semibold text-neutral-300">
+      <span className="text-2xl font-semibold text-faint">
         {pick.siteName.slice(0, 1).toUpperCase()}
       </span>
-      <span className="line-clamp-2 text-[11px] text-neutral-500">
+      <span className="line-clamp-2 text-xs text-secondary">
         {pick.previewAt ? pickLabel(pick) : "불러오는 중…"}
       </span>
     </span>
   );
   const wrapCls = `group/tile rounded-lg ${
     mode === "row" ? "relative h-[100px] shrink-0 sm:h-[160px]" : "absolute"
-  } ${highlight ? "ring-4 ring-amber-300" : ""}`;
-  const cls = `relative block h-full ${mode === "box" ? "w-full" : ""} overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900`;
+  } ${highlight ? "ring-4 ring-yellow-500" : ""}`;
+  const cls = `relative block h-full ${mode === "box" ? "w-full" : ""} overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus`;
   // 아래 글: 링크는 제목(+📝 메모), 캡처는 📝 메모 (없으면 "캡처")
   const title = pick.kind === "link" ? pick.title || pick.siteName : "";
   const hasMemo = !!pick.memo;
@@ -113,14 +113,14 @@ export default function PickTile({
       aria-hidden
     >
       {title && (
-        <span className="truncate text-[11px] opacity-85">{title}</span>
+        <span className="truncate text-xs opacity-90">{title}</span>
       )}
       {hasMemo ? (
-        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-[13px]">
+        <span className="line-clamp-2 text-xs leading-snug font-medium sm:text-caption">
           <Icon name="memo" /> {pick.memo}
         </span>
       ) : (
-        !title && <span className="text-[11px] opacity-85">캡처</span>
+        !title && <span className="text-xs opacity-90">캡처</span>
       )}
     </span>
   );
@@ -181,7 +181,7 @@ export default function PickTile({
       {(pick.stage === "confirm" || pick.stage === "final") &&
         label !== null && (
           <span
-            className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-[10px] leading-tight font-medium break-keep shadow-sm sm:text-[11px] ${pick.approved ? "bg-[#FFF3C4]/95 text-[#6B4A00]" : "bg-white/90 text-neutral-800"}`} // ★ 확정본은 연노랑 · 나머지는 흰 반투명 (D180)
+            className={`pointer-events-none absolute top-1 left-1 line-clamp-2 max-w-[calc(100%-0.5rem)] rounded-md px-1.5 py-0.5 text-xs leading-tight font-medium break-keep shadow-sm ${pick.approved ? "bg-yellow-100/95 text-warning" : "bg-white/90 text-primary"}`} // ★ 확정본은 연노랑 · 나머지는 흰 반투명 (D180)
             aria-label={
               (label && plainText(label)) ??
               (pick.stage === "final" ? "최종본" : "시안")

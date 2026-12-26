@@ -208,7 +208,7 @@ export default function Remote() {
     let alive = true;
     wasTutorialShown()
       .then((shown) => {
-        if (!alive || shown) return;
+        if (!alive || shown || window.location.pathname === "/design") return; // 가이드 페이지(D332)는 가리지 않아요 · 본 걸로 치지도 않아요
         if (linked.current) return markTutorialShown();
         setHelp("usage"); // 첫 방문: 안내 슬라이드 6장은 이용 안내 탭에 있어요 (참고 M4)
         return markTutorialShown();
@@ -340,12 +340,12 @@ export default function Remote() {
                     setOpen(false);
                     run();
                   }}
-                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-subtle transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-focus [@media(hover:none)]:max-w-[200px]"
                 >
-                  <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">{label}</span>
-                  <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">{short}</span>
+                  <span className="pl-4 text-caption text-primary opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">{label}</span>
+                  <span className="hidden pl-3.5 text-xs text-secondary [@media(hover:none)]:inline">{short}</span>
                 </button>
-                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-neutral-800">{ICON[icon]}</span>
+                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-primary">{ICON[icon]}</span>
               </div>
             ))}
             {/* 리픽 소개 페이지(/about) */}
@@ -354,12 +354,12 @@ export default function Remote() {
                 href="/about"
                 aria-label="리픽 소개"
                 onClick={() => setOpen(false)}
-                className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+                className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-subtle transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-focus [@media(hover:none)]:max-w-[200px]"
               >
-                <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
+                <span className="pl-4 text-caption text-primary opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
                   리픽 소개
                 </span>
-                <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">소개</span>
+                <span className="hidden pl-3.5 text-xs text-secondary [@media(hover:none)]:inline">소개</span>
               </a>
               {/* 다른 아이콘(선 그림)과 보이는 크기가 같게: 심벌은 칸을 꽉 채워서 한 단계 작게 */}
               <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 grid h-5 w-5 place-items-center">
@@ -375,14 +375,14 @@ export default function Remote() {
                     setOpen(false);
                     setHelp(h.tab);
                   }}
-                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-neutral-200 transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-neutral-900 [@media(hover:none)]:max-w-[200px]"
+                  className="group/pill absolute right-[calc(50%-22px)] top-0 flex h-11 max-w-11 items-center overflow-hidden whitespace-nowrap rounded-full bg-white pr-11 shadow-md ring-1 ring-subtle transition-[max-width] duration-200 hover:max-w-[200px] focus-visible:max-w-[200px] focus-visible:outline-2 focus-visible:outline-focus [@media(hover:none)]:max-w-[200px]"
                 >
-                  <span className="pl-4 text-[13px] text-neutral-900 opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
+                  <span className="pl-4 text-caption text-primary opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/pill:opacity-100 [@media(hover:none)]:hidden">
                     {h.label}
                   </span>
-                  <span className="hidden pl-3.5 text-xs text-neutral-700 [@media(hover:none)]:inline">{h.short}</span>
+                  <span className="hidden pl-3.5 text-xs text-secondary [@media(hover:none)]:inline">{h.short}</span>
                 </button>
-                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-neutral-800">
+                <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5 text-primary">
                   {ICON[h.tab]}
                 </span>
               </div>
@@ -396,11 +396,11 @@ export default function Remote() {
             onClick={() => {
               setOpen((v) => !v);
             }}
-            /* 브랜드 가이드: 지름 48px, 심벌 24px. 기본 #EDF1F6 · 마우스 오버 #DCE8F8 · 누름 #C9DAF2 (가이드 값보다 한 단계 진하게) · 열림 #19212D */
+            /* 브랜드 가이드: 지름 48px, 심벌 24px. 색은 app/tokens.css (D332) */
             className={`pointer-events-auto relative h-12 w-12 self-center rounded-full [@media(max-height:480px)]:h-11 [@media(max-height:480px)]:w-11 shadow-lg ring-1 transition-colors ${
               open
-                ? "bg-[#19212D] text-white ring-[#19212D]"
-                : "bg-[#EDF1F6] ring-[#DCE3EC] hover:bg-[#DCE8F8] active:bg-[#C9DAF2]"
+                ? "bg-inverse text-white ring-strong"
+                : "bg-surface ring-default hover:bg-hover active:bg-selected"
             }`}
           >
             {open ? (
@@ -427,7 +427,7 @@ export default function Remote() {
         />
       )}
       {back && !tour && (
-        <div className="fixed bottom-6 left-3 z-40 flex items-center rounded-full bg-[#19212D] sm:bottom-auto sm:top-14 text-sm text-white shadow-lg">
+        <div className="fixed bottom-6 left-3 z-40 flex items-center rounded-full bg-inverse sm:bottom-auto sm:top-14 text-sm text-white shadow-lg">
           <a href={`/about#${back}`} aria-label="리픽 소개로 돌아가기" onClick={() => writeBack(null)} className="flex items-center gap-1.5 rounded-l-full py-2 pl-3.5 pr-2 hover:bg-white/10">
             <span aria-hidden>←</span>
             <span className="max-sm:hidden">리픽 소개로 돌아가기</span>

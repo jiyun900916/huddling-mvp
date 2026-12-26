@@ -55,7 +55,7 @@ export default function PaintBar({
       style={isLine ? { borderColor: c ?? "#d4d4d4" } : { background: !isLine && grad && value.gradient && c !== null ? gradientCss(value.gradient) : (c ?? "#fff") }}
       aria-hidden
     >
-      {c === null && <span className="absolute left-1/2 top-[-4px] h-6 w-px origin-center rotate-45 bg-red-400" />}
+      {c === null && <span className="absolute left-1/2 top-[-4px] h-6 w-px origin-center rotate-45 bg-state-urgent" />}
     </span>
   );
   return (
@@ -103,7 +103,7 @@ export default function PaintBar({
                 const first = photos?.[0];
                 onChange({ imageFill: value.imageFill ?? { pickId: first?.id ?? "", fit: "fill" }, ...on() }); // 사진이 없으면 빈 칸 → 업로드
               }}
-              className={`${SEG_ITEM} disabled:opacity-40 ${mode === k ? SEG_ON : SEG_OFF}`}
+              className={`${SEG_ITEM} ${mode === k ? SEG_ON : SEG_OFF}`}
             >
               {n}
             </button>

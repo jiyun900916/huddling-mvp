@@ -40,7 +40,7 @@ export default function StrokeBar({
   return (
     <div className="flex items-center gap-1.5" role="group" aria-label="획 설정">
       {!noDash && (
-        <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="선 모양">
+        <div className="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="선 모양">
           {DASHES.map(([d, label, look]) => (
             <button
               key={label}
@@ -76,7 +76,7 @@ export default function StrokeBar({
         }}
         onKeyUp={drop}
         onBlur={drop}
-        className="h-7 w-24 cursor-pointer accent-sky-500"
+        className="h-7 w-24 cursor-pointer accent-blue-600"
       />
       <Num label="두께 숫자" face="━" decimal tabIndex={tabIndex} value={shown} onSet={(n) => onChange({ size: Math.min(Math.max(n, 0.5), MAX_STROKE) })} />
     </div>

@@ -1,0 +1,176 @@
+/* 🎨 디자인 토큰 — 색과 수치의 유일한 원본 (D332)
+   - 값은 여기서만 바꿔요. 그다음 `npm run tokens` → docs/design-system.md 표와 소개 페이지 토큰(public/about/tokens.css)이 다시 만들어져요
+   - 원본(색 이름) → 의미(쓰임 이름) → 화면. 화면과 부품은 의미 이름을 써요: text-secondary, bg-selected, border-control …
+   - 줄 끝 설명은 문서 표에 그대로 실려요. [파생] = 확정 규격에 없어 규격 색 사이에서 만든 값
+   - 색을 바꾸면 `npm run check:tokens`로 대비를 다시 재요 */
+
+@theme static {
+  /* @원본 색 */
+  --color-brand-50: #F3EFFF; /* 옅은 연보라: 강조 바탕, 일정의 프로젝트 기간 */
+  --color-brand-500: #C4B5FD; /* 연보라 강조: 제목 형광펜, 작은 표시. 버튼에는 쓰지 않아요 */
+  --color-brand-700: #6841B7; /* 연보라 계열 글자 */
+  --color-navy-700: #303A4D; /* 핵심 버튼에 올렸을 때 */
+  --color-navy-900: #19212D; /* 로고의 남색. 핵심 버튼 */
+  --color-navy-950: #121925; /* 핵심 버튼을 누르는 동안 */
+  --color-yellow-50: #FFFAE8; /* 은은한 강조 바탕 */
+  --color-yellow-100: #FFF4C7; /* 찾은 말 표시 */
+  --color-yellow-500: #FFD84D; /* 주의 안내의 선, 보드에서 찾은 자리 */
+  --color-yellow-700: #E8B91C; /* [파생] 주의 안내의 선에 올렸을 때 */
+  --color-blue-50: #F2F8FF; /* 정보 안내 바탕 */
+  --color-blue-100: #DFEEFF; /* 선택된 영역 */
+  --color-blue-200: #C2DCFB; /* [파생] 보드 선택의 옅은 선 */
+  --color-blue-400: #7FB0EE; /* [파생] 보드 안내선 */
+  --color-blue-500: #2F6FD4; /* [파생] 키보드 초점. 흰 바탕과 남색 버튼 모두에서 보여요 */
+  --color-blue-600: #2563C5; /* 선택 테두리 */
+  --color-blue-700: #245DB5; /* 링크, 선택 글자 */
+  --color-gray-50: #F8F9FB; /* 전체 바탕 */
+  --color-gray-100: #F0F3F7; /* 올렸을 때, 빈 칸 */
+  --color-gray-200: #E8EBF0; /* 장식용 구분선 */
+  --color-gray-300: #DCE1E8; /* 일반 영역 구분 */
+  --color-gray-250: #E0E8F3; /* [파생] 누르는 동안, 진행 막대의 빈 길. 실버와 헷갈리지 않게 푸른 쪽으로 */
+  --color-gray-400: #9AA4B2; /* [파생] 장식용 옅은 기호. 글자에는 쓰지 않아요 */
+  --color-gray-500: #758090; /* 입력칸과 조작 경계 */
+  --color-gray-600: #626D7C; /* 날짜, 보조 정보 */
+  --color-gray-700: #4B5563; /* 본문, 설명 */
+  --color-gray-800: #343B47; /* [파생] 어두운 막대의 올림 바탕 */
+  --color-gray-900: #20242C; /* 제목, 주요 정보 */
+
+
+  --color-silver-100: #E8EBF0; /* 비활성 전용: 바탕 */
+  --color-silver-200: #D8DCE5; /* 비활성 전용: 선 */
+  --color-silver-700: #626B78; /* 비활성 전용: 글자, 아이콘 */
+
+  /* @상태 색 */
+  --color-state-todo: #405477; /* 시작 전 */
+  --color-state-todo-bg: #EEF4FF;
+  --color-state-doing: #104FCE; /* 진행 중 */
+  --color-state-doing-bg: #E7F2FF;
+  --color-state-hold: #805000; /* 보류 · 피드백 대기 */
+  --color-state-hold-bg: #FFF4BE;
+  --color-state-done: #00664D; /* 완료 */
+  --color-state-done-bg: #DCFFF1;
+  --color-state-fix: #AA3700; /* 수정 필요 */
+  --color-state-fix-bg: #FFEDE1;
+  --color-state-part: #6531BE; /* 미완성 */
+  --color-state-part-bg: #F4EBFF;
+  --color-state-urgent: #B51042; /* 긴급 */
+  --color-state-urgent-bg: #FFE8F0;
+  --color-state-excluded: #515564; /* 제외 · 미완성 마무리 */
+  --color-state-excluded-bg: #F3F4F7;
+  --color-state-fixing: #8A1FA8; /* [파생] 수정 중 */
+  --color-state-fixing-bg: #FBEAFF;
+  --color-state-wrap: #00637A; /* [파생] 마무리 중 */
+  --color-state-wrap-bg: #DDF7FF;
+  --color-state-review: #A81C6B; /* [파생] 검토 중 */
+  --color-state-review-bg: #FFE9F5;
+
+  /* @의미 색 · 글자 */
+  --text-color-primary: var(--color-gray-900); /* 제목, 주요 정보 */
+  --text-color-secondary: var(--color-gray-700); /* 본문, 설명. 선택 바탕에서도 써요 */
+  --text-color-tertiary: var(--color-gray-600); /* 날짜, 개수. 선택 바탕에는 쓰지 않아요 (4.46 : 1) */
+  --text-color-disabled: var(--color-silver-700); /* 사용할 수 없는 것의 글자 · 아이콘. 비활성 바탕과 늘 함께 */
+  --text-color-disabled-on-dark: #A3ADBA; /* [파생] 어두운 막대에서 사용할 수 없는 것 */
+  --text-color-faint: var(--color-gray-400); /* 구분 기호, 빈 칸의 장식 글자. 읽어야 하는 글에는 쓰지 않아요 */
+  --text-color-readonly: var(--color-gray-900); /* 읽기 전용 값. 또렷하게 */
+  --text-color-link: var(--color-blue-700); /* 링크 */
+  --text-color-selected: var(--color-blue-700); /* 고른 것 */
+  --text-color-brand: var(--color-brand-700); /* 브랜드 강조 문구. 짧은 말에만 */
+  --text-color-on-action: #FFFFFF; /* 핵심 버튼 위 글자 */
+  --text-color-error: var(--color-state-urgent); /* 오류, 삭제 */
+  --text-color-warning: var(--color-state-hold); /* 주의, 켜진 표시 */
+  --text-color-success: var(--color-state-done); /* 잘 됨 */
+
+  /* @의미 색 · 바탕 */
+  --background-color-page: var(--color-gray-50); /* 화면 전체 (background-default) */
+  --background-color-surface: #FFFFFF; /* 콘텐츠, 패널, 창 */
+  --background-color-hover: var(--color-gray-100); /* 올렸을 때 */
+  --background-color-muted: var(--color-gray-100); /* 사진 없는 칸, 고르지 않은 칩 */
+  --background-color-press: var(--color-gray-250); /* 누르는 동안, 펼쳐 둔 버튼 */
+  --background-color-disabled: var(--color-silver-100); /* 사용할 수 없는 것. 다른 곳에는 쓰지 않아요 */
+  --background-color-readonly: var(--color-gray-50); /* 읽기 전용 칸 */
+  --background-color-selected: var(--color-blue-100); /* 고른 것 */
+  --background-color-selected-strong: var(--color-blue-600); /* 켜진 스위치, 오늘, 진행 막대처럼 작은 것 */
+  --background-color-action: var(--color-navy-900); /* 핵심 버튼 */
+  --background-color-action-hover: var(--color-navy-700); /* 핵심 버튼 올림 */
+  --background-color-action-press: var(--color-navy-950); /* 핵심 버튼 누름 */
+  --background-color-inverse: var(--color-gray-900); /* 결과 알림, 말풍선 */
+  --background-color-info: var(--color-blue-50); /* 정보 안내, 소개 구역 바탕 */
+  --background-color-period: var(--color-brand-50); /* 일정의 프로젝트 기간. 오늘 · 고른 날의 하늘색과 구분 */
+  --background-color-warning: var(--color-yellow-50); /* 주의 안내, 켜진 표시 */
+  --background-color-danger: var(--color-state-urgent-bg); /* 삭제 버튼, 오류 안내 */
+  --background-color-success: var(--color-state-done-bg); /* 잘 됨 안내 */
+
+  /* @의미 색 · 선 */
+  --border-color-subtle: var(--color-gray-200); /* 장식용 구분선 */
+  --border-color-default: var(--color-gray-300); /* 카드, 보조 버튼 */
+  --border-color-control: var(--color-gray-500); /* 입력칸, 체크 상자 */
+  --border-color-strong: var(--color-gray-900); /* 쓰는 중인 입력칸 */
+  --border-color-disabled: var(--color-silver-200); /* 사용할 수 없는 것 */
+  --border-color-readonly: var(--color-gray-300); /* 읽기 전용 칸 */
+  --border-color-selected: var(--color-blue-600); /* 고른 것 */
+  --border-color-error: var(--color-state-urgent); /* 오류 입력칸 */
+  --ring-color-subtle: var(--color-gray-200);
+  --ring-color-default: var(--color-gray-300);
+  --ring-color-control: var(--color-gray-500);
+  --ring-color-strong: var(--color-gray-900);
+  --ring-color-selected: var(--color-blue-600);
+  --ring-color-focus: var(--color-blue-500); /* 키보드 초점 */
+  --outline-color-focus: var(--color-blue-500);
+  --accent-color-selected: var(--color-blue-600);
+  --divide-color-subtle: var(--color-gray-200);
+
+  /* @글자 */
+  --text-display: 3rem; /* 소개와 첫 방문의 큰 제목 */
+  --text-display--line-height: 1.25;
+  --text-display--font-weight: 700;
+  --text-h1: 2.25rem; /* 페이지 제목 */
+  --text-h1--line-height: 1.3;
+  --text-h1--font-weight: 700;
+  --text-h2: 1.75rem; /* 큰 구역 제목 */
+  --text-h2--line-height: 1.35;
+  --text-h2--font-weight: 700;
+  --text-h3: 1.375rem; /* 묶음 제목 */
+  --text-h3--line-height: 1.4;
+  --text-h3--font-weight: 600;
+  --text-title: 1.125rem; /* 창 제목 */
+  --text-title--line-height: 1.45;
+  --text-title--font-weight: 600;
+  --text-body-lg: 1rem; /* 긴 글, 입력칸 */
+  --text-body-lg--line-height: 1.6;
+  --text-body: 0.9375rem; /* 본문 */
+  --text-body--line-height: 1.55;
+  --text-ui: 0.875rem; /* 버튼, 메뉴, 목록 */
+  --text-ui--line-height: 1.5;
+  --text-caption: 0.8125rem; /* 날짜, 개수, 짧은 설명 */
+  --text-caption--line-height: 1.5;
+
+  /* @모서리 */
+  --radius-badge: 0.375rem; /* 상태 배지, 작은 버튼 */
+  --radius-menu: 0.625rem; /* 드롭다운, 큰 버튼 */
+  --radius-sheet: 1.25rem; /* 아래 시트 */
+
+  /* @그림자 */
+  --shadow-sm: 0 1px 2px rgb(32 36 44 / 0.08); /* 1단계: 가볍게 뜬 것 */
+  --shadow-md: 0 2px 8px rgb(32 36 44 / 0.10); /* 2단계: 드롭다운, 말풍선 */
+  --shadow-lg: 0 8px 20px rgb(32 36 44 / 0.14); /* 3단계: 보드 도구, 떠 있는 칸 */
+  --shadow-xl: 0 16px 40px rgb(32 36 44 / 0.20); /* 4단계: 창, 아래 시트 */
+
+
+  /* @움직임 */
+  --default-transition-duration: 120ms; /* 올렸을 때 */
+  --motion-press: 150ms; /* 버튼 반응, 말풍선 */
+  --motion-menu: 180ms; /* 드롭다운 */
+  --motion-fold: 200ms; /* 펼치기, 접기 */
+  --motion-dialog: 220ms; /* 창 */
+  --motion-panel: 250ms; /* 옆 패널, 아래 시트 */
+}
+
+/* 폰에서 큰 제목은 작아져요 */
+@media (max-width: 47.99rem) {
+  :root {
+    --text-display: 2rem;
+    --text-h1: 1.75rem;
+    --text-h2: 1.5rem;
+    --text-h3: 1.25rem;
+  }
+}

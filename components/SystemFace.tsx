@@ -32,7 +32,7 @@ export type UnlockPart =
 
 type Patch = Partial<Omit<StyleItem, "type" | "id">>;
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-const dashed = "flex items-center justify-center rounded-xl border border-dashed border-neutral-300 text-neutral-500 hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-800";
+const dashed = "flex items-center justify-center rounded-xl border border-dashed border-default text-tertiary hover:border-control hover:bg-hover hover:text-primary";
 const u = (o: object) => JSON.stringify(o);
 
 export default function SystemFace({
@@ -165,7 +165,7 @@ export default function SystemFace({
 
   return (
     <div className="absolute left-0 top-0" style={{ width: item.w, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-      <div ref={box} className="rounded-2xl border border-neutral-200 bg-white text-neutral-900" style={{ padding: SYS.pad }}>
+      <div ref={box} className="rounded-2xl border border-default bg-white text-primary" style={{ padding: SYS.pad }}>
         <input ref={colorIn} type="color" className="pointer-events-none absolute h-0 w-0 opacity-0" tabIndex={-1} aria-hidden />
 
         {/* 머리: 이름 · 업데이트 · 배열 정리 */}
@@ -183,11 +183,11 @@ export default function SystemFace({
             />
           </h3>
           <div className={`mr-12 flex shrink-0 items-center gap-1.5 ${active ? "" : "opacity-60"}`} onPointerDown={stop}>
-            <button type="button" onClick={onUpdate} title="담은 자료가 바뀐 걸 틀에 반영해요" className="flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-[13px] text-neutral-700 hover:bg-neutral-100">
+            <button type="button" onClick={onUpdate} title="담은 자료가 바뀐 걸 틀에 반영해요" className="flex h-8 items-center gap-1 rounded-lg border border-default px-2.5 text-caption text-secondary hover:bg-hover">
               <Icon name="retry" /> 업데이트
             </button>
-            <button type="button" onClick={unlock} title="안의 색 · 글 · 사진을 낱개로 풀어서 마음대로 옮겨요" className="flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 text-[13px] text-neutral-700 hover:bg-neutral-100">
-              <span aria-hidden className="relative inline-block h-4 w-7 rounded-full bg-ink">
+            <button type="button" onClick={unlock} title="안의 색 · 글 · 사진을 낱개로 풀어서 마음대로 옮겨요" className="flex h-8 items-center gap-1.5 rounded-lg border border-default px-2.5 text-caption text-secondary hover:bg-hover">
+              <span aria-hidden className="relative inline-block h-4 w-7 rounded-full bg-selected-strong">
                 <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full bg-white" />
               </span>
               배열 정리 켜짐
@@ -204,11 +204,11 @@ export default function SystemFace({
               <div className="grid grid-cols-4" style={{ gap: SYS.gap }}>
                 {colors.map((c, i) => (
                   <div key={`${c}-${i}`} className="group/sw relative min-w-0">
-                    <button type="button" data-u={u({ k: "rect", s: "color", fill: c })} onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block aspect-square w-full rounded-xl border border-neutral-200" style={{ background: c }} />
+                    <button type="button" data-u={u({ k: "rect", s: "color", fill: c })} onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block aspect-square w-full rounded-xl border border-default" style={{ background: c }} />
                     <div className="mt-2 font-mono text-[14px] font-bold leading-5">
                       <EditText value={c} can={active} onSave={(v) => setHex(i, v)} max={9} aria={`${c} 색 코드`} u={u({ k: "text", s: "hex", size: 14, weight: 700, font: "pretendard", color: "#262626" })} />
                     </div>
-                    <div className="text-[12px] leading-5 text-neutral-600">
+                    <div className="text-[12px] leading-5 text-secondary">
                       <EditText
                         value={names[i]}
                         can={active}
@@ -224,14 +224,14 @@ export default function SystemFace({
                       onPointerDown={stop}
                       onClick={() => edit("colors", { colors: colors.filter((_, j) => j !== i), names: names.filter((_, j) => j !== i) })}
                       aria-label={`${c} 빼기`}
-                      className={`absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-neutral-600 shadow-sm ring-1 ring-neutral-300 hover:text-neutral-900 ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
+                      className={`absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-secondary shadow-sm ring-1 ring-default hover:text-primary ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
                     >
                       ✕
                     </button>
                   </div>
                 ))}
                 {colors.length === 0 && (
-                  <button type="button" onPointerDown={stop} onClick={() => pickColor(-1)} className={`${dashed} aspect-square text-[13px]`}>
+                  <button type="button" onPointerDown={stop} onClick={() => pickColor(-1)} className={`${dashed} aspect-square text-caption`}>
                     ＋ 색
                   </button>
                 )}
@@ -276,19 +276,19 @@ export default function SystemFace({
                           u={u({ k: "text", s: "font", size: big, weight: f.weight, font: f.font, color })}
                         />
                       </div>
-                      <button type="button" onPointerDown={stop} onClick={() => setFontAt(fontAt === i ? null : i)} className="mt-1 block max-w-full truncate text-left text-[12px] text-neutral-500 hover:text-neutral-900 hover:underline" title="글꼴 바꾸기">
+                      <button type="button" onPointerDown={stop} onClick={() => setFontAt(fontAt === i ? null : i)} className="mt-1 block max-w-full truncate text-left text-[12px] text-tertiary hover:text-primary hover:underline" title="글꼴 바꾸기">
                         {def.label} · {weightName(f.weight)}
                       </button>
                       {fontAt === i && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1" onPointerDown={stop} onKeyDown={stop}>
-                          <select aria-label="글꼴" value={f.font} onChange={(e) => setFont(i, { font: e.target.value as FontId })} className="h-7 max-w-36 rounded border border-neutral-200 text-[12px]">
+                          <select aria-label="글꼴" value={f.font} onChange={(e) => setFont(i, { font: e.target.value as FontId })} className="h-7 max-w-36 rounded border border-default text-[12px]">
                             {FONTS.map((x) => (
                               <option key={x.id} value={x.id}>
                                 {x.label}
                               </option>
                             ))}
                           </select>
-                          <select aria-label="굵기" value={nearestWeight(f.font, f.weight)} onChange={(e) => setFont(i, { weight: Number(e.target.value) })} className="h-7 rounded border border-neutral-200 text-[12px]">
+                          <select aria-label="굵기" value={nearestWeight(f.font, f.weight)} onChange={(e) => setFont(i, { weight: Number(e.target.value) })} className="h-7 rounded border border-default text-[12px]">
                             {def.weights.map(([w, n]) => (
                               <option key={w} value={w}>
                                 {n}
@@ -305,7 +305,7 @@ export default function SystemFace({
                           edit("fonts", { fonts: fonts.filter((_, j) => j !== i) });
                         }}
                         aria-label={`${def.label} 빼기`}
-                        className={`absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-neutral-600 ring-1 ring-neutral-300 hover:text-neutral-900 ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
+                        className={`absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-secondary ring-1 ring-default hover:text-primary ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
                       >
                         ✕
                       </button>
@@ -328,7 +328,7 @@ export default function SystemFace({
               />
               <div className="flex flex-col" style={{ rowGap: 6 }}>
                 {rules.map((r, i) => (
-                  <div key={`${i}-${r}`} className="flex items-start gap-1.5 text-[14px] leading-6 text-neutral-700">
+                  <div key={`${i}-${r}`} className="flex items-start gap-1.5 text-[14px] leading-6 text-secondary">
                     <span aria-hidden className="leading-6">·</span>
                     <div className="min-w-0 flex-1">
                       <EditText
@@ -356,7 +356,7 @@ export default function SystemFace({
                       setNewRule(0);
                       edit("rules", { rules: [""] });
                     }}
-                    className="text-left text-[14px] text-neutral-400 hover:text-neutral-700"
+                    className="text-left text-[14px] text-tertiary hover:text-secondary"
                   >
                     ＋ 규칙을 적어 보세요 (예: 로고는 딥그린 바탕에만)
                   </button>
@@ -373,7 +373,7 @@ export default function SystemFace({
                 <div key={i} className={`group/sw relative ${i === 0 ? "col-span-2" : ""}`}>
                   <div
                     data-u={im.pickId ? u({ k: "img", s: "image", pickId: im.pickId }) : undefined}
-                    className="overflow-hidden rounded-xl border border-neutral-100"
+                    className="overflow-hidden rounded-xl border border-subtle"
                     style={{ aspectRatio: i === 0 ? "4 / 3" : "1 / 1", background: im.light ? DARK_BACK : "#fafafa" }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- 틀 안에 담아 둔 작은 그림 */}
@@ -384,14 +384,14 @@ export default function SystemFace({
                     onPointerDown={stop}
                     onClick={() => edit("images", { images: images.filter((_, j) => j !== i) })}
                     aria-label="이미지 빼기"
-                    className={`absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-neutral-600 shadow-sm ring-1 ring-neutral-300 hover:text-neutral-900 ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
+                    className={`absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-secondary shadow-sm ring-1 ring-default hover:text-primary ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
                   >
                     ✕
                   </button>
                 </div>
               ))}
               {images.length === 0 && (
-                <button type="button" onPointerDown={stop} onClick={() => setChoosing(true)} className={`${dashed} col-span-2 aspect-[4/3] text-[13px]`}>
+                <button type="button" onPointerDown={stop} onClick={() => setChoosing(true)} className={`${dashed} col-span-2 aspect-[4/3] text-caption`}>
                   ＋ 이미지
                 </button>
               )}
@@ -411,16 +411,16 @@ export default function SystemFace({
 function Label({ title, onTitle, can, note, onAdd, add }: { title: string; onTitle: (v: string) => void; can: boolean; note?: string | null; onAdd?: () => void; add?: string }) {
   return (
     <div className="flex items-center gap-2" style={{ marginBottom: SYS.head, height: 20 }}>
-      <span className="shrink-0 text-[14px] font-semibold text-neutral-500">
+      <span className="shrink-0 text-[14px] font-semibold text-tertiary">
         <EditText value={title} can={can} onSave={(v) => onTitle(v)} max={12} aria={`${title} 자리 이름`} u={u({ k: "text", s: "label", size: 14, weight: 600, font: "pretendard", color: "#737373" })} />
       </span>
       {note && (
-        <span className="truncate rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800 ring-1 ring-amber-200" title="리픽이 담긴 자료를 보고 자동으로 채웠어요. 고치면 표시가 사라져요">
+        <span className="truncate rounded-full bg-warning px-2 py-0.5 text-[11px] text-warning ring-1 ring-yellow-500" title="리픽이 담긴 자료를 보고 자동으로 채웠어요. 고치면 표시가 사라져요">
           {note}
         </span>
       )}
       {onAdd && (
-        <button type="button" onPointerDown={stop} onClick={onAdd} aria-label={add} title={add} className="ml-auto flex h-6 w-6 items-center justify-center rounded text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+        <button type="button" onPointerDown={stop} onClick={onAdd} aria-label={add} title={add} className="ml-auto flex h-6 w-6 items-center justify-center rounded text-tertiary hover:bg-hover hover:text-primary">
           ＋
         </button>
       )}
@@ -495,7 +495,7 @@ function EditText({
       onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => finish(e.currentTarget.value),
       style: { font: "inherit", color: "inherit", letterSpacing: "inherit" },
     };
-    const look = "block w-full rounded-md border border-sky-400 bg-white px-1 -mx-1 outline-none";
+    const look = "block w-full rounded-md border border-blue-400 bg-white px-1 -mx-1 outline-none";
     return multi ? <textarea {...common} rows={Math.max(2, Math.ceil(value.length / 26))} className={`${look} resize-none`} /> : <input {...common} className={look} />;
   }
 
@@ -532,9 +532,9 @@ function EditText({
       }}
       onPointerUp={() => window.clearTimeout(hold.current.t)}
       onPointerCancel={() => window.clearTimeout(hold.current.t)}
-      className={`${multi ? "block whitespace-pre-wrap break-words" : ""} ${can ? "cursor-text rounded-md hover:bg-sky-50" : ""} ${className}`}
+      className={`${multi ? "block whitespace-pre-wrap break-words" : ""} ${can ? "cursor-text rounded-md hover:bg-info" : ""} ${className}`}
     >
-      {value || (empty ? <span className="text-[0.8em] font-normal text-neutral-400">{empty}</span> : "\u00a0")}
+      {value || (empty ? <span className="text-[0.8em] font-normal text-tertiary">{empty}</span> : "\u00a0")}
     </span>
   );
 }

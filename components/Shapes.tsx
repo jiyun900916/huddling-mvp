@@ -256,7 +256,7 @@ export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, o
     return (
       <div className="flex flex-col gap-5" role="group" aria-label="도형 꾸미기">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-neutral-900">도형</h3>
+          <h3 className="text-sm font-semibold text-primary">도형</h3>
           {del}
         </div>
         {(shapes || sides) && (

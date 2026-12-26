@@ -14,13 +14,13 @@ import { SAMPLES, isMine, type SampleKey } from "./sampleDrawer";
 import { useObjectUrl } from "./useObjectUrl";
 
 const STATE = new Map<string, string>(WORK_STATES);
-const H2 = "text-[19px] font-bold tracking-tight text-neutral-900 sm:text-[22px]";
-const MORE = "inline-flex min-h-11 items-center text-sm font-semibold text-ink hover:underline";
+const H2 = "text-h3 tracking-tight text-primary";
+const MORE = "inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline";
 /** 폰: 옆으로 넘기는 한 줄 (오른쪽 끝을 흐리게 → 옆에 더 있는 게 보여요) · sm 이상: 칸 나누기 */
 const CARDS =
   "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[mask-image:linear-gradient(90deg,#000_85%,transparent)] max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
-const CARD = "group flex flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 max-sm:w-[42%] max-sm:shrink-0 max-sm:snap-start";
-const PHOTO = "relative aspect-[4/3] overflow-hidden rounded-xl bg-neutral-100 lg:aspect-[16/10]";
+const CARD = "group flex flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 max-sm:w-[42%] max-sm:shrink-0 max-sm:snap-start";
+const PHOTO = "relative aspect-[4/3] overflow-hidden rounded-xl bg-muted lg:aspect-[16/10]";
 
 function Photo({ blob, src, color }: { blob?: Blob | null; src?: string; color?: string }) {
   const url = useObjectUrl(blob ?? null);
@@ -95,8 +95,8 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
                     <Photo blob={d.cardPhoto ?? cover?.thumb} color={d.color} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-semibold text-neutral-900">{nameOf(d)}</span>
-                    <span className="block truncate text-[13px] text-neutral-500">
+                    <span className="block truncate text-body font-semibold text-primary">{nameOf(d)}</span>
+                    <span className="block truncate text-caption text-tertiary">
                       {d.status ? `${STATE.get(d.status)} · ` : ""}자료 {list.length}
                     </span>
                   </span>
@@ -120,7 +120,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
             {recent.map((p) => (
               <li key={p.id}>
-                <Link href={`/drawer/${p.drawerIds.find((id) => mineIds.has(id))}?pick=${p.id}`} aria-label={`${p.memo || p.title || p.siteName || "자료"} 보기`} className="group block aspect-square overflow-hidden rounded-xl lg:aspect-[4/3] bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-ink">
+                <Link href={`/drawer/${p.drawerIds.find((id) => mineIds.has(id))}?pick=${p.id}`} aria-label={`${p.memo || p.title || p.siteName || "자료"} 보기`} className="group block aspect-square overflow-hidden rounded-xl lg:aspect-[4/3] bg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus">
                   <Photo blob={p.thumb} />
                 </Link>
               </li>
@@ -139,15 +139,15 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
               일정 보기 ›
             </Link>
           </div>
-          <ul className="border-t border-neutral-200">
+          <ul className="border-t border-default">
             {todos.map(({ day, todo, drawer, color }) => (
               <li key={`${drawer.id}-${todo.id}`}>
-                <Link href={`/drawer/${drawer.id}?view=plan`} className="flex min-h-12 lg:min-h-11 items-center gap-3 border-b border-neutral-100 px-1 text-[15px] outline-none hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-ink">
-                  <span className="w-16 shrink-0 tabular-nums text-neutral-500">{dayText(day)}</span>
+                <Link href={`/drawer/${drawer.id}?view=plan`} className="flex min-h-12 lg:min-h-11 items-center gap-3 border-b border-subtle px-1 text-body outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus">
+                  <span className="w-16 shrink-0 tabular-nums text-tertiary">{dayText(day)}</span>
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
-                  <span className="w-40 shrink-0 truncate text-neutral-600 max-sm:hidden">{nameOf(drawer)}</span>
-                  <span className="min-w-0 flex-1 truncate text-neutral-900">{todo.text}</span>
-                  {(todo.rank === "urgent" || todo.rank === "high") && <span className="shrink-0 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink">{todo.rank === "urgent" ? "급함" : "중요"}</span>}
+                  <span className="w-40 shrink-0 truncate text-secondary max-sm:hidden">{nameOf(drawer)}</span>
+                  <span className="min-w-0 flex-1 truncate text-primary">{todo.text}</span>
+                  {(todo.rank === "urgent" || todo.rank === "high") && <span className="shrink-0 rounded-full bg-selected px-2 py-0.5 text-xs font-semibold text-selected">{todo.rank === "urgent" ? "급함" : "중요"}</span>}
                 </Link>
               </li>
             ))}
@@ -177,17 +177,17 @@ export function SampleCards({ picks, drawers, making, onMake }: { picks: Pick[];
               <span className={PHOTO}>
                 <Photo src={`/about/images/${key}.webp`} />
                 {making === key && (
-                  <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-semibold text-ink" role="status">
+                  <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-semibold text-link" role="status">
                     여는 중…
                   </span>
                 )}
               </span>
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-neutral-900">
-                  <span className="shrink-0 rounded-full bg-ink/10 px-2 py-0.5 text-[11px] font-semibold text-ink">예시</span>
+                <span className="flex items-center gap-1.5 truncate text-body font-semibold text-primary">
+                  <span className="shrink-0 rounded-full bg-selected px-2 py-0.5 text-xs font-semibold text-selected">예시</span>{" "}
                   <span className="truncate">{spec.label}</span>
-                </span>
-                <span className="block truncate text-[13px] text-neutral-500">
+                </span>{" "}
+                <span className="block truncate text-caption text-tertiary">
                   {spec.field} · 자료 {n}
                 </span>
               </span>
@@ -196,11 +196,11 @@ export function SampleCards({ picks, drawers, making, onMake }: { picks: Pick[];
           return (
             <li key={key} className="contents">
               {d ? (
-                <Link href={`/drawer/${d.id}`} className={CARD} aria-label={`${spec.label} 예시 열기`}>
+                <Link href={`/drawer/${d.id}`} className={CARD} aria-label={`예시 ${spec.label} ${spec.field} · 자료 ${n} 열기`}>
                   {body}
                 </Link>
               ) : (
-                <button type="button" disabled={!!making} onClick={() => onMake(key)} className={`${CARD} text-left disabled:cursor-wait`} aria-label={`${spec.label} 예시 열기`}>
+                <button type="button" disabled={!!making} aria-busy={!!making} onClick={() => onMake(key)} className={`${CARD} text-left`} aria-label={`예시 ${spec.label} ${spec.field} · 자료 ${n} 열기`}>
                   {body}
                 </button>
               )}

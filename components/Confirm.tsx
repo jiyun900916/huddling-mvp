@@ -55,7 +55,7 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
           aria-expanded={open}
           aria-label={`${who} ${confirmName(state)} — 바꾸기`}
           onClick={() => setOpen(!open)}
-          className="inline-flex min-h-6 items-center gap-1 rounded-full px-1.5 font-medium hover:bg-neutral-100"
+          className="inline-flex min-h-6 items-center gap-1 rounded-full px-1.5 font-medium hover:bg-hover"
         >
           {face}
         </button>
@@ -63,7 +63,7 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
         <span className="inline-flex items-center gap-1 font-medium">{face}</span>
       )}
       {open && onPick && (
-        <span role="menu" aria-label="컨펌 상태" className="absolute top-full left-0 z-30 mt-1 flex w-32 flex-col rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+        <span role="menu" aria-label="컨펌 상태" className="absolute top-full left-0 z-30 mt-1 flex w-32 flex-col rounded-menu border border-default bg-surface p-1 shadow-md">
           {CONFIRM_STATES.map(([k, name]) => (
             <button
               key={k}
@@ -74,7 +74,7 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
                 onPick(k);
                 setOpen(false);
               }}
-              className={`flex min-h-8 items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-neutral-100 ${k === state ? "bg-neutral-100 font-medium" : ""}`}
+              className={`flex min-h-8 items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-hover ${k === state ? "bg-muted font-medium" : ""}`}
             >
               <StateIcon state={AS[k]} size={14} />
               <span style={{ color: stateTextColor(AS[k]) }}>{name}</span>
@@ -90,7 +90,7 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
 // off: 결정권자가 아닐 때 — 아무것도 골라 두지 않은 모양 (누르면 결정권자로 켜져요)
 export function ConfirmPick({ state = "wait", off, onPick, who }: { state?: ConfirmState; off?: boolean; onPick: (s: ConfirmState) => void; who: string }) {
   return (
-    <span role="radiogroup" aria-label={off ? `${who} 컨펌 상태 — 고르면 결정권자가 돼요` : `${who} 컨펌 상태`} className="inline-flex rounded-full bg-white p-0.5 ring-1 ring-inset ring-neutral-200">
+    <span role="radiogroup" aria-label={off ? `${who} 컨펌 상태 — 고르면 결정권자가 돼요` : `${who} 컨펌 상태`} className="inline-flex rounded-full bg-white p-0.5 ring-1 ring-inset ring-subtle">
       {CONFIRM_STATES.map(([k, name]) => {
         const on = !off && k === state;
         return (
@@ -100,7 +100,7 @@ export function ConfirmPick({ state = "wait", off, onPick, who }: { state?: Conf
             role="radio"
             aria-checked={on}
             onClick={() => onPick(k)}
-            className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${on ? "bg-neutral-100 font-medium" : "text-neutral-600 hover:text-neutral-900"}`}
+            className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${on ? "bg-muted font-medium" : "text-secondary hover:text-primary"}`}
           >
             <StateIcon state={AS[k]} size={12} />
             <span style={on ? { color: stateTextColor(AS[k]) } : undefined}>{name}</span>

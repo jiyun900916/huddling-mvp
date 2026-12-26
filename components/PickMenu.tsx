@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 import { OPEN_MINE, goHomeCard } from "./goThere";
 
 /** 메뉴 오른쪽 회색 글: 누르면 어디에 생기는지 (D181) */
-const WHERE = "ml-auto shrink-0 pl-3 text-xs text-neutral-500";
+const WHERE = "ml-auto shrink-0 pl-3 text-xs text-tertiary";
 
 type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
@@ -105,7 +105,7 @@ export function PickMenuButton({ pick, className = "" }: { pick: Pick; className
         const r = e.currentTarget.getBoundingClientRect();
         open(pick, { x: r.right, y: r.bottom + 4 });
       }}
-      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white ${className}`}
+      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-secondary shadow-sm hover:bg-white ${className}`}
     >
       ⋮
     </button>
@@ -235,7 +235,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     : undefined;
 
   const router = useRouter();
-  const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 outline-none";
+  const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-hover focus:bg-muted outline-none";
 
   return (
     <Ctx.Provider value={open}>
@@ -252,13 +252,13 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           aria-label="자료 메뉴"
           style={menuStyle}
           aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
-          className="fixed z-[70] w-60 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+          className="fixed z-[70] w-60 rounded-menu border border-default bg-surface p-1 shadow-md"
         >
           {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋮]로 메모를 읽어요 */}
           {menu.pick.memo && (
             <p
               id="pick-menu-memo"
-              className="mb-1 max-h-32 overflow-y-auto border-b border-neutral-100 px-3 pb-2 pt-1.5 text-sm leading-snug break-words whitespace-pre-wrap text-neutral-700"
+              className="mb-1 max-h-32 overflow-y-auto border-b border-subtle px-3 pb-2 pt-1.5 text-sm leading-snug break-words whitespace-pre-wrap text-secondary"
             >
               <Icon name="memo" /> {menu.pick.memo}
             </p>
@@ -272,8 +272,8 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
               void drawerFor(pick).then((d) => router.push(`/drawer/${d}?note=${pick.id}${write ? "&write=1" : ""}`, { scroll: false }));
             };
             return (
-              <div role="group" aria-label="검토" className="mb-1 border-b border-neutral-100 pb-1">
-                <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-neutral-500">검토</p>
+              <div role="group" aria-label="검토" className="mb-1 border-b border-subtle pb-1">
+                <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-tertiary">검토</p>
                 <button type="button" role="menuitem" className={itemCls} onClick={() => go(false)}>
                   <Icon name="read" /> 버전 노트로 보기 <span className={WHERE}>{final ? "최종본" : "시안"} 노트</span>
                 </button>
@@ -364,7 +364,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 setMenu(null);
               }}
             >
-              {menu.pick.hideLook ? <><Icon name="eye" />{" 가리기 풀기"}</> : <><Icon name="eyeOff" />{" 이 문서 가리기"}</>} <span className="text-xs text-neutral-500">미리보기</span>
+              {menu.pick.hideLook ? <><Icon name="eye" />{" 가리기 풀기"}</> : <><Icon name="eyeOff" />{" 이 문서 가리기"}</>} <span className="text-xs text-tertiary">미리보기</span>
             </button>
           )}
           {/* 📔 표지 (S34): 픽이 들어 있는 드로어마다 */}
@@ -432,7 +432,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
             role={confirming ? "alertdialog" : "dialog"}
             aria-modal="true"
             aria-labelledby="pick-menu-title"
-            className="relative w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+            className="relative w-full max-w-sm rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl"
           >
             <CloseX onClose={closeAll} className="absolute right-3 top-3" />
             {editing ? (
@@ -457,10 +457,10 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   }}
                   aria-label="한 줄 메모"
                   placeholder={editing.stage === "ref" ? "왜 좋았는지 한 줄 (비우면 메모 없음)" : "작업 중 기억할 내용을 자유롭게 (비우면 메모 없음)"}
-                  className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+                  className="mt-3 w-full rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
                 />
                 {fromDraft && (
-                  <p className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
+                  <p className="mt-2 flex items-center gap-2 text-xs text-tertiary">
                     저장하지 않은 메모를 불러왔어요
                     <button
                       type="button"
@@ -469,7 +469,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                         keepDraft(editing.id, null);
                         setFromDraft(false);
                       }}
-                      className="rounded px-1.5 py-0.5 font-medium text-neutral-700 underline-offset-2 hover:underline"
+                      className="rounded px-1.5 py-0.5 font-medium text-secondary underline-offset-2 hover:underline"
                     >
                       원래대로
                     </button>
@@ -481,10 +481,10 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                 <h2 id="pick-menu-title" className="font-semibold">
                   이 자료를 삭제할까요?
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">모든 프로젝트와 [전체]에서 삭제돼요. 삭제한 뒤 5초 안에는 되돌릴 수 있어요.</p>
+                <p className="mt-1 text-sm text-tertiary">모든 프로젝트와 [전체]에서 삭제돼요. 삭제한 뒤 5초 안에는 되돌릴 수 있어요.</p>
               </>
             )}
-            <p className="mt-2 min-h-5 text-sm text-red-600" role="alert">
+            <p className="mt-2 min-h-5 text-sm text-error" role="alert">
               {error}
             </p>
             <div className="mt-1 flex justify-end gap-2">

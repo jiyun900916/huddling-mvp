@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, PAGE } from "./ui";
+import { BTN_MAIN, BTN_SUB, BTN_SUB_SM, PAGE } from "./ui";
 import AddDialog from "./AddDialog";
 
 // 🧱 드로어 화면 (slices S6 · decisions D8 · D9 · D26)
@@ -55,10 +55,10 @@ function byOrigin(picks: Pick[]): [string, Pick[]][] | null {
 function Origin({ name, picks, children }: { name: string; picks: Pick[]; children: React.ReactNode }) {
   return (
     <section aria-label={name || "이 프로젝트 자료"} data-origin className="flex flex-col gap-5">
-      <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-4 py-2.5">
-        <Icon name="folder" className="shrink-0 text-neutral-500" />
+      <div className="flex items-center gap-2 rounded-xl bg-muted px-4 py-2.5">
+        <Icon name="folder" className="shrink-0 text-tertiary" />
         <h2 className="min-w-0 truncate font-semibold">{name || "이 프로젝트 자료"}</h2>
-        <span className="text-sm text-neutral-500">{picks.length}</span>
+        <span className="text-sm text-tertiary">{picks.length}</span>
         <span className="ml-auto" />
         <SelectGroup list={picks} />
       </div>
@@ -194,15 +194,15 @@ export default function DrawerScreen({ id }: { id: string }) {
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       if (write) el?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
       // 어느 시안인지 잠깐 강조 테두리 (4-2 · 자료 칸의 강조와 같은 모양)
-      el?.classList.add("ring-4", "ring-amber-300");
-      off = setTimeout(() => el?.classList.remove("ring-4", "ring-amber-300"), 2600);
+      el?.classList.add("ring-4", "ring-yellow-500");
+      off = setTimeout(() => el?.classList.remove("ring-4", "ring-yellow-500"), 2600);
     }, 450);
     let off: ReturnType<typeof setTimeout> | undefined;
     return () => {
       clearTimeout(t);
       if (off) {
         clearTimeout(off);
-        document.querySelector(`[data-note-id="${CSS.escape(noteParam)}"]`)?.classList.remove("ring-4", "ring-amber-300");
+        document.querySelector(`[data-note-id="${CSS.escape(noteParam)}"]`)?.classList.remove("ring-4", "ring-yellow-500");
       }
     };
   }, [seenNote, noteParam, search]);
@@ -218,8 +218,8 @@ export default function DrawerScreen({ id }: { id: string }) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <p className="font-medium">이 브라우저엔 없는 프로젝트예요</p>
-        <p className="text-sm text-neutral-500">다른 기기에서 만든 건 여기서 안 보여요</p>
-        <Link href="/" className="mt-2 rounded-lg bg-ink px-4 py-2 text-sm text-white">
+        <p className="text-sm text-tertiary">다른 기기에서 만든 건 여기서 안 보여요</p>
+        <Link href="/" className={`${BTN_MAIN} mt-2`}>
           홈으로
         </Link>
       </div>
@@ -270,11 +270,11 @@ export default function DrawerScreen({ id }: { id: string }) {
       <StageSection stage="confirm" picks={of("confirm")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
       {of("doc").length > 0 && (
         <section className="flex flex-col gap-3" aria-label="문서">
-          <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+          <div className="flex items-center gap-2 border-b border-default pb-2">
             <h2 className="font-semibold"><Icon name="doc" /> 문서</h2>
-            <span className="text-sm text-neutral-500">{of("doc").length}</span>
+            <span className="text-sm text-tertiary">{of("doc").length}</span>
             <SelectGroup list={of("doc")} />
-            <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+            <button type="button" onClick={() => setStage("doc")} className="ml-auto rounded-full px-2.5 py-1 text-sm text-tertiary hover:bg-hover hover:text-primary">
               문서만 보기 <Icon name="next" />
             </button>
           </div>
@@ -292,11 +292,11 @@ export default function DrawerScreen({ id }: { id: string }) {
   const details = !!(periodLabel(drawer) || ownerLabel(drawer) || drawer.note);
 
   return (
-    <div className={`flex ${PAGE} flex-col gap-4`}>
+    <div className={`flex ${onBoard ? "w-full" : PAGE} flex-col gap-4`}>
       {drawer.sample && <SampleNav currentId={id} />}
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
-      <header className={`flex gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 ${infoOpen[tab] ? "items-start" : "items-center"}`}>
-        <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-neutral-600 hover:bg-neutral-100" aria-label="홈으로">
+      <header className={`flex gap-2 max-lg:flex-wrap max-lg:gap-y-1.5 ${infoOpen[tab] ? "items-start" : "items-center"}`}>
+        <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-secondary hover:bg-hover" aria-label="홈으로">
           <Icon name="prev" />
         </Link>
         <span className="flex h-6 shrink-0 items-center">
@@ -304,16 +304,16 @@ export default function DrawerScreen({ id }: { id: string }) {
         </span>
         <h1 className="min-w-0 shrink text-base font-semibold leading-6 tracking-[-0.01em] max-sm:flex-1 sm:text-2xl sm:font-bold sm:leading-8">
           {/* 접혔을 땐 한 줄 …, 펼치면 위 제목 자체가 줄바꿈되어 전체로 (사용자 시안). 예시는 [예시] 배지로만 */}
-          <button type="button" onClick={() => setEditInfo(true)} title={`${drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name} · 이름 바꾸기`} className={`block w-full text-left rounded-md decoration-neutral-300 underline-offset-4 hover:underline ${infoOpen[tab] ? "break-keep" : "truncate"}`}>
+          <button type="button" onClick={() => setEditInfo(true)} title={`${drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name} · 이름 바꾸기`} className={`block w-full text-left rounded-md decoration-gray-300 underline-offset-4 hover:underline ${infoOpen[tab] ? "break-keep" : "truncate"}`}>
             {drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name}
           </button>
         </h1>
-        <div className="flex h-6 shrink-0 items-center gap-2 sm:ml-2 sm:flex-1 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
-          {drawer.sample && <span className="shrink-0 rounded border border-neutral-300 px-1.5 py-px text-[11px] font-medium leading-4 text-neutral-600">예시</span>}
+        <div className="flex min-h-6 shrink-0 items-center gap-2 max-lg:max-w-full max-lg:shrink max-lg:flex-wrap sm:ml-2 sm:flex-1 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
+          {drawer.sample && <span className="shrink-0 rounded border border-default px-1.5 py-px text-xs font-medium leading-4 text-secondary">예시</span>}
           <span className="shrink-0 sm:order-first">
             <StatusSelect drawer={drawer} />
           </span>
-          <span className="shrink-0 whitespace-nowrap text-[13px] text-neutral-500">
+          <span className="shrink-0 whitespace-nowrap text-caption text-tertiary">
             {periodLabel(drawer) && <span className="max-sm:hidden">{periodLabel(drawer)} · </span>}자료 {picks.length}개
           </span>
           {/* ＋ 자료 추가 (2026-12-25 일정 시안): PC 머리 오른쪽 · 자료 탭은 아래 [＋ 추가하기]가 있어서 보드 · 일정에서만 */}
@@ -323,7 +323,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             </button>
           )}
         </div>
-        <span aria-hidden className="mx-2 mt-1 h-4 w-px shrink-0 self-start bg-[#E5E8EB] max-sm:hidden" />
+        <span aria-hidden className="mx-2 mt-1 h-4 w-px shrink-0 self-start bg-gray-200 max-sm:hidden" />
         {/* 상세 ⌄: 폰은 늘 있어요 — 펼치면 잘린 제목 전체가 보여요 (사용자 규칙) */}
         {(
           <button
@@ -337,7 +337,7 @@ export default function DrawerScreen({ id }: { id: string }) {
               setOpen(next);
               void setInfoOpen(next).catch(() => {}); // 못 기억해도 지금 화면은 그대로
             }}
-            className={`${details ? "" : "sm:hidden"} -my-1.5 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900`}
+            className={`${details ? "" : "sm:hidden"} -my-1.5 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-secondary hover:bg-hover hover:text-primary`}
           >
             <Icon name="down" className={infoOpen[tab] ? "rotate-180" : ""} />
           </button>
@@ -347,14 +347,14 @@ export default function DrawerScreen({ id }: { id: string }) {
           onClick={() => setEditInfo(true)}
           aria-label="프로젝트 정보 수정"
           title={hasInfo(drawer) ? "프로젝트 정보" : "프로젝트 정보 적기"}
-          className={`-my-1.5 -ml-2 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900`}
+          className={`-my-1.5 -ml-2 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-secondary hover:bg-hover hover:text-primary`}
         >
           <Icon name="info" />
         </button>
       </header>
       {/* 🎞️ 프로젝트 정보 (D35) */}
       {details && infoOpen[tab] && (
-        <div id="project-details" className={`-mt-1 pl-[4.5rem] text-sm text-neutral-700 max-sm:pl-2`}>
+        <div id="project-details" className={`-mt-1 pl-[4.5rem] text-sm text-secondary max-sm:pl-2`}>
           {details && <ProjectInfoLines
             drawer={drawer}
             noteLines={4}
@@ -366,18 +366,18 @@ export default function DrawerScreen({ id }: { id: string }) {
       )}
       {/* 🎁 예시 드로어 (D55) */}
       {drawer.sample && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-info px-4 py-2.5 text-sm text-primary">
           <span className="flex flex-col">
             <span><Icon name="gift" /> 예시 프로젝트 · 마음껏 만져 보세요</span>
-            <span className="text-xs text-amber-800">
-              일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-amber-950" />
+            <span className="text-xs text-secondary">
+              일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-link" />
             </span>
           </span>
-          {/* 🌉 예시 → 내 것 (2026-12-24 사용자 · 흐름도 개선 1): 예시를 본 뒤 바로 내 프로젝트를 만들어요 — 리픽에서 가장 중요한 다음 걸음이라 남색 꽉 찬 단추 */}
+          {/* 🌉 예시 → 내 것 (2026-12-24 사용자 · 흐름도 개선 1): 예시를 본 뒤 바로 내 프로젝트를 만들어요 — 리픽에서 가장 중요한 다음 걸음이라 핵심 버튼 */}
           <button
             type="button"
             onClick={() => setMakeOwn(true)}
-            className="ml-auto h-9 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft max-sm:min-h-11"
+            className={`${tab === "grid" ? BTN_MAIN : BTN_SUB} ml-auto`} /* 보드 · 일정에는 [자료 추가]가 핵심이라 선 버튼으로 (D332: 한 화면에 핵심 하나) */
           >
             ＋ 내 프로젝트 만들기
           </button>
@@ -389,7 +389,7 @@ export default function DrawerScreen({ id }: { id: string }) {
                 .then(() => router.push("/"))
                 .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
             }}
-            className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs hover:border-amber-600 max-sm:min-h-11"
+            className={BTN_SUB_SM}
           >
             예시 삭제
           </button>
@@ -400,7 +400,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
-      <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-neutral-200">
+      <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-default">
         {(
           [
             ["grid", "[:grid:] 자료", `/drawer/${id}`],
@@ -414,10 +414,10 @@ export default function DrawerScreen({ id }: { id: string }) {
             role="tab"
             aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
             onClick={() => router.replace(href, { scroll: false })}
-            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-[15px] ${
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-body ${
               (onPlan ? "plan" : onBoard ? "board" : "grid") === key
-                ? "border-ink font-medium text-neutral-900"
-                : "border-transparent text-neutral-500 hover:text-neutral-900"
+                ? "border-selected font-medium text-primary"
+                : "border-transparent text-tertiary hover:text-primary"
             }`}
           >
             <IconText>{label}</IconText>
@@ -425,7 +425,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         ))}
       </div>
 
-      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
+      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} main={!drawer.sample} counts={counts} onStage={setStage} onDocLink={addDocLink}>
         {stage !== "all" && !origins && <SelectGroup list={picks.filter((p) => kindOf(p) === stage)} />}
         {picks.length > 0 && <SelectButton />}
       </StageBar>}
@@ -509,7 +509,7 @@ export default function DrawerScreen({ id }: { id: string }) {
               onClick={() => goPage(n)}
               aria-current={n === page ? "page" : undefined}
               className={`h-9 min-w-9 rounded-lg px-3 text-sm ${
-                n === page ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"
+                n === page ? "bg-selected text-selected" : "text-secondary hover:bg-hover"
               }`}
             >
               {n}

@@ -2,6 +2,17 @@
   "name": "repick-browser-check",
   "private": true,
   "type": "module",
-  "scripts": { "setup": "node setup.mjs", "check": "node run.mjs" },
-  "dependencies": { "playwright": "^1.66.0" }
+  "scripts": {
+    "setup": "node setup.mjs",
+    "check": "node run.mjs",
+    "a11y": "playwright test a11y",
+    "e2e": "playwright test layout flow edge",
+    "visual": "playwright test visual",
+    "storybook": "playwright test --config playwright.storybook.config.mjs"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "playwright": "^1.66.0"
+  }
 }

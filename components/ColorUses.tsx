@@ -149,7 +149,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                 setNaming(null);
               }
             }}
-            className="h-8 min-w-0 flex-1 rounded-md border border-neutral-300 px-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
+            className="h-8 min-w-0 flex-1 rounded-md border border-control px-2 text-base outline-none focus:border-strong sm:text-sm"
           />
         ) : (
           <span
@@ -163,7 +163,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
             onPointerCancel={letGo}
             onDoubleClick={() => startNaming(r)}
             onContextMenu={(e) => e.preventDefault()}
-            className="min-w-0 flex-1 cursor-default select-none truncate py-1.5 text-sm text-neutral-800 [-webkit-touch-callout:none]"
+            className="min-w-0 flex-1 cursor-default select-none truncate py-1.5 text-sm text-primary [-webkit-touch-callout:none]"
           >
             {name}
           </span>
@@ -183,7 +183,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                   title="색 추가"
                   aria-haspopup="dialog"
                   onClick={(e) => setMaker({ at: e.currentTarget.getBoundingClientRect(), r })}
-                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-neutral-900 bg-neutral-100 text-neutral-900" : "border-neutral-300 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"}`}
+                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-strong bg-muted text-primary" : "border-default text-tertiary hover:border-strong hover:text-primary"}`}
                 >
                   ＋
                 </button>
@@ -232,7 +232,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                     move({ r, i }, { r, i: to });
                     (e.currentTarget.parentElement?.parentElement?.children[to]?.firstElementChild as HTMLElement | null)?.focus();
                   }}
-                  className={`${size} block cursor-grab touch-none active:cursor-grabbing ${drag?.r === r && drag.i === i ? "opacity-30" : ""} ${over || mine || (!sel && value === c) ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-inset ring-black/10"}`}
+                  className={`${size} block cursor-grab touch-none active:cursor-grabbing ${drag?.r === r && drag.i === i ? "opacity-30" : ""} ${over || mine || (!sel && value === c) ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-inset ring-black/10"}`}
                   style={{ background: c }}
                 />
                 {mine && !drag && (
@@ -241,7 +241,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                     aria-label={`${c} 빼기`}
                     title="이 색 빼기"
                     onClick={() => takeOut({ r, i })}
-                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-ink"
+                    className="absolute -right-2 -top-2 z-[1] flex h-4 w-4 items-center justify-center rounded-full bg-inverse text-[11px] font-bold leading-none text-white ring-2 ring-white after:absolute after:inset-x-0 after:-top-2 after:bottom-0 hover:bg-inverse"
                   >
                     －
                   </button>
@@ -262,7 +262,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
               savePalettes(sets.filter((_, i) => i !== at), on);
               showUndo(`‘${gone.name}’ 팔레트를 삭제했어요`, () => savePalettes(putAt(nowPalettes().sets, at, gone), on));
             }}
-            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-neutral-600 hover:underline"
+            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-secondary hover:underline"
           >
             삭제
           </button>
@@ -272,7 +272,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
             aria-label={`${name} 이름 ${naming === r ? "저장" : "수정"}`}
             onPointerDown={(e) => naming === r && e.preventDefault()}
             onClick={() => (naming === r ? saveName() : startNaming(r))}
-            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-neutral-500 hover:text-neutral-900 hover:underline"
+            className="w-9 shrink-0 whitespace-nowrap text-right text-xs text-tertiary hover:text-primary hover:underline"
           >
             {naming === r ? "저장" : "수정"}
           </button>
@@ -280,8 +280,8 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
       </div>
     );
   };
-  const head = "flex items-center justify-between text-xs text-neutral-500";
-  const link = "hover:text-neutral-900 hover:underline disabled:opacity-40 disabled:hover:no-underline";
+  const head = "flex items-center justify-between text-xs text-tertiary";
+  const link = "hover:text-primary hover:underline";
   const changed = JSON.stringify(uses) !== JSON.stringify(USES);
 
   return (
@@ -290,7 +290,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
         <span>기본 제공 팔레트</span>
         <button
           type="button"
-          disabled={!changed}
+          disabled={!changed} title={!changed ? "바꾼 색이 없어요" : undefined}
           onClick={async () => {
             if (!(await askUser({ title: "기본 제공 팔레트를 처음으로 돌릴까요?", more: "고친 이름과 색이 사라져요. 내 팔레트는 그대로예요.", no: "취소", yes: "처음으로", danger: true }))) return;
             saveUses(USES);
@@ -319,7 +319,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
           ＋ 새 팔레트
         </button>
       </div>
-      {sets.length ? sets.map((_, i) => row(uses.length + i)) : <p className="py-1.5 text-xs text-neutral-500">자주 쓰는 색을 모아 이름을 붙여요. 보드에서도 같이 써요</p>}
+      {sets.length ? sets.map((_, i) => row(uses.length + i)) : <p className="py-1.5 text-xs text-tertiary">자주 쓰는 색을 모아 이름을 붙여요. 보드에서도 같이 써요</p>}
       {drag && <span aria-hidden className="pointer-events-none fixed z-[90] h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-md shadow-lg ring-2 ring-white" style={{ left: drag.x, top: drag.y, background: rows[drag.r].colors[drag.i] }} />}
       {maker && (
         <ColorMaker

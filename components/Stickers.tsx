@@ -325,7 +325,7 @@ export function StickerArt({ name, on, date, line = "pen", color, text, frame, w
     </svg>
   );
   if (s.picture !== undefined) {
-    if (!s.picture) return <span className="block h-full w-full rounded-lg border border-dashed border-neutral-300" aria-hidden />;
+    if (!s.picture) return <span className="block h-full w-full rounded-lg border border-dashed border-default" aria-hidden />;
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 그림
     return <img src={s.picture} alt="" draggable={false} className="block h-full w-full object-contain" />;
   }

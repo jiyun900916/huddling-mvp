@@ -42,7 +42,7 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
   return (
     // 높이는 보드 창에 맞춰요 (안이 길면 패널 안에서만 스크롤) — 겉 칸은 폭만 차지하고, 안은 그 칸을 꽉 채워요
     <div className="relative w-80 shrink-0 lg:w-[22rem] 2xl:w-[24rem]">
-      <div className="absolute inset-0 flex overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200">
+      <div className="absolute inset-0 flex overflow-hidden rounded-xl bg-white ring-1 ring-subtle">
         <aside
           data-prop-bar
           id="dock-panel"
@@ -50,10 +50,10 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
           aria-label={tab.key === tabs[0].key ? "꾸미기 패널" : `${tab.label} 패널`}
           className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4"
         >
-          <h2 className="mb-3 text-sm font-semibold text-neutral-900">{tab.label}</h2>
+          <h2 className="mb-3 text-sm font-semibold text-primary">{tab.label}</h2>
           {tab.body ?? <p className={`m-auto text-center ${CAPTION}`}>고르면 여기서 꾸며요</p>}
         </aside>
-        <div role="tablist" aria-label="패널" aria-orientation="vertical" className="flex w-14 shrink-0 flex-col items-center gap-1 border-l border-neutral-100 py-2">
+        <div role="tablist" aria-label="패널" aria-orientation="vertical" className="flex w-14 shrink-0 flex-col items-center gap-1 border-l border-subtle py-2">
           {tabs.map((t) => {
             const sel = t.key === tab.key;
             return (
@@ -73,11 +73,11 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
                   (e.currentTarget.parentElement?.querySelectorAll("[role=tab]")[tabs.indexOf(n)] as HTMLElement | undefined)?.focus();
                 }}
                 tabIndex={sel ? 0 : -1}
-                className={`relative flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ink ${sel ? "bg-ink/10 font-semibold text-ink" : "text-neutral-500 hover:bg-neutral-100"}`}
+                className={`relative flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus ${sel ? "bg-selected font-semibold text-selected" : "text-secondary hover:bg-hover"}`}
               >
                 <Icon name={t.icon} />
                 {t.label}
-                {t.badge ? <span className="absolute right-1 top-1 rounded-full bg-neutral-200 px-1 text-[10px] leading-4 text-neutral-700" aria-label={`숨김 ${t.badge}`}>{t.badge}</span> : null}
+                {t.badge ? <span className="absolute right-1 top-1 rounded-full bg-press px-1 text-[10px] leading-4 text-secondary" aria-label={`숨김 ${t.badge}`}>{t.badge}</span> : null}
               </button>
             );
           })}
@@ -120,9 +120,9 @@ export function EdgePanel({ open, onOpen, width, children }: { open: boolean; on
     >
       <div
         style={{ width, transform: open ? "translateX(0)" : `translateX(${width}px)` }}
-        className={`pointer-events-auto absolute inset-y-0 right-0 transition-transform duration-200 ease-out motion-reduce:transition-none`}
+        className={`pointer-events-auto absolute inset-y-0 right-0 transition-transform duration-(--motion-panel) ease-out motion-reduce:transition-none`}
       >
-        {/* 손잡이: 곤색 탭 + 세로 줄 두 개 + 방향 화살표. 누르는 영역은 44px 이상 */}
+        {/* 손잡이: 진한 탭 + 세로 줄 두 개 + 방향 화살표. 누르는 영역은 44px 이상 */}
         <button
           type="button"
           aria-label={open ? "꾸미기 패널 닫기" : "꾸미기 패널 열기"}
@@ -133,7 +133,7 @@ export function EdgePanel({ open, onOpen, width, children }: { open: boolean; on
           onPointerUp={up}
           onPointerCancel={() => (start.current = null)}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(!open))}
-          className={`absolute right-full top-1/2 flex h-16 w-7 -translate-y-1/2 touch-none flex-col items-center justify-center gap-1 rounded-l-xl bg-ink text-white shadow-lg after:absolute after:-inset-x-3 after:-inset-y-1 ${nudge && !open ? "animate-[edge-nudge_0.8s_ease-in-out_2] motion-reduce:animate-none" : ""}`}
+          className={`absolute right-full top-1/2 flex h-16 w-7 -translate-y-1/2 touch-none flex-col items-center justify-center gap-1 rounded-l-xl bg-inverse text-white shadow-lg after:absolute after:-inset-x-3 after:-inset-y-1 ${nudge && !open ? "animate-[edge-nudge_0.8s_ease-in-out_2] motion-reduce:animate-none" : ""}`}
         >
           <svg aria-hidden viewBox="0 0 12 12" className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <path d="M7.5 2.5 4 6l3.5 3.5" />

@@ -6,27 +6,27 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { WORK_STATES, type WorkState } from "@/lib/types";
+import { BADGE } from "./ui";
 
-type Shown = WorkState | "none" | "urgent"; // none = 상태 없음 · urgent = 우선순위 긴급
-/** 흰 바탕 색 · 검은 바탕 색 · 동그란 칸 색. 뜻이 같은 상태끼리 같은 색 (사용자 수정안) · 단, 하는 중 4개는 각각 다른 색 */
+export type Shown = WorkState | "none" | "urgent"; // none = 상태 없음 · urgent = 우선순위 긴급
+/** [글씨 · 아이콘 색, 검은 바탕 색, 배지 색]. 값의 원본은 app/tokens.css의 상태 색 (D332 · 상태 배지 최종안)
+ *  규격에 있는 8가지: 시작 전 · 진행 중 · 보류 · 완료 · 수정 필요 · 미완성 · 긴급 · 제외
+ *  앱에만 있는 상태: 수정 중 · 마무리 중 · 검토 중은 [파생] 색, 피드백 대기 = 보류 색, 미완성 마무리 = 제외 색 */
 type Tone = [string, string, string];
-const GRAY: Tone = ["#616D7E", "#ADB7C6", "bg-neutral-100 text-[#566172]"]; // 준비 · 멈춤
-const AMBER: Tone = ["#9D5D0B", "#EDB65F", "bg-[#fbf2e3] text-[#84500b]"]; // 기다리는 중
 const LOOK: Record<Shown, Tone> = {
-  none: [GRAY[0], GRAY[1], "border border-dashed border-neutral-300 text-[#566172] hover:border-neutral-500"],
-  todo: GRAY,
-  // 하는 중 4개는 가장 자주 써서 하나씩 다른 색 (사용자 요청 2026-12-17). 회색 · 주황 · 초록 · 빨강과 겹치지 않게
-  doing: ["#2563EB", "#7FA8FF", "bg-[#e8effd] text-[#1d4fbf]"], // 진행 중: 파랑
-  fixing: ["#9333EA", "#C79BFF", "bg-[#f4ebfd] text-[#7425bd]"], // 수정 중: 보라
-  wrap: ["#09778F", "#4FD3EC", "bg-[#e3f5f9] text-[#076a80]"], // 마무리 중: 하늘청록
-  review: ["#CB2669", "#FF86B6", "bg-[#fdebf2] text-[#b01c5a]"], // 검토 중: 분홍
-  reply: AMBER,
-  fix: ["#C73818", "#FF8A66", "bg-[#fdece7] text-[#b53214]"], // 수정 필요: 빨강에 가까운 주황 (사용자 요청)
-  hold: AMBER,
-  done: ["#067A5F", "#50CBA5", "bg-[#e6f5f0] text-[#066650]"],
-  part: GRAY,
-  closed: GRAY,
-  urgent: ["#CC2E42", "#FF7C89", "bg-[#fdecee] text-[#b02a3c]"],
+  none: ["var(--text-color-secondary)", "#ADB7C6", "bg-muted text-secondary"],
+  todo: ["var(--color-state-todo)", "#ADB7C6", "bg-state-todo-bg text-state-todo"],
+  doing: ["var(--color-state-doing)", "#7FA8FF", "bg-state-doing-bg text-state-doing"],
+  fixing: ["var(--color-state-fixing)", "#C79BFF", "bg-state-fixing-bg text-state-fixing"],
+  wrap: ["var(--color-state-wrap)", "#4FD3EC", "bg-state-wrap-bg text-state-wrap"],
+  review: ["var(--color-state-review)", "#FF86B6", "bg-state-review-bg text-state-review"],
+  reply: ["var(--color-state-hold)", "#EDB65F", "bg-state-hold-bg text-state-hold"],
+  hold: ["var(--color-state-hold)", "#EDB65F", "bg-state-hold-bg text-state-hold"],
+  fix: ["var(--color-state-fix)", "#FF8A66", "bg-state-fix-bg text-state-fix"],
+  done: ["var(--color-state-done)", "#50CBA5", "bg-state-done-bg text-state-done"],
+  part: ["var(--color-state-part)", "#C9B2FF", "bg-state-part-bg text-state-part"],
+  closed: ["var(--color-state-excluded)", "#ADB7C6", "bg-state-excluded-bg text-state-excluded"],
+  urgent: ["var(--color-state-urgent)", "#FF7C89", "bg-state-urgent-bg text-state-urgent"],
 };
 export const stateName = (s: WorkState) => WORK_STATES.find(([k]) => k === s)?.[1] ?? "";
 export const stateColor = (s: Shown) => (LOOK[s] ?? LOOK.todo)[0];
@@ -37,9 +37,9 @@ export const statePill = (s: Shown) => (LOOK[s] ?? LOOK.todo)[2];
 const O = "M8 1.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 8 1.2z";
 const THREE = "M2.8 1.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3V2.8a1.3 1.3 0 0 1 1.3-1.3zM2.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3zM10.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3z";
 const LINES: Partial<Record<Shown, string>> = {
-  none: `${O}M3.2 12.8 12.8 3.2`,
+  todo: "M3.2 8h.01M8 8h.01M12.8 8h.01", // 가로 점 3개
   doing: "M1.3 14.7 2.2 10.4 10.5 2.1A2.4 2.4 0 0 1 13.9 5.5L5.6 13.8ZM2.2 10.4l3.4 3.4M9.1 3.5l3.4 3.4",
-  hold: `${O}M4.8 8h6.4`,
+  hold: `${O}M3.2 12.8 12.8 3.2`, // 원 안 대각선
   review: "M6.8 1.4a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8zM10.7 10.7l3.9 3.9",
   reply: "M3.4 2h9.2a1.9 1.9 0 0 1 1.9 1.9v5.9a1.9 1.9 0 0 1-1.9 1.9H7.2l-3 2.7v-2.7h-.8a1.9 1.9 0 0 1-1.9-1.9V3.9A1.9 1.9 0 0 1 3.4 2zM5.1 6.9h.01M8 6.9h.01M10.9 6.9h.01",
   fix: "M8 1.8 15 14.2H1zM8 6.3v3.5M8 12v.01",
@@ -50,17 +50,17 @@ const LINES: Partial<Record<Shown, string>> = {
   closed: O,
   urgent: `${O}M8 4.4v4.3M8 11.4v.01`,
 };
-/** 시작 전: 점 열여섯 개를 둥글게. 위 · 오른쪽 · 아래 · 왼쪽 점만 길쭉해요 */
+/** 상태 없음: 점 열여섯 개를 둥글게. 위 · 오른쪽 · 아래 · 왼쪽 점만 길쭉해요 */
 const RING = Array.from({ length: 16 }, (_, i) => [8 + 6.5 * Math.sin((i * Math.PI) / 8), 8 - 6.5 * Math.cos((i * Math.PI) / 8)].map((v) => Math.round(v * 100) / 100));
 
 /** 상태 아이콘 하나. 검은 바탕 위에서는 dark */
-export function StateIcon({ state, size = 14, dark, className = "" }: { state: Shown; size?: number; dark?: boolean; className?: string }) {
+export function StateIcon({ state, size = 16, dark, className = "" }: { state: Shown; size?: number; dark?: boolean; className?: string }) {
   const c = (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-state-icon={state} className={`shrink-0 ${className}`}>
-      {LINES[state] ? <path d={LINES[state]} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} fill={c} stroke="none" />)}
-      {state === "wrap" && <path d="M12 .9c.3 2 1.1 2.8 3.1 3.1-2 .3-2.8 1.1-3.1 3.1-.3-2-1.1-2.8-3.1-3.1 2-.3 2.8-1.1 3.1-3.1z" fill={c} stroke="none" />}
-      {state === "closed" && <circle cx="8" cy="8" r="3.2" fill={c} stroke="none" />}
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ stroke: c }} strokeWidth={Math.max(1.4, 24 / size)} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-state-icon={state} className={`shrink-0 ${className}`}>
+      {LINES[state] ? <path d={LINES[state]} strokeWidth={state === "todo" ? 2.6 : undefined} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} style={{ fill: c }} stroke="none" />)}
+      {state === "wrap" && <path d="M12 .9c.3 2 1.1 2.8 3.1 3.1-2 .3-2.8 1.1-3.1 3.1-.3-2-1.1-2.8-3.1-3.1 2-.3 2.8-1.1 3.1-3.1z" style={{ fill: c }} stroke="none" />}
+      {state === "closed" && <circle cx="8" cy="8" r="3.2" style={{ fill: c }} stroke="none" />}
     </svg>
   );
 }
@@ -117,10 +117,10 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
         if (k) onPick(k);
         else onNone?.();
       }}
-      className={`flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-neutral-100 focus-visible:bg-neutral-100 max-sm:h-9 ${k === state ? "bg-neutral-100 font-medium" : ""}`}
+      className={`flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-hover focus-visible:bg-muted max-sm:h-9 ${k === state ? "bg-muted font-medium" : ""}`}
     >
       <StateIcon state={k ?? "none"} size={18} /> <span style={{ color: stateTextColor(k ?? "none") }}>{name}</span>
-      {k && MORE[k] && <span className="ml-auto text-xs font-normal text-neutral-500">{MORE[k]}</span>}
+      {k && MORE[k] && <span className="ml-auto text-xs font-normal text-tertiary">{MORE[k]}</span>}
     </button>
   );
 
@@ -146,10 +146,10 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
             }}
           >
             <span aria-hidden className="fixed inset-0 z-[80]" onClick={() => setAt(null)} />
-            <div ref={listRef} role="menu" aria-label="진행 상태" className="fixed z-[81] flex max-h-[calc(100dvh-1rem)] w-56 flex-col overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1 text-neutral-800 shadow-lg" style={at}>
+            <div ref={listRef} role="menu" aria-label="진행 상태" className="fixed z-[81] flex max-h-[calc(100dvh-1rem)] w-56 flex-col overflow-y-auto rounded-menu border border-default bg-surface p-1 text-primary shadow-md" style={at}>
               {GROUPS.map(([name, keys], i) => (
-                <div key={name} role="group" aria-label={name} className={i ? "mt-1 border-t border-neutral-100 pt-1" : ""}>
-                  <p aria-hidden className="px-2.5 py-0.5 text-[11px] text-neutral-500">{name}</p>
+                <div key={name} role="group" aria-label={name} className={i ? "mt-1 border-t border-subtle pt-1" : ""}>
+                  <p aria-hidden className="px-2.5 py-0.5 text-xs text-tertiary">{name}</p>
                   {!i && onNone && row(null, "상태 없음")}
                   {keys.map((k) => row(k, stateName(k)))}
                 </div>
@@ -159,5 +159,16 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
           document.body,
         )}
     </>
+  );
+}
+
+/** 상태 배지: 색 + 아이콘 + 이름 (D332). 이름을 숨겨야 하는 좁은 곳은 nameless — 화면 읽기 프로그램에는 이름이 남아요 */
+export function StateBadge({ state, size = "md", nameless, label }: { state: Shown; size?: keyof typeof BADGE; nameless?: boolean; label?: string }) {
+  const name = label ?? (state === "none" ? "상태 없음" : state === "urgent" ? "긴급" : stateName(state));
+  return (
+    <span className={`${BADGE[size]} ${statePill(state)}`} title={nameless ? name : undefined}>
+      <StateIcon state={state} size={size === "sm" ? 14 : 16} />
+      <span className={nameless ? "sr-only" : undefined}>{name}</span>
+    </span>
   );
 }

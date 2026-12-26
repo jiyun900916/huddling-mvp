@@ -10,7 +10,7 @@ const ICONS = {
   정렬: (
     <>
       <path d="M5 13V3M2.5 5.5 5 3l2.5 2.5" />
-      <path d="M11 3v10M8.5 10.5 11 13l2.5-2.5" className="text-sky-500" stroke="currentColor" />
+      <path d="M11 3v10M8.5 10.5 11 13l2.5-2.5" className="text-blue-600" stroke="currentColor" />
     </>
   ),
   보기: <path d="M2.5 3h3v3h-3zM2.5 10h3v3h-3zM8.5 4.5h5M8.5 11.5h5" />,
@@ -20,7 +20,7 @@ const ICONS = {
     // 빗금: 굵은 바탕색 줄로 그림을 끊고 그 위에 그어요
     <>
       <path d={MEMO} />
-      <path d="M2 2 14 14" strokeWidth={4} className="text-neutral-100" />
+      <path d="M2 2 14 14" strokeWidth={4} className="text-gray-100" />
       <path d="M2 2 14 14" />
     </>
   ),
@@ -70,7 +70,7 @@ export default function ToolSelect<T extends string>({ name, label = name, value
   }, [held]);
   return (
     // overflow-hidden: 사파리에서 select 속 글자가 삐져나와 옆 버튼까지 누르는 영역이 되는 것을 막아요
-    <label ref={ref} onPointerDown={() => iconOnly && !disabled && setHeld(true)} onBlur={() => setHeld(false)} title={iconOnly ? undefined : `${name}: ${now}`} className={`relative flex items-center overflow-hidden ${iconOnly ? "" : "gap-1.5"} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-900 ${className}`}>
+    <label ref={ref} onPointerDown={() => iconOnly && !disabled && setHeld(true)} onBlur={() => setHeld(false)} title={iconOnly ? undefined : `${name}: ${now}`} className={`relative flex items-center overflow-hidden ${iconOnly ? "" : "gap-1.5"} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-strong ${className}`}>
       {changed && mark ? (
         <span aria-hidden data-mark className="flex h-4 w-4 shrink-0 items-center justify-center leading-none">
           <Icon name={mark} />
@@ -88,7 +88,7 @@ export default function ToolSelect<T extends string>({ name, label = name, value
           setHeld(false);
           onPick(e.target.value as T);
         }}
-        className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base text-neutral-900 opacity-0 disabled:cursor-default"
+        className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base text-primary opacity-0"
       >
         {options.map(([k, text]) => (
           <option key={k} value={k}>

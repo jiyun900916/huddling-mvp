@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { CAN_GRAY, CAN_NONE, spotColor } from "./Film";
 import Icon, { IconText } from "./Icon";
+import { BTN_MAIN } from "./ui";
 import { holdHandlers } from "./hold";
 import { pickLabel } from "./PickTile";
 import NoneYet from "./NoneYet";
@@ -44,7 +45,7 @@ function ago(iso?: string | null): string {
 function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark: boolean }) {
   const memos = picks.filter((p) => p.memo.trim()).slice(0, 3);
   const showNote = drawer.hoverShows === "note";
-  const muted = dark ? "text-white/60" : "text-neutral-500";
+  const muted = dark ? "text-white/60" : "text-tertiary";
   const last = ago(drawer.lastUsedAt ?? picks[0]?.createdAt);
   return (
     <>
@@ -95,11 +96,11 @@ function CoverCell({ pick, color, big, className = "", pos }: { pick: Pick; colo
     // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
     <img src={src} alt="" draggable={false} data-cover-img style={pos ? { objectPosition: `${pos.x}% ${pos.y}%` } : undefined} className={`h-full w-full min-h-0 object-cover ${className}`} />
   ) : (
-    <span className={`flex h-full min-h-0 flex-col items-center justify-center gap-1 bg-neutral-100 p-2 text-center ${className}`}>
+    <span className={`flex h-full min-h-0 flex-col items-center justify-center gap-1 bg-muted p-2 text-center ${className}`}>
       <span className={`${big ? "text-3xl" : "text-lg"} font-semibold`} style={{ color }}>
         {pick.siteName.slice(0, 1).toUpperCase()}
       </span>
-      {big && <span className="line-clamp-2 text-xs text-neutral-500">{pickLabel(pick)}</span>}
+      {big && <span className="line-clamp-2 text-xs text-tertiary">{pickLabel(pick)}</span>}
     </span>
   );
 }
@@ -113,12 +114,12 @@ function Cover({ drawer, picks, color, own, pos }: { drawer?: Drawer; picks: Pic
   return (
     <span className="relative block aspect-[4/3]">
       {picks.length > 1 && (
-        <span aria-hidden className="absolute inset-0 translate-x-[6.5px] translate-y-1 rotate-[5deg] rounded-xl border border-neutral-200" style={{ background: `${color}55` }} />
+        <span aria-hidden className="absolute inset-0 translate-x-[6.5px] translate-y-1 rotate-[5deg] rounded-xl border border-default" style={{ background: `${color}55` }} />
       )}
       {picks.length > 2 && (
-        <span aria-hidden className="absolute inset-0 -translate-x-[4.5px] translate-y-1 -rotate-[3deg] rounded-xl border border-neutral-300 bg-white shadow-sm" />
+        <span aria-hidden className="absolute inset-0 -translate-x-[4.5px] translate-y-1 -rotate-[3deg] rounded-xl border border-default bg-white shadow-sm" />
       )}
-      <span className="absolute inset-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm transition group-hover/bundle:-translate-y-0.5 group-hover/bundle:shadow-md">
+      <span className="absolute inset-0 overflow-hidden rounded-xl border border-default bg-muted shadow-sm transition group-hover/bundle:-translate-y-0.5 group-hover/bundle:shadow-md">
         {card ? (
           // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob이라 next/image를 쓸 수 없어요
           <img src={card} alt="" draggable={false} data-cover-img data-card-photo style={at ? { objectPosition: `${at.x}% ${at.y}%` } : undefined} className="h-full w-full min-h-0 object-cover" />
@@ -137,7 +138,7 @@ function Cover({ drawer, picks, color, own, pos }: { drawer?: Drawer; picks: Pic
           <span
             data-preview
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-neutral-900/85 py-2.5 pl-4 pr-3 text-xs leading-relaxed text-white opacity-0 transition-opacity group-hover/bundle:opacity-100 group-focus-within/bundle:opacity-100 [@media(hover:none)]:hidden"
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-inverse/85 py-2.5 pl-4 pr-3 text-xs leading-relaxed text-white opacity-0 transition-opacity group-hover/bundle:opacity-100 group-focus-within/bundle:opacity-100 [@media(hover:none)]:hidden"
           >
             <Preview drawer={drawer} picks={picks} dark />
           </span>
@@ -158,7 +159,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
   const [adjust, setAdjust] = useState<CoverPos | null>(null); // ✋ 끌어서 맞추는 중 (D172)
   const cardInput = useRef<HTMLInputElement>(null); // 🖼 메뉴가 닫혀도 남아 있게 여기 둬요 (D173)
   const [choosingCard, setChoosingCard] = useState(false);
-  const linkCls = "block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900";
+  const linkCls = "block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus";
   const cover = <Cover drawer={drawer} picks={kept} color={color} own={!!whole?.color} pos={adjust ?? undefined} />;
   const filter = (
     <span className="-mr-1 ml-auto">
@@ -168,10 +169,10 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
 
   return (
     // 📂 가져오기 목록을 펼치면 한 줄을 다 써요 (좁은 칸에서는 고르기 어려워요)
-    <li className="group/head min-w-0 rounded-2xl transition-shadow has-[section]:col-span-full data-[flash]:shadow-[0_0_0_4px_#fff,0_0_0_7px_#F5B91F]" data-drawer-id={drawer?.id}>
+    <li className="group/head min-w-0 rounded-2xl transition-shadow has-[section]:col-span-full data-[flash]:shadow-[0_0_0_4px_#fff,0_0_0_7px_var(--color-brand-500)]" data-drawer-id={drawer?.id}>
       <div className="group/bundle relative" {...(drawer && holdHandlers(() => setMenu(true)))}>
         {!kept.length ? (
-          <div data-no-hold className="flex aspect-[4/3] min-h-fit flex-col items-center justify-center gap-3 rounded-xl border border-neutral-200 bg-neutral-100 p-3 text-center text-sm text-neutral-500 has-[section]:aspect-auto">
+          <div data-no-hold className="flex aspect-[4/3] min-h-fit flex-col items-center justify-center gap-3 rounded-xl border border-default bg-muted p-3 text-center text-sm text-tertiary has-[section]:aspect-auto">
             <NoneYet stage={data.stage} drawerId={data.drawer?.id} into={data.into} onAllTime={data.whole?.period ? data.whole.onClear : undefined} />
           </div>
         ) : drawer && adjust ? (
@@ -202,7 +203,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
             aria-label={`${name} 묶음 메뉴`}
             aria-haspopup="menu"
             onClick={() => setMenu((v) => !v)}
-            className="hover-dots absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-neutral-700 shadow-sm hover:bg-white"
+            className="hover-dots absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-base leading-none text-secondary shadow-sm hover:bg-white"
           >
             ⋮
           </button>
@@ -275,7 +276,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
   const preset = POS_PRESETS.find(([, p]) => (at ? at.x === p.x && at.y === p.y : p.y === 50));
   const style = drawer.coverStyle === "grid" ? "grid" : "single";
   const shows = drawer.hoverShows === "note" ? "note" : "memos";
-  const itemCls = "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-neutral-100 focus:bg-neutral-100";
+  const itemCls = "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-hover focus:bg-muted";
   const menuRef = useRef<HTMLDivElement>(null);
   const close = useEffectEvent(onClose);
 
@@ -307,13 +308,13 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       role="menu"
       aria-label="묶음 메뉴"
       style={shift ? { transform: `translateX(${shift}px)` } : undefined}
-      className="absolute right-2 top-11 z-30 w-60 max-w-[calc(100vw-1rem)] rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+      className="absolute right-2 top-11 z-30 w-60 max-w-[calc(100vw-1rem)] rounded-menu border border-default bg-surface p-1 shadow-md"
     >
       {/* 폰: 마우스 올림 대신 여기 맨 위에 */}
-      <div className="border-b border-neutral-100 px-3 pb-2 pt-1.5 text-xs leading-relaxed text-neutral-700 [@media(hover:hover)]:hidden">
+      <div className="border-b border-subtle px-3 pb-2 pt-1.5 text-xs leading-relaxed text-secondary [@media(hover:hover)]:hidden">
         <Preview drawer={drawer} picks={picks} dark={false} />
       </div>
-      <p className="px-3 pb-1 pt-1.5 text-xs text-neutral-500">미리보기에 보일 것</p>
+      <p className="px-3 pb-1 pt-1.5 text-xs text-tertiary">미리보기에 보일 것</p>
       {(
         [
           ["memos", "[:memo:] 사진 메모"],
@@ -342,13 +343,13 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
           onClose();
           onEdit();
         }}
-        className={`${itemCls} text-neutral-600`}
+        className={`${itemCls} text-secondary`}
       >
         <Icon name="info" /> 프로젝트 정보
       </button>
       {(picks.length >= 2 || chosen) && (
         <>
-          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-500">표지</p>
+          <p className="mt-1 border-t border-subtle px-3 pb-1 pt-2 text-xs text-tertiary">표지</p>
           {(
             [
               ["single", "▢ 최근 1장"],
@@ -374,12 +375,12 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
             );
           })}
           {chosen && (
-            <p className="px-3 pb-1.5 pt-1 text-xs text-neutral-500"><Icon name="pin" /> 지금은 {card ? "올린 썸네일" : "직접 고른 표지"}예요. 위를 고르면 풀려요.</p>
+            <p className="px-3 pb-1.5 pt-1 text-xs text-tertiary"><Icon name="pin" /> 지금은 {card ? "올린 썸네일" : "직접 고른 표지"}예요. 위를 고르면 풀려요.</p>
           )}
         </>
       )}
       {/* 🖼 홈 카드 썸네일 (D173): 프로젝트 자료에는 안 들어가요 */}
-      <div className={picks.length >= 2 || chosen ? "" : "mt-1 border-t border-neutral-100 pt-1"}>
+      <div className={picks.length >= 2 || chosen ? "" : "mt-1 border-t border-subtle pt-1"}>
         <button
           type="button"
           role="menuitem"
@@ -395,7 +396,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       {/* ↕ 보이는 위치 (D172): 사진 한 장 표지일 때 */}
       {single && (
         <>
-          <p className="mt-1 border-t border-neutral-100 px-3 pb-1 pt-2 text-xs text-neutral-500">보이는 위치</p>
+          <p className="mt-1 border-t border-subtle px-3 pb-1 pt-2 text-xs text-tertiary">보이는 위치</p>
           <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
             {POS_PRESETS.map(([label, p]) => {
               const on = preset?.[0] === label;
@@ -409,7 +410,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
                     onClose();
                     void setDrawerCoverPos(drawer.id, p.y === 50 ? null : p);
                   }}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "border-ink bg-ink text-white" : "border-neutral-200 text-neutral-800 hover:bg-neutral-100"}`}
+                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "border-selected bg-selected text-selected" : "border-default text-primary hover:bg-hover"}`}
                 >
                   {label}
                 </button>
@@ -443,20 +444,20 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const btn = "rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100";
+  const btn = "rounded-lg border border-default px-3 py-2 text-sm font-medium text-primary hover:bg-hover";
   return (
     <div data-no-hold className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 text-left sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="홈 카드 썸네일" className="relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white text-sm text-neutral-900 shadow-xl sm:rounded-2xl">
-        <div className="border-b border-neutral-100 px-4 pb-3 pt-4">
+      <div role="dialog" aria-modal="true" aria-label="홈 카드 썸네일" className="relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-sheet bg-white text-sm text-primary shadow-xl sm:rounded-2xl">
+        <div className="border-b border-subtle px-4 pb-3 pt-4">
           <CloseX onClose={onClose} className="absolute right-3 top-3" />
           <h2 className="pr-10 text-base font-semibold">홈 카드 썸네일</h2>
-          <p className="mt-1 text-neutral-500">홈 카드에 보일 그림을 골라요. 새로 올린 이미지는 홈 카드에만 보이고, 프로젝트 자료에는 안 들어가요.</p>
+          <p className="mt-1 text-tertiary">홈 카드에 보일 그림을 골라요. 새로 올린 이미지는 홈 카드에만 보이고, 프로젝트 자료에는 안 들어가요.</p>
         </div>
         {/* section은 안 써요: 카드 칸(li)이 section을 보면 한 줄을 다 써요 */}
         <div className="flex flex-col gap-4 overflow-y-auto px-4 py-4">
           <CardFrame key={`${drawer.cardPhoto ? "card" : drawer.coverPickId ?? "auto"}`} drawer={drawer} picks={picks} />
           <div>
-            <p className="mb-2 text-xs font-medium text-neutral-500">🆕 새로 만든 이미지</p>
+            <p className="mb-2 text-xs font-medium text-tertiary">🆕 새로 만든 이미지</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -484,7 +485,7 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
           </div>
           {photos.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-neutral-500">
+              <p className="mb-2 text-xs font-medium text-tertiary">
                 <Icon name="image" /> 이 프로젝트 사진에서 선택
               </p>
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="group" aria-label="프로젝트 사진">
@@ -500,8 +501,8 @@ function CardChooser({ drawer, picks, onUpload, onClose }: { drawer: Drawer; pic
             </div>
           )}
         </div>
-        <div className="flex justify-end border-t border-neutral-100 px-4 py-3">
-          <button type="button" onClick={onClose} className="h-9 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft">
+        <div className="flex justify-end border-t border-subtle px-4 py-3">
+          <button type="button" onClick={onClose} className={BTN_MAIN}>
             완료
           </button>
         </div>
@@ -528,7 +529,7 @@ function CardFrame({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
 
   if (!src) {
     return (
-      <p className="rounded-xl border border-neutral-200 bg-white px-3 py-3 text-xs text-neutral-500">
+      <p className="rounded-xl border border-default bg-white px-3 py-3 text-xs text-tertiary">
         {cover.length > 1 ? "지금은 최근 4장 모음 표지예요. 사진 한 장을 고르거나 이미지를 올리면 여기서 보이는 위치를 맞출 수 있어요." : "사진이 있는 표지일 때 여기서 보이는 위치를 맞춰요."}
       </p>
     );
@@ -543,15 +544,15 @@ function CardFrame({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-neutral-500">✋ 카드에 보이는 곳 · 끌어서 맞춰요</p>
+        <p className="text-xs font-medium text-tertiary">✋ 카드에 보이는 곳 · 끌어서 맞춰요</p>
         <button
           type="button"
           onClick={() => {
             setPos({ x: 50, y: 50 });
             save({ x: 50, y: 50 });
           }}
-          disabled={pos.x === 50 && pos.y === 50}
-          className="h-7 rounded-lg px-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 disabled:opacity-40"
+          disabled={pos.x === 50 && pos.y === 50} title={pos.x === 50 && pos.y === 50 ? "이미 가운데예요" : undefined}
+          className="h-7 rounded-lg px-2 text-xs font-medium text-secondary hover:bg-hover"
         >
           가운데로
         </button>
@@ -561,7 +562,7 @@ function CardFrame({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
         role="application"
         aria-label="카드에 보이는 곳 맞추기 — 끌거나 화살표 키로 움직여요"
         data-card-frame
-        className={`relative h-[240px] touch-none select-none overflow-hidden rounded-xl bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${still ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`relative h-[240px] touch-none select-none overflow-hidden rounded-xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus ${still ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => {
           if (still) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -598,7 +599,7 @@ function CardFrame({ drawer, picks }: { drawer: Drawer; picks: Pick[] }) {
             <img src={src} alt="" draggable={false} className="pointer-events-none absolute" style={at} />
           </div>
         </div>
-        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-900/75 px-2.5 py-1 text-[11px] text-white">
+        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-inverse/75 px-2.5 py-1 text-xs text-white">
           {still ? "이미지가 카드에 꼭 맞아요" : "흰 테두리 안이 홈 카드에 보여요"}
         </span>
       </div>
@@ -635,7 +636,7 @@ function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove:
       tabIndex={0}
       role="application"
       aria-label="표지 위치 맞추기 — 끌거나 화살표 키로 움직여요"
-      className="absolute inset-0 z-20 cursor-grab touch-none select-none rounded-xl outline-none ring-2 ring-neutral-900 active:cursor-grabbing"
+      className="absolute inset-0 z-20 cursor-grab touch-none select-none rounded-xl outline-none ring-2 ring-strong active:cursor-grabbing"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, ...room() };
@@ -660,14 +661,14 @@ function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove:
         } else if (e.key === "Enter") onDone();
       }}
     >
-      <span className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs text-white">
+      <span className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-inverse/80 px-2.5 py-1 text-xs text-white">
         ✋ 사진을 끌어서 맞춰요
       </span>
       <div className="absolute inset-x-2 bottom-2 flex justify-end gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onCancel} className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-medium text-neutral-800 shadow-sm hover:bg-white">
+        <button type="button" onClick={onCancel} className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-medium text-primary shadow-sm hover:bg-white">
           취소
         </button>
-        <button type="button" onClick={onDone} className="rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-ink-soft">
+        <button type="button" onClick={onDone} className="rounded-lg bg-action px-3 py-1.5 text-sm font-medium text-on-action shadow-sm hover:bg-action-hover">
           완료
         </button>
       </div>

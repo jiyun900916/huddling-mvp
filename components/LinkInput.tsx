@@ -77,11 +77,11 @@ export default function LinkInput({ value, onApply, onCancel }: { value?: string
           if (e.key === "Escape") onCancel();
         }}
         title={bad ? "열 수 있는 주소나 프로젝트가 아니에요" : "Enter 적용 · ↑↓ 프로젝트 고르기 · Esc 닫기"}
-        className={`h-8 w-56 rounded-lg bg-neutral-100 px-2 text-sm text-neutral-900 outline-none focus:ring-1 pointer-coarse:h-11 ${bad ? "ring-1 ring-amber-500" : "focus:ring-sky-500"}`}
+        className={`h-8 w-56 rounded-lg bg-surface ring-1 ring-inset ring-control px-2 text-sm text-primary outline-none focus:ring-1 pointer-coarse:h-11 ${bad ? "ring-1 ring-yellow-500" : "focus:ring-blue-600"}`}
       />
       {matches.length > 0 && (
         <span id={listId} role="listbox" aria-label="내 프로젝트" className="mt-1 flex max-h-56 flex-col overflow-auto">
-          <span className="px-2 pb-0.5 pt-1 text-[11px] text-neutral-500" aria-hidden>
+          <span className="px-2 pb-0.5 pt-1 text-xs text-tertiary" aria-hidden>
             프로젝트로 이동
           </span>
           {matches.map((d, i) => (
@@ -93,7 +93,7 @@ export default function LinkInput({ value, onApply, onCancel }: { value?: string
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => pick(d)}
               onPointerEnter={() => setAt(i)}
-              className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-neutral-800 pointer-coarse:h-11 ${i === at ? "bg-neutral-100" : ""}`}
+              className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-primary pointer-coarse:h-11 ${i === at ? "bg-muted" : ""}`}
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
               <span className="truncate">{d.name}</span>
@@ -110,7 +110,7 @@ export function LinkLabel({ href }: { href: string }) {
   const projects = useProjects();
   const d = projects.find((p) => p.id === projectOf(href));
   return (
-    <span className={`flex min-w-0 items-center gap-1.5 ${projectOf(href) && !d ? "text-neutral-400" : ""}`}>
+    <span className={`flex min-w-0 items-center gap-1.5 ${projectOf(href) && !d ? "text-tertiary" : ""}`}>
       {d && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />}
       <span className="truncate">{linkName(href, projects)}</span>
     </span>

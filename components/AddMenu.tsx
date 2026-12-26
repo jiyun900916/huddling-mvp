@@ -24,12 +24,13 @@ const TALL = 290; // 폰에서 목록이 가장 길 때의 높이
 const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
 
 /**
+ * - main: 이 화면의 핵심 버튼 (폰은 가운데 [담기]가 핵심이라 선 버튼 그대로)
  * - bar: 프로젝트 화면 위쪽 줄 (flex-wrap 줄 안에 넣어요)
  * - 아니면 가운데 빈 화면
  * - 전체 · 미지정에서는 drawerId 대신 into를 줘요 → 고른 다음 어느 프로젝트에 넣을지 골라요
  */
 /** listed = 빈 프로젝트 화면: 단추 없이 담기 방법을 처음부터 펼쳐 둬요 (2026-12-24 흐름도 개선 2) */
-export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean; listed?: boolean }) {
+export default function AddMenu({ drawerId, into = [], stage, bar, main, listed }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean; main?: boolean; listed?: boolean }) {
   // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
   const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take" | "bring">("closed");
   const [target, setTarget] = useState(drawerId);
@@ -44,8 +45,8 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
   const what = kindName(to);
   const touch = useTouch(); // 폰 · 태블릿은 카메라 · 사진 · 파일을 크게, 나머지는 줄 아래에
   const item = touch
-    ? "flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-left text-base text-neutral-900 active:bg-neutral-100 [&_svg]:text-xl"
-    : "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-neutral-800 hover:bg-neutral-100";
+    ? "flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-left text-base text-primary active:bg-muted [&_svg]:text-xl"
+    : "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-primary hover:bg-hover";
   const open = step !== "closed";
   const [up, setUp] = useState(false); // 아래 자리가 모자라면 버튼 위로 떠요
   const [toRight, setToRight] = useState(false);
@@ -57,7 +58,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
       </span>
       <span className="flex min-w-0 flex-col">
         <span>{name}</span>
-        <span className="text-xs text-neutral-500">{sub}</span>
+        <span className="text-xs text-tertiary">{sub}</span>
       </span>
     </>
   );
@@ -102,8 +103,8 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
   }, [inMenu]);
   // 메뉴는 화면을 밀지 않고 위에 떠요
   const box = listed
-    ? "w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-1 text-left"
-    : `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-neutral-200 bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? (toRight ? "left-0" : "right-0") : "left-1/2 -translate-x-1/2"}`;
+    ? "w-full max-w-sm rounded-xl border border-default bg-white p-1 text-left"
+    : `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-default bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? (toRight ? "left-0" : "right-0") : "left-1/2 -translate-x-1/2"}`;
 
   return (
     <div ref={boxRef} className={bar ? "contents" : "flex w-full flex-col items-center gap-2"}>
@@ -120,7 +121,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
             setToRight(at.right < mw + 8 && innerWidth - at.left > at.right);
             setDialog(true);
           }}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 ${bar ? "px-3.5 py-1.5" : "px-4 py-2"}`}
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-default bg-white text-sm font-medium text-primary hover:border-control hover:bg-hover ${bar ? "px-3.5 py-1.5" : "px-4 py-2"} ${main ? "sm:border-transparent sm:bg-action sm:text-on-action sm:hover:border-transparent sm:hover:bg-action-hover" : ""}`}
         >
           ＋ 추가하기
           <ToolArrow up={open} />
@@ -169,7 +170,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
             )}
             {pasteAs("link", "링크 붙여넣기", "웹사이트와 참고 자료")}
             {pasteAs("copy", "캡처 붙여넣기", "복사한 이미지와 화면")}
-            <div className={touch ? "mx-4 my-1 h-px bg-neutral-200" : "mx-2 my-1 h-px bg-neutral-100"} />
+            <div className={touch ? "mx-4 my-1 h-px bg-gray-200" : "mx-2 my-1 h-px bg-muted"} />
             <button type="button" aria-label="다른 프로젝트에서 가져오기" onClick={() => (drawerId ? take(drawerId) : setStep("bring"))} className={item}>
               {line("folder", "다른 프로젝트에서 가져오기", "기존 자료 재사용")}
             </button>
@@ -177,7 +178,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
         )}
         {(step === "addTo" || step === "shootTo" || step === "takeTo") && (
           <div role="group" aria-label="넣을 프로젝트" className={`max-h-56 overflow-y-auto ${box}`}>
-            <button type="button" onClick={() => setStep("menu")} className={`${item} text-xs text-neutral-500`}>
+            <button type="button" onClick={() => setStep("menu")} className={`${item} text-xs text-tertiary`}>
               ‹ 어느 프로젝트에 넣을까요?
             </button>
             {into.map((d) => {
@@ -185,7 +186,7 @@ export default function AddMenu({ drawerId, into = [], stage, bar, listed }: { d
                 <>
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
                   <span className="min-w-0 truncate">{d.name}</span>
-                  {isDone(d) && <span className="shrink-0 text-xs text-neutral-500">완료</span>}
+                  {isDone(d) && <span className="shrink-0 text-xs text-tertiary">완료</span>}
                 </>
               );
               return step === "addTo" ? (

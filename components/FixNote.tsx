@@ -44,20 +44,20 @@ export default function FixNote({ from, to, onAsTyped }: { from: string; to: str
         aria-expanded={open}
         aria-label="왜 다른 말로 찾았나요?"
         aria-describedby="fix-note-tip"
-        className="-ml-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 max-sm:h-11 max-sm:w-11 max-sm:-mt-3"
+        className="-ml-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-tertiary hover:bg-hover hover:text-secondary max-sm:h-11 max-sm:w-11 max-sm:-mt-3"
       >
         <Icon name="help" />
       </button>
       <div className="flex flex-col gap-0.5">
-        <p className="text-neutral-700">
-          <b className="font-semibold text-ink">‘{to}’</b>
+        <p className="text-secondary">
+          <b className="font-semibold text-link">‘{to}’</b>
           {ro(to)} 검색한 결과예요
         </p>
-        <button type="button" onClick={onAsTyped} className="w-fit text-left text-neutral-500 underline underline-offset-2 hover:text-neutral-900 max-sm:min-h-11">
+        <button type="button" onClick={onAsTyped} className="w-fit text-left text-tertiary underline underline-offset-2 hover:text-primary max-sm:min-h-11">
           입력하신 ‘{from}’{ro(from)} 다시 검색하기
         </button>
       </div>
-      <p id="fix-note-tip" role="tooltip" className={`${TIP_LG} absolute left-0 top-full z-30 mt-1 text-[13px] leading-relaxed sm:w-max sm:max-w-[20rem] ${open ? "block" : "hidden"}`}>
+      <p id="fix-note-tip" role="tooltip" className={`${TIP_LG} absolute left-0 top-full z-30 mt-1 text-caption leading-relaxed sm:w-max sm:max-w-[20rem] ${open ? "block" : "hidden"}`}>
         입력하신 말로는 맞는 자료가 없어서,
         <br />내 자료에 있는 철자가 가장 가까운 검색어로 바꿔 찾았어요.
         <br />오타 · 한/영 전환 · 영어 철자도 짐작해요.

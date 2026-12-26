@@ -163,12 +163,12 @@ export default function Icon({ name, className = "" }: { name: IconName; classNa
       viewBox="0 0 24 24"
       fill={name === "starOn" ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth={1.7}
+      style={{ strokeWidth: "clamp(1.5px, 0.08em, 2px)" }} // 작아져도 1.5px보다 가늘어지지 않게 (D332)
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`inline-block h-[1.15em] w-[1.15em] shrink-0 align-[-0.2em] ${className}`}
     >
-      <path d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
+      <path vectorEffect="non-scaling-stroke" d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
     </svg>
   );
 }

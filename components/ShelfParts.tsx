@@ -27,10 +27,10 @@ export const keepStage = (picks: Pick[], stage: ShelfStage) => (stage === "all" 
 
 /** "17" · "17 · 문서 0" */
 export const ShelfCount = ({ total, kept, stage }: { total: number; kept: number; stage: ShelfStage }) => (
-  <span className="shrink-0 text-sm text-neutral-500">
+  <span className="shrink-0 text-sm text-tertiary">
     {total}
     {stage !== "all" && (
-      <span className="text-neutral-600">
+      <span className="text-secondary">
         {" "}
         · {kindName(stage)} {kept}
       </span>
@@ -48,7 +48,7 @@ export function PinButton({ drawer: { id, name, pinnedAt } }: { drawer: Drawer }
       aria-label={pinned ? `${name} 고정 풀기` : `${name} 맨 위에 고정`}
       title={pinned ? "고정 풀기" : "맨 위에 고정"}
       onClick={() => void setDrawerPinned(id, !pinned)}
-      className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-neutral-100 ${pinned ? "" : "opacity-30 grayscale hover:opacity-70"}`}
+      className={`shrink-0 rounded-full px-1.5 py-0.5 text-sm hover:bg-hover ${pinned ? "" : "opacity-30 grayscale hover:opacity-70"}`}
     >
       <Icon name="pin" />
     </button>
@@ -58,10 +58,10 @@ export function PinButton({ drawer: { id, name, pinnedAt } }: { drawer: Drawer }
 // 조용하게 (D32): 평소엔 연한 회색, 그 칸에 마우스를 올리면 조금 진하게,
 // 기본값에서 바꿔 둔 것(메모 켜짐 · 고른 종류 · 펼침)만 늘 진하게
 export const shelfTool = (on = false) =>
-  `tool flex h-8 shrink-0 items-center rounded-full px-2 text-sm transition-colors disabled:opacity-40 has-[:disabled]:opacity-40 ${
+  `tool flex h-8 shrink-0 items-center rounded-full px-2 text-sm transition-colors ${
     on
-      ? "bg-neutral-100 font-medium text-neutral-900"
-      : "text-neutral-500 group-hover/head:text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:text-neutral-900 disabled:hover:bg-transparent"
+      ? "bg-muted font-medium text-primary"
+      : "text-tertiary group-hover/head:text-secondary hover:bg-hover hover:text-primary focus-visible:text-primary"
   }`;
 
 /** 평소엔 그림만, 올리면 "필터", 고르면 그 종류의 그림 + 이름이 늘 (D124 · D125). 빈 프로젝트에서도 무엇을 추가할지 고를 수 있게 켜 둬요 (D116) */

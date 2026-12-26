@@ -15,13 +15,13 @@ const PER = 6; // 보드 결과는 한 화면에 6개씩, 모두 작은 그림�
 function State({ state }: { state: WorkState | null }) {
   if (!state) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-secondary">
       <StateIcon state={state} size={12} /> {stateName(state)}
     </span>
   );
 }
 
-const row = "flex w-full items-start gap-3 rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-left hover:border-neutral-400";
+const row = "flex w-full items-start gap-3 rounded-xl border border-default bg-white px-3.5 py-3 text-left hover:border-control";
 
 export default function FoundMore({ boards, plans, first, picks }: { boards: BoardHit[]; plans: PlanHit[]; first: boolean; picks: Map<string, Pick> }) {
   const [page, setPage] = useState(0);
@@ -34,11 +34,11 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
     <>
       {boards.length > 0 && (
         <>
-          <h3 className={`text-sm font-semibold text-neutral-700 ${first ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>보드에서 찾은 글 {boards.length}개 · 포스트잇 · 글상자 · 구역 · 말풍선</h3>
+          <h3 className={`text-sm font-semibold text-secondary ${first ? "mt-1" : "mt-4 border-t border-default pt-4"}`}>보드에서 찾은 글 {boards.length}개 · 포스트잇 · 글상자 · 구역 · 말풍선</h3>
           {groups.map((list) => (
             <div key={list[0].drawerId} className="flex flex-col gap-2">
-              <p className="flex items-center gap-1.5 text-xs text-neutral-500">
-                <Icon name="board" /> <span className="truncate font-medium text-neutral-700">{list[0].drawerName}</span> 보드 · {boards.filter((b) => b.drawerId === list[0].drawerId).length}곳
+              <p className="flex items-center gap-1.5 text-xs text-tertiary">
+                <Icon name="board" /> <span className="truncate font-medium text-secondary">{list[0].drawerName}</span> 보드 · {boards.filter((b) => b.drawerId === list[0].drawerId).length}곳
                 <State state={list[0].state} />
               </p>
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -48,8 +48,8 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
                       <Link href={`/drawer/${h.drawerId}?view=board&item=${encodeURIComponent(h.itemId)}`} className={`${row} items-center`}>
                         <BoardPeek items={h.items} at={h.at} picks={picks} paper={h.paper} />
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-3 whitespace-pre-line text-sm text-neutral-900">{h.text}</span>
-                          <span className="mt-1 block text-xs text-neutral-500">{h.what}</span>
+                          <span className="line-clamp-3 whitespace-pre-line text-sm text-primary">{h.text}</span>
+                          <span className="mt-1 block text-xs text-tertiary">{h.what}</span>
                         </span>
                       </Link>
                     </li>
@@ -60,13 +60,13 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
           ))}
           {pages > 1 && (
             <nav aria-label="보드 결과 쪽" className="flex items-center justify-center gap-2 text-sm">
-              <button type="button" disabled={at === 0} onClick={() => setPage(at - 1)} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
+              <button type="button" disabled={at === 0} title={at === 0 ? "첫 묶음이에요" : undefined} onClick={() => setPage(at - 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-control">
                 이전
               </button>
-              <span className="text-neutral-500">
+              <span className="text-tertiary">
                 {at + 1} / {pages}
               </span>
-              <button type="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)} className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-700 hover:border-neutral-500 disabled:opacity-40">
+              <button type="button" disabled={at === pages - 1} title={at === pages - 1 ? "마지막 묶음이에요" : undefined} onClick={() => setPage(at + 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-control">
                 다음
               </button>
             </nav>
@@ -75,7 +75,7 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
       )}
       {plans.length > 0 && (
         <>
-          <h3 className={`text-sm font-semibold text-neutral-700 ${first && boards.length === 0 ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>일정 · 할 일 {plans.length}개</h3>
+          <h3 className={`text-sm font-semibold text-secondary ${first && boards.length === 0 ? "mt-1" : "mt-4 border-t border-default pt-4"}`}>일정 · 할 일 {plans.length}개</h3>
           <ul className="grid gap-2 sm:grid-cols-2">
             {plans.map((h) => (
               <li key={h.drawerId + h.key}>
@@ -84,12 +84,12 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
                   href={h.what === "할 일" ? `/drawer/${h.drawerId}?view=plan&todo=${encodeURIComponent(h.key)}` : `/drawer/${h.drawerId}?view=plan${h.day ? `&day=${h.day}` : ""}${h.taskId ? `&task=${encodeURIComponent(h.taskId)}` : ""}`}
                   className={row}
                 >
-                  <span className="mt-0.5 text-lg leading-none text-neutral-500">
+                  <span className="mt-0.5 text-lg leading-none text-tertiary">
                     <Icon name="cal" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm text-neutral-900">{h.text}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500">
+                    <span className="line-clamp-2 text-sm text-primary">{h.text}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tertiary">
                       <span>{h.when}</span>· <span className="truncate">{h.drawerName}</span>· {h.what === "일" ? "일정" : "할 일"}
                       <State state={h.state} />
                     </span>

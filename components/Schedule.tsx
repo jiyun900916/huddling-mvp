@@ -79,7 +79,7 @@ function GhostSpan({ range }: { range: DateRange }) {
   const mmdd = (s: string) => `${s.slice(5, 7)}.${s.slice(8)}`;
   const text = range.start === range.end ? mmdd(range.start) : `${mmdd(range.start)} – ${mmdd(range.end)}`;
   return (
-    <span role="status" className="absolute bottom-full left-0 mb-1 rounded-md bg-white px-1.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-neutral-800 tabular-nums shadow-sm ring-1 ring-neutral-300">
+    <span role="status" className="absolute bottom-full left-0 mb-1 rounded-md bg-white px-1.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-primary tabular-nums shadow-sm ring-1 ring-default">
       {text} · {diff(range.start, range.end) + 1}일
     </span>
   );
@@ -359,7 +359,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
 
   const sel = tasks.find((t) => t.id === selTask) ?? null;
   const seg = (on: boolean) =>
-    `min-h-9 rounded-lg px-3 text-sm pointer-coarse:min-h-11 ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`;
+    `min-h-9 rounded-lg px-3 text-sm pointer-coarse:min-h-11 ${on ? "bg-selected font-semibold text-selected" : "text-secondary hover:bg-hover hover:text-primary"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -373,10 +373,10 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         <p className="mr-1 text-xl font-bold" aria-live="polite">
           {y}년 {m + 1}월
         </p>
-        <button type="button" aria-label="지난달" onClick={() => goMonth(-1)} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+        <button type="button" aria-label="지난달" onClick={() => goMonth(-1)} className="grid h-9 w-9 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11">
           <Icon name="prev" />
         </button>
-        <button type="button" aria-label="다음 달" onClick={() => goMonth(1)} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
+        <button type="button" aria-label="다음 달" onClick={() => goMonth(1)} className="grid h-9 w-9 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11">
           <Icon name="next" />
         </button>
         <button
@@ -385,7 +385,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
             setMonth(today.slice(0, 7) + "-01");
             setSelDay(today);
           }}
-          className="min-h-9 rounded-lg px-2.5 text-sm text-neutral-600 hover:bg-neutral-100 pointer-coarse:min-h-11"
+          className="min-h-9 rounded-lg px-2.5 text-sm text-secondary hover:bg-hover pointer-coarse:min-h-11"
         >
           오늘
         </button>
@@ -421,9 +421,9 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
           focus={focusTodo}
         />
       ) : (<>
-      <p className="flex flex-wrap items-center gap-y-1 text-xs text-neutral-500" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
+      <p className="flex flex-wrap items-center gap-y-1 text-xs text-tertiary" title="막대를 끌어 옮기고 양 끝으로 늘려요 · 날짜를 누르면 그날 체크리스트">
         {/* 사용성 평가 U-20 · U-21: 막대 = 일정, 날짜 칸 표시 = 할 일 · 말을 하나로 · 끌기 말고 버튼도 */}
-        <button type="button" onClick={() => setPending({ range: { start: selDay, end: selDay }, which: "plan" })} className="mr-2 min-h-9 rounded-lg px-2 text-sm font-medium text-ink hover:bg-ink/10 pointer-coarse:min-h-11">
+        <button type="button" onClick={() => setPending({ range: { start: selDay, end: selDay }, which: "plan" })} className="mr-2 min-h-9 rounded-lg px-2 text-sm font-medium text-selected hover:bg-selected pointer-coarse:min-h-11">
           ＋ 일정 추가
         </button>
         <span className="max-sm:hidden">날짜를 끌어서도 추가해요</span>
@@ -485,7 +485,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         </div>
 
         {/* 옆 칸: 고른 일 고치기 또는 하루 체크리스트 */}
-        <aside id="plan-side" className="w-full shrink-0 scroll-mt-4 rounded-2xl border border-neutral-200 bg-white p-4 lg:sticky lg:top-4 lg:w-72">
+        <aside id="plan-side" className="w-full shrink-0 scroll-mt-4 rounded-2xl border border-default bg-white p-4 lg:sticky lg:top-4 lg:w-72">
           {sel ? (
             <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} picks={picks} drawerId={drawer.id} />
           ) : (
@@ -497,11 +497,11 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
 
       {/* 드래그한 기간 → 새 일 또는 있는 일에 넣기 */}
       {pending && (
-        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 추가">
+        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-2xl border border-default bg-white p-4 shadow-xl max-sm:bottom-20" role="dialog" aria-label="기간에 일 추가">
           <div className="mb-2 flex items-center gap-2">
             <p className="font-semibold"><Icon name="pin" /> {rangeText(pending.range)}</p>
-            <span className="text-xs text-neutral-500">{diff(pending.range.start, pending.range.end) + 1}일</span>
-            <div className="ml-auto flex gap-0.5 rounded-full bg-neutral-100 p-0.5" role="group" aria-label="계획 또는 실제">
+            <span className="text-xs text-tertiary">{diff(pending.range.start, pending.range.end) + 1}일</span>
+            <div className="ml-auto flex gap-0.5 rounded-full bg-muted p-0.5" role="group" aria-label="계획 또는 실제">
               <button type="button" aria-pressed={pending.which === "plan"} onClick={() => setPending({ ...pending, which: "plan" })} className={seg(pending.which === "plan")}>
                 ◻ 계획
               </button>
@@ -526,15 +526,15 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               maxLength={30}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="무엇을 하나요? (예: 시안 작업)"
-              className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
+              className="min-w-0 flex-1 rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm"
             />
-            <button type="submit" className="shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink-soft">
+            <button type="submit" className="shrink-0 rounded-lg bg-action px-3 py-2 text-sm font-medium text-on-action hover:bg-action-hover">
               ＋ 일정 추가
             </button>
           </form>
           {tasks.length > 0 && (
             <div className="mt-3">
-              <p className="mb-1 text-xs text-neutral-500">또는 있는 일의 {pending.which === "plan" ? "계획" : "실제"}으로:</p>
+              <p className="mb-1 text-xs text-tertiary">또는 있는 일의 {pending.which === "plan" ? "계획" : "실제"}으로:</p>
               <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                 {tasks.map((t) => (
                   <button
@@ -545,17 +545,17 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
                       setSelTask(t.id);
                       setPending(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2.5 py-1 text-xs hover:border-neutral-600"
+                    className="inline-flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-xs hover:border-control"
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
                     {t.name}
-                    {t[pending.which] && <span className="text-neutral-500">(바꾸기)</span>}
+                    {t[pending.which] && <span className="text-tertiary">(바꾸기)</span>}
                   </button>
                 ))}
               </div>
             </div>
           )}
-          <button type="button" onClick={() => setPending(null)} className="mt-3 text-sm text-neutral-500 hover:underline">
+          <button type="button" onClick={() => setPending(null)} className="mt-3 text-sm text-tertiary hover:underline">
             취소
           </button>
         </div>
@@ -602,7 +602,7 @@ function Bar({
       onPointerDown={(e) => onDown(e, "move")}
       className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[11px] leading-none font-medium select-none active:cursor-grabbing ${
         openL ? "" : "rounded-l-md"
-      } ${openR ? "" : "rounded-r-md"} ${selected ? "ring-2 ring-neutral-900 ring-offset-1" : ""}`}
+      } ${openR ? "" : "rounded-r-md"} ${selected ? "ring-2 ring-strong ring-offset-1" : ""}`}
       style={{
         left,
         width,
@@ -654,7 +654,7 @@ function MonthGrid({
   const weeks = Math.ceil((diff(start, monthEnd) + 1) / 7);
   return (
     <div className="overflow-hidden bg-white">
-      <div className="grid grid-cols-7 border-b border-neutral-200 text-xs text-neutral-500">
+      <div className="grid grid-cols-7 border-b border-default text-xs text-tertiary">
         {WEEK.map((w) => (
           <div key={w} className="px-2 py-2">
             {w}
@@ -675,7 +675,7 @@ function MonthGrid({
           return { left: `calc(${(diff(w0, s) / 7) * 100}% + 2px)`, width: `calc(${((diff(s, e) + 1) / 7) * 100}% - 4px)`, openL: r.start < w0, openR: r.end > w6 };
         };
         return (
-          <div key={w0} className="relative border-b border-neutral-100 last:border-b-0" style={{ height }}>
+          <div key={w0} className="relative border-b border-subtle last:border-b-0" style={{ height }}>
             {/* 날짜 칸 (드래그 받는 곳) */}
             <div className="absolute inset-0 grid grid-cols-7">
               {Array.from({ length: 7 }, (_, di) => {
@@ -687,13 +687,13 @@ function MonthGrid({
                     key={d}
                     data-date={d}
                     onPointerDown={(e) => onCellDown(e, d)}
-                    className={`relative cursor-cell touch-pan-y select-none ${g.inPeriod(d) && !out ? "bg-[#fdfaf4]" : ""} ${
-                      g.selDay === d ? "bg-ink/10" : ""
+                    className={`relative cursor-cell touch-pan-y select-none ${g.inPeriod(d) && !out ? "bg-period" : ""} ${
+                      g.selDay === d ? "bg-selected" : ""
                     }`}
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
-                        d === g.today ? "bg-ink font-semibold text-white" : out ? "text-neutral-300" : "text-neutral-700"
+                        d === g.today ? "bg-selected-strong font-semibold text-white" : out ? "text-tertiary" : "text-secondary"
                       }`}
                     >
                       {Number(d.slice(8))}
@@ -730,7 +730,7 @@ function MonthGrid({
             })}
             {ghost && (
               <div
-                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
+                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
                 style={{ ...pos(ghost), top: 26 + lanes.length * LANE, height: 16 }}
               >
                 {g.live!.cur.end <= w6 && <GhostSpan range={g.live!.cur} />}
@@ -777,8 +777,8 @@ function Gantt({
           key={d}
           data-date={d}
           onPointerDown={onDown ? (e) => onDown(e, d) : undefined}
-          className={`h-full shrink-0 touch-pan-y border-r border-neutral-100 ${onDown ? "cursor-cell" : ""} ${
-            d === g.today ? "bg-neutral-100" : g.inPeriod(d) ? "bg-[#fbf6ec]" : wd === 0 || wd === 6 ? "bg-neutral-50" : ""
+          className={`h-full shrink-0 touch-pan-y border-r border-subtle ${onDown ? "cursor-cell" : ""} ${
+            d === g.today ? "bg-muted" : g.inPeriod(d) ? "bg-period" : wd === 0 || wd === 6 ? "bg-page" : ""
           }`}
           style={{ width: DAY_W }}
           data-row={row?.taskId}
@@ -795,21 +795,21 @@ function Gantt({
     el.scrollLeft = Math.max(0, (diff(month, today) + 0.5) * DAY_W - el.clientWidth / 2);
   }, [month, last, today]);
   return (
-    <div className="flex overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <div className="flex overflow-hidden rounded-2xl border border-default bg-white">
       {/* 왼쪽: 일 이름 */}
-      <div className="w-28 shrink-0 border-r border-neutral-200 sm:w-36">
-        <div className="h-9 border-b border-neutral-200 bg-neutral-50" />
+      <div className="w-28 shrink-0 border-r border-default sm:w-36">
+        <div className="h-9 border-b border-default bg-page" />
         {g.tasks.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => onPickTask(t.id)}
-            className={`flex h-10 w-full items-center gap-1.5 border-b border-neutral-100 px-2 text-left text-sm ${g.selTask === t.id ? "bg-neutral-100 font-medium" : "hover:bg-neutral-50"}`}
+            className={`flex h-10 w-full items-center gap-1.5 border-b border-subtle px-2 text-left text-sm ${g.selTask === t.id ? "bg-muted font-medium" : "hover:bg-hover"}`}
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
             <span className="truncate">{t.name}</span>
             {/* 줄 위 반쪽 = 계획 · 아래 반쪽 = 실제 (7-2) */}
-            <span aria-hidden className="ml-auto flex shrink-0 flex-col text-right text-[10px] leading-[16px] text-neutral-500">
+            <span aria-hidden className="ml-auto flex shrink-0 flex-col text-right text-[10px] leading-[16px] text-tertiary">
               <span>계획</span>
               <span>실제</span>
             </span>
@@ -817,7 +817,7 @@ function Gantt({
         ))}
         {/* 오늘 하루짜리 계획으로 시작해서 이름을 적어요. 기간은 막대를 끌어 바꿔요 (7-2) */}
         <div className="flex h-10 items-center px-1">
-          <button type="button" onClick={onAddNew} className="relative h-8 rounded-lg px-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
+          <button type="button" onClick={onAddNew} className="relative h-8 rounded-lg px-2 text-xs font-medium text-secondary hover:bg-hover after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
             ＋ 일정 추가
           </button>
         </div>
@@ -825,7 +825,7 @@ function Gantt({
       {/* 오른쪽: 날짜 */}
       <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
         <div style={{ width: monthDays * DAY_W }}>
-          <div className="flex h-9 border-b border-neutral-200 bg-neutral-50">
+          <div className="flex h-9 border-b border-default bg-page">
             {dates.map((d) => {
               const wd = parse(d).getDay();
               return (
@@ -833,8 +833,8 @@ function Gantt({
                   key={d}
                   type="button"
                   onClick={() => onPickDay(d)}
-                  className={`flex shrink-0 flex-col items-center justify-center border-r border-neutral-100 text-[10px] leading-tight ${wd === 0 ? "text-rose-700" : wd === 6 ? "text-sky-700" : "text-neutral-500"} ${
-                    g.selDay === d ? "bg-neutral-800 text-white" : d === g.today ? "bg-neutral-200 text-neutral-900" : ""
+                  className={`flex shrink-0 flex-col items-center justify-center border-r border-subtle text-[10px] leading-tight ${wd === 0 ? "text-rose-700" : wd === 6 ? "text-blue-700" : "text-tertiary"} ${
+                    g.selDay === d ? "bg-gray-800 text-white" : d === g.today ? "bg-press text-primary" : ""
                   }`}
                   style={{ width: DAY_W }}
                   aria-label={dayTitle(d)}
@@ -851,7 +851,7 @@ function Gantt({
             const sel = g.selTask === t.id;
             const gh = ghost?.row?.taskId === t.id ? ghost : null;
             return (
-              <div key={t.id} className="relative h-10 border-b border-neutral-100">
+              <div key={t.id} className="relative h-10 border-b border-subtle">
                 <div className="absolute inset-0 flex">
                   {cells({ taskId: t.id }, (e, d) => {
                     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -866,7 +866,7 @@ function Gantt({
                 )}
                 {gh?.row && touches(gh.cur, month, last) && (
                   <div
-                    className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
+                    className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
                     style={{ left: pos(gh.cur).left, width: pos(gh.cur).width, top: gh.row.which === "plan" ? 5 : 23, height: gh.row.which === "plan" ? 14 : 12 }}
                   >
                     <GhostSpan range={gh.cur} />
@@ -880,7 +880,7 @@ function Gantt({
             <div className="absolute inset-0 flex">{cells(undefined, onNewDown)}</div>
             {ghost && !ghost.row && touches(ghost.cur, month, last) && (
               <div
-                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-neutral-500 bg-neutral-200/60"
+                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
                 style={{ left: pos(ghost.cur).left, width: pos(ghost.cur).width, top: 10, height: 18 }}
               >
                 <GhostSpan range={ghost.cur} />
@@ -905,13 +905,13 @@ function DateRow({
   onChange: (r: DateRange | null) => void;
   onAdd?: () => void;
 }) {
-  const field = "min-w-0 flex-1 rounded-lg border border-neutral-300 px-2 py-1.5 text-sm outline-none focus:border-neutral-900";
+  const field = "min-w-0 flex-1 rounded-lg border border-control px-2 py-1.5 text-sm outline-none focus:border-strong";
   return (
     <div>
-      <p className="mb-1 flex items-center text-xs font-medium text-neutral-500">
+      <p className="mb-1 flex items-center text-xs font-medium text-tertiary">
         {label}
         {range && (
-          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-neutral-500 hover:text-neutral-900 hover:underline">
+          <button type="button" onClick={() => onChange(null)} className="ml-auto font-normal text-tertiary hover:text-primary hover:underline">
             삭제
           </button>
         )}
@@ -919,11 +919,11 @@ function DateRow({
       {range ? (
         <div className="flex items-center gap-1.5">
           <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 시작일`} value={range.start} max={range.end} onChange={(e) => e.target.value && onChange({ ...range, start: e.target.value })} className={field} />
-          <span className="text-neutral-500">–</span>
+          <span className="text-tertiary">–</span>
           <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 종료일`} value={range.end} min={range.start} onChange={(e) => e.target.value && onChange({ ...range, end: e.target.value })} className={field} />
         </div>
       ) : (
-        <button type="button" onClick={onAdd} className="text-sm text-neutral-600 hover:underline">
+        <button type="button" onClick={onAdd} className="text-sm text-secondary hover:underline">
           ＋ {label} 추가
         </button>
       )}
@@ -970,7 +970,7 @@ function TaskEditor({
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-full" style={{ background: colorOf(task.color) }} aria-hidden />
         <p className="text-sm font-semibold">일정 수정</p>
-        <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+        <button type="button" onClick={onClose} aria-label="닫기" className="ml-auto rounded-full px-2 text-tertiary hover:bg-hover hover:text-primary">
           ✕
         </button>
       </div>
@@ -981,7 +981,7 @@ function TaskEditor({
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && name !== task.name && onPatch({ name: name.trim() })}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm"
+        className="rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm"
       />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="색">
         {PALETTE.map(([c, name]) => (
@@ -992,7 +992,7 @@ function TaskEditor({
             aria-label={`${name} 색`}
             aria-pressed={colorOf(task.color) === c}
             onClick={() => onPatch({ color: c })}
-            className={`h-6 w-6 rounded-full transition-transform hover:scale-110 ${colorOf(task.color) === c ? "ring-2 ring-neutral-400 ring-offset-2" : ""}`}
+            className={`h-6 w-6 rounded-full transition-transform hover:scale-110 ${colorOf(task.color) === c ? "ring-2 ring-control ring-offset-2" : ""}`}
             style={{ background: c }}
           />
         ))}
@@ -1000,7 +1000,7 @@ function TaskEditor({
       <DateRow label="◻ 계획" range={task.plan} onChange={(plan) => onPatch({ plan })} onAdd={() => onPatch({ plan: task.actual ?? { start: today, end: today } })} />
       <DateRow label="■ 실제" range={task.actual} onChange={(actual) => onPatch({ actual })} onAdd={() => onPatch({ actual: task.plan ?? { start: today, end: today } })} />
       <div>
-        <p className="mb-1.5 text-xs font-medium text-neutral-500">할 일</p>
+        <p className="mb-1.5 text-xs font-medium text-tertiary">할 일</p>
         {rows.length > 0 && <Progress list={rows.map((r) => r.item)} wide />}
         <ul className="mt-1.5 flex flex-col">
           {[...rows].sort((a, b) => a.day.localeCompare(b.day)).map((r) => {
@@ -1011,8 +1011,8 @@ function TaskEditor({
               <button type="button" aria-label={`${item.text} ${item.done ? "시작 전으로" : "완료로"}`} title={item.done ? "시작 전으로" : "완료로"} onClick={() => onTodo(day, withState(item, item.done ? "todo" : "done"))} className="flex shrink-0">
                 <StateIcon state={stateOf(item)} size={16} />
               </button>
-              <span className={`min-w-0 truncate ${isOver(item) ? "text-neutral-500 line-through" : ""}`}>{item.text}</span>
-              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-700" : due.tone === "soon" ? "text-sky-700" : "text-neutral-500"}`}>{due.text}</span>
+              <span className={`min-w-0 truncate ${isOver(item) ? "text-tertiary line-through" : ""}`}>{item.text}</span>
+              <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-700" : due.tone === "soon" ? "text-blue-700" : "text-tertiary"}`}>{due.text}</span>
             </li>
             );
           })}
@@ -1028,28 +1028,28 @@ function TaskEditor({
         if (!mine.length) return null;
         return (
           <div>
-            <p className="mb-2 text-xs font-medium text-neutral-500">이 일의 자료 {mine.length}</p>
+            <p className="mb-2 text-xs font-medium text-tertiary">이 일의 자료 {mine.length}</p>
             <div className="grid grid-cols-3 gap-2">
               {mine.slice(0, 6).map((p) => (
                 <DayPic key={p.id} pick={p} drawerId={drawerId} />
               ))}
             </div>
-            {mine.length > 6 && <p className="mt-1.5 text-xs text-neutral-500">외 {mine.length - 6}개</p>}
+            {mine.length > 6 && <p className="mt-1.5 text-xs text-tertiary">외 {mine.length - 6}개</p>}
           </div>
         );
       })()}
       {task.plan && task.actual && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-tertiary">
           {(() => {
             const late = diff(task.plan.end, task.actual.end);
             return late > 0 ? `계획보다 ${late}일 늦게 끝났어요` : late < 0 ? `계획보다 ${-late}일 일찍 끝났어요` : "계획한 날에 끝났어요";
           })()}
         </p>
       )}
-      <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100">
+      <button type="button" onClick={onRemove} className="mt-1 w-fit rounded-lg px-2 py-1 text-sm text-secondary hover:bg-hover">
         <Icon name="trash" /> 일정 삭제
       </button>
-      <p className="text-[11px] text-neutral-500">막대를 고른 채 Delete 키로도 삭제해요</p>
+      <p className="text-xs text-tertiary">막대를 고른 채 Delete 키로도 삭제해요</p>
     </div>
   );
 }
@@ -1071,7 +1071,7 @@ function PlanMark({ which, color }: { which: "plan" | "actual"; color: string })
 function DayPic({ pick, drawerId }: { pick: Pick; drawerId: string }) {
   const url = useObjectUrl(pick.thumb);
   return (
-    <Link href={`/drawer/${drawerId}?pick=${pick.id}`} aria-label={pick.memo || "자료 크게 보기"} className="block aspect-square overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-ink">
+    <Link href={`/drawer/${drawerId}?pick=${pick.id}`} aria-label={pick.memo || "자료 크게 보기"} className="block aspect-square overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus">
       {/* eslint-disable-next-line @next/next/no-img-element -- 저장된 썸네일 */}
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
     </Link>
@@ -1112,21 +1112,21 @@ function DayPanel({
       <p className="text-lg font-bold">
         {dayTitle(day)}
         {checks.length > 0 && (
-          <span className="ml-2 font-normal text-neutral-500">
+          <span className="ml-2 font-normal text-tertiary">
             <Icon name="select" /> {done}/{checks.length}
           </span>
         )}
       </p>
       {on.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold text-neutral-600">진행 중인 일</p>
+          <p className="mb-2 text-xs font-semibold text-secondary">진행 중인 일</p>
           <ul className="flex flex-wrap gap-1.5">
             {on.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => onPickTask(t.id)} className="flex min-h-9 items-center gap-1.5 rounded-full bg-neutral-100 px-3 text-sm text-neutral-800 hover:bg-neutral-200/70 pointer-coarse:min-h-11">
+                <button type="button" onClick={() => onPickTask(t.id)} className="flex min-h-9 items-center gap-1.5 rounded-full bg-surface ring-1 ring-inset ring-default px-3 text-sm text-primary hover:bg-hover pointer-coarse:min-h-11">
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} />
                   {t.name}
-                  {!t.actual && <span className="text-xs text-neutral-500">계획</span>}
+                  {!t.actual && <span className="text-xs text-tertiary">계획</span>}
                 </button>
               </li>
             ))}
@@ -1134,14 +1134,14 @@ function DayPanel({
         </div>
       )}
       <div>
-        <p className="mb-1 text-xs text-neutral-500"><Icon name="select" /> 이날 할 일</p>
+        <p className="mb-1 text-xs text-tertiary"><Icon name="select" /> 이날 할 일</p>
         <ul className="flex flex-col gap-2">
           {byRank(checks).map((c) => (
-            <li key={c.id} className="border-b border-neutral-100 pb-2 last:border-b-0">
+            <li key={c.id} className="border-b border-subtle pb-2 last:border-b-0">
               <div className="flex items-center gap-2">
-                <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-ink" />
+                <input type="checkbox" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => onPatch(withState(c, c.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-selected" />
                 <TodoText item={c} hint={rows.find((r) => r.item.id === c.id)?.hint} src={rows.find((r) => r.item.id === c.id)?.src} onPatch={onPatch} onRemove={() => onRemove(c)} />
-                <button type="button" aria-label={`${c.text} 삭제`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-neutral-300 hover:text-neutral-900">
+                <button type="button" aria-label={`${c.text} 삭제`} onClick={() => onRemove(c)} className="shrink-0 rounded px-1 text-tertiary hover:text-primary">
                   ✕
                 </button>
               </div>
@@ -1155,14 +1155,14 @@ function DayPanel({
       </div>
       {related.length > 0 && (
         <div>
-          <p className="mb-2 text-xs text-neutral-500">이날 관련 자료</p>
+          <p className="mb-2 text-xs text-tertiary">이날 관련 자료</p>
           <div className="grid grid-cols-3 gap-2">
             {related.slice(0, 3).map((p) => (
               <DayPic key={p.id} pick={p} drawerId={drawerId} />
             ))}
           </div>
           {related.length > 3 && (
-            <p className="mt-1.5 text-xs text-neutral-500">외 {related.length - 3}개</p>
+            <p className="mt-1.5 text-xs text-tertiary">외 {related.length - 3}개</p>
           )}
         </div>
       )}

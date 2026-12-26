@@ -50,14 +50,14 @@ function LoadingIcon({ late }: { late?: boolean }) {
             </g>
           ))}
         </svg>
-        <div className="relative flex h-20 w-20 flex-col items-center justify-center rounded-full bg-neutral-700/75 text-white shadow-lg backdrop-blur-md">
+        <div className="relative flex h-20 w-20 flex-col items-center justify-center rounded-full bg-gray-700/75 text-white shadow-lg backdrop-blur-md">
           {/* 앱이 아직 시작 전이면(서버가 미리 그린 화면) 셀 수 없어서 숫자 없이 글자만 (D280) */}
           {percent > 0 && (
             <span data-load-percent className="text-2xl font-bold leading-none tracking-tight tabular-nums">
               {percent}%
             </span>
           )}
-          <span className={`leading-none font-medium ${percent > 0 ? "mt-1 text-[9px]" : "text-[11px]"}`}>{label}</span>
+          <span className={`leading-none font-medium ${percent > 0 ? "mt-1 text-xs" : "text-xs"}`}>{label}</span>
         </div>
       </div>
     </div>
@@ -77,7 +77,7 @@ function JobBar() {
   const label = useLoadLabel();
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[100] flex justify-center px-4 [@media(max-height:480px)]:bottom-2">
-      <div className="flex w-64 max-w-full flex-col gap-1.5 rounded-xl bg-neutral-800/90 px-3.5 py-2.5 text-white shadow-lg backdrop-blur-md">
+      <div className="flex w-64 max-w-full flex-col gap-1.5 rounded-xl bg-gray-800/90 px-3.5 py-2.5 text-white shadow-lg backdrop-blur-md">
         <div className="flex items-center justify-between text-xs font-medium">
           <span role="status">{label}</span>
           <span aria-hidden className="tabular-nums text-white/70">{percent}%</span>
@@ -113,7 +113,7 @@ export default function Loading({ shape, label = "불러오는 중" }: { shape: 
         <>
           <Box className="h-8 w-56" />
           <Box className="h-4 w-72 max-w-full" />
-          <div className="flex gap-2 border-b border-neutral-200 pb-3">
+          <div className="flex gap-2 border-b border-default pb-3">
             <Box className="h-7 w-24" />
             <Box className="h-7 w-16" />
             <Box className="h-7 w-16" />

@@ -19,7 +19,7 @@ export function onUsageGuide(open: () => void): () => void {
 /** 화면 곳곳의 [저작권 및 이용 안내] 글자 단추 */
 export function UsageLink({ children = "저작권 및 이용 안내", className = "" }: { children?: React.ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={openUsageGuide} className={`underline underline-offset-2 hover:text-neutral-900 ${className}`}>
+    <button type="button" onClick={openUsageGuide} className={`underline underline-offset-2 hover:text-primary ${className}`}>
       {children}
     </button>
   );
@@ -84,14 +84,14 @@ const PARTS: { title: string; lines?: string[]; list?: string[] }[] = [
 /** 도움말 [이용 안내] 탭 */
 export default function UsageGuide({ onContact }: { onContact: () => void }) {
   return (
-    <div className="flex flex-col gap-4 text-sm leading-relaxed text-neutral-700">
-      <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-neutral-700">
-        <p className="font-medium text-neutral-900">예시 자료는 체험 · 학습용이에요</p>
+    <div className="flex flex-col gap-4 text-sm leading-relaxed text-secondary">
+      <div className="rounded-xl border border-default bg-white px-3 py-2.5 text-secondary">
+        <p className="font-medium text-primary">예시 자료는 체험 · 학습용이에요</p>
         <p className="mt-0.5">마음껏 고치고 연습해 보세요. 다만 밖으로 퍼뜨리거나 상업적으로 쓰는 건 안 돼요. 예시 자료에는 자료 정보에 <span className="font-medium">출처 · 예시 자료</span>가 적혀 있어요.</p>
       </div>
       {PARTS.map((p) => (
         <section key={p.title} aria-label={p.title}>
-          <h3 className="font-semibold text-neutral-900">{p.title}</h3>
+          <h3 className="font-semibold text-primary">{p.title}</h3>
           {p.lines?.map((l) => (
             <p key={l} className="mt-1">
               {l}
@@ -106,10 +106,10 @@ export default function UsageGuide({ onContact }: { onContact: () => void }) {
           )}
         </section>
       ))}
-      <button type="button" onClick={onContact} className="self-start rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-800 hover:border-neutral-700">
+      <button type="button" onClick={onContact} className="self-start rounded-lg border border-default px-3 py-1.5 text-primary hover:border-strong">
         의견 보내기로 신고하기
       </button>
-      <p className="text-xs text-neutral-500">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>
+      <p className="text-xs text-tertiary">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>
     </div>
   );
 }
@@ -132,7 +132,7 @@ export function SampleBadge() {
       // 누르는 칸은 24px(WCAG 2.5.8), 보이는 배지는 그대로 18px
       className="group/ex inline-flex h-6 shrink-0 items-center"
     >
-      <span className="rounded-full border border-neutral-300 bg-white px-1.5 text-[11px] font-normal leading-[18px] text-neutral-600 group-hover/ex:border-neutral-600 group-hover/ex:text-neutral-900">예시</span>
+      <span className="rounded-full border border-default bg-white px-1.5 text-xs font-normal leading-[18px] text-secondary group-hover/ex:border-control group-hover/ex:text-primary">예시</span>
     </button>
   );
 }
@@ -141,7 +141,7 @@ export function SampleBadge() {
 export function OriginLine({ origin, dark = false }: { origin?: SampleOrigin; dark?: boolean }) {
   if (!origin) return null;
   return (
-    <p className={`text-xs leading-relaxed ${dark ? "text-white/75" : "text-neutral-600"}`}>
+    <p className={`text-xs leading-relaxed ${dark ? "text-white/75" : "text-secondary"}`}>
       출처 · 예시 자료 ({origin.name}) · 체험 · 학습용 · <UsageLink className={dark ? "hover:text-white" : ""}>이용 안내</UsageLink>
     </p>
   );
@@ -160,7 +160,7 @@ export function askSampleDownload(n: number): Promise<boolean> {
     title: "예시 자료가 들어 있어요",
     more: (
       <>
-        내려받을 자료 중 <b className="font-semibold text-neutral-900">{n}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. 직접 넣은 자료에는 해당하지 않아요.{" "}
+        내려받을 자료 중 <b className="font-semibold text-primary">{n}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. 직접 넣은 자료에는 해당하지 않아요.{" "}
         <UsageLink />
       </>
     ),
@@ -178,15 +178,15 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
   };
   const row = (k: string, v: ReactNode) => (
     <span className="flex justify-between gap-3 py-0.5">
-      <span className="text-neutral-500">{k}</span>
-      <span className="font-medium text-neutral-900">{v}</span>
+      <span className="text-tertiary">{k}</span>
+      <span className="font-medium text-primary">{v}</span>
     </span>
   );
   return askUser({
     title: project ? "고른 프로젝트를 백업할까요?" : "백업할 자료를 확인하세요",
     more: (
       <>
-        <span className="mt-1 block rounded-xl border border-neutral-200 bg-white px-3 py-2">
+        <span className="mt-1 block rounded-xl border border-default bg-white px-3 py-2">
           {row("프로젝트", `${b.drawers}개`)}
           {row("이미지", `${b.images}개`)}
           {row("문서", `${b.docs}개`)}
@@ -197,7 +197,7 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
         </span>
         {b.samples > 0 && (
           <span className="mt-2 block">
-            그중 <b className="font-semibold text-neutral-900">{b.samples}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. <UsageLink />
+            그중 <b className="font-semibold text-primary">{b.samples}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. <UsageLink />
           </span>
         )}
       </>

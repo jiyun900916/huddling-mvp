@@ -9,6 +9,7 @@ import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
+import { useDialog } from "./useDialog";
 import Icon from "./Icon";
 import ImageViewer from "./ImageViewer";
 import { askIfDone } from "./DoneAsk";
@@ -48,6 +49,7 @@ export default function PickDialog({
   onClose: () => void;
   onSaved: (pick: Pick, drawer: Drawer) => void;
 }) {
+  const box = useDialog<HTMLDivElement>();
   const [drawers, setDrawers] = useState<Drawer[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -274,21 +276,21 @@ export default function PickDialog({
       }}
     >
       <div
-        role="dialog"
+        ref={box} role="dialog"
         aria-modal="true"
         aria-labelledby="pick-title"
-        className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+        className="w-full max-w-md rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 id="pick-title" className="text-lg font-semibold">
+          <h2 id="pick-title" className="text-title">
             담기
           </h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
         {incoming.kind === "link" ? (
-          <p className="mt-1 break-all text-sm text-neutral-500">{incoming.url}</p>
+          <p className="mt-1 break-all text-sm text-tertiary">{incoming.url}</p>
         ) : incoming.kind === "docs" ? (
-          <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-700">
+          <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl border border-default bg-white p-3 text-sm text-secondary">
             {incoming.files.map((f, i) => (
               <li key={i} className="flex items-center gap-2">
                 <Icon name="doc" /> <span className="min-w-0 truncate">{f.name}</span>
@@ -300,7 +302,7 @@ export default function PickDialog({
             type="button"
             onClick={() => setViewing(true)}
             aria-label="캡처 크게 보기"
-            className="group relative mt-3 block max-h-56 w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50"
+            className="group relative mt-3 block max-h-56 w-full overflow-hidden rounded-xl border border-default bg-page"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안 Blob 미리보기 */}
             <img src={previewSrc} alt="붙여 넣은 캡처" style={{ background: previewBack }} className="mx-auto block w-full object-contain object-top" />
@@ -309,7 +311,7 @@ export default function PickDialog({
             </span>
           </button>
         ) : (
-          <div className="mt-3 flex h-32 items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-500">
+          <div className="mt-3 flex h-32 items-center justify-center rounded-xl bg-muted text-sm text-tertiary">
             {error ? "이미지를 열지 못했어요" : "캡처 준비 중…"}
           </div>
         )}
@@ -317,15 +319,15 @@ export default function PickDialog({
         {showDupes && dupes ? (
           <div className="mt-5">
             <p className="font-medium">
-              이미 리픽에 있어요 <span className="text-neutral-500">({places(dupes).length}곳)</span>
+              이미 리픽에 있어요 <span className="text-tertiary">({places(dupes).length}곳)</span>
             </p>
             <ul className="mt-3 flex flex-col gap-2">
               {places(dupes).map(({ pick, drawer }, i) => (
                 <li
                   key={`${pick.id}-${drawer?.id ?? "none"}`}
-                  className="flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2"
+                  className="flex items-center gap-2 rounded-xl border border-default px-3 py-2"
                 >
-                  <span className="min-w-0 flex-1 truncate text-sm text-neutral-600">
+                  <span className="min-w-0 flex-1 truncate text-sm text-secondary">
                     <Icon name="pin" /> 리픽 ›{" "}
                     {drawer && (
                       <>
@@ -334,7 +336,7 @@ export default function PickDialog({
                           style={{ background: drawer.color }}
                           aria-hidden
                         />
-                        <b className="font-medium text-neutral-900">{drawer.name}</b> ›{" "}
+                        <b className="font-medium text-primary">{drawer.name}</b> ›{" "}
                       </>
                     )}
                     {pickLabel(pick)}
@@ -347,7 +349,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-soft"
+                      className="shrink-0 rounded-lg bg-action px-3 py-1.5 text-sm font-medium text-on-action hover:bg-action-hover"
                     >
                       바로 가기 <Icon name="next" />
                     </button>
@@ -369,7 +371,7 @@ export default function PickDialog({
                   setSaveAnyway(true);
                   setTimeout(() => saveRef.current?.focus(), 0);
                 }}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:border-neutral-700"
+                className="rounded-lg border border-default px-4 py-2 text-sm hover:border-strong"
               >
                 그래도 새로 담기
               </button>
@@ -378,16 +380,16 @@ export default function PickDialog({
         ) : (
           <>
         {similar.length > 0 && (
-          <div className="mt-4 rounded-xl border border-neutral-200 bg-white px-3 py-2.5" role="status">
-            <p className="text-sm text-neutral-700">
-              <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-neutral-500">{similar.length}개</span>
+          <div className="mt-4 rounded-xl border border-default bg-white px-3 py-2.5" role="status">
+            <p className="text-sm text-secondary">
+              <Icon name="copy" /> 비슷한 자료가 있어요 <span className="text-tertiary">{similar.length}개</span>
             </p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {places(similar.slice(0, 3)).slice(0, 3).map(({ pick, drawer }) => (
                 <li key={`${pick.id}-${drawer?.id ?? "none"}`} className="flex items-center gap-2">
                   <SimilarThumb pick={pick} />
-                  <span className="min-w-0 flex-1 truncate text-xs text-neutral-600">
-                    {drawer ? <b className="font-medium text-neutral-800">{drawer.name}</b> : "프로젝트 없음"} · {pickLabel(pick)}
+                  <span className="min-w-0 flex-1 truncate text-xs text-secondary">
+                    {drawer ? <b className="font-medium text-primary">{drawer.name}</b> : "프로젝트 없음"} · {pickLabel(pick)}
                   </span>
                   {drawer && (
                     <button
@@ -396,7 +398,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs hover:border-neutral-700"
+                      className="shrink-0 rounded-full border border-default px-2.5 py-0.5 text-xs hover:border-strong"
                     >
                       보기 <Icon name="next" />
                     </button>
@@ -409,7 +411,7 @@ export default function PickDialog({
         <p className="mt-5 text-sm font-medium">어느 프로젝트에 담을까요?</p>
 
         {drawers === null ? (
-          <p className="mt-2 text-sm text-neutral-500">불러오는 중…</p>
+          <p className="mt-2 text-sm text-tertiary">불러오는 중…</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             {visible.map((d) => {
@@ -421,7 +423,7 @@ export default function PickDialog({
                   aria-pressed={on}
                   onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
                   className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                    on ? "border-ink bg-ink text-white" : "border-neutral-300 hover:border-neutral-500"
+                    on ? "border-selected bg-selected text-selected" : "border-default hover:border-control"
                   }`}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
@@ -429,7 +431,7 @@ export default function PickDialog({
                     {on && "✓ "}
                     {d.name}
                   </span>
-                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/80" : "text-neutral-600"}`}>완료</span>}
+                  {isDone(d) && <span className={`shrink-0 text-xs ${on ? "text-white/80" : "text-secondary"}`}>완료</span>}
                 </button>
               );
             })}
@@ -437,7 +439,7 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="rounded-lg px-3 py-1.5 text-sm text-neutral-600 underline-offset-2 hover:underline"
+                className="rounded-lg px-3 py-1.5 text-sm text-secondary underline-offset-2 hover:underline"
               >
                 더보기 {hiddenCount}
               </button>
@@ -447,13 +449,13 @@ export default function PickDialog({
                 type="button"
                 onClick={() => setAdding(true)}
                 aria-label="새 프로젝트 만들기"
-                className="rounded-lg border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-700"
+                className="rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-secondary hover:border-strong"
               >
                 ＋
               </button>
             )}
             {filterText && visible.length === 0 && (
-              <span className="py-1.5 text-sm text-neutral-500">같은 이름의 프로젝트가 없어요</span>
+              <span className="py-1.5 text-sm text-tertiary">같은 이름의 프로젝트가 없어요</span>
             )}
           </div>
         )}
@@ -483,14 +485,14 @@ export default function PickDialog({
               }}
               placeholder={noDrawers ? "첫 프로젝트 이름을 지어 주세요" : "프로젝트 찾기 또는 새 이름"}
               aria-label="새 프로젝트 이름"
-              className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+              className="min-w-0 flex-1 rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
             />
             <LenHint value={newName} kind="title" />
             {!noDrawers && filterText && !exact && (
               <button
                 type="button"
                 onClick={() => void addDrawer()}
-                className="self-start rounded-lg border border-dashed border-neutral-500 px-3 py-1.5 text-sm text-neutral-800 hover:border-neutral-900"
+                className="self-start rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-primary hover:border-strong"
               >
                 ＋ 새 프로젝트 ‘{filterText}’ 만들기
               </button>
@@ -499,7 +501,7 @@ export default function PickDialog({
         )}
 
         <label className="mt-5 block text-sm font-medium" htmlFor="pick-memo">
-          <Icon name="memo" /> 한 줄 메모 <span className="font-normal text-neutral-500">(선택)</span>
+          <Icon name="memo" /> 한 줄 메모 <span className="font-normal text-tertiary">(선택)</span>
         </label>
         <input
           id="pick-memo"
@@ -513,10 +515,10 @@ export default function PickDialog({
             }
           }}
           placeholder="왜 좋았는지 한 줄 (안 적어도 돼요)"
-          className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+          className="mt-2 w-full rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
         />
 
-        <p className="mt-2 min-h-5 text-sm text-red-600" role="alert">
+        <p className="mt-2 min-h-5 text-sm text-error" role="alert">
           {error}
         </p>
 
@@ -532,7 +534,7 @@ export default function PickDialog({
             ref={saveRef}
             type="button"
             onClick={() => void save()}
-            disabled={saving}
+            disabled={saving} aria-busy={saving}
             className={BTN_MAIN}
           >
             {saving ? "담는 중…" : "저장"}
@@ -552,7 +554,7 @@ export default function PickDialog({
 function SimilarThumb({ pick }: { pick: Pick }) {
   const src = useObjectUrl(pick.thumb);
   return (
-    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-white">
+    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-default bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
       {src && <img src={src} alt="" className="h-full w-full object-cover object-top" />}
     </span>

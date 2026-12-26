@@ -21,10 +21,10 @@ export const VIDEOS = [
 export default function BoardVideos() {
   return (
     <section id="board-videos" aria-labelledby="board-videos-title" className="mb-8 scroll-mt-4">
-      <h2 id="board-videos-title" className="text-lg font-bold text-neutral-900">
+      <h2 id="board-videos-title" className="text-lg font-bold text-primary">
         보드 활용 영상
       </h2>
-      <p className="mb-3 mt-1 text-xs text-neutral-500">10초 안팎 · 소리 없음</p>
+      <p className="mb-3 mt-1 text-xs text-tertiary">10초 안팎 · 소리 없음</p>
       <ul className="flex flex-col gap-5">
         {VIDEOS.map((v) => (
           <VideoCard key={v.key} v={v} />
@@ -37,7 +37,7 @@ export default function BoardVideos() {
 /** 처음엔 대표 그림 + 재생 단추만 (가볍게) → 누르면 그 자리에서 영상 재생 */
 function VideoCard({ v }: { v: (typeof VIDEOS)[number] }) {
   const [on, setOn] = useState(false);
-  const box = "aspect-[1186/520] w-full overflow-hidden rounded-lg bg-neutral-100";
+  const box = "aspect-[1186/520] w-full overflow-hidden rounded-lg bg-muted";
   return (
     <li>
       {on ? (
@@ -48,8 +48,8 @@ function VideoCard({ v }: { v: (typeof VIDEOS)[number] }) {
         <button type="button" onClick={() => setOn(true)} aria-label={`${v.title} 영상 보기`} aria-describedby={`video-${v.key}`} className={`${box} group relative block`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 작은 대표 그림 하나 (next/image 최적화 필요 없음) */}
           <img src={`/videos/board-${v.key}.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" />
-          <span aria-hidden className="absolute inset-0 grid place-items-center bg-slate-900/10 transition-colors group-hover:bg-slate-900/20">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-white/95 text-ink shadow-lg">
+          <span aria-hidden className="absolute inset-0 grid place-items-center bg-gray-900/10 transition-colors group-hover:bg-gray-900/20">
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-white/95 text-link shadow-lg">
               <svg width="16" height="16" viewBox="0 0 12 12" fill="currentColor" className="ml-0.5">
                 <path d="M3 1.5 L10.5 6 L3 10.5 Z" />
               </svg>
@@ -57,8 +57,8 @@ function VideoCard({ v }: { v: (typeof VIDEOS)[number] }) {
           </span>
         </button>
       )}
-      <h3 className="mt-1.5 text-sm font-semibold text-ink">{v.title}</h3>
-      <p id={`video-${v.key}`} className="text-xs leading-snug text-neutral-600">
+      <h3 className="mt-1.5 text-sm font-semibold text-link">{v.title}</h3>
+      <p id={`video-${v.key}`} className="text-xs leading-snug text-secondary">
         {v.sum}
       </p>
     </li>

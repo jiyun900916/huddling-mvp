@@ -44,23 +44,23 @@ export default function StorageNote({ busy, onBackup }: { busy: boolean; onBacku
         aria-label="이 브라우저에만 저장. 눌러서 자세히 보기"
         title="어디에 저장되나요?"
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-8 max-w-full items-center truncate rounded-full px-2 hover:bg-neutral-100 hover:text-neutral-800 max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
+        className="flex min-h-8 max-w-full items-center truncate rounded-full px-2 hover:bg-hover hover:text-primary max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
       >
-        <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 max-sm:mr-0 max-sm:h-2 max-sm:w-2" />
+        <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-state-done max-sm:mr-0 max-sm:h-2 max-sm:w-2" />
         <span className="truncate max-sm:sr-only">
           <span className="hidden sm:inline">이 브라우저에만 저장</span>
         </span>
       </button>
       {open && (
-        <span role="dialog" aria-label="저장 안내" className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-2.5 rounded-2xl border border-neutral-200 bg-white p-4 text-left text-sm text-neutral-700 shadow-lg max-sm:-right-24">
-          <b className="font-semibold text-neutral-900">
+        <span role="dialog" aria-label="저장 안내" className="absolute right-0 top-full z-50 mt-2 flex w-72 flex-col gap-2.5 rounded-2xl border border-default bg-white p-4 text-left text-sm text-secondary shadow-lg max-sm:-right-24">
+          <b className="font-semibold text-primary">
             <Icon name="box" /> 자료는 이 기기의 이 브라우저에만 있어요
           </b>
-          <span className="text-[13px] leading-5 text-neutral-600">브라우저 기록(사이트 데이터)을 지우거나, 다른 기기 · 다른 브라우저 · 시크릿 창에서는 보이지 않아요. 가끔 백업 파일로 받아 두세요.</span>
-          <span className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[13px]">
-            {!info ? "확인하는 중…" : info.lastAt ? <>마지막 백업: <b className="font-medium text-neutral-900">{agoText(info.lastAt)}</b>{info.changed > 0 && <> · 그 뒤로 바뀐 자료 {info.changed}개</>}</> : "아직 백업한 적이 없어요"}
+          <span className="text-caption leading-5 text-secondary">브라우저 기록(사이트 데이터)을 지우거나, 다른 기기 · 다른 브라우저 · 시크릿 창에서는 보이지 않아요. 가끔 백업 파일로 받아 두세요.</span>
+          <span className="rounded-lg border border-default bg-white px-3 py-2 text-caption">
+            {!info ? "확인하는 중…" : info.lastAt ? <>마지막 백업: <b className="font-medium text-primary">{agoText(info.lastAt)}</b>{info.changed > 0 && <> · 그 뒤로 바뀐 자료 {info.changed}개</>}</> : "아직 백업한 적이 없어요"}
           </span>
-          <button type="button" disabled={busy} onClick={onBackup} className="self-end rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft disabled:opacity-60">
+          <button type="button" disabled={busy} aria-busy={busy} onClick={onBackup} className="self-end rounded-lg bg-action px-4 py-1.5 font-medium text-on-action hover:bg-action-hover">
             {busy ? "만드는 중…" : "프로젝트 백업"}
           </button>
         </span>

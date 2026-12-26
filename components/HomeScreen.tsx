@@ -1,5 +1,5 @@
 "use client";
-import { PAGE, PAGE_PAD } from "./ui";
+import { BTN_MAIN, PAGE, PAGE_PAD } from "./ui";
 
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
@@ -119,7 +119,7 @@ export default function HomeScreen() {
   );
   const hiddenFound = scope === "all" && !showHidden ? (allResults?.filter(onlyHidden).length ?? 0) : 0;
   const hiddenBtn = hiddenFound > 0 && (
-    <button type="button" onClick={() => setWithHidden(query.trim())} className="inline-flex min-h-6 items-center gap-1 rounded px-1 text-sm text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline max-sm:min-h-11">
+    <button type="button" onClick={() => setWithHidden(query.trim())} className="inline-flex min-h-6 items-center gap-1 rounded px-1 text-sm text-secondary underline-offset-2 hover:text-primary hover:underline max-sm:min-h-11">
       <Icon name="eye" /> 숨긴 예시 {hiddenFound}개도 보기
     </button>
   );
@@ -425,7 +425,7 @@ export default function HomeScreen() {
       onDrop={onDrop}
     >
       {dragging && (
-        <p aria-hidden className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-3xl border-2 border-dashed border-neutral-500 bg-white/80 text-lg font-medium text-neutral-700">
+        <p aria-hidden className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-3xl border-2 border-dashed border-control bg-white/80 text-lg font-medium text-secondary">
           여기에 놓으면 담겨요
         </p>
       )}
@@ -439,7 +439,7 @@ export default function HomeScreen() {
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && !demo && (
         // A안 (D244 · 사용자): 네이버 · 구글처럼 왼쪽 글자 탭 + 밑줄, 개수는 흐린 숫자
-        <div className="-mt-2 flex w-full gap-6 border-b border-neutral-200 max-sm:gap-5" role="group" aria-label="어디서 찾을지">
+        <div className="-mt-2 flex w-full gap-6 border-b border-default max-sm:gap-5" role="group" aria-label="어디서 찾을지">
           {(
             [
               ["all", "전체 결과", (results?.length ?? 0) + boardHits.length + planHits.length],
@@ -448,9 +448,9 @@ export default function HomeScreen() {
               ["plan", "일정", planHits.length],
             ] as const
           ).map(([k, name, n]) => (
-            <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`-mb-px flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-0.5 text-[15px] ${area === k ? "border-ink font-semibold text-ink" : `border-transparent text-neutral-600 hover:text-neutral-900 ${n ? "" : "text-neutral-400"}`}`}>
+            <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)} className={`-mb-px flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-0.5 text-body ${area === k ? "border-selected font-semibold text-link" : `border-transparent text-secondary hover:text-primary ${n ? "" : "text-faint"}`}`}>
               {name}
-              <span className="text-xs font-normal text-neutral-500">{n}</span>
+              <span className="text-xs font-normal text-tertiary">{n}</span>
             </button>
           ))}
         </div>
@@ -463,28 +463,28 @@ export default function HomeScreen() {
             const on = kind === k;
             if (!n && !on && k !== "all") return null;
             return (
-              <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} onClick={() => setKind(k)} className={`flex min-h-9 items-center gap-1 text-sm max-sm:min-h-11 ${on ? "font-semibold text-ink" : "text-neutral-500 hover:text-neutral-900"}`}>
+              <button key={k} type="button" aria-pressed={on} aria-label={`${name} ${n}개`} onClick={() => setKind(k)} className={`flex min-h-9 items-center gap-1 text-sm max-sm:min-h-11 ${on ? "font-semibold text-link" : "text-tertiary hover:text-primary"}`}>
                 {name}
-                <span className="font-normal text-neutral-500">{n}</span>
+                <span className="font-normal text-tertiary">{n}</span>
               </button>
             );
           })}
-          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600" title="유사어 · 사진 속 · 색상 · 오타 교정으로 넓혀 찾은 것은 빼요">
-            <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-ink" /> 정확히 일치만
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-secondary" title="유사어 · 사진 속 · 색상 · 오타 교정으로 넓혀 찾은 것은 빼요">
+            <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-4 w-4 accent-selected" /> 정확히 일치만
           </label>
         </div>
       )}
       {/* 종류를 골라 둔 채 [전체 결과]를 보면 왜 일부만 보이는지 알려요 (6-2) */}
       {digging && scoped && !demo && area === "all" && kind !== "all" && (
-        <p className="-mt-2 flex w-full items-center gap-2 text-sm text-neutral-600" role="status">
+        <p className="-mt-2 flex w-full items-center gap-2 text-sm text-secondary" role="status">
           {KINDS.find(([k]) => k === kind)?.[1]}만 보고 있어요
-          <button type="button" onClick={() => setKind("all")} className="relative rounded-lg px-2 py-1 text-sm font-medium text-ink hover:bg-neutral-100 after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
+          <button type="button" onClick={() => setKind("all")} className="relative rounded-lg px-2 py-1 text-sm font-medium text-link hover:bg-hover after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
             필터 풀기
           </button>
         </p>
       )}
 
-      {loadError && <p className="text-sm text-red-600">{loadError}</p>}
+      {loadError && <p className="text-sm text-error">{loadError}</p>}
 
       {picks === null ? <Loading shape="home" /> : blank ? (
         // 처음 빈 화면: 찾을 게 없으니 넣는 방법부터 크게 (D128). 자료가 하나라도 생기면 검색창과 목록으로 바뀌어요
@@ -502,8 +502,8 @@ export default function HomeScreen() {
         // 🚪 대문 미리 보기: 찾은 자료 4개 + 모두 보기, 그 아래 전 · 후 · 이렇게 써요 · 만들기
         <>
           <div className="flex w-full max-w-[1000px] flex-col gap-2">
-            <p className="text-sm text-neutral-700" role="status">
-              <b>‘{query.trim()}’ {results.length}개</b> <span className="text-neutral-500">· 메모 · 파일 이름 · 문서 속 글자에서 찾았어요</span>
+            <p className="text-sm text-secondary" role="status">
+              <b>‘{query.trim()}’ {results.length}개</b> <span className="text-tertiary">· 메모 · 파일 이름 · 문서 속 글자에서 찾았어요</span>
             </p>
             <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
             {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
@@ -517,7 +517,7 @@ export default function HomeScreen() {
         total > 0 ? (
           <div className={`flex ${PAGE} flex-col gap-2`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-sm text-neutral-500" role="status">
+              <p className="min-w-0 truncate text-sm text-tertiary" role="status">
                 <Icon name="search" /> {where && `${where}에서 `}‘{found?.fix?.to ?? query.trim()}’ {total}개
               </p>
               {hiddenBtn}
@@ -541,13 +541,13 @@ export default function HomeScreen() {
                 const part = (title: string, list: typeof results, first: boolean) =>
                   list.length > 0 && (
                     <>
-                      <h3 className={`text-sm font-semibold text-neutral-700 ${first ? "mt-1" : "mt-4 border-t border-neutral-200 pt-4"}`}>{title}</h3>
+                      <h3 className={`text-sm font-semibold text-secondary ${first ? "mt-1" : "mt-4 border-t border-default pt-4"}`}>{title}</h3>
                       <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
                     </>
                   );
                 return (
                   <>
-                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-neutral-500">모든 말이 다 맞는 자료는 없어요</p>}
+                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-tertiary">모든 말이 다 맞는 자료는 없어요</p>}
                     {part(`정확히 일치하는 자료 ${named.length}개 · 파일 이름 · 제목`, named, true)}
                     {part(`메모에서 찾은 자료 ${memo.length}개 · 메모 · 설명 · 문서 속`, memo, named.length === 0)}
                     {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 사진 속 · 색상`, [...near, ...wide], named.length === 0 && memo.length === 0)}
@@ -569,22 +569,22 @@ export default function HomeScreen() {
                   : "해당하는 자료가 없어요"}
             </p>
             {where && !!allResults?.length && (
-              <button type="button" onClick={() => setScope("all")} className="rounded-lg bg-ink px-4 py-2 text-sm text-white hover:bg-ink-soft">
+              <button type="button" onClick={() => setScope("all")} className={BTN_MAIN}>
                 전체에서 찾은 {allResults.length}개 보기
               </button>
             )}
             {hiddenBtn}
-            <p className="text-sm text-neutral-500">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
+            <p className="text-sm text-tertiary">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
             <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none count={countOf} also={found?.also} onPick={setQuery} />
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
-                <span className="text-xs leading-7 text-neutral-500">최근 찾기</span>
+                <span className="text-xs leading-7 text-tertiary">최근 찾기</span>
                 {recentDigs.map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => setQuery(q)}
-                    className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:border-neutral-700"
+                    className="rounded-lg border border-default px-3 py-1 text-sm hover:border-strong"
                   >
                     {q}
                   </button>
@@ -610,8 +610,8 @@ export default function HomeScreen() {
           {/* 🏠 쓰던 사람 (2026-12-25): 내 프로젝트 · 최근 자료 · 다가오는 일정 → 아래 전체 자료 (예전 홈 목록 그대로) */}
           {!noMine && <div className={`flex ${PAGE} flex-col`}><HomeDash picks={picks} drawers={drawers} /></div>}
           {!noMine ? (
-            <section id="all" aria-labelledby="all-h" className={`flex ${PAGE} scroll-mt-4 flex-col gap-3 border-t border-neutral-200 pt-8`}>
-              <h2 id="all-h" className="text-[19px] font-bold tracking-tight text-neutral-900 sm:text-[22px]">
+            <section id="all" aria-labelledby="all-h" className={`flex ${PAGE} scroll-mt-4 flex-col gap-3 border-t border-default pt-8`}>
+              <h2 id="all-h" className="text-[19px] font-bold tracking-tight text-primary sm:text-[22px]">
                 전체 자료
               </h2>
               <DrawerShelves picks={picks} drawers={drawers} />

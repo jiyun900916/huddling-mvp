@@ -84,7 +84,7 @@ export default function GuestBar() {
 
   return (
     <>
-      <div data-guestbar className="relative flex w-full items-center justify-end gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500 sm:px-6">
+      <div data-guestbar className="relative flex w-full items-center justify-end gap-2 border-b border-subtle px-4 py-3 text-xs text-tertiary sm:px-6">
         {/* 모든 화면 왼쪽 위 리픽 로고 · 누르면 홈 (소개 페이지 위 막대와 같은 가로형 로고 · 112px, 왼쪽 메뉴와 같게 · 사용성 평가 U-23) */}
         <Link href="/" aria-label="리픽 홈으로" className="mr-auto shrink-0 rounded-md py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,11 +106,11 @@ export default function GuestBar() {
         />
       </div>
       {blocked && (
-        <p role="alert" className="mx-4 mt-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        <p role="alert" className="mx-4 mt-2 rounded-xl bg-warning px-4 py-2.5 text-sm text-warning">
           <Icon name="info" /> 시크릿(개인정보 보호) 창에서는 사진 · 파일이 저장되지 않아요. 보통 창에서 열어 주세요.
         </p>
       )}
-      <p className="min-h-0 px-4 text-right text-xs text-neutral-500" role="status">
+      <p className="min-h-0 px-4 text-right text-xs text-tertiary" role="status">
         {note}
       </p>
 
@@ -121,26 +121,26 @@ export default function GuestBar() {
           role="dialog"
           aria-label="백업 권유"
           data-lift
-          className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm shadow-lg"
+          className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-default bg-white p-4 text-sm shadow-lg"
         >
           <CloseX onClose={later} className="absolute right-2 top-2" />
           <p>
             <b className="font-semibold"><Icon name="box" /> 백업해 둘까요?</b>
             <br />
-            <span className="text-neutral-600">{prompt.lastAt ? `마지막 백업 ${agoText(prompt.lastAt)} · 그 뒤로 바뀐 자료 ${prompt.changed}개` : "자료가 이 브라우저에만 있어요 · 아직 백업한 적이 없어요"}</span>
+            <span className="text-secondary">{prompt.lastAt ? `마지막 백업 ${agoText(prompt.lastAt)} · 그 뒤로 바뀐 자료 ${prompt.changed}개` : "자료가 이 브라우저에만 있어요 · 아직 백업한 적이 없어요"}</span>
           </p>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={later}
-              className="rounded-lg px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
+              className="rounded-lg px-3 py-1.5 text-secondary hover:bg-hover"
             >
               나중에
             </button>
             <button
               type="button"
               onClick={() => void download()}
-              className="rounded-lg bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink-soft"
+              className="rounded-lg bg-action px-4 py-1.5 font-medium text-on-action hover:bg-action-hover"
             >
               프로젝트 백업
             </button>

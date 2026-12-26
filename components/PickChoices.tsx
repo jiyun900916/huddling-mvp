@@ -18,7 +18,7 @@ type View = "grid" | "list";
 export type Kind = PickStage | "doc" | "all";
 const KEY = "bring"; // 정렬 · 보기를 기억하는 자리 (프로젝트마다가 아니라 하나로)
 
-const TOOL = "rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 max-sm:min-h-11"; // 폰은 손가락으로 누르기 쉽게 44px (D236)
+const TOOL = "rounded-lg px-2 py-1.5 text-sm text-secondary hover:bg-hover max-sm:min-h-11"; // 폰은 손가락으로 누르기 쉽게 44px (D236)
 const VIEWS: [View, string][] = [
   ["grid", "미리보기"],
   ["list", "목록"],
@@ -96,9 +96,9 @@ function Row({ pick, on, onClick }: One) {
       aria-label={`${pickLabel(pick)} 선택`}
       title={pickLabel(pick)}
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "bg-sky-50" : "hover:bg-neutral-50"}`}
+      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-info" : "hover:bg-hover"}`}
     >
-      <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold ${on ? "border-sky-500 bg-sky-500 text-white" : "border-neutral-300 bg-white text-transparent"}`}>
+      <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold ${on ? "border-blue-600 bg-blue-600 text-white" : "border-default bg-white text-transparent"}`}>
         ✓
       </span>
       {isDoc(pick) ? (
@@ -108,8 +108,8 @@ function Row({ pick, on, onClick }: One) {
           <Icon name={stage[1]} />
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-neutral-800">{pickLabel(pick)}</span>
-      <span className="shrink-0 text-xs tabular-nums text-neutral-500">{stampText(stampOf(pick)).slice(0, 10)}</span>
+      <span className="min-w-0 flex-1 truncate text-primary">{pickLabel(pick)}</span>
+      <span className="shrink-0 text-xs tabular-nums text-tertiary">{stampText(stampOf(pick)).slice(0, 10)}</span>
     </button>
   );
 }
@@ -125,7 +125,7 @@ function Card({ pick, on, onClick }: One) {
       aria-label={`${pickLabel(pick)} 선택`}
       title={pickLabel(pick)}
       onClick={onClick}
-      className={`relative block aspect-square w-full overflow-hidden rounded-lg bg-neutral-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "ring-4 ring-sky-500" : "ring-1 ring-black/5"}`}
+      className={`relative block aspect-square w-full overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "ring-4 ring-blue-600" : "ring-1 ring-black/5"}`}
     >
       {isDoc(pick) ? (
         <DocPreview pick={pick} />
@@ -133,11 +133,11 @@ function Card({ pick, on, onClick }: One) {
         // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
       ) : (
-        <span className="flex h-full items-center justify-center p-2 text-xs text-neutral-500">
+        <span className="flex h-full items-center justify-center p-2 text-xs text-tertiary">
           <span className="line-clamp-3">{pickLabel(pick)}</span>
         </span>
       )}
-      {isDoc(pick) && <span className="absolute inset-x-0 bottom-0 truncate bg-white/95 px-1.5 py-1 text-left text-[11px] text-neutral-700">{pickLabel(pick)}</span>}
+      {isDoc(pick) && <span className="absolute inset-x-0 bottom-0 truncate bg-white/95 px-1.5 py-1 text-left text-xs text-secondary">{pickLabel(pick)}</span>}
       <CheckDot on={on} />
     </button>
   );

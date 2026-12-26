@@ -138,7 +138,7 @@ export function FaceBar({ count, brush, canBack, onBrush, onBack, onCancel, onAp
   const [last, setLast] = useState<Record<"fill" | "line", string | null>>({ fill: INK_COLORS[1][0], line: INK_COLORS[0][0] }); // 마지막에 쓴 색
   const PARTS = [["fill", "면 칠하기"], ["line", "선 칠하기"]] as const;
   const btn = "h-8 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium";
-  const seg = (on: boolean) => `h-7 whitespace-nowrap rounded-md px-2.5 text-xs font-medium ${on ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500"}`;
+  const seg = (on: boolean) => `h-7 whitespace-nowrap rounded-md px-2.5 text-xs font-medium ${on ? "bg-white text-primary shadow-sm" : "text-tertiary"}`;
   const pick = (color: string | null) => {
     if (!brush) return;
     setLast({ ...last, [brush.part]: color });
@@ -146,7 +146,7 @@ export function FaceBar({ count, brush, canBack, onBrush, onBack, onCancel, onAp
   };
   return (
     <div data-face-bar role="toolbar" aria-label="면 나누기 막대" className="flex min-w-0 basis-full flex-wrap items-center gap-1.5">
-      <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="면 나누기에서 할 일">
+      <div className="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="면 나누기에서 할 일">
         <button type="button" aria-pressed={!brush} onClick={() => onBrush(null)} className={seg(!brush)}>
           선 삭제
         </button>
@@ -161,16 +161,16 @@ export function FaceBar({ count, brush, canBack, onBrush, onBack, onCancel, onAp
           <NoteColors key={brush.part} ink size="h-6 w-6" base={INK_COLORS} value={brush.color} what={(n) => `${brush.part === "line" ? "선" : "면"} 색 ${n}`} onNone={() => pick(null)} onPick={pick} />
         </div>
       ) : (
-        <span className="px-1 text-xs text-neutral-500">점선을 누르면 두 면이 합쳐져요</span>
+        <span className="px-1 text-xs text-tertiary">점선을 누르면 두 면이 합쳐져요</span>
       )}
       <div className="ml-auto flex items-center gap-1.5">
-        <button type="button" disabled={!canBack} onClick={onBack} title="되돌리기 (Ctrl+Z)" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40`}>
+        <button type="button" disabled={!canBack} title={!canBack ? "되돌릴 작업이 없어요" : "되돌리기 (Ctrl+Z)"} onClick={onBack} className={`${btn} border border-default text-secondary hover:bg-hover`}>
           되돌리기
         </button>
-        <button type="button" onClick={onCancel} title="Esc" className={`${btn} border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}>
+        <button type="button" onClick={onCancel} title="Esc" className={`${btn} border border-default text-secondary hover:bg-hover`}>
           취소
         </button>
-        <button type="button" onClick={onApply} title="Enter" className={`${btn} bg-ink text-white hover:bg-ink-soft`}>
+        <button type="button" onClick={onApply} title="Enter" className={`${btn} bg-action text-on-action hover:bg-action-hover`}>
           적용 · {count}조각
         </button>
       </div>

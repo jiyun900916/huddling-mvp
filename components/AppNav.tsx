@@ -137,8 +137,8 @@ export default function AppNav() {
 
   const boardHref = target ? `/drawer/${target}?view=board` : null;
   const planHref = target ? `/drawer/${target}?view=plan` : null;
-  const side = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink";
-  const sideOn = (on: boolean) => `${side} ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-700 hover:bg-neutral-100"}`;
+  const side = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const sideOn = (on: boolean) => `${side} ${on ? "bg-selected font-semibold text-selected" : "text-secondary hover:bg-hover"}`;
   const projRow = (d: Drawer) => (
     <li key={d.id}>
       <Link href={`/drawer/${d.id}`} aria-current={here === d.id ? "page" : undefined} className={`${sideOn(here === d.id && view !== "plan")} h-9`} title={d.name}>
@@ -148,13 +148,13 @@ export default function AppNav() {
     </li>
   );
 
-  const tab = "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ink";
-  const tabOn = (on: boolean) => `${tab} ${on ? "bg-ink/10 font-semibold text-ink" : "text-neutral-500"}`;
+  const tab = "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const tabOn = (on: boolean) => `${tab} ${on ? "bg-selected font-semibold text-selected" : "text-secondary"}`;
 
   return (
     <>
       {/* 🖥️ 왼쪽 메뉴 */}
-      <nav aria-label="메뉴" data-app-side className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-1 overflow-y-auto border-r border-neutral-200 bg-neutral-50 px-3 py-4 lg:flex">
+      <nav aria-label="메뉴" data-app-side className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-1 overflow-y-auto border-r border-subtle bg-surface px-3 py-4 lg:flex">
         <Link href="/" onClick={homeAgain} aria-label="리픽 홈으로" className="mb-3 self-start rounded-md px-2.5 py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/repick-horizontal.svg" alt="리픽" width={112} height={30} className="h-auto w-[112px]" />
@@ -175,14 +175,14 @@ export default function AppNav() {
             <Icon name="cal" /> 일정
           </Link>
         )}
-        <h2 className="mt-4 px-2.5 pb-1 text-xs font-medium text-neutral-500">{mine.length ? "내 프로젝트" : "예시 프로젝트"}</h2>
+        <h2 className="mt-4 px-2.5 pb-1 text-xs font-medium text-tertiary">{mine.length ? "내 프로젝트" : "예시 프로젝트"}</h2>
         <ul className="flex flex-col gap-0.5">{(mine.length ? mine : samples).map(projRow)}</ul>
-        <button type="button" onClick={() => setMaking(true)} className={`${sideOn(false)} h-9 text-neutral-500`}>
+        <button type="button" onClick={() => setMaking(true)} className={`${sideOn(false)} h-9 text-tertiary`}>
           <Icon name="plus" /> 새 프로젝트
         </button>
         {mine.length > 0 && samples.length > 0 && (
           <>
-            <h2 className="mt-4 flex justify-between px-2.5 pb-1 text-xs font-medium text-neutral-500">
+            <h2 className="mt-4 flex justify-between px-2.5 pb-1 text-xs font-medium text-tertiary">
               예시 <span>{samples.length}</span>
             </h2>
             <ul className="flex flex-col gap-0.5">{samples.map(projRow)}</ul>
@@ -202,15 +202,15 @@ export default function AppNav() {
       </nav>
 
       {/* 📱 아래 탭 (B안) */}
-      <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch gap-1 border-t border-neutral-200 bg-white px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
+      <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch gap-1 border-t border-default bg-white px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
         <Link href="/" onClick={homeAgain} aria-current={onHome ? "page" : undefined} className={tabOn(onHome && !adding && !more)}>
           <Icon name="home" className="text-2xl" /> 홈
         </Link>
         <button type="button" onClick={find} className={tabOn(false)}>
           <Icon name="search" className="text-2xl" /> 찾기
         </button>
-        <button type="button" onClick={add} aria-expanded={onHome ? adding : undefined} className={`${tab} justify-end font-semibold text-ink`}>
-          <span aria-hidden className="-mt-7 mb-0.5 grid h-14 w-14 place-items-center rounded-full border-4 border-white bg-ink text-white shadow-[0_6px_16px_-4px_rgba(30,43,69,0.5)]">
+        <button type="button" onClick={add} aria-expanded={onHome ? adding : undefined} className={`${tab} justify-end font-semibold text-primary`}>
+          <span aria-hidden className="-mt-7 mb-0.5 grid h-14 w-14 place-items-center rounded-full border-4 border-white bg-action text-on-action shadow-md">
             <Icon name="plus" className="text-2xl" />
           </span>
           담기
@@ -220,9 +220,18 @@ export default function AppNav() {
             <Icon name="cal" className="text-2xl" /> 일정
           </Link>
         ) : (
-          <span className={`${tab} text-neutral-300`} aria-disabled>
+          // 누르면 일정은 열리지 않고 왜 못 쓰는지만 알려요 (폰에는 올림 설명이 없어서)
+          <button
+            type="button"
+            aria-disabled
+            onClick={() => {
+              setNote("프로젝트를 만들면 일정을 쓸 수 있어요");
+              setTimeout(() => setNote(""), 3500);
+            }}
+            className={tab}
+          >
             <Icon name="cal" className="text-2xl" /> 일정
-          </span>
+          </button>
         )}
         <button type="button" onClick={() => (setMore((v) => !v), setAdding(false))} aria-expanded={more} className={tabOn(more)}>
           <Icon name="dots" className="text-2xl" /> 더 보기
@@ -236,7 +245,7 @@ export default function AppNav() {
             role="menu"
             aria-label={adding ? "담기" : "더 보기"}
             onClick={(e) => e.stopPropagation()}
-            className={`absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] w-60 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl ${adding ? "left-1/2 -translate-x-1/2" : "right-2"}`}
+            className={`absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] w-60 rounded-menu border border-default bg-surface p-1.5 shadow-md ${adding ? "left-1/2 -translate-x-1/2" : "right-2"}`}
           >
             {(adding
               ? ([
@@ -255,8 +264,8 @@ export default function AppNav() {
                   ["box", "설정 · 백업", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.backup)))],
                 ] as [IconName, string, () => void][])
             ).map(([icon, label, run]) => (
-              <button key={label} type="button" role="menuitem" onClick={run} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] text-neutral-800 hover:bg-neutral-100">
-                <Icon name={icon} className="text-neutral-500" />
+              <button key={label} type="button" role="menuitem" onClick={run} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-body text-primary hover:bg-hover">
+                <Icon name={icon} className="text-tertiary" />
                 <span className="min-w-0 truncate">{label}</span>
               </button>
             ))}
@@ -288,7 +297,7 @@ export default function AppNav() {
         }}
       />
       {note && (
-        <p role="status" className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-max max-w-[calc(100%-2rem)] rounded-xl bg-ink px-4 py-2.5 text-sm text-white lg:hidden">
+        <p role="status" className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-max max-w-[calc(100%-2rem)] rounded-xl bg-inverse px-4 py-2.5 text-sm text-white lg:hidden">
           {note}
         </p>
       )}

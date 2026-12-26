@@ -14,7 +14,7 @@ export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex, s
     setText(null);
   };
   return (
-    <label title={label} className={`flex items-center rounded-lg bg-neutral-100 ${slim ? "h-7" : "h-8 gap-1 pl-2 pr-1"} text-xs text-neutral-500 ring-sky-500 focus-within:ring-1`}>
+    <label title={label} className={`flex items-center rounded-lg bg-surface ring-1 ring-inset ring-control ${slim ? "h-7" : "h-8 gap-1 pl-2 pr-1"} text-xs text-tertiary focus-within:ring-2 focus-within:ring-selected`}>
       {!slim && <span aria-hidden>{face}</span>}
       <input
         aria-label={label}
@@ -40,7 +40,7 @@ export function Num({ label, face, unit = "", value, onSet, decimal, tabIndex, s
             onSet(n);
           }
         }}
-        className={`${narrow && value !== null ? "w-7" : "w-10"} ${slim ? "text-center" : ""} bg-transparent tabular-nums text-neutral-900 outline-none max-sm:text-base ${value === null ? "max-sm:w-12 sm:text-xs" : "text-sm"}`}
+        className={`${narrow && value !== null ? "w-7" : "w-10"} ${slim ? "text-center" : ""} bg-transparent tabular-nums text-primary outline-none max-sm:text-base ${value === null ? "max-sm:w-12 sm:text-xs" : "text-sm"}`}
       />
     </label>
   );
@@ -51,12 +51,12 @@ export function SideNum({ kind, value, onSet, tabIndex }: { kind: "polygon" | "s
   const name = kind === "star" ? "꼭짓점 수" : "변의 수";
   const set = (n: number) => onSet(Math.min(Math.max(n, SIDES.min), SIDES.max));
   const step = (d: number, face: string, label: string) => (
-    <button type="button" tabIndex={tabIndex} aria-label={`${name} ${label}`} disabled={value !== null && (d < 0 ? value <= SIDES.min : value >= SIDES.max)} onClick={() => set((value ?? SIDES.min) + d)} className="h-8 w-7 rounded-md text-base leading-none text-neutral-700 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent">
+    <button type="button" tabIndex={tabIndex} aria-label={`${name} ${label}`} disabled={value !== null && (d < 0 ? value <= SIDES.min : value >= SIDES.max)} onClick={() => set((value ?? SIDES.min) + d)} className="h-8 w-7 rounded-md text-base leading-none text-secondary hover:bg-press">
       {face}
     </button>
   );
   return (
-    <div className="flex items-center rounded-lg bg-neutral-100" role="group" aria-label={name}>
+    <div className="flex items-center gap-0.5" role="group" aria-label={name}>
       {step(-1, "−", "줄이기")}
       <Num label={`${name} (${SIDES.min} ~ ${SIDES.max})`} face={kind === "star" ? "꼭짓점" : "변"} narrow value={value} onSet={set} tabIndex={tabIndex} />
       {step(1, "+", "늘리기")}

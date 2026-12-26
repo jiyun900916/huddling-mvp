@@ -11,7 +11,7 @@ export default function CloseX({ onClose, className = "", keep = false }: { onCl
       onMouseDown={keep ? (e) => e.preventDefault() : undefined} // keep: 쓰던 칸이 먼저 저장되며 닫히지 않게
       onPointerDown={keep ? (e) => e.preventDefault() : undefined}
       onClick={onClose}
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 ${className}`}
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-hover hover:text-primary ${className}`}
     >
       ✕
     </button>

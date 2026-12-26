@@ -47,16 +47,16 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
   const row = (k: StatusKey) => {
     const n = count(k);
     return (
-      <label key={k} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 hover:bg-neutral-100">
+      <label key={k} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 hover:bg-hover">
         <input
           type="checkbox"
           checked={on.includes(k)}
           onChange={(e) => onChange(e.target.checked ? [...on, k] : on.filter((x) => x !== k))}
-          className="h-4 w-4 shrink-0 accent-ink"
+          className="h-4 w-4 shrink-0 accent-selected"
         />
         <StateIcon state={k} size={16} />
         <span className="flex-1" style={{ color: stateTextColor(k) }}>{k === "none" ? "상태 없음" : stateName(k)}</span>
-        <span className={`text-xs ${n ? "text-neutral-500" : "text-neutral-300"}`}>{n}</span>
+        <span className={`text-xs text-tertiary`}>{n}</span>
       </label>
     );
   };
@@ -75,7 +75,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           setOpen(!open);
         }}
         className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
-          open || on.length ? "border-[#F5B91F] bg-[#FFF8E6] text-neutral-900" : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+          open || on.length ? "border-selected bg-selected text-selected" : "border-default bg-white text-secondary hover:border-control"
         }`}
       >
         {on.length === 1 && <StateIcon state={on[0]} size={14} />}
@@ -90,35 +90,35 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           aria-label="상태 필터 해제"
           title="상태 필터 해제"
           onClick={() => onChange([])}
-          className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-neutral-700 text-[10px] text-white ring-2 ring-white hover:bg-ink"
+          className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-gray-700 text-[10px] text-white ring-2 ring-white hover:bg-inverse"
         >
           <Icon name="close" />
         </button>
       )}
       {open && (
-        <div role="group" aria-label="보고 싶은 상태" className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1rem)] rounded-2xl border border-neutral-200 bg-white p-1.5 text-sm shadow-xl max-sm:left-0 max-sm:right-auto ${toRight ? "left-0" : "right-0"}`}>
+        <div role="group" aria-label="보고 싶은 상태" className={`absolute top-full z-50 mt-1.5 w-60 max-w-[calc(100vw-1rem)] rounded-2xl border border-default bg-white p-1.5 text-sm shadow-xl max-sm:left-0 max-sm:right-auto ${toRight ? "left-0" : "right-0"}`}>
           <button
             type="button"
             onClick={() => onChange([])}
             aria-pressed={!on.length}
-            className={`flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left hover:bg-neutral-100 ${!on.length ? "font-semibold" : ""}`}
+            className={`flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left hover:bg-hover ${!on.length ? "font-semibold" : ""}`}
           >
             <span className="flex-1">모든 상태</span>
-            <span className="text-xs text-neutral-500">{drawers.length}</span>
+            <span className="text-xs text-tertiary">{drawers.length}</span>
           </button>
-          <div className="my-1 h-px bg-neutral-100" />
+          <div className="my-1 h-px bg-muted" />
           {/* 지금 프로젝트가 있는 상태만 먼저 (보드의 상태 순서 · 색 그대로) */}
           <div className="max-h-[min(26rem,calc(100dvh-12rem))] overflow-y-auto">
             {used.map(row)}
-            {!used.length && <p className="px-2.5 py-2 text-xs text-neutral-500">아직 상태를 정한 프로젝트가 없어요</p>}
+            {!used.length && <p className="px-2.5 py-2 text-xs text-tertiary">아직 상태를 정한 프로젝트가 없어요</p>}
             {rest.length > 0 && (
               <>
-                <div className="my-1 h-px bg-neutral-100" />
+                <div className="my-1 h-px bg-muted" />
                 <button
                   type="button"
                   aria-expanded={more}
                   onClick={() => setMore(!more)}
-                  className="flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+                  className="flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-xs text-tertiary hover:bg-hover hover:text-primary"
                 >
                   <span className="flex-1">프로젝트 없는 상태 보기</span>
                   <ToolArrow up={more} />
