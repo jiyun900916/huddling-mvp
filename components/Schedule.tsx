@@ -178,6 +178,14 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
     if (!t || !was || (range && range.start === was.start && range.end === was.end)) return;
     undoable(drawer.id, `‘${t.name}’ 날짜를 ${range ? "옮겼어요" : "삭제했어요"}`, (s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === id ? { ...x, [which]: was } : x)) }));
   };
+  // 방금 만든 일정만 막대가 한 번 그려져요 (사용자 2026-12-26). 열 때마다 움직이면 일하는 데 방해라 만들 때만
+  const [fresh, setFresh] = useState<string | null>(null);
+  const freshOff = useRef(0);
+  const drawNew = (id: string) => {
+    setFresh(id);
+    window.clearTimeout(freshOff.current);
+    freshOff.current = window.setTimeout(() => setFresh(null), 3000);
+  };
   const addTask = (name: string, which: Which | null, range: DateRange | null) => {
     if (!sched) return;
     const t: PlanTask = {
@@ -188,6 +196,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
       actual: which === "actual" ? range : null,
     };
     save({ ...sched, tasks: [...tasks, t] });
+    drawNew(t.id);
     if (which) setSelTask(t.id);
     return t.id;
   };
@@ -452,6 +461,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               today={today}
               selDay={selDay}
               selTask={selTask}
+              fresh={fresh}
               tasks={tasks}
               days={days}
               live={live}
@@ -467,6 +477,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               today={today}
               selDay={selDay}
               selTask={selTask}
+              fresh={fresh}
               tasks={tasks}
               live={live}
               rangeOf={rangeOf}
@@ -542,6 +553,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
                     type="button"
                     onClick={() => {
                       patchTask(t.id, { [pending.which]: pending.range });
+                      drawNew(t.id);
                       setSelTask(t.id);
                       setPending(null);
                     }}
@@ -577,6 +589,7 @@ function Bar({
   openR,
   selected,
   label,
+  draw,
   onDown,
 }: {
   task: PlanTask;
@@ -590,6 +603,7 @@ function Bar({
   openR?: boolean;
   selected: boolean;
   label: boolean;
+  draw?: number; // 방금 만든 일정: 몇 번째 주 줄인지 (앞줄이 다 그려진 뒤 이어서)
   onDown: (e: React.PointerEvent, kind: Drag["kind"]) => void;
 }) {
   const plan = which === "plan";
@@ -600,7 +614,7 @@ function Bar({
       aria-label={`${task.name} ${plan ? "계획" : "실제"} ${rangeText(range)}`}
       title={`${task.name} · ${plan ? "◻ 계획" : "■ 실제"} ${rangeText(range)}`}
       onPointerDown={(e) => onDown(e, "move")}
-      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[11px] leading-none font-medium select-none active:cursor-grabbing ${
+      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[11px] leading-none font-medium select-none active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
         openL ? "" : "rounded-l-md"
       } ${openR ? "" : "rounded-r-md"} ${selected ? "ring-2 ring-strong ring-offset-1" : ""}`}
       style={{
@@ -608,6 +622,7 @@ function Bar({
         width,
         top,
         height,
+        animationDelay: draw ? `${draw * 420}ms` : undefined,
         background: plan ? `${color}2e` : color,
         border: plan ? `1.5px dashed ${color}` : undefined,
         color: plan ? "#3f3f46" : inkOf(color),
@@ -630,6 +645,7 @@ type GridProps = {
   today: string;
   selDay: string;
   selTask: string | null;
+  fresh: string | null; // 방금 만든 일정
   tasks: PlanTask[];
   live: Drag | null;
   rangeOf: (t: PlanTask, w: Which) => DateRange | null;
@@ -669,6 +685,8 @@ function MonthGrid({
         // 빈 주는 낮게 (U-18): 막대도 할 일도 없으면 56
         const busy = lanes.length > 0 || !!ghost || Array.from({ length: 7 }, (_, i) => days[addDays(w0, i)]?.length).some(Boolean);
         const height = Math.max(busy ? 96 : 56, 26 + (lanes.length + (ghost ? 1 : 0)) * LANE + 20);
+        // 여러 주에 걸친 일정은 윗주부터 이어서 그려요
+        const drawAt = (id: string, r: DateRange) => (g.fresh === id ? Math.max(0, Math.floor(diff(r.start < start ? start : r.start, w0) / 7 + 0.99)) : undefined);
         const pos = (r: DateRange) => {
           const s = r.start < w0 ? w0 : r.start;
           const e = r.end > w6 ? w6 : r.end;
@@ -719,11 +737,11 @@ function MonthGrid({
                   {a && touches(a, w0, w6)
                     ? (() => {
                         const q = pos(a);
-                        return <Bar task={t} which="actual" range={a} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
+                        return <Bar task={t} which="actual" draw={drawAt(t.id, a)} range={a} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
                       })()
                     : !a && p && touches(p, w0, w6) && (() => {
                         const q = pos(p);
-                        return <Bar task={t} which="plan" range={p} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
+                        return <Bar task={t} which="plan" draw={drawAt(t.id, p)} range={p} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
                       })()}
                 </div>
               );
@@ -859,10 +877,10 @@ function Gantt({
                   })}
                 </div>
                 {p && touches(p, month, last) && (
-                  <Bar task={t} which="plan" range={p} {...pos(p)} top={5} height={14} selected={sel} label={false} onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />
+                  <Bar task={t} which="plan" draw={g.fresh === t.id ? 0 : undefined} range={p} {...pos(p)} top={5} height={14} selected={sel} label={false} onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />
                 )}
                 {a && touches(a, month, last) && (
-                  <Bar task={t} which="actual" range={a} {...pos(a)} top={23} height={12} selected={sel} label={false} onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />
+                  <Bar task={t} which="actual" draw={g.fresh === t.id ? 0 : undefined} range={a} {...pos(a)} top={23} height={12} selected={sel} label={false} onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />
                 )}
                 {gh?.row && touches(gh.cur, month, last) && (
                   <div
