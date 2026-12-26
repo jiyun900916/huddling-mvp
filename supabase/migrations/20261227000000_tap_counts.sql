@@ -37,5 +37,5 @@ begin
 end;
 $$;
 
-revoke all on function public.count_taps(text, text, jsonb) from public;
+revoke all on function public.count_taps(text, text, jsonb) from public, authenticated;
 grant execute on function public.count_taps(text, text, jsonb) to anon;
