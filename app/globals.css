@@ -221,9 +221,12 @@ label:has(> select:disabled) {
 .dim-in { animation: dim-in var(--motion-dialog) ease-out both; }
 .dim-out { animation: dim-out var(--motion-press) ease-in both; }
 .rise-in { animation: rise-in var(--motion-dialog) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* 방금 만든 일정 막대 (Schedule) */
+@keyframes bar-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px); } }
+.bar-draw { animation: bar-draw 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
 .rise-out { animation: rise-out var(--motion-press) ease-in both; }
 @media (prefers-reduced-motion: reduce) {
-  .dim-in, .dim-out, .rise-in, .rise-out { animation: none; }
+  .dim-in, .dim-out, .rise-in, .rise-out, .bar-draw { animation: none; }
 }
 
 /* 🧭 왼쪽 메뉴 · 아래 탭 (AppNav, 2026-12-25): 보이는 동안 body[data-nav="on"] */
@@ -235,4 +238,6 @@ label:has(> select:disabled) {
   body[data-nav="on"] { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   /* 아래에 뜨는 알림 · 리모컨은 탭 막대 위로 */
   body[data-nav="on"] [data-lift] { translate: 0 calc(-4.5rem - env(safe-area-inset-bottom)); }
+  /* R 동그라미는 아래 탭이 있는 화면에서 숨겨요: [추가하기] · 달력을 가려서 (사용자 2026-12-26). 하던 일은 모두 [더 보기]와 [담기]에 있어요. 탭이 없는 보드에서는 그대로 */
+  body[data-nav="on"] [data-remote] { display: none; }
 }

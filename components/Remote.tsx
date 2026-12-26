@@ -310,6 +310,7 @@ export default function Remote() {
     <>
       <div
         ref={boxRef}
+        data-remote
         data-lift
         // 접혀 있을 때 보이지 않는 빈칸이 아래 버튼(보드 도구)의 누름을 가로채지 않게 (D159)
         className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [@media(max-height:480px)]:bottom-2 [@media(max-height:480px)]:right-2 [body:has([data-toast])_&]:bottom-24"

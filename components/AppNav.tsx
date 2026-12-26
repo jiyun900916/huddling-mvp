@@ -256,6 +256,7 @@ export default function AppNav() {
                   ["folder", "새 프로젝트", () => (setAdding(false), setMaking(true))],
                 ] as [IconName, string, () => void][])
               : ([
+                  ["up", "맨 위로", () => (setMore(false), window.scrollTo({ top: 0, behavior: "smooth" }))],
                   ["grid", "전체 자료", () => (setMore(false), goAll())],
                   ...(boardHref ? ([["board", `보드 · ${targetName}`, () => (setMore(false), router.push(boardHref))]] as [IconName, string, () => void][]) : []),
                   ["help", "사용 가이드", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.help)))],

@@ -545,10 +545,12 @@ const TICKS = [-15, -10, -5, 0, 5, 10];
  */
 const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
-/** 누른 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택했을 때도 무빙이") */
+/** 마우스를 올린 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택하면이 아니라 호버하면으로"). 올림이 없는 손가락 · 키보드는 누를 때 */
 const redraw = (row: HTMLElement, plan: [number, number]) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  row.querySelector("[data-plan-bar]")?.animate([{ clipPath: "inset(0 100% 0 0 round 999px)" }, { clipPath: "inset(0 0% 0 0 round 999px)" }], { duration: drawMs(plan), easing: DRAW });
+  const bar = row.querySelector("[data-plan-bar]");
+  if (!bar || bar.getAnimations().length) return; // 그리는 중이면 처음부터 다시 하지 않아요 (깜빡임)
+  bar.animate([{ clipPath: "inset(0 100% 0 0 round 999px)" }, { clipPath: "inset(0 0% 0 0 round 999px)" }], { duration: drawMs(plan), easing: DRAW });
 };
 
 export function ScheduleDemo() {
@@ -589,8 +591,9 @@ export function ScheduleDemo() {
               aria-pressed={i === at}
               onClick={(e) => {
                 setAt(i);
-                redraw(e.currentTarget, k.plan);
+                if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") redraw(e.currentTarget, k.plan);
               }}
+              onPointerEnter={(e) => e.pointerType === "mouse" && redraw(e.currentTarget, k.plan)}
               className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-selected" : "hover:bg-hover"}`}
             >
               <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-primary" : "text-secondary"}`}>{k.name}</span>

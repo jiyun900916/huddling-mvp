@@ -803,7 +803,7 @@ export default function Board({
     const id = requestAnimationFrame(() => {
       const phone = width < 700;
       const pad = phone ? 12 : 48;
-      const top = phone ? 48 : 72; // 위의 [레이어] · 확대 버튼 자리 (구역 이름표까지)
+      const top = phone ? 80 : 72; // 위의 [레이어] · 확대 버튼 자리 (구역 이름표까지. 폰은 이름표가 버튼에 가려서 더 내려요)
       const room = boxH - top - 84; // 아래 도구 막대 자리
       const z = Math.max(ZOOM_MIN, Math.min(1, (width - pad * 2) / (spread.w * fit), Math.max(room / (spread.h * fit), phone ? 1 : 0.6)));
       const tall = spread.h * fit * z;
