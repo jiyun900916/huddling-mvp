@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
-import { DemoHead, EditDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
+import { AfterCard, DemoHead, EditDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 
 /** 대문에서 눌러 보는 예시 검색어 — 기본 예시 3개에서 결과가 나오는 말만 */
 export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "포스터"] as const;
@@ -117,8 +117,8 @@ export function LandingMore() {
       </section>
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
-        <div className="grid gap-10 pt-2 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-subtle">
-          <div className="flex flex-col sm:pr-10">
+        <div className="grid items-center gap-10 pt-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
+          <div className="flex flex-col">
             <span className="self-start rounded-full bg-muted px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <ul className="mt-3">
               {BEFORE.map(([name, where]) => (
@@ -130,11 +130,11 @@ export function LandingMore() {
             </ul>
             <p className="mt-4 text-body text-secondary">“어디 있더라?” 찾는 데만 10분</p>
           </div>
-          <div className="flex flex-col sm:pl-10">
-            <span className="self-start rounded-full bg-brand-500 px-3 py-1 text-sm font-semibold text-primary">{/* 누르는 게 아니라서 연보라 강조 (D332: 남색은 버튼에만) */}후 · 프로젝트 하나에</span>
-            {/* eslint-disable-next-line @next/next/no-img-element -- 소개 페이지와 같은 정적 사진 */}
-            <img src="/about/images/app/01-project.webp" alt="모루 커피 리뉴얼 프로젝트 — 레퍼런스 · 시안 · 최종본이 나뉘어 있어요" loading="lazy" className="mt-3 w-full rounded-xl border border-subtle" />
-            <p className="mt-4 text-body text-secondary">레퍼런스 · 시안 · 최종본이 나뉘어 한눈에</p>
+          {/* 후만 강조 바탕 (연보라) + 흰 카드. 결과 문장도 크게 */}
+          <div className="flex flex-col rounded-3xl bg-brand-50 p-4 sm:p-8">
+            <span className="self-start rounded-full bg-brand-500 px-3 py-1 text-sm font-semibold text-primary">후 · 프로젝트 하나에</span>
+            <p className="mb-5 mt-3 text-h3 font-bold text-primary">흩어진 자료 27개가 종류별로 한눈에</p>
+            <AfterCard />
           </div>
         </div>
       </section>

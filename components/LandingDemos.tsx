@@ -5,6 +5,7 @@
  * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
+import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { cropStyle } from "@/lib/crop";
 import type { PickCrop } from "@/lib/types";
@@ -85,6 +86,26 @@ function useAutoPlay<T extends HTMLElement>(steps: [number, () => void][]) {
 /** a → b 사이를 n번에 나눠 부드럽게 (슬라이더 움직임) */
 const ramp = (a: number, b: number, set: (v: number) => void, n = 14, gap = 35): [number, () => void][] =>
   Array.from({ length: n }, (_, i) => [i ? gap : 0, () => set(Math.round(a + ((b - a) * (i + 1)) / n))]);
+
+/** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요 */
+function useDrawn<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [drawn, setDrawn] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) setDrawn(false);
+        else if (e.intersectionRatio >= 0.35) setDrawn(true);
+      },
+      { threshold: [0, 0.35] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, drawn] as const;
+}
 
 // ───────────────────────── 01 자동 정리 ─────────────────────────
 // 사진 6장: 0 최종 로고 · 1 매장 외관(레퍼런스) · 2 컵(레퍼런스) · 3 로고 A안 · 4 로고 B안 · 5 해 심볼(최종)
@@ -522,25 +543,6 @@ const TICKS = [-15, -10, -5, 0, 5, 10];
  * 막대가 왼쪽부터 그려져요 (사용자 2026-12-26: "일정 생성바에 움직임을, 그려지는 것처럼")
  * - 표가 화면에 들어올 때 위에서부터 차례로, 나갔다 오면 다시. 처음 값은 다 그려진 모습이라 움직임 줄이기 설정 · 스크립트가 없을 때도 보여요
  */
-function useDrawn<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [drawn, setDrawn] = useState(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) setDrawn(false);
-        else if (e.intersectionRatio >= 0.35) setDrawn(true);
-      },
-      { threshold: [0, 0.35] },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, drawn] as const;
-}
-
 const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
 /** 누른 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택했을 때도 무빙이") */
@@ -627,6 +629,60 @@ export function ScheduleDemo() {
           <p className="text-sm text-tertiary">아직 담은 자료가 없어요</p>
         )}
         <p className="text-sm text-tertiary">일정을 누르면 그때 담은 자료가 바로 보여요</p>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 전과 후 ─────────────────────────
+/** "후": 흩어졌던 것이 프로젝트 하나에 모인 모습. 전보다 돋보이게 강조 바탕 + 흰 카드 + 큰 사진 (사용자 2026-12-26: "돋보인다는 느낌이 있어야") */
+export function AfterCard() {
+  const [ref, on] = useDrawn<HTMLDivElement>();
+  let n = 0;
+  const tile = (f: string, cls = "aspect-square") => {
+    const i = n++;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+      <img
+        key={f}
+        src={IMG(f)}
+        alt=""
+        loading="lazy"
+        className={`w-full rounded-lg object-cover ${cls}`}
+        style={{
+          opacity: on ? 1 : 0,
+          transform: on ? "none" : "translateY(16px) scale(0.96)",
+          transition: on ? `opacity 320ms ease-out ${200 + i * 110}ms, transform 420ms ${DRAW} ${200 + i * 110}ms` : "none",
+        }}
+      />
+    );
+  };
+  const head = (icon: IconName, name: string, count: number) => (
+    <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+      <Icon name={icon} /> {name} <span className="font-normal text-tertiary">{count}</span>
+    </p>
+  );
+  return (
+    <div ref={ref} role="img" aria-label="모루 커피 리뉴얼 프로젝트. 최종본 3개, 시안 13개, 레퍼런스 6개, 문서 5개가 나뉘어 있어요" className="rounded-2xl bg-surface p-4 shadow-lg sm:p-5">
+      <p className="flex items-center gap-2 text-title text-primary">
+        <span className="h-3.5 w-3.5 rounded-[4px] bg-blue-400" /> 모루 커피 리뉴얼
+        <span className="ml-auto text-sm font-normal text-tertiary">자료 27개</span>
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-2">
+          {head("final", "최종본", 3)}
+          {tile("10", "min-h-0 flex-1")}
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {head("draft", "시안", 13)}
+            <div className="grid grid-cols-2 gap-2">{["08", "21"].map((f) => tile(f))}</div>
+          </div>
+          <div className="flex flex-col gap-2">
+            {head("ref", "레퍼런스", 6)}
+            <div className="grid grid-cols-2 gap-2">{["01", "04"].map((f) => tile(f))}</div>
+          </div>
+        </div>
       </div>
     </div>
   );
