@@ -35,5 +35,27 @@ export function onRecordChange(f: () => void) {
   };
 }
 
+/** 🙋 만든 사람의 기기 표시 (/me에서 켜요). 버튼 횟수는 '만든 사람'으로 따로 세고, 방문자 수와 화면 기록에서는 빼요 */
+export const ME_KEY = "repick:me";
+export function isMaker(): boolean {
+  try {
+    return localStorage.getItem(ME_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** 켜고 끈 결과를 돌려줘요. 저장이 막힌 브라우저면 false */
+export function setMaker(on: boolean): boolean {
+  try {
+    if (on) localStorage.setItem(ME_KEY, "1");
+    else localStorage.removeItem(ME_KEY);
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event(RECORD_EVENT));
+  return true;
+}
+
 /** 숫자를 세는 곳: 실제 사이트만. 개발 화면 · 미리보기 배포 · 자동 검사는 빼요 */
 export const counting = () => window.location.hostname === SITE_HOST && !navigator.webdriver && recordChoice() !== "no";

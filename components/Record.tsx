@@ -5,13 +5,14 @@
  * 2. 버튼 횟수: 정해 둔 이름(lib/tapNames.ts)과 숫자만 모아서 /api/taps로
  * 3. 누른 곳 그림(Clarity): 허용한 사람만, 내 프로젝트가 없는 홈에서만. 다른 화면으로 가면 멈춰요
  *    글자 · 주소 · 그림 주소는 <body data-clarity-mask>로 가리고, 대문의 고정된 글만 보여요
+ * 만든 사람의 기기(/me)는 2에서 따로 세고 1과 3에서는 빼요
  */
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CLARITY_ID, counting, onRecordChange, recordChoice, setRecordChoice } from "@/lib/record";
+import { CLARITY_ID, counting, isMaker, onRecordChange, recordChoice, setRecordChoice } from "@/lib/record";
 import { listDrawers, onStoreChange } from "@/lib/store";
-import { tapName, tapScreen } from "@/lib/tapNames";
+import { OPENED, tapName, tapScreen } from "@/lib/tapNames";
 import { MADE_KEY } from "./ResetDialog";
 import { isMine } from "./sampleDrawer";
 import { BTN_MAIN_SM, BTN_SUB_SM, BTN_TEXT_SM } from "./ui";
@@ -24,8 +25,9 @@ declare global {
 }
 
 const hideId = (e: BeforeSendEvent) => {
-  if (!counting()) return null;
+  if (!counting() || isMaker()) return null;
   const u = new URL(e.url);
+  if (u.pathname === "/me") return null;
   return { ...e, url: u.origin + u.pathname.replace(/^\/drawer\/[^/]+/, "/drawer") };
 };
 
@@ -45,6 +47,7 @@ export default function Record() {
   const view = useSearchParams().get("view");
   const screen = tapScreen(path, view);
   const choice = useSyncExternalStore(onRecordChange, recordChoice, () => null);
+  const maker = useSyncExternalStore(onRecordChange, isMaker, () => false);
 
   // 내 프로젝트가 없는 홈인지. 확인하기 전에는 아니라고 봐요
   const [noMine, setNoMine] = useState(false);
@@ -62,7 +65,7 @@ export default function Record() {
       off();
     };
   }, []);
-  const open = !!CLARITY_ID && path === "/" && noMine;
+  const open = !!CLARITY_ID && path === "/" && noMine && !maker;
 
   const ran = useRef(false);
   useEffect(() => {
@@ -74,10 +77,11 @@ export default function Record() {
 
   // 👆 버튼 횟수: 모아 두었다가 20초마다 · 화면을 떠날 때 한 번에
   useEffect(() => {
-    let taps: Record<string, number> = {};
+    if (path === "/me") return;
+    let taps: Record<string, number> = counting() ? { [OPENED]: 1 } : {};
     const send = () => {
       if (!Object.keys(taps).length) return;
-      const body = JSON.stringify({ screen, device: window.matchMedia("(pointer: coarse)").matches ? "폰" : "PC", taps });
+      const body = JSON.stringify({ screen, device: window.matchMedia("(pointer: coarse)").matches ? "폰" : "PC", me: isMaker(), taps });
       taps = {};
       navigator.sendBeacon("/api/taps", body);
     };
@@ -100,7 +104,7 @@ export default function Record() {
       clearInterval(t);
       send();
     };
-  }, [screen]);
+  }, [screen, path]);
 
   return (
     <>

@@ -1,4 +1,4 @@
-// 👆 버튼 횟수 모으기 (D333). POST { screen, device, taps: { 이름: 횟수 } } → Supabase tap_counts에 더해요.
+// 👆 버튼 횟수 모으기 (D333). POST { screen, device, me, taps: { 이름: 횟수 } } → Supabase tap_counts에 더해요.
 // 정해 둔 이름과 숫자만 받아요. 주소(IP) · 사용자 번호 · 자료 내용은 받지도 저장하지도 않아요.
 
 import { CLARITY_ID } from "@/lib/record";
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && new URL(origin).host !== request.headers.get("host")) return new Response(null, { status: 403 });
 
-  let body: { screen?: unknown; device?: unknown; taps?: unknown };
+  let body: { screen?: unknown; device?: unknown; me?: unknown; taps?: unknown };
   try {
     const text = await request.text();
     if (text.length > 4000) return new Response(null, { status: 413 });
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const res = await fetch(`${URL_}/rest/v1/rpc/count_taps`, {
       method: "POST",
       headers: { apikey: KEY, "content-type": "application/json" },
-      body: JSON.stringify({ p_screen: screen, p_device: device, p_taps: taps }),
+      body: JSON.stringify({ p_screen: screen, p_device: device, p_taps: taps, p_who: body.me === true ? "만든 사람" : "사용자" }),
       signal: AbortSignal.timeout(5000),
     });
     return new Response(null, { status: res.ok ? 204 : 502 });

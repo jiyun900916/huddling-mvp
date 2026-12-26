@@ -2,12 +2,13 @@
 (async()=>{
 const KEY='repick:record';
 const get=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
+const me=()=>{try{return localStorage.getItem('repick:me')==='1'}catch{return false}};
 const live=location.hostname==='huddling-mvp-jet.vercel.app'&&!navigator.webdriver;
 const add=(src)=>{const s=document.createElement('script');s.async=true;s.src=src;document.head.appendChild(s)};
-if(live&&get()!=='no')add('/_vercel/insights/script.js');
+if(live&&get()!=='no'&&!me())add('/_vercel/insights/script.js');
 
-let taps={};
-const send=()=>{if(!Object.keys(taps).length)return;navigator.sendBeacon('/api/taps',JSON.stringify({screen:'소개',device:matchMedia('(pointer: coarse)').matches?'폰':'PC',taps}));taps={}};
+let taps=live&&get()!=='no'?{'화면 열기':1}:{};
+const send=()=>{if(!Object.keys(taps).length)return;navigator.sendBeacon('/api/taps',JSON.stringify({screen:'소개',device:matchMedia('(pointer: coarse)').matches?'폰':'PC',me:me(),taps}));taps={}};
 document.addEventListener('click',e=>{
  if(!live||get()==='no')return;
  const el=e.target.closest?.('button,a,[role=button]');if(!el)return;
@@ -19,7 +20,7 @@ addEventListener('pagehide',send);
 setInterval(send,20000);
 
 const id=await fetch('/api/taps').then(r=>r.json()).then(x=>x.clarity,()=>'');
-if(!id)return;
+if(!id||me())return;
 const start=()=>{
  if(window.clarity)return;
  const c=window.clarity=(...a)=>{(c.q=c.q||[]).push(a)};
