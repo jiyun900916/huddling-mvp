@@ -314,6 +314,8 @@ html,body{overflow-x:clip}
 .rec .sub{margin-bottom:12px;font-size:13px;color:var(--text-color-secondary)}
 .rec div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rec button,.rec a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:var(--radius-badge);font:inherit;font-size:13px;font-weight:500;color:var(--text-color-primary);background:var(--background-color-surface);border:1px solid var(--border-color-default);text-decoration:none;cursor:pointer}
-.rec a{border-color:transparent;color:var(--text-color-secondary)}
+.rec a{margin-right:auto;padding:0 8px;border-color:transparent;color:var(--text-color-secondary)}
 .rec button:hover,.rec a:hover{background:var(--background-color-hover)}
+.rec button[data-v=yes]{background:var(--background-color-action);border-color:transparent;color:var(--text-color-on-action)}
+.rec button[data-v=yes]:hover{background:var(--background-color-action-hover)}
 @media (pointer:coarse){.rec button,.rec a{min-height:44px}}

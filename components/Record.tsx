@@ -126,11 +126,12 @@ export function RecordAsk() {
         <p className="text-ui text-primary">어디에서 막히는지 알아야 제대로 고칠 수 있어요. 홈과 소개에서 누른 곳과 움직임을 기록해, 불편한 부분부터 개선할게요.</p>
         <p className="text-sm text-secondary">담은 자료와 입력한 글은 기록하지 않고, 동의하지 않아도 모든 기능을 쓸 수 있어요. Microsoft Clarity와 쿠키를 쓰며, 통계 숫자는 만든 사람의 포트폴리오에도 써요.</p>
       </div>
+      {/* 동의하기만 채운 버튼 (사용자 2026-12-27). 동의 안 함도 같은 크기로 바로 옆에 둬요 */}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setRecordChoice("yes")} className={BTN_SUB_SM}>동의하기</button>
-        <button type="button" onClick={() => setRecordChoice("no")} className={BTN_SUB_SM}>동의 안 함</button>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 도움말은 새로 열 때 떠요 (Remote.tsx) */}
-        <a href="/?help=faq" className={BTN_TEXT_SM}>자세히</a>
+        <a href="/?help=faq" className={`${BTN_TEXT_SM} mr-auto`}>자세히</a>
+        <button type="button" onClick={() => setRecordChoice("no")} className={BTN_SUB_SM}>동의 안 함</button>
+        <button type="button" onClick={() => setRecordChoice("yes")} className={BTN_MAIN_SM}>동의하기</button>
       </div>
     </section>
   );
