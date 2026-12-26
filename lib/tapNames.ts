@@ -2,6 +2,8 @@
 // 버튼 글자에는 프로젝트 이름 · 메모가 들어갈 수 있어서, 화면의 글자를 그대로 보내지 않아요.
 
 export const OTHER = "그 밖의 버튼";
+/** 버튼이 아니라 화면을 연 횟수 */
+export const OPENED = "화면 열기";
 
 const SAME = [
   // 메뉴
@@ -27,7 +29,7 @@ const LIKE: [RegExp, string][] = [
   [/ 프로젝트 열기$/, "프로젝트 열기"],
 ];
 
-export const TAP_NAMES: ReadonlySet<string> = new Set([...SAME, ...LIKE.map(([, name]) => name), OTHER]);
+export const TAP_NAMES: ReadonlySet<string> = new Set([...SAME, ...LIKE.map(([, name]) => name), OTHER, OPENED]);
 
 export function tapName(label: string): string {
   const t = label.replace(/\s+/g, " ").trim().replace(/^[＋+] ?/, "");
