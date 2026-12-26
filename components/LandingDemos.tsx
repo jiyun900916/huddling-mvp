@@ -88,8 +88,9 @@ const ramp = (a: number, b: number, set: (v: number) => void, n = 14, gap = 35):
   Array.from({ length: n }, (_, i) => [i ? gap : 0, () => set(Math.round(a + ((b - a) * (i + 1)) / n))]);
 
 /** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요 */
-function useDrawn<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35) {
+  const own = useRef<T>(null);
+  const ref = shared ?? own;
   const [drawn, setDrawn] = useState(true);
   useEffect(() => {
     const el = ref.current;
@@ -97,13 +98,13 @@ function useDrawn<T extends HTMLElement>() {
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) setDrawn(false);
-        else if (e.intersectionRatio >= 0.35) setDrawn(true);
+        else if (e.intersectionRatio >= enter) setDrawn(true);
       },
-      { threshold: [0, 0.35] },
+      { threshold: [0, enter] },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [ref, enter]);
   return [ref, drawn] as const;
 }
 
@@ -543,6 +544,7 @@ const TICKS = [-15, -10, -5, 0, 5, 10];
  * 막대가 왼쪽부터 그려져요 (사용자 2026-12-26: "일정 생성바에 움직임을, 그려지는 것처럼")
  * - 표가 화면에 들어올 때 위에서부터 차례로, 나갔다 오면 다시. 처음 값은 다 그려진 모습이라 움직임 줄이기 설정 · 스크립트가 없을 때도 보여요
  */
+const BEAT = 720; // 작업 하나를 그리고 짚는 박자
 const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
 /** 마우스를 올린 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택하면이 아니라 호버하면으로"). 올림이 없는 손가락 · 키보드는 누를 때 */
@@ -557,11 +559,11 @@ export function ScheduleDemo() {
   const [at, setAt] = useState(2);
   const x = (d: number) => `${((d - D0) / (D1 - D0 + 1)) * 100}%`;
   const t = TASKS[at];
-  const [chartRef, drawn] = useDrawn<HTMLDivElement>();
-  // ▶ 막대가 다 그려진 뒤 작업을 하나씩 눌러 그때 담은 자료가 바뀌는 걸 보여 줘요 (마지막엔 오늘 작업으로)
-  const playRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? 1300 : 1700, () => setAt(i)]), [1300, () => setAt(2)]]);
+  // ▶ 막대를 그리면서 그 작업을 함께 짚어요 (사용자 2026-12-26: "자동으로 짚어 주는 거 좋은데"). 그리기와 짚기를 합쳐 5초 안에 끝나요 (WCAG 2.2.2). 마지막엔 오늘 작업으로
+  const chartRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? BEAT : 150, () => setAt(i)]), [BEAT, () => setAt(2)]]);
+  const [, drawn] = useDrawn(chartRef, 0.45);
   return (
-    <div ref={playRef} className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div ref={chartRef} className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-subtle">
         <div className="flex h-9 items-center" aria-hidden>
           <span className="w-[5.5rem] shrink-0 px-2 text-sm font-semibold text-primary">12월</span>
@@ -594,9 +596,9 @@ export function ScheduleDemo() {
                 if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") redraw(e.currentTarget, k.plan);
               }}
               onPointerEnter={(e) => e.pointerType === "mouse" && redraw(e.currentTarget, k.plan)}
-              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-selected" : "hover:bg-hover"}`}
+              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-info" : "hover:bg-hover"}`} /* 고른 줄이 계속 옮겨 다녀서 보통 선택색보다 연하게, 대신 이름을 파랑으로 (사용자 2026-12-26) */
             >
-              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-primary" : "text-secondary"}`}>{k.name}</span>
+              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-selected" : "text-secondary"}`}>{k.name}</span>
               <span className="relative h-5 flex-1">
                 {/* clip이라 그리는 동안에도 끝이 둥글어요 */}
                 <span
@@ -607,7 +609,7 @@ export function ScheduleDemo() {
                     width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`,
                     background: k.color,
                     clipPath: `inset(0 ${drawn ? "0%" : "100%"} 0 0 round 999px)`,
-                    transition: drawn ? `clip-path ${drawMs(k.plan)}ms ${DRAW} ${150 + i * 140}ms` : "none",
+                    transition: drawn ? `clip-path ${drawMs(k.plan)}ms ${DRAW} ${150 + i * BEAT}ms` : "none",
                   }}
                 />
               </span>
