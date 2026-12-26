@@ -118,7 +118,7 @@ export function RecordAsk() {
       className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-default bg-surface p-4 shadow-lg lg:bottom-6"
     >
       <p className="text-ui text-primary break-keep">
-        어디에서 헷갈리는지 알 수 있게, 홈과 소개에서 누른 곳을 기록해도 될까요? 내 자료와 입력한 글은 기록하지 않아요.
+        어디에서 헷갈리는지 알 수 있게, 홈과 소개에서 누른 곳을 기록해도 될까요? 내 자료와 입력한 글은 기록하지 않아요. 합쳐서 낸 통계 숫자는 만든 사람의 포트폴리오에도 써요.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setRecordChoice("yes")} className={BTN_SUB_SM}>기록 허용</button>
