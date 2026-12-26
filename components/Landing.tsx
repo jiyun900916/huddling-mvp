@@ -17,7 +17,7 @@ export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "
 /** samples = 예시가 담겨 있어요 (다 지운 빈 화면이면 false → 아랫줄만 바꿔요 · 2026-12-24 대문 하나로) */
 export function LandingHero({ samples = true }: { samples?: boolean }) {
   return (
-    <section className="flex w-full flex-col items-center gap-3 pt-2 text-center sm:pt-6">
+    <section data-clarity-unmask="true" className="flex w-full flex-col items-center gap-3 pt-2 text-center sm:pt-6">
       <h2 className="text-display tracking-tight text-primary">
         그 자료, <span className="bg-[linear-gradient(transparent_62%,var(--color-brand-500)_62%)] px-0.5">한마디면</span> 찾아요.
       </h2>
@@ -84,7 +84,7 @@ const BEFORE: [string, string][] = [
 export function LandingMore() {
   return (
     // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 넉넉히 · 01 · 04는 연한 크림 바탕을 화면 끝까지 (번갈아 리듬)
-    <div className="flex w-full max-w-[1180px] flex-col gap-24 pt-12 text-left sm:gap-36 sm:pt-20">
+    <div data-clarity-unmask="true" className="flex w-full max-w-[1180px] flex-col gap-24 pt-12 text-left sm:gap-36 sm:pt-20">
       <section className="flex flex-col items-center gap-10 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead center n="01" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
         <TidyDemo />

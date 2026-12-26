@@ -10,6 +10,7 @@ import Remote from "@/components/Remote";
 import AppNav from "@/components/AppNav";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
+import Record from "@/components/Record";
 import UndoHost from "@/components/Undo";
 import UploadProgress from "@/components/UploadProgress";
 import SeeRunner from "@/components/SeeRunner";
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
         <link rel="stylesheet" href={PRETENDARD_CSS} precedence="default" />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body data-clarity-mask="true" className="min-h-full flex flex-col">
         <SelectingProvider>
         <PickMenuProvider>
           <header>
@@ -64,6 +65,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* 🧭 왼쪽 메뉴 · 아래 탭 (2026-12-25) — 주소를 읽어서 Suspense로 감싸요 */}
           <Suspense fallback={null}>
             <AppNav />
+          </Suspense>
+          {/* 📊 방문자 수 · 버튼 횟수 · 허용한 사람만 화면 기록 (D333) — 주소를 읽어서 Suspense로 감싸요 */}
+          <Suspense fallback={null}>
+            <Record />
           </Suspense>
           <UndoHost />
           <UploadProgress />

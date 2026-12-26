@@ -307,3 +307,11 @@ html,body{overflow-x:clip}
 .slide.feat .shot{position:absolute;max-width:none;height:auto;aspect-ratio:auto;border-radius:0;box-shadow:none;width:calc(120000% / var(--cw));left:calc(-100% * var(--cx) / var(--cw));top:calc(-160% * var(--cy) / var(--cw))}
 .slide.feat>p{margin:0;max-width:440px}
 .slide.dark{height:auto} /* 6번은 원래 모습 그대로, 높이만 다른 장면에 맞춰요 */
+/* 📊 화면 기록 허용 묻는 칸 (D333) */
+.rec{position:fixed;left:12px;right:12px;bottom:84px;z-index:55;max-width:448px;margin:0 auto;padding:16px;border-radius:16px;background:var(--background-color-surface);border:1px solid var(--border-color-default);box-shadow:var(--shadow-lg);color:var(--text-color-primary);font-size:14px;line-height:1.6;word-break:keep-all}
+.rec p{margin:0 0 12px;color:inherit;font-size:inherit}
+.rec div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rec button,.rec a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:var(--radius-badge);font:inherit;font-size:13px;font-weight:500;color:var(--text-color-primary);background:var(--background-color-surface);border:1px solid var(--border-color-default);text-decoration:none;cursor:pointer}
+.rec a{border-color:transparent;color:var(--text-color-secondary)}
+.rec button:hover,.rec a:hover{background:var(--background-color-hover)}
+@media (pointer:coarse){.rec button,.rec a{min-height:44px}}

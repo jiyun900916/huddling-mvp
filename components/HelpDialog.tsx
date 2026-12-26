@@ -3,6 +3,8 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
+import { CLARITY_ID } from "@/lib/record";
+import { RecordSetting } from "./Record";
 import Icon, { IconText, type IconName } from "./Icon";
 import RepickIcon, { type RepickIconName } from "./RepickIcon";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -132,6 +134,7 @@ const FAQ_TOPICS: {
     icon: "archive",
     qs: [
       "내 자료는 어디에 저장돼요?",
+      "리픽은 어떤 이용 기록을 모아요?",
       "자료가 사라질 수도 있어요?",
       "폰과 컴퓨터에서 같이 볼 수 있어요?",
       "프로젝트 하나만 파일로 받을 수 있어요?",
@@ -278,6 +281,8 @@ type FaqAnswer = {
   paras?: string[];
   /** items를 접어 두고 이 이름으로 펼쳐 봐요 (예: 정리 방식 7가지 살펴보기) */
   fold?: string;
+  /** 이용 기록 켜고 끄기 (D333) */
+  record?: boolean;
   /** 소제목으로 나눈 묶음 (예: 확정하기 · 확정 취소하기) — 번호 없이 */
   sections?: { title: string; lines: string[] }[];
   /** 기능 위치: 메뉴 경로 (본문 아래 따로) */
@@ -298,6 +303,20 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "자료는 지금 쓰는 이 브라우저 안에만 저장돼요.",
             "사진과 문서는 밖으로 보내지 않아요. 링크를 넣을 때만 제목과 그림을 가져오려고 그 주소를 서버로 보내요.",
           ],
+        },
+      },
+      {
+        // 📊 이용 기록 안내 (D333): 모으는 것이 바뀌면 여기도 같이 고쳐요
+        q: "리픽은 어떤 이용 기록을 모아요?",
+        a: {
+          type: "text",
+          intro: "불편한 곳을 찾아 고치려고 아래 기록을 봐요. 담은 자료, 프로젝트 이름, 검색어는 모으지 않아요.",
+          items: [
+            { label: "방문자 수", text: "Vercel이 쿠키 없이 세요. 본 화면, 나라, 기기 종류가 포함돼요" },
+            { label: "버튼 횟수", text: "‘보드’, ‘자료 추가’처럼 정해 둔 버튼 이름과 누른 횟수만 세요" },
+            ...(CLARITY_ID ? [{ label: "화면 기록", text: "허용한 사람만, 내 프로젝트가 없는 홈과 소개에서 누른 곳과 움직임을 Microsoft Clarity로 봐요. 쿠키를 쓰고, 기록은 Microsoft에 최대 9개월 남아요" }] : []),
+          ],
+          record: true,
         },
       },
       {
@@ -1376,6 +1395,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
           <Dots>{x}</Dots>
         </p>
       ))}
+      {a.record && <RecordSetting />}
       {tail && (
         <div className="flex flex-col gap-2 border-t border-default pt-3">
           {a.path?.length ? (
