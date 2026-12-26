@@ -518,15 +518,47 @@ const D1 = 12;
 const TODAY = 18;
 const TICKS = [-15, -10, -5, 0, 5, 10];
 
+/**
+ * 막대가 왼쪽부터 그려져요 (사용자 2026-12-26: "일정 생성바에 움직임을, 그려지는 것처럼")
+ * - 표가 화면에 들어올 때 위에서부터 차례로, 나갔다 오면 다시. 처음 값은 다 그려진 모습이라 움직임 줄이기 설정 · 스크립트가 없을 때도 보여요
+ */
+function useDrawn<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [drawn, setDrawn] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) setDrawn(false);
+        else if (e.intersectionRatio >= 0.35) setDrawn(true);
+      },
+      { threshold: [0, 0.35] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, drawn] as const;
+}
+
+const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
+const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
+/** 누른 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택했을 때도 무빙이") */
+const redraw = (row: HTMLElement, plan: [number, number]) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  row.querySelector("[data-plan-bar]")?.animate([{ clipPath: "inset(0 100% 0 0 round 999px)" }, { clipPath: "inset(0 0% 0 0 round 999px)" }], { duration: drawMs(plan), easing: DRAW });
+};
+
 export function ScheduleDemo() {
   const [at, setAt] = useState(2);
   const x = (d: number) => `${((d - D0) / (D1 - D0 + 1)) * 100}%`;
   const t = TASKS[at];
-  // ▶ 작업을 하나씩 눌러 그때 담은 자료가 바뀌는 걸 보여 줘요 (마지막엔 오늘 작업으로)
-  const playRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? 1300 : 300, () => setAt(i)]), [1300, () => setAt(2)]]);
+  const [chartRef, drawn] = useDrawn<HTMLDivElement>();
+  // ▶ 막대가 다 그려진 뒤 작업을 하나씩 눌러 그때 담은 자료가 바뀌는 걸 보여 줘요 (마지막엔 오늘 작업으로)
+  const playRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? 1300 : 1700, () => setAt(i)]), [1300, () => setAt(2)]]);
   return (
     <div ref={playRef} className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-subtle">
+      <div ref={chartRef} className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-subtle">
         <div className="flex h-9 items-center" aria-hidden>
           <span className="w-[5.5rem] shrink-0 px-2 text-sm font-semibold text-primary">12월</span>
           <span className="relative h-full flex-1 text-xs tabular-nums text-tertiary">
@@ -553,12 +585,26 @@ export function ScheduleDemo() {
               key={k.name}
               type="button"
               aria-pressed={i === at}
-              onClick={() => setAt(i)}
+              onClick={(e) => {
+                setAt(i);
+                redraw(e.currentTarget, k.plan);
+              }}
               className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-selected" : "hover:bg-hover"}`}
             >
               <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-primary" : "text-secondary"}`}>{k.name}</span>
               <span className="relative h-5 flex-1">
-                <span className="absolute inset-y-0 rounded-full" style={{ left: x(k.plan[0]), width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`, background: k.color }} />
+                {/* clip이라 그리는 동안에도 끝이 둥글어요 */}
+                <span
+                  data-plan-bar
+                  className="absolute inset-y-0 rounded-full"
+                  style={{
+                    left: x(k.plan[0]),
+                    width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`,
+                    background: k.color,
+                    clipPath: `inset(0 ${drawn ? "0%" : "100%"} 0 0 round 999px)`,
+                    transition: drawn ? `clip-path ${drawMs(k.plan)}ms ${DRAW} ${150 + i * 140}ms` : "none",
+                  }}
+                />
               </span>
             </button>
           ))}
