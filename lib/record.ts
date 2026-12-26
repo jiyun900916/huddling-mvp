@@ -19,9 +19,11 @@ export function recordChoice(): RecordChoice {
   }
 }
 
-export function setRecordChoice(v: "yes" | "no") {
+/** null = 고르기 전으로 (숫자만 세요) */
+export function setRecordChoice(v: RecordChoice) {
   try {
-    localStorage.setItem(RECORD_KEY, v);
+    if (v) localStorage.setItem(RECORD_KEY, v);
+    else localStorage.removeItem(RECORD_KEY);
   } catch {}
   window.dispatchEvent(new Event(RECORD_EVENT));
 }

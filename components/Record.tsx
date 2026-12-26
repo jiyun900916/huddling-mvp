@@ -118,15 +118,17 @@ export default function Record() {
 export function RecordAsk() {
   return (
     <section
-      aria-label="화면 기록 허용"
+      aria-label="화면 기록 동의"
       className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-default bg-surface p-4 shadow-lg lg:bottom-6"
     >
-      <p className="text-ui text-primary break-keep">
-        어디에서 헷갈리는지 알 수 있게, 홈과 소개에서 누른 곳을 기록해도 될까요? 내 자료와 입력한 글은 기록하지 않아요. 합쳐서 낸 통계 숫자는 만든 사람의 포트폴리오에도 써요.
-      </p>
+      <div className="flex flex-col gap-2 break-keep">
+        <h2 className="text-base font-bold text-primary">더 편한 리픽을 함께 만들어 주세요</h2>
+        <p className="text-ui text-primary">어디에서 막히는지 알아야 제대로 고칠 수 있어요. 홈과 소개에서 누른 곳과 움직임을 기록해, 불편한 부분부터 개선할게요.</p>
+        <p className="text-sm text-secondary">담은 자료와 입력한 글은 기록하지 않고, 동의하지 않아도 모든 기능을 쓸 수 있어요. Microsoft Clarity와 쿠키를 쓰며, 통계 숫자는 만든 사람의 포트폴리오에도 써요.</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setRecordChoice("yes")} className={BTN_SUB_SM}>기록 허용</button>
-        <button type="button" onClick={() => setRecordChoice("no")} className={BTN_SUB_SM}>허용 안 함</button>
+        <button type="button" onClick={() => setRecordChoice("yes")} className={BTN_SUB_SM}>동의하기</button>
+        <button type="button" onClick={() => setRecordChoice("no")} className={BTN_SUB_SM}>동의 안 함</button>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 도움말은 새로 열 때 떠요 (Remote.tsx) */}
         <a href="/?help=faq" className={BTN_TEXT_SM}>자세히</a>
       </div>
@@ -140,9 +142,9 @@ export function RecordSetting() {
   const off = choice === "no";
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span role="status">{off ? "지금은 아무것도 기록하지 않아요." : choice === "yes" ? "지금은 화면 기록까지 허용했어요." : "지금은 방문과 버튼 횟수만 세요."}</span>
-      <button type="button" onClick={() => setRecordChoice(off ? "yes" : "no")} className={off ? BTN_MAIN_SM : BTN_SUB_SM}>
-        {off ? "기록 허용" : "기록 끄기"}
+      <span role="status">{off ? "지금은 아무것도 기록하지 않아요." : choice === "yes" ? "지금은 화면 기록까지 동의했어요." : "지금은 방문과 버튼 횟수만 세요."}</span>
+      <button type="button" onClick={() => setRecordChoice(!off ? "no" : CLARITY_ID ? "yes" : null)} /* 화면 기록이 없을 때 켠 것을 나중에 동의로 쓰지 않아요 */ className={off ? BTN_MAIN_SM : BTN_SUB_SM}>
+        {!off ? "기록 끄기" : CLARITY_ID ? "동의하고 켜기" : "기록 켜기"}
       </button>
     </div>
   );

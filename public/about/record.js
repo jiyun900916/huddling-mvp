@@ -30,8 +30,10 @@ const start=()=>{
 if(get()==='yes')return start();
 if(get()==='no')return;
 const ask=document.createElement('section');
-ask.className='rec';ask.setAttribute('aria-label','화면 기록 허용');
-ask.innerHTML='<p>어디에서 헷갈리는지 알 수 있게, 홈과 소개에서 누른 곳을 기록해도 될까요? 내 자료와 입력한 글은 기록하지 않아요. 합쳐서 낸 통계 숫자는 만든 사람의 포트폴리오에도 써요.</p><div><button type="button" data-v="yes">기록 허용</button><button type="button" data-v="no">허용 안 함</button><a href="/?help=faq&from=top">자세히</a></div>';
+ask.className='rec';ask.setAttribute('aria-label','화면 기록 동의');
+ask.innerHTML='<h2>더 편한 리픽을 함께 만들어 주세요</h2><p>어디에서 막히는지 알아야 제대로 고칠 수 있어요. 홈과 소개에서 누른 곳과 움직임을 기록해, 불편한 부분부터 개선할게요.</p><p class="sub">담은 자료와 입력한 글은 기록하지 않고, 동의하지 않아도 모든 기능을 쓸 수 있어요. Microsoft Clarity와 쿠키를 쓰며, 통계 숫자는 만든 사람의 포트폴리오에도 써요.</p><div><button type="button" data-v="yes">동의하기</button><button type="button" data-v="no">동의 안 함</button><a href="/?help=faq&from=top">자세히</a></div>';
 ask.addEventListener('click',e=>{const v=e.target.dataset?.v;if(!v)return;try{localStorage.setItem(KEY,v)}catch{}ask.remove();if(v==='yes')start()});
-document.body.appendChild(ask);
+// 첫 화면의 시작 버튼을 가리지 않게, 내려 보기 시작하면 물어봐요
+const show=()=>{if(scrollY<innerHeight*.6)return;removeEventListener('scroll',show);if(!get())document.body.appendChild(ask)};
+addEventListener('scroll',show,{passive:true});show();
 })();
