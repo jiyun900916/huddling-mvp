@@ -5,14 +5,16 @@
 // 펜 선 · 연결선 · 스타일 가이드처럼 복잡한 것은 빼거나 단순한 네모로 보여요 [가정: 알아보기엔 충분]
 
 import { useObjectUrl } from "./useObjectUrl";
+import { useMood } from "./useMood";
+import type { Mood } from "@/lib/mood";
 import type { BoardItem, Pick } from "@/lib/types";
 
 export type Box = { x: number; y: number; w: number; h: number };
 const W = 128; // 그림 크기 (px)
 const H = 96;
 
-function PickFace({ pick }: { pick?: Pick }) {
-  const src = useObjectUrl(pick?.thumb);
+function PickFace({ pick, mood }: { pick?: Pick; mood?: Mood }) {
+  const src = useObjectUrl(useMood(pick?.thumb, mood));
   // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
   return src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-gray-300" />;
 }
@@ -38,7 +40,7 @@ export default function BoardPeek({ items, at, picks, paper }: { items: BoardIte
         if (it.type === "pick")
           return (
             <span key={it.id} className="absolute overflow-hidden rounded-[2px] bg-white shadow-sm" style={st}>
-              <PickFace pick={picks.get(it.pickId)} />
+              <PickFace pick={picks.get(it.pickId)} mood={it.mood} />
             </span>
           );
         if (it.type === "text")

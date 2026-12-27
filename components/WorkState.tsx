@@ -37,13 +37,13 @@ export const statePill = (s: Shown) => (LOOK[s] ?? LOOK.todo)[2];
 const O = "M8 1.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 8 1.2z";
 const THREE = "M2.8 1.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3V2.8a1.3 1.3 0 0 1 1.3-1.3zM2.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3zM10.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3z";
 const LINES: Partial<Record<Shown, string>> = {
-  todo: "M3.2 8h.01M8 8h.01M12.8 8h.01", // 가로 점 3개
-  doing: "M1.3 14.7 2.2 10.4 10.5 2.1A2.4 2.4 0 0 1 13.9 5.5L5.6 13.8ZM2.2 10.4l3.4 3.4M9.1 3.5l3.4 3.4",
+  todo: "M8 14.6V7.6M8 9.2C8 6 5.8 4.2 1.9 4.2 1.9 7.6 4.2 9.2 8 9.2zM8 7.4C8 4.2 10.2 2 14.1 2c0 3.6-2.3 5.4-6.1 5.4z", // 새싹 (2026-12-27 사용자: 점 3개는 아이콘처럼 안 보여요)
+  doing: O, // 반쯤 찬 원 (2026-12-27 사용자: 연필이면 이름표 고치기 연필과 겹쳐 보여요). 연필은 고치기에만 써요
   hold: `${O}M3.2 12.8 12.8 3.2`, // 원 안 대각선
   review: "M6.8 1.4a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8zM10.7 10.7l3.9 3.9",
   reply: "M3.4 2h9.2a1.9 1.9 0 0 1 1.9 1.9v5.9a1.9 1.9 0 0 1-1.9 1.9H7.2l-3 2.7v-2.7h-.8a1.9 1.9 0 0 1-1.9-1.9V3.9A1.9 1.9 0 0 1 3.4 2zM5.1 6.9h.01M8 6.9h.01M10.9 6.9h.01",
   fix: "M8 1.8 15 14.2H1zM8 6.3v3.5M8 12v.01",
-  fixing: "M8 2.3H3.6A1.6 1.6 0 0 0 2 3.9v8.5A1.6 1.6 0 0 0 3.6 14h8.5a1.6 1.6 0 0 0 1.6-1.6V8M12.5 1.5l2 2-6 6-2.6.6.6-2.6z",
+  fixing: "M4.7 14 1.8 11.1c-.7-.7-.7-1.7 0-2.3l6.4-6.4c.7-.7 1.7-.7 2.3 0l3.7 3.7c.7.7.7 1.7 0 2.3L8.7 14M14.7 14H4.7M3.3 7.3l6 6", // 지우개 (2026-12-27 사용자: 연필 → 렌치 → 지우개). 렌치는 기록/시안-20261227/수정중-아이콘.png
   wrap: THREE,
   part: THREE,
   done: `${O}M4.8 8.2l2.1 2.1L11.2 5.8`,
@@ -58,8 +58,9 @@ export function StateIcon({ state, size = 16, dark, className = "" }: { state: S
   const c = (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ stroke: c }} strokeWidth={Math.max(1.4, 24 / size)} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-state-icon={state} className={`shrink-0 ${className}`}>
-      {LINES[state] ? <path d={LINES[state]} strokeWidth={state === "todo" ? 2.6 : undefined} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} style={{ fill: c }} stroke="none" />)}
+      {LINES[state] ? <path d={LINES[state]} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} style={{ fill: c }} stroke="none" />)}
       {state === "wrap" && <path d="M12 .9c.3 2 1.1 2.8 3.1 3.1-2 .3-2.8 1.1-3.1 3.1-.3-2-1.1-2.8-3.1-3.1 2-.3 2.8-1.1 3.1-3.1z" style={{ fill: c }} stroke="none" />}
+      {state === "doing" && <path d="M8 4.2a3.8 3.8 0 0 1 0 7.6z" style={{ fill: c }} stroke="none" />}
       {state === "closed" && <circle cx="8" cy="8" r="3.2" style={{ fill: c }} stroke="none" />}
     </svg>
   );

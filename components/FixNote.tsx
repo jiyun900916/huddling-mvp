@@ -1,5 +1,5 @@
 "use client";
-// 🔤 오타를 고쳐 찾았을 때 안내 (D248) — 포털처럼 두 줄: "‘로고’로 검색한 결과예요" · "입력하신 ‘롷고’로 다시 검색하기"
+// 🔤 오타를 고쳐 찾았을 때 안내 (D248) — 무엇으로 바꿔 찾았는지 알리고 되물어요: "‘로고’에 대한 결과예요 / 입력하신 말은 ‘롷고’예요. 바꿀까요?" [‘롷고’로 바꾸기] (2026-12-27 사용자)
 // ? 동그라미(설명)를 눌러야 말풍선이 떠요. ! 동그라미는 다른 뜻(주의)으로 쓰고 있어서 ?로 구분해요 (사용자).
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
@@ -51,11 +51,14 @@ export default function FixNote({ from, to, onAsTyped }: { from: string; to: str
       <div className="flex flex-col gap-0.5">
         <p className="text-secondary">
           <b className="font-semibold text-link">‘{to}’</b>
-          {ro(to)} 검색한 결과예요
+에 대한 결과예요
         </p>
-        <button type="button" onClick={onAsTyped} className="w-fit text-left text-tertiary underline underline-offset-2 hover:text-primary max-sm:min-h-11">
-          입력하신 ‘{from}’{ro(from)} 다시 검색하기
+        <p className="flex flex-wrap items-center gap-x-2 text-secondary">
+          입력하신 말은 ‘{from}’{ieyo(from)}. 바꿀까요?
+        <button type="button" onClick={onAsTyped} className="min-h-8 rounded-lg px-2 font-semibold text-link outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus max-sm:min-h-11">
+          ‘{from}’{ro(from)} 바꾸기
         </button>
+        </p>
       </div>
       <p id="fix-note-tip" role="tooltip" className={`${TIP_LG} absolute left-0 top-full z-30 mt-1 text-caption leading-relaxed sm:w-max sm:max-w-[20rem] ${open ? "block" : "hidden"}`}>
         입력하신 말로는 맞는 자료가 없어서,

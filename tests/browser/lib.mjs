@@ -6,6 +6,8 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = BROWSERS;
 fs.mkdirSync(RESULT, { recursive: true });
 process.chdir(RESULT); // 화면 사진 · 임시 기록은 여기로
 const { webkit, firefox, chromium, devices } = (await import("playwright")).default;
+// 사파리만: 화면을 옮기며 놓아준 그림 주소(blob)를 콘솔에 남겨요. 그림이 안 보이는 오류가 아니에요
+const oldBlob = (m) => /^Failed to load resource/.test(m.text()) && /blob:/.test(m.text() + (m.location()?.url ?? ""));
 export const URL0 = process.env.SITE || "http://localhost:3000";
 const PC = { viewport: { width: 1280, height: 800 } };
 export const ENV = {
@@ -21,9 +23,10 @@ export async function open(name) {
   const b = await launch();
   const ctx = await b.newContext({ ...opt, locale: "ko-KR", acceptDownloads: true });
   await ctx.addInitScript(SEEN_GUIDES);
+  if (/localhost|127\.0\.0\.1/.test(URL0)) await ctx.route("**/_vercel/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" })); // 방문자 수 파일은 배포된 사이트에만 있어요
   const page = await ctx.newPage();
   const errs = [];
-  page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300)));
+  page.on("console", (m) => m.type() === "error" && !oldBlob(m) && errs.push((m.text() + " " + (m.location()?.url ?? "")).slice(0, 300)));
   page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
   page.setDefaultTimeout(12000);
   return { b, ctx, page, errs, ver: b.version() };
@@ -40,9 +43,10 @@ export async function openKeep(name, url = URL0) {
   if (type === firefox) delete o.isMobile;
   const ctx = await type.launchPersistentContext(dir, o);
   await ctx.addInitScript(SEEN_GUIDES);
+  if (/localhost|127\.0\.0\.1/.test(url)) await ctx.route("**/_vercel/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" })); // 방문자 수 파일은 배포된 사이트에만 있어요
   const close = ctx.close.bind(ctx); ctx.close = async () => { await close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }; // 임시 기록은 바로 지워요
   const page = ctx.pages()[0] ?? (await ctx.newPage());
-  const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
+  const errs = []; page.on("console", (m) => m.type() === "error" && !oldBlob(m) && errs.push((m.text() + " " + (m.location()?.url ?? "")).slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGEERROR " + String(e).slice(0, 300)));
   page.setDefaultTimeout(15000);
   { const mv = page.mouse.move.bind(page.mouse); let at = [0, 0]; page.mouse.move = async (x, y, o) => { const n = o?.steps ?? 1; for (let i = 1; i <= n; i++) { await mv(at[0] + ((x - at[0]) * i) / n, at[1] + ((y - at[1]) * i) / n); if (n > 1) await page.waitForTimeout(40); } at = [x, y]; }; }
   await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(2500);

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { listDrawers, listPicks, storageUse } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import Icon from "./Icon";
+import ExportProject from "./ExportProject";
 import ResetDialog from "./ResetDialog";
 import { ToolArrow } from "./ToolSelect";
 
@@ -25,6 +26,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
   const [rows, setRows] = useState<Row[] | null>(null);
   const [total, setTotal] = useState(0);
   const [on, setOn] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false); // 📦 프로젝트 내보내기 (ZIP)
   const [resetting, setResetting] = useState(false); // 🧨 처음 상태로 초기화 (D237)
   const [space, setSpace] = useState<{ used: number; quota: number } | null>(null); // 💾 저장 공간 (D205)
   const box = useRef<HTMLDivElement>(null);
@@ -134,6 +136,11 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
               </button>
             </div>
           )}
+          <button type="button" disabled={!rows?.length} title={!rows?.length ? "내보낼 프로젝트가 아직 없어요" : undefined} onClick={() => { setOpen(false); setExporting(true); }} className={line}>
+            <Icon name="download" />
+            <span className="flex-1">프로젝트 내보내기</span>
+            <span className="text-xs text-tertiary">ZIP</span>
+          </button>
           {onRestore && (
             <button type="button" onClick={() => { setOpen(false); onRestore(); }} className={line}>
               <Icon name="inbox" />
@@ -165,6 +172,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
           })()}
         </div>
       )}
+      {exporting && <ExportProject onClose={() => setExporting(false)} />}
       {resetting && <ResetDialog projects={rows?.length ?? 0} picks={total} onBackup={() => { setResetting(false); onDownload(); }} onClose={() => setResetting(false)} />}
     </div>
   );

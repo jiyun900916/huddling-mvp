@@ -3,7 +3,7 @@ import { openKeep, URL0 } from "./lib.mjs";
 import fs from "node:fs";
 const dev = process.argv[2] || "chrome";
 const only = process.argv[3];
-const src = fs.readFileSync("C:/dev/huddling-mvp/components/tours.ts", "utf8");
+const src = fs.readFileSync(new URL("../../components/tours.ts", import.meta.url), "utf8");
 const ids = [...src.matchAll(/^    id: "([a-z-]+)",/gm)].map((m) => m[1]).filter((id) => !["sort", "project", "board"].includes(id) && (!only || only.split(",").includes(id)));
 const { ctx, page, errs } = await openKeep(dev);
 page.on("filechooser", () => {});
@@ -17,7 +17,7 @@ const hold = (x, y) => page.evaluate(async ([x, y]) => {
   const p = (type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: "touch", isPrimary: true, pointerId: 1 }));
   p("pointerdown"); fire("touchstart", [t]); await new Promise((r) => setTimeout(r, 800)); p("pointerup"); fire("touchend", []);
 }, [x, y]);
-for (const id of ids) {
+for (const id of process.env.TWICE ? ids.flatMap((i) => [i, i]) : ids) { // TWICE=1: 같은 연습을 이어서 두 번 (이미 담은 자료가 있을 때)
   await page.goto(URL0 + "/?tour=" + id, { waitUntil: "domcontentloaded" });
   const dlg = page.locator('[data-tour-ui][role="dialog"]');
   let last = "", same = 0, res = "멈춤"; const t0 = Date.now(); let readyAt = 0;
@@ -31,6 +31,7 @@ for (const id of ids) {
     const key = stepNo + title;
     const prep = /준비하고 있어요|만들고 있어요/.test(txt);
     if (prep) { if (Date.now() - t0 > 150000) { res = "준비가 2분 30초 넘게 안 끝남"; break; } continue; }
+    if (await page.locator("span.tour-word", { hasText: "잠깐만 기다려요" }).count()) { if (Date.now() - t0 > 90000) { res = "버튼이 90초 넘게 안 켜짐"; break; } continue; } // 그림을 그리는 중 등
     if (!readyAt) readyAt = Date.now();
     if (key === last) { if (++same > 14) { res = "멈춤 @ " + stepNo + " " + title; break; } } else { same = 0; last = key; }
     if (same === 0) { await page.waitForTimeout(1200); }
@@ -46,6 +47,13 @@ for (const id of ids) {
     else if (/할 일을 쓰고/.test(title)) { await page.keyboard.type("시안 정리", { delay: 40 }); await page.keyboard.press("Enter"); }
     else if (/붙여 넣어요/.test(title)) await page.keyboard.type("https://www.behance.net", { delay: 10 });
     else if (/붙여 넣고 담기/.test(title)) { await dlg.getByRole("button", { name: "예시 링크 넣기" }).click().catch(() => {}); await page.waitForTimeout(300); await page.keyboard.press("Enter"); } // [예시 링크 넣기] → 담기
+  }
+  // [다시 하기]: 남은 창 없이 첫 단계(벌써 된 단계는 건너뛰어 2단계)부터 다시 누를 수 있어야 해요 (2026-12-27)
+  if (res === "완료") {
+    await page.waitForTimeout(400);
+    await dlg.getByRole("button", { name: "다시 하기" }).click();
+    const ok = await page.waitForFunction(() => /[12] \/ \d/.test(document.querySelector("[data-tour-ui]")?.textContent ?? "") && document.querySelector("#tour-line") && !document.querySelector("[aria-modal=true]"), null, { timeout: 20000 }).then(() => true, () => false);
+    if (!ok) res = "다시 하기가 막힘";
   }
   if (res !== "완료") await page.screenshot({ path: `C:/dev/huddling-mvp/submit/_t-${id}.png` });
   out.push(`${res === "완료" ? "✅" : "❌"} ${id}: ${res} (준비 ${readyAt ? Math.round((readyAt - t0) / 1000) : "?"}초)`);

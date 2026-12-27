@@ -95,27 +95,27 @@
 
 | 토큰 | 값 | 쓰임 |
 | --- | --- | --- |
-| `--color-state-todo` | `#405477` | 시작 전 |
+| `--color-state-todo` | `#3F66B0` | 시작 전 |
 | `--color-state-todo-bg` | `#EEF4FF` |  |
-| `--color-state-doing` | `#104FCE` | 진행 중 |
+| `--color-state-doing` | `#1A5FE0` | 진행 중 |
 | `--color-state-doing-bg` | `#E7F2FF` |  |
-| `--color-state-hold` | `#805000` | 보류 · 피드백 대기 |
+| `--color-state-hold` | `#9A5B00` | 보류 · 피드백 대기 |
 | `--color-state-hold-bg` | `#FFF4BE` |  |
-| `--color-state-done` | `#00664D` | 완료 |
+| `--color-state-done` | `#007A55` | 완료 |
 | `--color-state-done-bg` | `#DCFFF1` |  |
-| `--color-state-fix` | `#AA3700` | 수정 필요 |
+| `--color-state-fix` | `#BE3F0A` | 수정 필요 |
 | `--color-state-fix-bg` | `#FFEDE1` |  |
-| `--color-state-part` | `#6531BE` | 미완성 |
+| `--color-state-part` | `#7438E0` | 미완성 |
 | `--color-state-part-bg` | `#F4EBFF` |  |
-| `--color-state-urgent` | `#B51042` | 긴급 |
+| `--color-state-urgent` | `#CC1148` | 긴급 |
 | `--color-state-urgent-bg` | `#FFE8F0` |  |
 | `--color-state-excluded` | `#515564` | 제외 · 미완성 마무리 |
 | `--color-state-excluded-bg` | `#F3F4F7` |  |
-| `--color-state-fixing` | `#8A1FA8` | [파생] 수정 중 |
+| `--color-state-fixing` | `#A21CC9` | [파생] 수정 중 |
 | `--color-state-fixing-bg` | `#FBEAFF` |  |
-| `--color-state-wrap` | `#00637A` | [파생] 마무리 중 |
+| `--color-state-wrap` | `#007596` | [파생] 마무리 중 |
 | `--color-state-wrap-bg` | `#DDF7FF` |  |
-| `--color-state-review` | `#A81C6B` | [파생] 검토 중 |
+| `--color-state-review` | `#C41C7C` | [파생] 검토 중 |
 | `--color-state-review-bg` | `#FFE9F5` |  |
 
 ### 의미 색 · 글자
@@ -134,9 +134,9 @@
 | `--text-color-selected` | `color-blue-700` #245DB5 | 고른 것 |
 | `--text-color-brand` | `color-blue-800` #1E3A9E | 소개 화면 이름표처럼 짧은 강조 문구. 링크에는 쓰지 않아요 |
 | `--text-color-on-action` | `#FFFFFF` | 핵심 버튼 위 글자 |
-| `--text-color-error` | `color-state-urgent` #B51042 | 오류, 삭제 |
-| `--text-color-warning` | `color-state-hold` #805000 | 주의, 켜진 표시 |
-| `--text-color-success` | `color-state-done` #00664D | 잘 됨 |
+| `--text-color-error` | `color-state-urgent` #CC1148 | 오류, 삭제 |
+| `--text-color-warning` | `color-state-hold` #9A5B00 | 주의, 켜진 표시 |
+| `--text-color-success` | `color-state-done` #007A55 | 잘 됨 |
 
 ### 의미 색 · 바탕
 
@@ -150,6 +150,8 @@
 | `--background-color-disabled` | `color-silver-100` #E8EBF0 | 사용할 수 없는 것. 다른 곳에는 쓰지 않아요 |
 | `--background-color-readonly` | `color-gray-50` #F8F9FB | 읽기 전용 칸 |
 | `--background-color-selected` | `color-blue-100` #DFEEFF | 고른 것 |
+| `--background-color-chip-on` | `color-state-doing-bg` #E7F2FF | 고른 칩. 진행 중 바탕과 같은 옅은 하늘색. 넓은 선택 바탕(selected)보다 옅어요 |
+| `--background-color-chip-hover` | `color-blue-50` #F2F8FF | 칩에 올렸을 때. 회색 대신 맑은 하늘빛 |
 | `--background-color-selected-strong` | `color-blue-600` #2563C5 | 켜진 스위치, 오늘, 진행 막대처럼 작은 것 |
 | `--background-color-action` | `color-navy-900` #19212D | 핵심 버튼 |
 | `--background-color-action-hover` | `color-navy-700` #303A4D | 핵심 버튼 올림 |
@@ -171,8 +173,9 @@
 | `--border-color-strong` | `color-gray-900` #20242C | 쓰는 중인 입력칸 |
 | `--border-color-disabled` | `color-silver-200` #D8DCE5 | 사용할 수 없는 것 |
 | `--border-color-readonly` | `color-gray-300` #DCE1E8 | 읽기 전용 칸 |
+| `--border-color-hover` | `color-blue-400` #7FB0EE | 누를 수 있는 카드에 마우스를 올렸을 때 |
 | `--border-color-selected` | `color-blue-600` #2563C5 | 고른 것 |
-| `--border-color-error` | `color-state-urgent` #B51042 | 오류 입력칸 |
+| `--border-color-error` | `color-state-urgent` #CC1148 | 오류 입력칸 |
 | `--ring-color-subtle` | `color-gray-200` #E8EBF0 |  |
 | `--ring-color-default` | `color-gray-300` #DCE1E8 |  |
 | `--ring-color-control` | `color-gray-500` #758090 |  |
@@ -218,12 +221,16 @@
 
 | 토큰 | 값 | 쓰임 |
 | --- | --- | --- |
-| `--default-transition-duration` | `120ms` | 올렸을 때 |
+| `--ease-soft` | `cubic-bezier(0.3, 0.1, 0.2, 1)` | 모든 움직임의 결: 살며시 출발해 스르륵 멈춰요 |
+| `--ease-out` | `ease-soft` cubic-bezier(0.3, 0.1, 0.2, 1) | 나타날 때도 같은 결 |
+| `--default-transition-timing-function` | `ease-soft` cubic-bezier(0.3, 0.1, 0.2, 1) | 따로 안 적은 움직임 |
+| `--default-transition-duration` | `160ms` | 올렸을 때 |
 | `--motion-press` | `150ms` | 버튼 반응, 말풍선 |
-| `--motion-menu` | `180ms` | 드롭다운 |
-| `--motion-fold` | `200ms` | 펼치기, 접기 |
-| `--motion-dialog` | `220ms` | 창 |
-| `--motion-panel` | `250ms` | 옆 패널, 아래 시트 |
+| `--motion-menu` | `200ms` | 드롭다운 |
+| `--motion-fold` | `260ms` | 펼치기, 접기 |
+| `--motion-dialog` | `300ms` | 창 |
+| `--motion-panel` | `320ms` | 옆 패널, 아래 시트 |
+| `--motion-show` | `600ms` | 사진, 설명이 바뀌어 나타날 때 |
 
 <!-- 자동:토큰 끝 -->
 
@@ -262,9 +269,9 @@
 | 소개 "후" 배지 | `--text-color-on-action` | `--color-blue-800` | 9.75 : 1 | 4.5 : 1 |
 | 소개 "후" 칸 제목 | `--text-color-primary` | `--color-blue-75` | 13.63 : 1 | 4.5 : 1 |
 | 형광펜 위 제목 | `--text-color-primary` | `--color-yellow-500` | 11.24 : 1 | 4.5 : 1 |
-| 오류 글자 | `--text-color-error` | `--background-color-surface` | 6.74 : 1 | 4.5 : 1 |
-| 삭제 버튼 | `--text-color-error` | `--background-color-danger` | 5.79 : 1 | 4.5 : 1 |
-| 주의 글자 | `--text-color-warning` | `--background-color-warning` | 6.55 : 1 | 4.5 : 1 |
+| 오류 글자 | `--text-color-error` | `--background-color-surface` | 5.61 : 1 | 4.5 : 1 |
+| 삭제 버튼 | `--text-color-error` | `--background-color-danger` | 4.83 : 1 | 4.5 : 1 |
+| 주의 글자 | `--text-color-warning` | `--background-color-warning` | 5.19 : 1 | 4.5 : 1 |
 | 안내 칸: 정보 | `--text-color-primary` | `--background-color-info` | 14.55 : 1 | 4.5 : 1 |
 | 안내 칸: 주의 | `--text-color-primary` | `--background-color-warning` | 14.88 : 1 | 4.5 : 1 |
 | 안내 칸: 오류 | `--text-color-primary` | `--background-color-danger` | 13.37 : 1 | 4.5 : 1 |
@@ -274,17 +281,17 @@
 | 선택 테두리 | `--border-color-selected` | `--background-color-surface` | 5.72 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-page` | 4.59 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-action` | 3.35 : 1 | 3 : 1 |
-| 배지: 시작 전 | `--color-state-todo` | `--color-state-todo-bg` | 6.91 : 1 | 4.5 : 1 |
-| 배지: 진행 중 | `--color-state-doing` | `--color-state-doing-bg` | 6.12 : 1 | 4.5 : 1 |
-| 배지: 보류 | `--color-state-hold` | `--color-state-hold-bg` | 6.18 : 1 | 4.5 : 1 |
-| 배지: 완료 | `--color-state-done` | `--color-state-done-bg` | 6.52 : 1 | 4.5 : 1 |
-| 배지: 수정 필요 | `--color-state-fix` | `--color-state-fix-bg` | 5.67 : 1 | 4.5 : 1 |
-| 배지: 미완성 | `--color-state-part` | `--color-state-part-bg` | 6.64 : 1 | 4.5 : 1 |
-| 배지: 긴급 | `--color-state-urgent` | `--color-state-urgent-bg` | 5.79 : 1 | 4.5 : 1 |
+| 배지: 시작 전 | `--color-state-todo` | `--color-state-todo-bg` | 5.09 : 1 | 4.5 : 1 |
+| 배지: 진행 중 | `--color-state-doing` | `--color-state-doing-bg` | 4.94 : 1 | 4.5 : 1 |
+| 배지: 보류 | `--color-state-hold` | `--color-state-hold-bg` | 4.89 : 1 | 4.5 : 1 |
+| 배지: 완료 | `--color-state-done` | `--color-state-done-bg` | 5.01 : 1 | 4.5 : 1 |
+| 배지: 수정 필요 | `--color-state-fix` | `--color-state-fix-bg` | 4.73 : 1 | 4.5 : 1 |
+| 배지: 미완성 | `--color-state-part` | `--color-state-part-bg` | 5.37 : 1 | 4.5 : 1 |
+| 배지: 긴급 | `--color-state-urgent` | `--color-state-urgent-bg` | 4.83 : 1 | 4.5 : 1 |
 | 배지: 제외 | `--color-state-excluded` | `--color-state-excluded-bg` | 6.74 : 1 | 4.5 : 1 |
-| 배지: 수정 중 | `--color-state-fixing` | `--color-state-fixing-bg` | 6.44 : 1 | 4.5 : 1 |
-| 배지: 마무리 중 | `--color-state-wrap` | `--color-state-wrap-bg` | 6.14 : 1 | 4.5 : 1 |
-| 배지: 검토 중 | `--color-state-review` | `--color-state-review-bg` | 5.99 : 1 | 4.5 : 1 |
+| 배지: 수정 중 | `--color-state-fixing` | `--color-state-fixing-bg` | 5.17 : 1 | 4.5 : 1 |
+| 배지: 마무리 중 | `--color-state-wrap` | `--color-state-wrap-bg` | 4.72 : 1 | 4.5 : 1 |
+| 배지: 검토 중 | `--color-state-review` | `--color-state-review-bg` | 4.79 : 1 | 4.5 : 1 |
 
 <!-- 자동:대비 끝 -->
 
@@ -294,15 +301,15 @@
 
 | 상태 | 저장 값 | 색 | 아이콘 |
 |---|---|---|---|
-| 시작 전 | `todo` | `state-todo` | 가로 점 세 개 |
-| 진행 중 | `doing` | `state-doing` | 연필 |
+| 시작 전 | `todo` | `state-todo` | 새싹 |
+| 진행 중 | `doing` | `state-doing` | 반쯤 찬 원 (연필은 고치기 버튼에만) |
 | 보류 | `hold` | `state-hold` | 원 안 대각선 |
 | 완료 | `done` | `state-done` | 원 안 체크 |
 | 수정 필요 | `fix` | `state-fix` | 세모 느낌표 |
 | 미완성 | `part` | `state-part` | 네모 세 개 |
 | 긴급 | 할 일의 우선순위 `urgent` | `state-urgent` | 원 안 느낌표 |
 | 제외 | **앱에 없음** | `state-excluded` | 대각선 |
-| 수정 중 · 마무리 중 · 검토 중 | `fixing` · `wrap` · `review` | [파생] `state-fixing` · `state-wrap` · `state-review` | 기존 그대로 |
+| 수정 중 · 마무리 중 · 검토 중 | `fixing` · `wrap` · `review` | [파생] `state-fixing` · `state-wrap` · `state-review` | 수정 중은 지우개 (연필은 고치기 버튼에만), 나머지는 기존 그대로 |
 | 피드백 대기 | `reply` | 보류와 같은 색 | 기존 그대로 |
 | 미완성 마무리 | `closed` | 제외와 같은 색 | 대각선 |
 | 상태 없음 | 값 없음 | 회색 | 점선 원 |
@@ -316,10 +323,18 @@
 | 작은 버튼 | `…_SM` | 32px · 13px · 모서리 6. 손가락 화면은 44px |
 | 큰 버튼 | `…_LG` | 48px · 16px · 모서리 10 |
 | 입력칸 | `INPUT` `TEXTAREA` `FIELD` | 44px (폰 48px) · 16px · 모서리 8 · 경계 `border-control` |
-| 칩 · 작은 판 · 스위치 | `chip()` `SEG` `Switch` | 고른 것은 선택 바탕 + 파랑 굵은 글자, 칩은 얇은 파랑 테두리까지 |
+| 칩 · 작은 판 · 스위치 | `chip()` `SEG` `Switch` | 고른 것은 선택 바탕 + 파랑 굵은 글자. 테두리는 없어요 (2026-12-27 사용자) |
 | 안내 칸 | `NOTICE` | 정보 · 주의 · 오류 · 잘 됨. 아이콘과 문장을 함께 |
 | 창 | `useDialog` | 모서리 16, 폰은 아래 시트 20. 초점을 가두고 닫으면 돌려줘요 |
 | 도구 패널 | `DockPanel` `EdgePanel` | 넓은 화면은 옆에 붙고, 폰은 밀어서 꺼내요 |
+
+### 기능 안내
+
+"누르면 크게 · 길게 누르면 선택"처럼 쓰는 방법을 알려 주는 글이에요. `components/FeatureHint.tsx` 한 곳에만 적어요.
+
+- 앞에 물음표 아이콘(가는 선)을 달고 12px 보조 글자로 써요. 다른 글에는 이 아이콘을 쓰지 않아요.
+- 글은 `HINTS`, 아이콘은 `HINT_ICON`에서 바꿔요. `SHOW_HINTS`를 끄면 모든 화면에서 한꺼번에 사라져요.
+- 오류, 저장 알림, 지금 하는 일 설명은 기능 안내가 아니에요.
 
 ## 6. 화면 너비
 

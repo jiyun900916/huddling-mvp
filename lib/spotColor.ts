@@ -79,6 +79,8 @@ async function read(p: Pick, max: number): Promise<Shot | null> {
     return null;
   }
 }
+/** 다시 칠한 사진처럼 저장돼 있지 않은 그림 읽기 */
+export const shotOfBlob = (blob: Blob) => read({ image: blob } as Pick, BIG);
 export function shotOf(p: Pick): Promise<Shot | null> {
   const k = keyOf(p);
   const had = big.get(k);

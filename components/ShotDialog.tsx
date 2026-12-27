@@ -4,7 +4,7 @@
 // 미리보기 → 보드 전체 · 지금 화면 → 내려받기 · 복사 · (폰) 공유
 
 import Icon from "./Icon";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { askSampleOnce } from "./UsageGuide";
 
 export type ShotPart = "all" | "view";
@@ -18,12 +18,14 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
   const [note, setNote] = useState("");
   const [take, setTake] = useState(0); // 다시 찍기
 
+  // 편집을 끄면 옆 패널이 닫혀 보드 크기가 달라져요. 찍는 순간의 크기로 찍어야 끝이 안 잘려요 (2026-12-27)
+  const shootNow = useEffectEvent(shoot);
   useEffect(() => {
     let alive = true;
     let url = "";
     // 편집 손잡이가 화면에서 빠진 다음에 찍어요
     const t = setTimeout(() => {
-      shoot(part, mark)
+      shootNow(part, mark)
         .then(async (blob) => {
           const bmp = await createImageBitmap(blob);
           const size = { w: bmp.width, h: bmp.height };
@@ -45,8 +47,6 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
       clearTimeout(t);
       if (url) URL.revokeObjectURL(url);
     };
-    // shoot은 창을 여는 동안 같은 보드를 찍어요
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part, mark, take]);
 
   useEffect(() => {

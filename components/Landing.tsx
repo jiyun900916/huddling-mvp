@@ -3,13 +3,15 @@
  * 🚪 새 대문 (대문 V2 · B안, 2026-12-23 사용자 선택)
  * 내 프로젝트를 한 번도 만든 적 없는 사람에게만 홈 맨 위에 보여요.
  * - 첫 화면 훅: 검색창에 예시 말이 쳐진 채 결과가 바로 보여요 (mymind 방식)
- * - 아래: 체험 5가지(자동 정리 · 시안 기록 · 꾸미기 · 디자인 시스템 · 일정, 2026-12-25) → 전 · 후 → 내 프로젝트 만들기
+ * - 아래: 체험 7가지(필름통 · 자동 정리 · 시안 기록 · 꾸미기 · 디자인 시스템 · 분위기 · 일정) → 전 · 후 → 내 프로젝트 만들기
  * 디자인은 초안이에요. 색 · 크기는 ui.ts · design.md 값만 써요.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
-import { AfterCard, DemoHead, EditDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
+import { AfterCard, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
+import { CardsDemo, RowsDemo } from "./LandingFilm";
+import { FindTabs } from "./LandingFind";
 import PencilArrow from "./PencilArrow";
 
 /** 대문에서 눌러 보는 예시 검색어 — 기본 예시 3개에서 결과가 나오는 말만 */
@@ -24,9 +26,7 @@ export function LandingHero({ samples = true }: { samples?: boolean }) {
       </h2>
       <p className="text-body text-tertiary sm:text-lg">
         {samples ? (
-          <>
-            예시 프로젝트가 이미 담겨 있어요. <span className="inline-block">아무 말이나 쳐 보세요.</span>
-          </>
+          "먼저 예시 자료로 찾아보세요."
         ) : (
           <>
             이미지 · 문서 · 링크를 프로젝트별로 모아 두고 <span className="inline-block">한마디로 찾아요.</span>
@@ -40,7 +40,9 @@ export function LandingHero({ samples = true }: { samples?: boolean }) {
 /** 검색창 아래 예시 말 칩: 누르면 바로 그 말로 찾아요 */
 export function LandingWords({ now, onPick }: { now: string; onPick: (w: string) => void }) {
   return (
-    <div className="-mt-2 flex flex-wrap justify-center gap-2" role="group" aria-label="예시 검색어">
+    <div className="-mt-2 flex flex-wrap items-center justify-center gap-2" role="group" aria-labelledby="landing-words">
+      {/* 왜 있는 낱말인지 짐작하지 않게 이름을 붙여요 (2026-12-27 사용자) */}
+      <span id="landing-words" className="mr-1 text-sm font-semibold text-secondary max-sm:mr-0 max-sm:w-full max-sm:text-center">추천 검색어</span>
       {DEMO_WORDS.map((w) => {
         const on = now.trim() === w;
         return (
@@ -48,8 +50,9 @@ export function LandingWords({ now, onPick }: { now: string; onPick: (w: string)
             key={w}
             type="button"
             aria-pressed={on}
+            onMouseDown={(e) => e.preventDefault()} // 마우스로 누르면 초점 선이 안 남게 (키보드로 오면 얇게 보여요)
             onClick={() => onPick(w)}
-            className={`min-h-11 rounded-full border px-4 text-body sm:min-h-10 ${on ? "border-selected bg-selected font-semibold text-selected" : "border-default bg-white text-secondary hover:border-control"}`}
+            className={`min-h-11 rounded-full border px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "border-transparent bg-chip-on font-semibold text-selected" : "border-default bg-surface text-secondary hover:bg-chip-hover"}`}
           >
             {w}
           </button>
@@ -80,42 +83,12 @@ const BEFORE: [string, string][] = [
 ];
 
 
-/** 대문 아래쪽 (2026-12-25 체험형): 01 자동 정리 → 02 시안 기록 → 03 꾸미기 → 04 디자인 시스템 → 05 일정 → 전 · 후 비교
+/** 대문 아래쪽 (체험형). 순서는 사용자가 정했어요 (2026-12-27): 전과 후 → 01 찾기 · 필터 → 02 줄 보기 · 묶음 보기 → 03 자동 정리 → 04 시안 기록 → 05 보드 꾸미기 → 06 디자인 시스템 → 07 분위기 바꾸기 → 08 일정 → 예시 프로젝트 → 시작
  *  사용자: "직접 체험되는 부분이 좋았어" · "우리 특장점을 보여 줄 수 있는 한 최대한". 체험은 LandingDemos.tsx */
-export function LandingMore() {
+export function LandingMore({ samples }: { samples?: ReactNode }) {
   return (
-    // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 넉넉히 · 01 · 04는 연한 크림 바탕을 화면 끝까지 (번갈아 리듬)
-    <div data-clarity-unmask="true" className="landing-wide flex w-full max-w-[1180px] flex-col gap-24 pt-12 text-left sm:gap-36 sm:pt-20">
-      <section className="flex flex-col items-center gap-10 bg-info py-16 full-bleed-info sm:py-24">
-        <DemoHead center n="01" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
-        <TidyDemo />
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
-        <a href="/?tour=board-tidy&from=landing" className={TRY}>내 보드에서 해 보기 ›</a>
-      </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
-        <div className="flex flex-col gap-4">
-          <DemoHead n="02" tag="시안 기록" title={<>무엇이 언제 왜<br />바뀌었는지 남아요</>} text="레퍼런스에서 최종본까지, 시안마다 메모와 바뀐 점이 붙어요." />
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
-          <a href="/?tour=stage-kind&from=landing" className={TRY}>따라 해 보기 ›</a>
-        </div>
-        <StageDemo />
-      </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
-        <div className="order-2 lg:order-1">
-          <EditDemo />
-        </div>
-        <div className="order-1 flex flex-col gap-4 lg:order-2">
-          <DemoHead n="03" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
-        </div>
-      </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
-        <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
-        <SystemDemo />
-      </section>
-      <section className="flex flex-col gap-8">
-        <DemoHead n="05" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
-        <ScheduleDemo />
-      </section>
+    // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 = 색 바탕 안쪽 여백 (폰 64 · PC 96, 2026-12-27 사용자: "여백이 달라") · 01 · 03 · 06은 연한 바탕을 화면 끝까지 (번갈아 리듬)
+    <div data-clarity-unmask="true" className="landing-wide flex w-full max-w-[1180px] flex-col gap-16 pt-12 text-left sm:gap-24 sm:pt-20">
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 두 칸에 살짝 걸쳐서 이어요 (2026-12-27 사용자) */}
@@ -143,6 +116,61 @@ export function LandingMore() {
           </div>
         </div>
       </section>
+      <section className="flex flex-col items-center gap-10 bg-info py-16 full-bleed-info sm:py-24">
+        <DemoHead center n="01" tag="찾기" title={<>기억나는 대로<br />검색하면 찾아요</>} text="인터넷이 아니라, 내가 담은 자료 안에서 찾아요." />
+        <div className="flex w-full flex-col items-center gap-6 sm:gap-10">
+          <FindTabs />
+        </div>
+      </section>
+      <section className="flex flex-col items-center gap-10">
+        <DemoHead center n="02" tag="줄 보기 · 묶음 보기" title={<>같은 프로젝트를<br />두 가지 모양으로</>} text="필름통이나 카드를 눌러 열어 보세요." />
+        <div className="flex w-full flex-col items-center gap-6 sm:gap-10">
+          <RowsDemo />
+          <CardsDemo />
+        </div>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+        <a href="/?tour=sort-card&from=landing" className={TRY}>표지 바꾸기 따라 해 보기 ›</a>
+      </section>
+      <section className="flex flex-col items-center gap-10 bg-info py-16 full-bleed-info sm:py-24">
+        <DemoHead center n="03" tag="자동 정리" title={<>정리는 리픽에게,<br />나는 작업에 집중</>} text="같은 자료 6장을 여덟 가지 모양으로 펼쳐 보세요." />
+        <TidyDemo />
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+        <a href="/?tour=board-tidy&from=landing" className={TRY}>내 보드에서 해 보기 ›</a>
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
+        <div className="flex flex-col gap-4">
+          <DemoHead n="04" tag="시안 기록" title={<>무엇이 언제 왜<br />바뀌었는지 남아요</>} text="레퍼런스에서 최종본까지, 시안마다 메모와 바뀐 점이 붙어요." />
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+          <a href="/?tour=stage-kind&from=landing" className={TRY}>따라 해 보기 ›</a>
+        </div>
+        <StageDemo />
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+        <div className="order-2 lg:order-1">
+          <EditDemo />
+        </div>
+        <div className="order-1 flex flex-col gap-4 lg:order-2">
+          <DemoHead n="05" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
+        </div>
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
+        <DemoHead n="06" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
+        <SystemDemo />
+      </section>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+        <div className="order-2 lg:order-1">
+          <MoodDemo />
+        </div>
+        <div className="order-1 lg:order-2">
+          <DemoHead n="07" tag="분위기 바꾸기" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
+        </div>
+      </section>
+      <section className="flex flex-col gap-8">
+        <DemoHead n="08" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
+        <ScheduleDemo />
+      </section>
+      {/* 🎁 예시 프로젝트: 쓰는 방법을 모두 본 뒤에 둘러보게 · 일정이 예시보다 앞 (2026-12-27 사용자) */}
+      {samples && <div className="flex w-full flex-col items-center text-center">{samples}</div>}
       {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
       <section data-start className="flex scroll-mt-6 flex-col items-center gap-4 text-center">
         <h2 className="text-[24px] font-bold tracking-tight text-primary sm:text-[30px]">내 프로젝트 담기 시작</h2>

@@ -49,6 +49,7 @@ export default function SystemFace({
   onUnlock,
   locked,
   onColor,
+  onMood,
 }: {
   item: StyleItem;
   scale: number;
@@ -62,6 +63,7 @@ export default function SystemFace({
   onUnlock: (parts: UnlockPart[]) => void;
   locked: boolean; // 보는 중: 색 = 출처 보기 · 코드 = 복사
   onColor: (i: number, rect: DOMRect) => void; // i = -1이면 새 색
+  onMood: () => void; // 보드 사진의 색 바꿔 보기
 }) {
   const colors = item.colors ?? [];
   const names = colors.map((c, i) => shownName(item.names?.[i], c));
@@ -183,8 +185,13 @@ export default function SystemFace({
           <div className="flex flex-col" style={{ rowGap: SYS.sec }}>
             <section aria-label="컬러">
               <Label title={label("colors")} onTitle={(v) => setLabel("colors", v)} can={active} note={noteOf("colors")} onAdd={locked ? undefined : (el) => onColor(-1, rectOf(el))} add="색 추가">
+                {!locked && colors.length > 1 && (
+                  <button type="button" onPointerDown={stop} onClick={onMood} title="보드 사진에서 이 색이 칠해진 곳을 다른 색으로 바꿔 봐요" className="ml-auto flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[12px] font-medium text-link hover:bg-hover">
+                    <Icon name="palette" className="h-3 w-3" /> 분위기 바꾸기
+                  </button>
+                )}
                 {item.first && !locked && (
-                  <button type="button" onPointerDown={stop} onClick={() => onChange(firstColors(item))} title="리픽이 처음 추천한 색으로 되돌려요" className="ml-auto flex h-6 items-center gap-1 rounded px-1.5 text-[12px] text-secondary hover:bg-hover">
+                  <button type="button" onPointerDown={stop} onClick={() => onChange(firstColors(item))} title="리픽이 처음 추천한 색으로 되돌려요" className="flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[12px] text-secondary hover:bg-hover">
                     <Icon name="retry" className="h-3 w-3" /> 추천 조합으로
                   </button>
                 )}

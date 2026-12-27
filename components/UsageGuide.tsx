@@ -155,17 +155,17 @@ export function sampleTail(picks: { id: string; origin?: SampleOrigin }[], ids: 
 }
 
 /** 🎁 예시 자료가 든 파일을 내려받기 전에 한 번 (D174) — 확인하면 true */
-export function askSampleDownload(n: number): Promise<boolean> {
+export function askSampleDownload(n: number, share = false): Promise<boolean> {
   return askUser({
     title: "예시 자료가 들어 있어요",
     more: (
       <>
-        내려받을 자료 중 <b className="font-semibold text-primary">{n}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. 직접 넣은 자료에는 해당하지 않아요.{" "}
+        {share ? "보낼" : "내려받을"} 자료 중 <b className="font-semibold text-primary">{n}개</b>는 리픽이 체험용으로 넣은 예시 자료예요. 개인 학습 · 보관은 괜찮지만, 다시 배포 · 판매 · 상업적 이용은 안 돼요. 직접 넣은 자료에는 해당하지 않아요.{" "}
         <UsageLink />
       </>
     ),
     no: "취소",
-    yes: "확인 후 내려받기",
+    yes: share ? "확인 후 공유" : "확인 후 내려받기",
   });
 }
 
@@ -209,9 +209,9 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
 
 let seen = false;
 /** 🎁 예시 문서 하나 · 보드 그림처럼 자주 하는 내려받기는 한 번만 물어요 (이 창을 연 동안) */
-export async function askSampleOnce(n: number): Promise<boolean> {
+export async function askSampleOnce(n: number, share = false): Promise<boolean> {
   if (!n || seen) return true;
-  const ok = await askSampleDownload(n);
+  const ok = await askSampleDownload(n, share);
   if (ok) seen = true;
   return ok;
 }

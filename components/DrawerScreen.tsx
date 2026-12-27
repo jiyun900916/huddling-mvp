@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Icon, { IconText } from "./Icon";
-import Board from "./Board";
+import BoardDesk, { boardHref } from "./BoardDesk";
 import ImageViewer from "./ImageViewer";
 import { FilmCan, FilmEdge } from "./Film";
 import { ProjectInfoEditor, ProjectInfoLines, StatusSelect, hasInfo, ownerLabel, peopleOf, periodLabel } from "./ProjectInfo";
@@ -87,7 +87,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     if (!onBoard || !noPicks) return;
     let alive = true;
     getBoard(id)
-      .then((b) => alive && b.items.length > 0 && setBoardUsed(id))
+      .then((b) => alive && (b.items.length > 0 || !!b.more?.length) && setBoardUsed(id))
       .catch(() => {});
     return () => {
       alive = false;
@@ -410,7 +410,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             type="button"
             role="tab"
             aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
-            onClick={() => router.replace(href, { scroll: false })}
+            onClick={() => router.replace(key === "board" ? boardHref(id) : href, { scroll: false })}
             className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-body ${
               (onPlan ? "plan" : onBoard ? "board" : "grid") === key
                 ? "border-selected font-medium text-primary"
@@ -449,7 +449,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : picks.length === 0 && !(onBoard && (blankBoard === id || boardUsed === id)) ? (
         onBoard ? <BoardStart drawerId={id} onBlank={() => setBlankBoard(id)} /> : <NoneBox stage="all" drawerId={id} />
       ) : onBoard ? (
-        <Board toolSlot={wide ? toolSlot : null} drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} focus={search.get("item") ?? undefined} />
+        <BoardDesk sub={search.get("b") ?? undefined} toolSlot={wide ? toolSlot : null} drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} focus={search.get("item") ?? undefined} />
       ) : origins ? (
         <div className="flex flex-col gap-12">
           {origins.map(([name, all]) => {

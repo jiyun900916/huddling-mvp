@@ -17,6 +17,7 @@ type Doc = {
   description: string;
   siteName: string;
   memo: string;
+  notes: string; // ✍️ 변경 사항 + 📮 받은 수정 요청 (2026-12-27)
   drawers: string;
   topic: string; // 📌 주제 (홍보물 · 리플렛)
   fileName: string;
@@ -30,6 +31,7 @@ type Doc = {
   when: string; // 📅 파일 이름 속 날짜 (KakaoTalk_20251203 → 12월 3일) (D247)
   gName: string; // 🧩 두 글자 조각: 파일 이름 · 제목 (낱말 중간 · 띄어쓰기 무시) (D247)
   gMemo: string; // 🧩 메모 · 설명
+  gNote: string; // 🧩 변경 사항 · 수정 요청
   gProj: string; // 🧩 프로젝트 이름
   pWords: string; // 🗂️ 프로젝트 검색어 (D251): 모루 커피 → 카페 · coffee
 };
@@ -122,19 +124,21 @@ export function stripParticle(term: string): string | null {
 // ---------- 🔎 찾은 곳 한 줄 (D70) ----------
 
 export type FoundLine = { pre: string; hit: string; post: string };
-/** 이름 · 메모엔 없고 문서 속 글자에서만 찾았을 때, 찾은 곳 앞뒤 한 줄 */
+/** ✍️ 화면에 보이는 변경 사항 · 수정 요청 글도 찾아요 (2026-12-27 사용자: "왜 2개밖에 안 떠?" — '크라프트 → 밤색'이 빠졌어요) */
+const notesOf = (p: Pick) => [...(p.changes ?? []), ...(p.asks ?? []).flatMap((a) => [a.text, a.done?.how ?? ""])].filter(Boolean).join(" · ");
+/** 이름 · 메모엔 없고 변경 사항 · 문서 속 글자에서만 찾았을 때, 찾은 곳 앞뒤 한 줄 */
 export function foundInDoc(p: Pick, query: string): FoundLine | null {
-  if (!p.docText) return null;
+  const bodies = [notesOf(p), p.docText ?? ""].filter(Boolean).map((b) => b.replace(/[\s\uFFFD]+/g, " ")); // 글꼴이 없어 깨진 글자(�)는 빼요
+  if (!bodies.length) return null;
   const outside = `${p.title ?? ""} ${p.memo} ${p.fileName ?? ""}`.toLowerCase();
-  const body = p.docText.replace(/\s+/g, " ");
-  const lower = body.toLowerCase();
   for (const t of query.trim().split(/\s+/)) {
     if (!t || isChosungOnly(t)) continue;
     for (const w of [t, stripParticle(t)].filter((x): x is string => !!x)) {
       const k = w.toLowerCase();
       if (outside.includes(k)) break;
-      const i = lower.indexOf(k);
-      if (i < 0) continue;
+      const body = bodies.find((b) => b.toLowerCase().includes(k));
+      if (!body) continue;
+      const i = body.toLowerCase().indexOf(k);
       const a = Math.max(0, i - 18);
       const b = Math.min(body.length, i + k.length + 28);
       return { pre: (a > 0 ? "…" : "") + body.slice(a, i), hit: body.slice(i, i + k.length), post: body.slice(i + k.length, b) + (b < body.length ? "…" : "") };
@@ -146,15 +150,15 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 // ---------- 🔎 왜 걸렸는지 (D206) ----------
 
 const FIELD_NAME: Record<string, string> = {
-  title: "제목", description: "설명", siteName: "사이트", memo: "메모", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
+  title: "제목", description: "설명", siteName: "사이트", memo: "메모", notes: "변경 사항 · 요청", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
   topic: "작업 이름", colors: "색상", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
-  when: "파일 이름 속 날짜", pWords: "프로젝트 검색어", gName: "파일 이름", gMemo: "메모", gProj: "프로젝트 이름",
+  when: "파일 이름 속 날짜", pWords: "프로젝트 검색어", gName: "파일 이름", gMemo: "메모", gNote: "변경 사항 · 요청", gProj: "프로젝트 이름",
 };
-const GRAM_FIELDS = ["gName", "gMemo", "gProj"];
+const GRAM_FIELDS = ["gName", "gMemo", "gNote", "gProj"];
 /** 이름 칸 (D211): 여기서 맞으면 '정확히 일치하는 자료' */
 const NAME_FIELDS = ["fileName", "title", "ext", "gName", "when"];
-const MEMO_FIELDS = ["memo", "description", "docText", "siteName", "gMemo"];
-const ORDER = ["fileName", "title", "memo", "description", "docText", "siteName", "drawers"];
+const MEMO_FIELDS = ["memo", "notes", "description", "docText", "siteName", "gMemo", "gNote"];
+const ORDER = ["fileName", "title", "memo", "notes", "description", "docText", "siteName", "drawers"];
 const fieldRank = (f: string) => (ORDER.includes(f) ? ORDER.indexOf(f) : ORDER.length);
 /** 걸린 낱말 → 이유 한 줄 (가장 그럴듯한 것 두 개까지). 예: 사진 속 ‘파라솔’ · 비슷한 말 ‘리플렛’ · 메모 */
 function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set<string>): string {
@@ -162,6 +166,8 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
   for (const [term, all] of Object.entries(match)) {
     const fields = [...all].sort((a, b) => fieldRank(a) - fieldRank(b)); // 파일 이름 · 제목 먼저
     const where = FIELD_NAME[fields[0]] ?? fields[0];
+    // 두 글자 조각은 같은 곳에서 온전한 말로 이미 맞았으면 안 적어요 (‘포스터’ · ‘포스’ 겹쳐 보이던 것)
+    if (GRAM_FIELDS.includes(fields[0]) && Object.values(match).some((fs) => fs.some((f) => !GRAM_FIELDS.includes(f) && FIELD_NAME[f] === where))) continue;
     const t = term.toLowerCase();
     const say = fields[0] === "pWords"
       ? "프로젝트 이름의 유사어" // 🗂️ 물밑 검색어는 이름을 드러내지 않아요 (D251)
@@ -182,12 +188,12 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
 
 // ---------- 장부 ----------
 
-const TEXT_FIELDS = ["title", "description", "siteName", "memo", "drawers", "topic", "fileName", "docText", "colors", "seen", "ext", "pWords"]; // ext: ppt · 발표자료로 .pptx도 (D248)
+const TEXT_FIELDS = ["title", "description", "siteName", "memo", "notes", "drawers", "topic", "fileName", "docText", "colors", "seen", "ext", "pWords"]; // ext: ppt · 발표자료로 .pptx도 (D248)
 const HANGUL3 = /^[가-힣]{3,}$/;
 /** 정확히 찾을 때 보는 곳: 자료에 직접 적힌 글자만 */
 /** 비슷한 말은 앞부분만 맞아도 찾되, 짧은 영어 줄임말(kv · ui · bg)은 그 말 그대로만 (build · circle에 안 걸리게) (D248) */
 const likePrefix = (w: string) => (/[가-힣]/.test(w) ? [...w].length >= 2 : w.length >= 4);
-const CORE_FIELDS = ["title", "description", "siteName", "memo", "drawers", "fileName", "docText", "when"];
+const CORE_FIELDS = ["title", "description", "siteName", "memo", "notes", "drawers", "fileName", "docText", "when"];
 /** 🧩 두 글자 조각으로 찾기 (D247): 조각이 모두 있어야 해요. 붙여 치든 띄워 치든, 낱말 중간이든 */
 const gramQ = (t: string): Query | null => {
   const g = grams(t);
@@ -201,7 +207,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "when", ...GRAM_FIELDS],
     processTerm: (term) => tidyText(term).toLowerCase(),
     searchOptions: {
-      boost: { title: 2, memo: 2, topic: 1.5, drawers: 1.5, pWords: 0.7, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
+      boost: { title: 2, memo: 2, notes: 1.5, topic: 1.5, drawers: 1.5, pWords: 0.7, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
       // 오타 봐주기: 긴 영어 단어는 조금, 세 글자 넘는 한글은 한 글자까지 (리플릿 → 리플렛, 포스타 → 포스터) [가정]
       fuzzy: (term) => (HANGUL3.test(term) ? 1 : term.length >= 5 ? 0.2 : false),
@@ -215,6 +221,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         description: tidyText(p.description ?? ""),
         siteName: p.siteName,
         memo: tidyText(p.memo),
+        notes: tidyText(notesOf(p)),
         drawers: tidyText(p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" ")),
         topic: p.topic ?? "",
         // 지저분한 파일 이름 (D247): 밑줄 · 괄호 · 점을 띄우고, 한글 · 영문 붙은 곳도 띄워요 (MORU최종v3_FINAL(1) → MORU 최종 v3 FINAL 1)
@@ -227,11 +234,12 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         when: dateWords((p.fileName ?? "").normalize("NFC")),
         gName: grams(`${doc.fileName} ${doc.title}`).join(" "),
         gMemo: grams(`${doc.memo} ${doc.description}`).join(" "),
+        gNote: grams(doc.notes).join(" "),
         gProj: grams(doc.drawers).join(" "),
         pWords: tidyText(p.drawerIds.map((id) => wordsOfDrawer.get(id) ?? "").join(" ")),
         colors: colorWordsOf(p.lookHash),
         seen: (p.seen ?? []).join(" "),
-        chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.drawers, doc.description, doc.fileName),
+        chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.notes, doc.drawers, doc.description, doc.fileName),
         chosungWide: chosungWords(doc.topic, (p.seen ?? []).join(" ")),
         chosungDoc: chosungWords(p.docText ?? ""),
       };
@@ -244,7 +252,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     if (words) return words;
     words = new Map();
     for (const p of picks)
-      for (const w of tidyText(`${p.title ?? ""} ${p.fileName ?? ""} ${p.memo} ${p.description ?? ""} ${p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" ")}`).toLowerCase().split(/[^\p{L}\p{N}]+/u))
+      for (const w of tidyText(`${p.title ?? ""} ${p.fileName ?? ""} ${p.memo} ${notesOf(p)} ${p.description ?? ""} ${p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" ")}`).toLowerCase().split(/[^\p{L}\p{N}]+/u))
         if (w.length >= 2) words.set(w, (words.get(w) ?? 0) + 1);
     return words;
   };

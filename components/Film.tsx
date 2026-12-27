@@ -38,6 +38,8 @@ export function FilmCanister({
   onEdit,
   editLabel,
   onTap,
+  onOpen,
+  editOn,
 }: {
   name: string;
   color: string;
@@ -50,7 +52,25 @@ export function FilmCanister({
   onEdit?: () => void;
   editLabel?: string; // 연필이 정보가 아닐 때 (전체의 기간, D140)
   onTap?: () => void;
+  onOpen?: (el: HTMLElement) => void; // 링크 대신 눌러서 열기 (대문 체험)
+  editOn?: boolean; // 연필 창이 열렸는지. 주면 연필이 늘 보여요 (대문 체험)
 }) {
+  const card = !!(photo || info); // 흰 이름표가 있는 모양
+  // ✏️ 연필: 앱에서는 마우스를 올릴 때만. 흰 이름표가 있으면 이름 옆 → 이름표 · 사진 위에 걸치지 않아요 (2026-12-27 사용자: "겹치는 거 별로")
+  const pen = onEdit && (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${card ? "수정" : "적기"}`}
+      title={editLabel ?? (card ? "정보 수정" : "정보 적기")}
+      aria-expanded={editOn}
+      data-sheet-open={editOn === undefined ? undefined : ""}
+      data-pen
+      className={`relative z-[2] grid size-7 shrink-0 place-items-center rounded-full text-xs text-primary outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus pointer-coarse:-m-2 pointer-coarse:size-11 ${card ? "-my-1 hover:bg-hover" : "bg-white shadow ring-1 ring-subtle"} ${editOn === undefined ? "opacity-0 group-hover/can:opacity-100" : ""}`}
+    >
+      <Icon name="edit" />
+    </button>
+  );
   const sideName = (
     <span className="max-h-full overflow-hidden py-2 text-xs font-semibold leading-tight tracking-[0.08em] [writing-mode:vertical-rl]">{name}</span>
   );
@@ -64,7 +84,7 @@ export function FilmCanister({
     >
 
       {/* 폰: 세로 이름 (href가 있으면 아래 통 전체 링크가 받아요) */}
-      {href ? (
+      {href || onOpen ? (
         <span aria-hidden className="flex flex-1 items-center justify-center py-4 sm:hidden">
           {sideName}
         </span>
@@ -83,8 +103,9 @@ export function FilmCanister({
 
       {/* 넓은 화면: 이름 + 고른 항목 */}
       <div className="hidden min-h-0 flex-1 flex-col justify-center p-2.5 sm:flex">
-        <CanLabel name={name} photo={photo} info={info} sub={sub} />
+        <CanLabel name={name} photo={photo} info={info} sub={sub} edit={pen} />
       </div>
+      {onOpen && <button type="button" onClick={(e) => onOpen(e.currentTarget)} aria-label={`${name} 열기`} title={`${name} 열기`} className="absolute inset-0 z-[1] rounded-xl outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 max-sm:-inset-x-1" />}
       {/* 🎞️ 필름통 전체 = 드로어 링크 (D62) — 어디를 눌러도 */}
       {href && (
         <Link
@@ -94,24 +115,14 @@ export function FilmCanister({
           className="absolute inset-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         />
       )}
-      {/* ✏️ 연필: 마우스를 올릴 때만, 필름통 위쪽 */}
-      {onEdit && (
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${info || photo ? "수정" : "적기"}`}
-          title={editLabel ?? (info || photo ? "정보 수정" : "정보 적기")}
-          className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-subtle opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
-        >
-          <Icon name="edit" />
-        </button>
-      )}
+      {/* 이름만 있을 때 연필은 필름통 오른쪽 위 (흰 이름표가 있으면 이름 옆, CanLabel) */}
+      {!card && pen && <span className="absolute right-1.5 top-1.5 hidden sm:flex">{pen}</span>}
     </div>
   );
 }
 
 /** 필름통 안의 글 (D133): 이름만이면 타이포처럼 크게, 다른 항목이 있으면 흰 카드에 */
-export function CanLabel({ name, photo, info, sub }: { name: string; photo?: ReactNode; info?: ReactNode; sub?: string }) {
+export function CanLabel({ name, photo, info, sub, edit }: { name: string; photo?: ReactNode; info?: ReactNode; sub?: string; edit?: ReactNode }) {
   if (!photo && !info)
     return (
       <div className="flex min-h-0 flex-col gap-1 px-1 text-center">
@@ -122,7 +133,10 @@ export function CanLabel({ name, photo, info, sub }: { name: string; photo?: Rea
   return (
     <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-secondary">
       {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
-      <p className="line-clamp-2 shrink-0 text-caption font-semibold leading-tight text-primary">{name}</p>
+      <div className="flex shrink-0 items-center gap-1">
+        <p className="line-clamp-2 min-w-0 flex-1 text-caption font-semibold leading-tight text-primary">{name}</p>
+        {edit}
+      </div>
       {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
     </div>
   );

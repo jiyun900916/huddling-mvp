@@ -130,18 +130,20 @@ document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))set(false
 
 // 🪟 도움말은 소개 페이지 위에 그대로 띄워요 (D194): 페이지를 옮기지 않아서 뒤 바탕 · 스크롤 자리가 그대로예요
 (()=>{
-let frame=null;
-function openHelp(tab){
+let frame=null,keys=false; // keys = 키보드로 열었어요 → 닫을 때 초점 고리를 보여 줘요 (마우스로 열었으면 고리 없이)
+function openHelp(tab,byKey){
+ keys=byKey;
  if(frame)return;
  document.querySelector('.rr.open .rr-btn')?.click(); // 리모컨은 닫고
  frame=document.createElement('iframe');
  frame.src='/help-embed?help='+tab;frame.title='리픽 도움말';
  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:transparent;color-scheme:normal';
  frame.setAttribute('allowtransparency','true');
+ document.documentElement.style.background=`color-mix(in srgb, ${getComputedStyle(document.body).backgroundColor} 60%, #000)`; // 비워 둔 막대 자리도 뒤 화면처럼 어둡게
  document.documentElement.style.overflow='hidden'; // 뒤 페이지는 그 자리에 멈춰 있어요
  document.body.appendChild(frame);frame.focus();
 }
-function closeHelp(){if(!frame)return;frame.remove();frame=null;document.documentElement.style.overflow='';document.querySelector('.rr-btn')?.focus()}
+function closeHelp(){if(!frame)return;frame.remove();frame=null;document.documentElement.style.overflow='';document.documentElement.style.background='';document.querySelector('.rr-btn')?.focus({preventScroll:true,focusVisible:keys})}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='repick-help-close')closeHelp()});
-document.querySelectorAll('.rr-pill[href^="/?help="]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openHelp(new URL(a.href).searchParams.get('help'))}));
+document.querySelectorAll('.rr-pill[href^="/?help="]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openHelp(new URL(a.href).searchParams.get('help'),e.detail===0)}));
 })();

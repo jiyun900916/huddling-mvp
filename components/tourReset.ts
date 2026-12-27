@@ -9,7 +9,16 @@ let at = 0;
 /** 연습하는 동안 숨겼어도 보여 줄 예시 */
 export const tourShown = new Set<string>();
 
-export function resetForTour(sampleIds: string[]) {
+/** 홈 프로젝트 목록이 있어야 하는 연습 중인지: 처음 온 사람의 홈에는 목록이 없어서 연습 동안만 예시 목록을 보여 줘요 (2026-12-27) */
+let listOn = false;
+export const tourListOn = () => listOn;
+export function watchTourList(fn: () => void) {
+  window.addEventListener("repick:hidden-samples", fn);
+  return () => window.removeEventListener("repick:hidden-samples", fn);
+}
+
+export function resetForTour(sampleIds: string[], list = false) {
+  listOn = list;
   at = Date.now();
   tourShown.clear();
   for (const id of sampleIds) if (id) tourShown.add(id);
@@ -18,6 +27,7 @@ export function resetForTour(sampleIds: string[]) {
 }
 
 export function endTourShow() {
+  listOn = false;
   if (!tourShown.size) return;
   tourShown.clear();
   window.dispatchEvent(new Event("repick:hidden-samples"));
@@ -33,6 +43,7 @@ export function setTourRunning(on: boolean) {
   afterTour = null;
   fn();
 }
+export const tourRunning = () => running;
 /** 연습 중이면 끝난 뒤에, 아니면 바로 */
 export function whenNoTour(fn: () => void) {
   // 첫 화면이 Remote보다 먼저 그려질 수 있어서, 주소의 ?tour= 도 봐요

@@ -2,7 +2,7 @@
 /**
  * ✏️ 색연필 돼지꼬리 화살표 (2026-12-27 사용자: "돼지꼬리 화살표로 가리키는 느낌 · 색연필 느낌으로")
  * 깔끔한 한 줄. 힘을 줬다 뺀 것처럼 굵기만 천천히 바뀌어요 (점 무늬는 "깨져 보여", 여러 가닥은 "지저분해 보여"라서 뺐어요).
- * 눈높이(화면 아래 30% 위)에 올 때마다 손으로 긋듯이 약 2초 동안 그려져요. 움직임 줄이기 설정이면 처음부터 다 그려져 있어요.
+ * 눈높이(화면 아래 30% 위)에 올 때마다 손으로 긋듯이 약 1초 만에 시원하게 그려져요 (2초는 느리다는 사용자 의견). 움직임 줄이기 설정이면 처음부터 다 그려져 있어요.
  * 꾸밈이라 화면 읽기에서는 빼요. 소개 화면의 "전 → 후" 한 곳에만 써요.
  */
 import { useId } from "react";
@@ -63,7 +63,7 @@ export default function PencilArrow({ to, className = "" }: { to: keyof typeof S
           <g key={k} mask={`url(#${id}-${k})`}>
             {/* 넓은 선이 지나간 곳만 보여서, 긋는 것처럼 나타나요. 길이를 1로 보고 밀어 두었다가 당겨요 */}
             <mask id={`${id}-${k}`} maskUnits="userSpaceOnUse" x="-10" y="-10" width="200" height="120">
-              <path d={mid} pathLength={1} stroke="#fff" strokeWidth="12" strokeDasharray="1.2 1.2" strokeDashoffset={on ? 0 : 1.2} style={{ transition: on ? `stroke-dashoffset ${k ? 350 : 1500}ms cubic-bezier(.45,.05,.4,1) ${k ? 1650 : 200}ms` : "none" }} />
+              <path d={mid} pathLength={1} stroke="#fff" strokeWidth="12" strokeDasharray="1.2 1.2" strokeDashoffset={on ? 0 : 1.2} style={{ transition: on ? `stroke-dashoffset ${k ? 180 : 700}ms cubic-bezier(.45,.05,.4,1) ${k ? 740 : 80}ms` : "none" }} />
             </mask>
             {shape ? <path d={shape} fill="currentColor" /> : <path d={mid} stroke="currentColor" strokeWidth="4.9" />}
           </g>

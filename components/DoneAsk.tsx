@@ -83,7 +83,7 @@ export default function DoneAskHost() {
     setAsk(null);
   };
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => {
+    <div className="fixed inset-0 z-[98] flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => {
         e.stopPropagation(); // 아래에 열린 메뉴가 같이 닫히지 않게
         if (e.target === e.currentTarget) say(false);
       }}>

@@ -13,12 +13,14 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, u
 import { bringPicks, createDrawer, deleteDrawer, deletePicks, listDrawers, listPicks, movePicks, putBackDrawers, restorePicks, setDrawerStatus, undoBring, type BringTo } from "@/lib/store";
 import { isDone, type Drawer, type Pick } from "@/lib/types";
 import { askIfDone, askUser } from "./DoneAsk";
+import FeatureHint, { SHOW_HINTS } from "./FeatureHint";
 import Icon from "./Icon";
 import { pickLabel } from "./PickTile";
 import { showUndo } from "./Undo";
-import { sampleTail } from "./UsageGuide";
+import { askSampleOnce, sampleTail } from "./UsageGuide";
 import { TIP_LG } from "./look";
-import { downloadFile, isDoc, openDocs } from "./DocFile";
+import { isDoc, openDocs } from "./DocFile";
+import SendOut, { type Out } from "./SendOut";
 
 interface Sel {
   on: boolean;
@@ -65,10 +67,21 @@ export function SelectCover({ pick }: { pick: Pick }) {
         e.preventDefault();
         e.stopPropagation();
       }}
-      className={`absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-blue-600/20 ring-4 ring-inset ring-blue-600" : "hover:bg-black/10"}`}
+      className={`absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-blue-600/15 ring-2 ring-inset ring-blue-600" : "hover:bg-black/10"}`}
     >
       <CheckDot on={on} />
     </button>
+  );
+}
+
+/** 👆 누르기와 길게 누르기가 다르다는 안내 (2026-12-27 사용자): 고르는 중에는 말이 바뀌어요 */
+export function HoldHint({ className = "" }: { className?: string }) {
+  const { on } = useSelecting();
+  if (!SHOW_HINTS) return null;
+  return (
+    <p className={`text-xs text-secondary ${className}`} aria-live="polite">
+      <FeatureHint name={on ? "picking" : "cards"} />
+    </p>
   );
 }
 
@@ -146,7 +159,8 @@ export const josa = (word: string) => {
 /** 버튼에 올리면 바로 뜨는 설명. 문구는 사용자가 정했어요 (D145) */
 const TIPS = {
   read: "고른 문서를 리픽 보기 창에서 함께 엽니다.",
-  down: "고른 문서 파일을 내려받습니다.",
+  down: "고른 자료를 내려받습니다. 여러 개면 ZIP으로 묶을 수 있습니다.",
+  share: "고른 자료를 카톡 · 메일로 보냅니다.",
   move: "다른 프로젝트로 이동합니다.",
   copy: "원본을 유지하고 다른 프로젝트에 복사합니다.",
   out: "현재 프로젝트에서만 제외합니다. 전체에서 확인할 수 있습니다.",
@@ -163,8 +177,7 @@ function SelectBar() {
   // 🌫 이동 · 복사 창은 뒤에 옅은 딤과 함께 부드럽게 열고 닫아요 (사용자 2026-12-21, D283): 닫을 때도 0.18초 동안 남겨 두고 사라지게
   const [shown, setShown] = useState<"" | "move" | "copy">("");
   useEffect(() => {
-    if (open) return setShown(open);
-    const t = setTimeout(() => setShown(""), 180);
+    const t = setTimeout(() => setShown(open), open ? 0 : 180);
     return () => clearTimeout(t);
   }, [open]);
   const mode = open || shown;
@@ -186,7 +199,11 @@ function SelectBar() {
     if (unknown || !picks.length) void listPicks().then(setPicks);
   }, [unknown, picks.length]);
   const docs = picks.filter((p) => ids.has(p.id) && isDoc(p)); // 📑 고른 것 중 문서 (D271)
-  const docFiles = docs.filter((p) => p.kind === "file");
+  const [out, setOut] = useState<{ how: Out; list: Pick[] } | null>(null); // 📤 다운로드 · 공유 창
+  const sendOut = async (how: Out) => {
+    const list = picks.filter((p) => ids.has(p.id));
+    if (list.length && (await askSampleOnce(list.filter((p) => p.origin).length, how === "share"))) setOut({ how, list }); // 🎁 예시 자료는 한 번 알려요
+  };
 
   useEffect(() => {
     if (from.current !== path) stop();
@@ -279,7 +296,7 @@ function SelectBar() {
   const btn = "on-dark flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-sm hover:bg-white/15 max-sm:h-12 max-sm:min-w-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:text-base sm:px-3 [&_svg]:text-[#D5D9DE]"; // 아이콘 색은 사용자 표 (D157)
 
   return (
-    <div data-toast className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[calc(100%-1rem)] max-w-xl flex-col gap-2">
+    <div data-toast data-select-bar className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[calc(100%-1rem)] max-w-xl flex-col gap-2">
       {/* 창 바깥을 누르면 이동 · 복사만 취소해요. 고른 자료는 그대로 (사용자, D145) */}
       {n > 0 && mode && (
         <div
@@ -356,9 +373,9 @@ function SelectBar() {
           </button>
         </div>
       ) : (
-      <div role="toolbar" aria-label="고른 자료 정리" className={`relative flex items-center gap-0.5 rounded-2xl ${BAR} p-1.5 pl-3 text-white shadow-lg`}>
+      <div role="toolbar" aria-label="고른 자료 정리" className={`relative flex items-center gap-0.5 rounded-2xl ${BAR} p-1.5 pl-3 text-white shadow-lg max-sm:justify-between max-sm:gap-0 max-sm:pl-1.5`}>
         {/* 폰에서 버튼이 7개면 개수 자리가 없어요 → 막대 위 작은 이름표로 (D271) */}
-        <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums ${docs.length ? "max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[80%] max-sm:flex-none max-sm:rounded-full max-sm:bg-inverse max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white" : ""}`}>
+        <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[70%] max-sm:flex-none max-sm:rounded-full max-sm:bg-inverse max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white`}>
           {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
         </span>
         {docs.length > 0 && (
@@ -366,11 +383,12 @@ function SelectBar() {
             <Icon name="read" /> 문서 보기
           </button>
         )}
-        {docFiles.length > 0 && (
-          <button type="button" disabled={busy} aria-busy={busy} {...hover("down")} onClick={() => docFiles.forEach((p, i) => setTimeout(() => downloadFile(p), i * 300))} className={btn}>
-            <Icon name="down" /> 내려받기
-          </button>
-        )}
+        <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} {...hover("down")} onClick={() => void sendOut("down")} className={btn}>
+          <Icon name="download" /> 다운로드
+        </button>
+        <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} {...hover("share")} onClick={() => void sendOut("share")} className={btn}>
+          <Icon name="share" /> 공유
+        </button>
         {(
           [
             ["move", "이동"],
@@ -389,11 +407,12 @@ function SelectBar() {
         <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} aria-busy={busy} {...hover("trash")} onClick={() => void remove()} className={btn}>
           <Icon name="trash" /> 삭제
         </button>
-        <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>
+        <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={`${btn} max-sm:absolute max-sm:-top-[52px] max-sm:right-0 max-sm:h-11 max-sm:w-11 max-sm:rounded-full max-sm:bg-gray-700 max-sm:shadow-lg`}>
           ✕
         </button>
       </div>
       )}
+      {out && <SendOut picks={out.list} out={out.how} onClose={() => setOut(null)} onDone={() => { setOut(null); stop(); }} />}
     </div>
   );
 }

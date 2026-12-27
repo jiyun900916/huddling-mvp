@@ -11,6 +11,7 @@ import { colorOf } from "./Schedule";
 import { ToolArrow } from "./ToolSelect";
 import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
 import { StateIcon, StateMenu, stateColor, stateName, statePill, stateTextColor } from "./WorkState";
+import { BTN_TEXT_SM, chip } from "./ui";
 import { RANK_ORDER, dueLabel, isNoDue, isOver, rankAt, rankOf, spanName, spanOf, stateOf, stepSpan, withState, type Idea, type Row, type RowSource, type Span } from "@/lib/todos";
 import { WORK_STATES, type DayCheck, type Pick, type PlanTask, type TodoRank, type TodoState } from "@/lib/types";
 
@@ -356,6 +357,8 @@ export function TodoBoard({
   const range = spanOf(span, at);
   const inSpan = range ? all.filter((r) => r.day >= range.start && r.day <= range.end) : all;
   const late = range ? all.filter((r) => !isOver(r.item) && !isNoDue(r) && r.day < today && r.day < range.start).length : 0;
+  // 필터 버튼 숫자 = 눌렀을 때 나오는 개수. 다른 줄에서 고른 것도 함께 세요 (2026-12-27 사용자)
+  const countOf = (state: TodoState | null, q: Quick | null) => inSpan.filter((r) => (!state || stateOf(r.item) === state) && (!q || QUICKS[q][1](r, today))).length;
   // 끝난 것은 아래로, 그다음 우선순위, 그다음 날짜
   const sorted = inSpan
     .filter((r) => !only || stateOf(r.item) === only)
@@ -398,8 +401,6 @@ export function TodoBoard({
     };
   }, [fresh, focus]);
 
-  const chip = (on: boolean) =>
-    `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs ring-1 ring-inset ${on ? "bg-selected font-medium text-selected ring-selected" : "text-secondary ring-default hover:ring-strong"}`;
   const tab = (on: boolean) => `h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm ${on ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`;
   const field = "h-9 rounded-lg border border-control bg-white px-2 text-sm outline-none focus:border-strong";
   const go = (to: string) => {
@@ -453,17 +454,17 @@ export function TodoBoard({
           {inSpan.length > 0 && <Progress list={inSpan.map((r) => r.item)} wide />}
         </div>
         <div role="group" aria-label="진행 상황으로 골라 보기" className="flex flex-wrap gap-1.5">
-          <button type="button" aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>모두 {inSpan.length}</button>
+          <button type="button" aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>모두 {countOf(null, quick)}</button>
           {WORK_STATES.filter(([k]) => BASE.includes(k) || only === k || inSpan.some((r) => stateOf(r.item) === k)).map(([k, name]) => (
             <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)} className={chip(only === k)}>
-              <StateIcon state={k} /> <span style={only === k ? undefined : { color: stateTextColor(k) }}>{name}</span> {inSpan.filter((r) => stateOf(r.item) === k).length}
+              <StateIcon state={k} /> <span style={only === k ? undefined : { color: stateTextColor(k) }}>{name}</span> {countOf(k, quick)}
             </button>
           ))}
         </div>
         <div role="group" aria-label="빠르게 보기" className="flex flex-wrap items-center gap-1.5 border-t border-subtle pt-2.5">
           <span className="mr-0.5 text-xs text-tertiary">빠르게 보기</span>
           {(Object.keys(QUICKS) as Quick[]).map((k) => {
-            const n = inSpan.filter((r) => QUICKS[k][1](r, today)).length;
+            const n = countOf(only, k);
             return (
               <button key={k} type="button" aria-pressed={quick === k} onClick={() => setQuick(quick === k ? null : k)} className={`${chip(quick === k)} ${!n && quick !== k ? "opacity-50" : ""} ${k === "late" && n && quick !== k ? "text-rose-600" : ""}`}>
                 {QUICKS[k][0]} {n}
@@ -471,12 +472,19 @@ export function TodoBoard({
             );
           })}
         </div>
+        {only && quick && (
+          <div className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
+            <span role="status">{WORK_STATES.find(([k]) => k === only)?.[1]} + {QUICKS[quick][0]} {sorted.length}개</span>
+            <button type="button" onClick={() => { setOnly(null); setQuick(null); }} className={`${BTN_TEXT_SM} pointer-coarse:min-h-11`}>전체 보기</button>
+          </div>
+        )}
         {late > 0 && (
           <button
             type="button"
             onClick={() => {
               setSpan("all");
               setOnly(null);
+              setQuick(null);
               setBy("day");
             }}
             className="w-fit text-left text-xs text-rose-600 hover:underline"

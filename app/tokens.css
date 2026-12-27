@@ -43,27 +43,27 @@
   --color-silver-700: #626B78; /* 비활성 전용: 글자, 아이콘 */
 
   /* @상태 색 */
-  --color-state-todo: #405477; /* 시작 전 */
+  --color-state-todo: #3F66B0; /* 시작 전 */
   --color-state-todo-bg: #EEF4FF;
-  --color-state-doing: #104FCE; /* 진행 중 */
+  --color-state-doing: #1A5FE0; /* 진행 중 */
   --color-state-doing-bg: #E7F2FF;
-  --color-state-hold: #805000; /* 보류 · 피드백 대기 */
+  --color-state-hold: #9A5B00; /* 보류 · 피드백 대기 */
   --color-state-hold-bg: #FFF4BE;
-  --color-state-done: #00664D; /* 완료 */
+  --color-state-done: #007A55; /* 완료 */
   --color-state-done-bg: #DCFFF1;
-  --color-state-fix: #AA3700; /* 수정 필요 */
+  --color-state-fix: #BE3F0A; /* 수정 필요 */
   --color-state-fix-bg: #FFEDE1;
-  --color-state-part: #6531BE; /* 미완성 */
+  --color-state-part: #7438E0; /* 미완성 */
   --color-state-part-bg: #F4EBFF;
-  --color-state-urgent: #B51042; /* 긴급 */
+  --color-state-urgent: #CC1148; /* 긴급 */
   --color-state-urgent-bg: #FFE8F0;
   --color-state-excluded: #515564; /* 제외 · 미완성 마무리 */
   --color-state-excluded-bg: #F3F4F7;
-  --color-state-fixing: #8A1FA8; /* [파생] 수정 중 */
+  --color-state-fixing: #A21CC9; /* [파생] 수정 중 */
   --color-state-fixing-bg: #FBEAFF;
-  --color-state-wrap: #00637A; /* [파생] 마무리 중 */
+  --color-state-wrap: #007596; /* [파생] 마무리 중 */
   --color-state-wrap-bg: #DDF7FF;
-  --color-state-review: #A81C6B; /* [파생] 검토 중 */
+  --color-state-review: #C41C7C; /* [파생] 검토 중 */
   --color-state-review-bg: #FFE9F5;
 
   /* @의미 색 · 글자 */
@@ -92,6 +92,8 @@
   --background-color-disabled: var(--color-silver-100); /* 사용할 수 없는 것. 다른 곳에는 쓰지 않아요 */
   --background-color-readonly: var(--color-gray-50); /* 읽기 전용 칸 */
   --background-color-selected: var(--color-blue-100); /* 고른 것 */
+  --background-color-chip-on: var(--color-state-doing-bg); /* 고른 칩. 진행 중 바탕과 같은 옅은 하늘색. 넓은 선택 바탕(selected)보다 옅어요 */
+  --background-color-chip-hover: var(--color-blue-50); /* 칩에 올렸을 때. 회색 대신 맑은 하늘빛 */
   --background-color-selected-strong: var(--color-blue-600); /* 켜진 스위치, 오늘, 진행 막대처럼 작은 것 */
   --background-color-action: var(--color-navy-900); /* 핵심 버튼 */
   --background-color-action-hover: var(--color-navy-700); /* 핵심 버튼 올림 */
@@ -110,6 +112,7 @@
   --border-color-strong: var(--color-gray-900); /* 쓰는 중인 입력칸 */
   --border-color-disabled: var(--color-silver-200); /* 사용할 수 없는 것 */
   --border-color-readonly: var(--color-gray-300); /* 읽기 전용 칸 */
+  --border-color-hover: var(--color-blue-400); /* 누를 수 있는 카드에 마우스를 올렸을 때 */
   --border-color-selected: var(--color-blue-600); /* 고른 것 */
   --border-color-error: var(--color-state-urgent); /* 오류 입력칸 */
   --ring-color-subtle: var(--color-gray-200);
@@ -160,12 +163,16 @@
 
 
   /* @움직임 */
-  --default-transition-duration: 120ms; /* 올렸을 때 */
+  --ease-soft: cubic-bezier(0.3, 0.1, 0.2, 1); /* 모든 움직임의 결: 살며시 출발해 스르륵 멈춰요 */
+  --ease-out: var(--ease-soft); /* 나타날 때도 같은 결 */
+  --default-transition-timing-function: var(--ease-soft); /* 따로 안 적은 움직임 */
+  --default-transition-duration: 160ms; /* 올렸을 때 */
   --motion-press: 150ms; /* 버튼 반응, 말풍선 */
-  --motion-menu: 180ms; /* 드롭다운 */
-  --motion-fold: 200ms; /* 펼치기, 접기 */
-  --motion-dialog: 220ms; /* 창 */
-  --motion-panel: 250ms; /* 옆 패널, 아래 시트 */
+  --motion-menu: 200ms; /* 드롭다운 */
+  --motion-fold: 260ms; /* 펼치기, 접기 */
+  --motion-dialog: 300ms; /* 창 */
+  --motion-panel: 320ms; /* 옆 패널, 아래 시트 */
+  --motion-show: 600ms; /* 사진, 설명이 바뀌어 나타날 때 */
 }
 
 /* 폰에서 큰 제목은 작아져요 */

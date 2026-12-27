@@ -13,7 +13,9 @@ import { BTN_SUB_SM, BTN_TEXT_SM, CAPTION, POPOVER } from "./ui";
 import { centerCrop, cropStyle } from "@/lib/crop";
 import { colorName } from "@/lib/colorNames";
 import { recolor } from "@/lib/recolor";
-import { colorIn, findColor, labOfHex, pixelAt, shotOf, toBoardAt, toImage, type Found, type Photo, type Shot } from "@/lib/spotColor";
+import { moodKey } from "@/lib/mood";
+import { moodBlob } from "./useMood";
+import { colorIn, findColor, labOfHex, pixelAt, shotOf, shotOfBlob, toBoardAt, toImage, type Found, type Photo, type Shot } from "@/lib/spotColor";
 import type { ColorSpot, StyleItem } from "@/lib/types";
 
 const SHOW_MS = 2200;
@@ -37,10 +39,14 @@ export function BoardDropper({ canvas, scale, photos, nameOf }: { canvas: React.
       const r = canvas.current?.getBoundingClientRect();
       const at = photo && r ? toImage(photo, (x - r.left) / scale, (y - r.top) / scale) : null;
       if (photo && at) {
-        const k = photo.pick.id;
+        const { mood } = photo.it;
+        const k = mood ? `${photo.pick.id} ${moodKey(mood)}` : photo.pick.id;
         const s = shots.current.get(k);
         if (s === undefined) {
-          void shotOf(photo.pick).then((v) => {
+          shots.current.set(k, null); // 읽는 동안 한 번만
+          // 분위기를 바꾼 사진은 지금 보이는 색을 읽어요
+          const blob = photo.pick.thumb ?? photo.pick.image;
+          void (mood && blob ? moodBlob(blob, mood).then((p) => shotOfBlob(p?.blob ?? blob), () => null) : shotOf(photo.pick)).then((v) => {
             shots.current.set(k, v);
             src.current?.ready?.();
           });
@@ -49,7 +55,7 @@ export function BoardDropper({ canvas, scale, photos, nameOf }: { canvas: React.
         if (s)
           return {
             hex: pixelAt(s, at[0], at[1]),
-            spot: { pickId: k, x: at[0], y: at[1], r: R_MIN },
+            ...(mood ? { from: nameOf(photo) } : { spot: { pickId: k, x: at[0], y: at[1], r: R_MIN } }), // 바꾼 색은 원본에 없어서 출처로 남기지 않아요
           };
       }
       const hex = colorUnder(x, y);

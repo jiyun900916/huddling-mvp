@@ -249,7 +249,7 @@ function Bundle({ onOpen, ...data }: ShelfData & { onOpen: (id: string) => void 
           <>
             <PinButton drawer={drawer} />
             {/* 거르기(▽)는 이름 줄 끝에, 마우스를 올렸을 때만 (폰 · 거르는 중엔 늘) */}
-            <span className={`absolute right-0 top-1/2 flex h-6 -translate-y-1/2 items-center bg-white pl-1 ${stage === "all" ? "opacity-0 transition-opacity group-hover/head:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100" : ""}`}>
+            <span className={`absolute right-0 top-1/2 flex h-6 -translate-y-1/2 items-center bg-page pl-1 ${stage === "all" ? "opacity-0 transition-opacity group-hover/head:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100" : ""}`}>
               <StageFilter {...data} />
             </span>
           </>
@@ -308,7 +308,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
       role="menu"
       aria-label="묶음 메뉴"
       style={shift ? { transform: `translateX(${shift}px)` } : undefined}
-      className="absolute right-2 top-11 z-30 w-60 max-w-[calc(100vw-1rem)] rounded-menu border border-default bg-surface p-1 shadow-md"
+      className="absolute right-2 top-11 z-30 w-60 max-w-[calc(100vw-1rem)] rounded-menu border border-default bg-surface p-1 shadow-md max-lg:after:pointer-events-none max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-24 max-lg:after:content-['']"
     >
       {/* 폰: 마우스 올림 대신 여기 맨 위에 */}
       <div className="border-b border-subtle px-3 pb-2 pt-1.5 text-xs leading-relaxed text-secondary [@media(hover:hover)]:hidden">

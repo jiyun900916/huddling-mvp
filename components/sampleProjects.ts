@@ -84,10 +84,13 @@ const MORU: SampleSpec = {
     { key: "print", name: "인쇄 교정", color: "#b8c9e8", plan: [7, 12], actual: null },
   ],
   days: {
+    // 대문 예시 검색어(오렌지 · 견적서 · 크라프트 …)가 일정에서도 찾아지게 (2026-12-27 사용자)
+    [-14]: [["견적서 확인하고 일정 맞추기", true, { task: "survey" }]],
     [-12]: [["매장 사진 · 소재 정리해서 공유", true, { task: "survey" }]],
     [-7]: [["로고 A · B안 운영팀에 보내기", true, { task: "logo", rank: "high" }]],
     [-2]: [["시안 회의 — B안 해 + 세리프 채택", true, { task: "logo" }]],
-    [-1]: [["해 폭 120으로 줄인 수정본 공유", true, { task: "logo" }]],
+    [-3]: [["크라프트 파우치를 밤색으로 바꿔 보기", true, { task: "label" }]],
+    [-1]: [["오렌지 해 폭 120으로 줄인 수정본 공유", true, { task: "logo" }]],
     0: [
       ["파우치 밤색 배색 확정", false, { task: "label", state: "fixing", rank: "high" }],
       ["블렌드 딥그린 · 디카페인 크림 라벨 맞추기", false, { task: "label" }],
@@ -129,7 +132,7 @@ const MORU: SampleSpec = {
     { f: "d2.pdf", name: "MORU_수정본검수표.pdf", memo: "수정본 검수표, 라벨 실물 확인 남음", d: 0 },
   ],
   system: {
-    colors: [["#19382C", "딥그린 · 로고 · 컵"], ["#4D2C21", "밤색 · 원두 파우치"], ["#E56926", "선셋 · 해 심볼"], ["#FAF1DD", "크림 · 글자 · 라벨"]],
+    colors: [["#19382C", "딥그린 · 로고 · 컵"], ["#4D2C21", "밤색 · 원두 파우치"], ["#E56926", "오렌지 · 해 심볼"], ["#FAF1DD", "크림 · 글자 · 라벨"]],
     title: ["playfair", "MORU", 500],
     body: ["notoSans", "본문 · 가격 Noto Sans KR"],
     rules: ["해 폭은 900px 기준 120px", "대표 로고 · 컵은 딥그린, 파우치는 밤색", "블렌드는 딥그린, 디카페인은 크림 라벨", "300 g 표기는 접착선에 걸리지 않게"],
@@ -345,6 +348,7 @@ const YEOBAEK: SampleSpec = {
   name: "예시 · 여백 매거진",
   label: "여백 매거진",
   field: "편집",
+  card: "card.webp", // 표지에는 사방 여백이 있어 카드에서 작아 보여요. 사진 부분만 (2026-12-27)
   basic: false,
   status: "done",
   period: [-28, -8],

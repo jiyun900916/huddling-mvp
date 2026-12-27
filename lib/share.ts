@@ -18,7 +18,7 @@ export type ShareResult =
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 
 /** 파일 이름: 원래 이름 → 메모 → "리픽 자료" (쓸 수 없는 글자는 빼요) */
-function nameOf(p: Pick, blob: Blob): string {
+export function nameOf(p: Pick, blob: Blob): string {
   if (p.kind === "file" && p.fileName) return p.fileName;
   const base = (p.memo || p.title || "리픽 자료").replace(/[\\/:*?"<>|\n\r]+/g, " ").trim().slice(0, 40) || "리픽 자료";
   return `${base}.${EXT[blob.type] ?? "png"}`;
@@ -53,7 +53,7 @@ async function asPng(blob: Blob): Promise<Blob> {
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("png"))), "image/png"));
 }
 
-function download(blob: Blob, name: string) {
+export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

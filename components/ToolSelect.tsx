@@ -70,7 +70,7 @@ export default function ToolSelect<T extends string>({ name, label = name, value
   }, [held]);
   return (
     // overflow-hidden: 사파리에서 select 속 글자가 삐져나와 옆 버튼까지 누르는 영역이 되는 것을 막아요
-    <label ref={ref} onPointerDown={() => iconOnly && !disabled && setHeld(true)} onBlur={() => setHeld(false)} title={iconOnly ? undefined : `${name}: ${now}`} className={`relative flex items-center overflow-hidden ${iconOnly ? "" : "gap-1.5"} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-strong ${className}`}>
+    <label ref={ref} onPointerDown={() => iconOnly && !disabled && setHeld(true)} onBlur={() => setHeld(false)} title={iconOnly ? undefined : `${name}: ${now}`} className={`relative flex items-center overflow-hidden ${iconOnly ? "" : "gap-1.5"} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus ${className}`}>
       {changed && mark ? (
         <span aria-hidden data-mark className="flex h-4 w-4 shrink-0 items-center justify-center leading-none">
           <Icon name={mark} />

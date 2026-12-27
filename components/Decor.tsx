@@ -401,7 +401,7 @@ export function TextBar({
                   aria-pressed={item.linkColor === null}
                   title="글 색 그대로"
                   onClick={() => onLinkLook({ linkColor: null })}
-                  className={`h-6 rounded-md px-1.5 text-xs ring-1 pointer-coarse:h-11 ${item.linkColor === null ? "bg-selected text-selected ring-selected" : "text-secondary ring-subtle hover:bg-hover"}`}
+                  className={`h-6 rounded-md px-1.5 text-xs ring-1 pointer-coarse:h-11 ${item.linkColor === null ? "bg-selected font-semibold text-selected ring-transparent" : "text-secondary ring-subtle hover:bg-hover"}`}
                 >
                   글 색 그대로
                 </button>

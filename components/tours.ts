@@ -7,6 +7,8 @@ export type TourStep = {
   t: RegExp;
   title: string;
   sub?: string;
+  /** 말풍선 말 (없으면 하는 일에 맞춰 "여기를 눌러보세요" 등) */
+  word?: string;
   type?: RegExp;
   /** 찾은 것 모두를 한꺼번에 밝게 (아무거나 눌러도 돼요) */
   all?: boolean;
@@ -32,12 +34,16 @@ export type Tour = {
   id: string;
   cat: TourCat;
   name: string;
+  /** 이 연습으로 할 수 있게 되는 일 (첫 단계에 한 줄로 보여요) */
+  why: string;
   /** 처음부터 보이는 기본 연습 */
   basic?: boolean;
   /** 어디서 시작하나요: 홈 · 모루 커피 예시 모아 보기 · 모루 커피 예시 보드 */
   start: "home" | "drawer" | "board";
   /** 모루 커피 말고 더 필요한 예시 */
   needs?: "objet";
+  /** 홈의 프로젝트 목록에서 하는 연습 (처음 온 사람에게도 목록을 보여 줘요) */
+  list?: boolean;
   steps: TourStep[];
   done: { title: string; sub: string };
 };
@@ -51,7 +57,7 @@ export const TOUR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   {
     id: "sort",
     label: "자료 정리",
-    ids: ["sort-memo", "sort-copy", "stage-kind"],
+    ids: ["sort-memo", "sort-copy", "sort-out", "stage-kind"],
   },
   {
     id: "project",
@@ -61,7 +67,7 @@ export const TOUR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   {
     id: "board",
     label: "보드 활용",
-    ids: ["board-tidy", "board-image", "board-overview"],
+    ids: ["board-tidy", "board-more", "board-mood", "board-image", "board-overview"],
   },
 ];
 /** 연습을 시작하기 전 목록 자리 (참고 M4 · 개발 시 반영할 동작): 끝내거나 건너뛰면 그 자리로 돌아와요 */
@@ -104,7 +110,7 @@ export const TOUR_CATS: { cat: TourCat; label: string }[] = [
 ];
 
 const EDIT = /^(편집하기|옮기기 · 꾸미기)$/;
-const ADD = /^＋ 추가하기$/;
+const ADD = /^＋ (추가하기|자료 추가)$/; // 폰 · PC 단추 이름이 달라요
 const OBJET = /^예시 · 오브제 리빙 스토어\s*\d*\s*✓?$/;
 /** 크게 보기 창 닫기 (D199부터 ✕ 그림만, 이름표 '닫기') */
 const CLOSE = /^닫기( ✕)?$/;
@@ -112,13 +118,13 @@ const BACKUP = /^(프로젝트\s*)?백업$/;
 const RADIO = "[role=menuitemradio]";
 const MORU_MENU = /^예시 · 모루 커피 리뉴얼 묶음 메뉴$/;
 const MORU_CARD = /^예시 · 모루 커피 리뉴얼 프로젝트 열기$/;
-const SAVE = /^(저장|그래도 새로 담기)$/;
 
 export const TOURS: Tour[] = [
   {
     id: "find-word",
     cat: "find",
     name: "키워드로 자료 찾기",
+    why: "메모나 문서 속 낱말 하나로 자료를 찾아요.",
     basic: true,
     start: "home",
     steps: [
@@ -149,6 +155,7 @@ export const TOURS: Tour[] = [
     id: "find-chosung",
     cat: "find",
     name: "초성으로 자료 찾기",
+    why: "정확한 말이 생각나지 않을 때, 첫 자음만으로 찾아요.",
     start: "home",
     steps: [
       {
@@ -167,7 +174,7 @@ export const TOURS: Tour[] = [
         title: "찾은 캡처를 눌러 보세요",
         sub: "정확한 말이 기억나지 않아도 돼요.",
       },
-      { t: CLOSE, title: "닫기를 눌러요" },
+      { t: CLOSE, title: "닫기를 눌러요", sub: "찾은 목록으로 돌아가요." },
     ],
     done: {
       title: "초성으로도 찾았어요!",
@@ -178,31 +185,35 @@ export const TOURS: Tour[] = [
     id: "add-link",
     cat: "add",
     name: "링크·캡처 붙여넣기",
+    why: "참고한 웹페이지와 캡처를 프로젝트 한곳에 모아요.",
     basic: true,
     start: "drawer",
     steps: [
       {
         t: ADD,
-        title: "＋ 추가하기를 눌러요",
+        title: "＋ 자료 추가를 눌러요",
+        touch: { title: "＋ 추가하기를 눌러요" },
         sub: "사진 · 문서 · 링크를 넣는 곳이에요.",
       },
-      { t: /^링크 붙여넣기$/, title: "링크 붙여넣기를 골라요" },
       {
-        // 링크 칸과 [담기]를 함께 비춰요. 담으면 저장 창이 떠서 4/4로 (1-1 · 1-2)
-        t: /^(링크 붙여 넣기 또는 적기|담기)$/,
-        sel: "[data-paste-hand] *",
-        all: true,
-        grow: SAVE,
-        // 복사해 둔 링크를 바로 읽어서 저장 창이 벌써 떴으면 넘어가요
-        skip: { t: SAVE },
+        // PC · 폰 모두 [자료 추가] 창의 링크 탭
+        t: /^링크$/,
+        sel: "[role=dialog] [role=tab]",
+        title: "링크를 골라요",
+        sub: "참고한 웹페이지를 자료로 담아요.",
+      },
+      {
+        t: /^링크 주소$/,
+        type: /\S\.\S/,
         fill: "https://www.behance.net",
-        title: "복사한 링크를 붙여 넣고 담기를 눌러요",
+        title: "복사한 링크를 붙여 넣어요",
+        word: "여기에 넣어보세요",
         sub: "없으면 아래 [예시 링크 넣기]를 눌러 봐요.",
       },
       {
-        t: SAVE,
-        title: "저장을 눌러요",
-        sub: "이미 담은 링크면 그래도 새로 담기를 눌러요.",
+        t: /^프로젝트에 저장$/,
+        title: "프로젝트에 저장을 눌러요",
+        sub: "메모는 나중에 남겨도 돼요.",
       },
     ],
     done: {
@@ -214,23 +225,24 @@ export const TOURS: Tour[] = [
     id: "add-bring",
     cat: "add",
     name: "다른 프로젝트에서 자료 가져오기",
+    why: "예전 프로젝트의 자료를 다시 써요. 새로 담지 않아도 돼요.",
     start: "drawer",
     needs: "objet",
     steps: [
-      { t: ADD, title: "＋ 추가하기를 눌러요" },
+      { t: ADD, title: "＋ 자료 추가를 눌러요", touch: { title: "＋ 추가하기를 눌러요" }, sub: "사진 · 문서 · 링크를 넣는 곳이에요." },
       {
         t: /^다른 프로젝트에서 가져오기$/,
         title: "다른 프로젝트에서 가져오기를 골라요",
         sub: "다른 프로젝트에 담아 둔 자료를 불러와요.",
       },
       // 가져올 프로젝트가 하나뿐이면 이미 펼쳐져 있어요 → 건너뛰어요 (D239)
-      { t: OBJET, sel: "[role=checkbox]", skip: { t: OBJET, sel: "[aria-checked=true]" }, title: "오브제 예시를 펼쳐요" },
+      { t: OBJET, sel: "[role=checkbox]", skip: { t: OBJET, sel: "[aria-checked=true]" }, title: "오브제 예시를 펼쳐요", sub: "그 프로젝트에 담긴 자료가 보여요." },
       {
         t: /^(?!.*모두).+ 선택$/,
         title: "가져올 자료를 하나 골라요",
         sub: "여러 개를 한 번에 골라도 돼요.",
       },
-      { t: /^\d+개 담기$/, title: "담기를 눌러요" },
+      { t: /^\d+개 담기$/, title: "담기를 눌러요", sub: "이 프로젝트에서도 쓸 수 있게 돼요." },
     ],
     done: {
       title: "다른 프로젝트 자료를 가져왔어요!",
@@ -241,10 +253,11 @@ export const TOURS: Tour[] = [
     id: "sort-memo",
     cat: "sort",
     name: "자료에 메모 남기기",
+    why: "왜 담았는지 한 줄 남겨서, 나중에 그 말로 찾아요.",
     basic: true,
     start: "drawer",
     steps: [
-      { t: /^캡처 크게 보기/, title: "캡처 하나를 눌러 크게 봐요" },
+      { t: /^캡처 크게 보기/, title: "캡처 하나를 눌러 크게 봐요", sub: "크게 보면서 메모를 남길 수 있어요." },
       {
         t: /^(메모 남기기|메모 수정|수정)$/,
         title: "메모 남기기를 눌러요",
@@ -256,8 +269,8 @@ export const TOURS: Tour[] = [
         title: "기억할 말을 한 줄 써요",
         sub: "‘따뜻한 색’처럼 나중에 찾을 말이 좋아요.",
       },
-      { t: /^저장$/, title: "저장을 눌러요" },
-      { t: CLOSE, title: "닫기를 눌러요" },
+      { t: /^저장$/, title: "저장을 눌러요", sub: "이제 이 말로 찾을 수 있어요." },
+      { t: CLOSE, title: "닫기를 눌러요", sub: "자료 목록으로 돌아가요." },
     ],
     done: {
       title: "메모를 남겼어요!",
@@ -268,7 +281,9 @@ export const TOURS: Tour[] = [
     id: "sort-pin",
     cat: "sort",
     name: "프로젝트 상단에 고정하기",
+    why: "자주 여는 프로젝트를 맨 위에 두고 바로 열어요.",
     start: "home",
+    list: true,
     steps: [
       {
         t: /^예시 · 모루 커피 리뉴얼 맨 위에 고정$/,
@@ -290,6 +305,7 @@ export const TOURS: Tour[] = [
     id: "sort-copy",
     cat: "sort",
     name: "여러 자료 한 번에 복사하기",
+    why: "필요한 자료만 골라 다른 프로젝트에도 넣어요.",
     start: "drawer",
     needs: "objet",
     steps: [
@@ -298,7 +314,7 @@ export const TOURS: Tour[] = [
         title: "선택을 눌러요",
         sub: "여러 자료를 한 번에 정리할 수 있어요.",
       },
-      { t: /^(?!.*모두).+ 선택$/, title: "자료를 하나 골라요" },
+      { t: /^(?!.*모두).+ 선택$/, title: "자료를 하나 골라요", sub: "여러 개를 한 번에 골라도 돼요." },
       {
         t: /^복사$/,
         title: "복사를 눌러요",
@@ -316,10 +332,26 @@ export const TOURS: Tour[] = [
     },
   },
   {
+    id: "sort-out",
+    cat: "sort",
+    name: "골라서 다운로드 · 공유하기",
+    why: "필요한 자료만 골라 한 번에 받거나 보내요.",
+    start: "drawer",
+    steps: [
+      { t: /^선택$/, title: "선택을 눌러요", sub: "찾은 자료에서는 길게 눌러도 선택돼요." },
+      { t: /^(?!.*모두).+ 선택$/, title: "자료를 하나 골라요", sub: "여러 개를 골라도 돼요." },
+      { t: /^다운로드$/, title: "다운로드를 눌러요", sub: "옆의 공유는 메신저로 보낼 때 써요." },
+      { t: /^취소$/, title: "이번엔 취소를 눌러요", sub: "예시 자료라 안내가 먼저 떠요. 내 자료는 바로 받아요." },
+    ],
+    done: { title: "골라서 내보낼 수 있어요!", sub: "여러 개를 고르면 ZIP 하나로도 묶을 수 있어요." },
+  },
+  {
     id: "sort-card",
     cat: "sort",
     name: "프로젝트 표지 바꾸기",
+    why: "표지 그림만 보고 프로젝트를 알아볼 수 있어요.",
     start: "home",
+    list: true,
     steps: [
       {
         t: /^묶음 보기$/,
@@ -329,7 +361,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /썸네일 바꾸기$/,
-        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요",
+        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요", sub: "카드마다 바꿀 수 있는 것이 모여 있어요.",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -359,7 +391,9 @@ export const TOURS: Tour[] = [
     id: "sort-cover-pos",
     cat: "sort",
     name: "표지 이미지 위치 조정하기",
+    why: "표지에서 중요한 부분이 잘리지 않게 맞춰요.",
     start: "home",
+    list: true,
     steps: [
       {
         t: /^묶음 보기$/,
@@ -369,7 +403,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /^위$/,
-        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요",
+        title: "모루 커피 카드 오른쪽 위 ⋮(더보기)를 눌러요", sub: "카드마다 바꿀 수 있는 것이 모여 있어요.",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -387,7 +421,7 @@ export const TOURS: Tour[] = [
       {
         t: MORU_MENU,
         grow: /직접 끌어서 맞추기$/,
-        title: "⋮(더보기)를 한 번 더 눌러요",
+        title: "⋮(더보기)를 한 번 더 눌러요", sub: "이번엔 끌어서 맞춰 볼게요.",
         touch: {
           t: MORU_CARD,
           hold: true,
@@ -395,10 +429,11 @@ export const TOURS: Tour[] = [
           sub: "손을 떼지 말고 잠깐 기다려요.",
         },
       },
-      { t: /직접 끌어서 맞추기$/, title: "직접 끌어서 맞추기를 눌러요" },
+      { t: /직접 끌어서 맞추기$/, title: "직접 끌어서 맞추기를 눌러요", sub: "원하는 부분이 보이게 직접 정해요." },
       {
         t: /^표지 위치 맞추기/,
         title: "사진을 위아래로 끌어 봐요",
+        word: "여기를 끌어보세요",
         sub: "끄는 대로 보이는 곳이 바뀌어요.",
       },
       {
@@ -416,6 +451,7 @@ export const TOURS: Tour[] = [
     id: "stage-kind",
     cat: "stage",
     name: "자료 종류 나누기",
+    why: "참고 자료와 시안, 최종본이 섞이지 않게 나눠요.",
     basic: true,
     start: "drawer",
     steps: [
@@ -431,14 +467,14 @@ export const TOURS: Tour[] = [
           sub: "손을 떼지 말고 잠깐 기다려요.",
         },
       },
-      { t: /^자료 정보/, title: "자료 정보를 눌러요" },
+      { t: /^자료 정보/, title: "자료 정보를 눌러요", sub: "자료의 종류를 바꾸는 곳이에요." },
       {
         t: /^(레퍼런스|시안|최종본)$/,
         all: true,
         title: "종류를 골라요",
         sub: "참고한 건 레퍼런스, 확인받을 건 시안, 정한 건 최종본이에요.",
       },
-      { t: /^저장$/, title: "저장을 눌러요" },
+      { t: /^저장$/, title: "저장을 눌러요", sub: "이제 종류별로 모아 볼 수 있어요." },
       {
         t: /^최종본\d*$/,
         title: "최종본만 모아 보세요",
@@ -454,6 +490,7 @@ export const TOURS: Tour[] = [
     id: "board-tidy",
     cat: "board",
     name: "보드 자동 정리하기",
+    why: "흩어진 자료를 한 번에 줄 맞춰 놓고 비교해요.",
     basic: true,
     start: "drawer",
     steps: [
@@ -504,9 +541,61 @@ export const TOURS: Tour[] = [
     },
   },
   {
+    id: "board-more",
+    cat: "board",
+    name: "보드 여러 개로 나누기",
+    why: "시안끼리, 레퍼런스끼리 보드를 따로 만들어요.",
+    basic: true,
+    start: "board",
+    steps: [
+      { t: EDIT, title: "편집하기를 눌러요", sub: "보드를 고치고 꾸밀 수 있게 돼요.", skip: { t: /^편집 끝내기$/ } },
+      { t: /^새 보드$/, title: "＋를 눌러요", sub: "새 보드가 생겨요. 5개까지 만들 수 있어요.", skip: { t: /^새 보드$/, sel: "button[data-full]" } }, // 불러오는 중에도 잠깐 꺼져 있어서 disabled로 보면 안 돼요
+      { t: /^(?!전체 보드).+ 관리$/, sel: "[data-board-tabs] button", title: "탭의 ⋯를 눌러요", sub: "이름 · 복제 · 순서 · 지우기가 있어요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
+      { t: /^이름 바꾸기$/, sel: "[role=menuitem]", title: "이름 바꾸기를 눌러요", sub: "무엇을 모은 보드인지 적어 둬요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
+      { t: /^보드 이름$/, type: /시안 모음/, title: "‘시안 모음’이라고 써 보세요", sub: "20자까지 쓸 수 있어요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
+      { t: /^전체 보드$/, sel: "[role=tab]", title: "전체 보드로 돌아가요", sub: "탭을 누르면 보드가 바뀌어요." },
+    ],
+    done: { title: "보드를 나눴어요!", sub: "자료를 골라 [보드로 보내기]를 누르면 새 보드로 옮겨요." },
+  },
+  {
+    id: "board-mood",
+    cat: "board",
+    name: "사진 분위기 바꾸기",
+    why: "다시 찍지 않고 다른 색의 느낌을 미리 봐요.",
+    basic: true,
+    start: "board",
+    steps: [
+      { t: EDIT, title: "편집하기를 눌러요", sub: "보드를 고치고 꾸밀 수 있게 돼요.", skip: { t: /^편집 끝내기$/ } },
+      {
+        t: /^디자인 시스템$/,
+        sel: "button",
+        title: "디자인 시스템을 눌러요",
+        sub: "사진에서 색을 골라 정리해 줘요.",
+      },
+      {
+        t: /^분위기 바꾸기$/,
+        title: "분위기 바꾸기를 눌러요", sub: "사진 속 색 하나를 다른 색으로 바꿔 봐요.",
+      },
+      {
+        t: /으로 칠하기$/,
+        all: true,
+        title: "새 색을 하나 골라요", sub: "그 색이 쓰인 곳만 바뀌어 보여요.",
+      },
+      {
+        t: /^적용$/,
+        title: "적용을 눌러요", sub: "바뀐 색이 보드에 남아요. 원본은 그대로예요.",
+      },
+    ],
+    done: {
+      title: "보드 분위기를 바꿨어요!",
+      sub: "덜 바뀐 곳은 [범위 고치기]로 더하거나 빼요.",
+    },
+  },
+  {
     id: "board-image",
     cat: "board",
     name: "보드를 이미지로 저장하기",
+    why: "보드를 그림 한 장으로 만들어 다른 사람에게 보여 줘요.",
     basic: true,
     start: "board",
     steps: [
@@ -521,9 +610,10 @@ export const TOURS: Tour[] = [
         sub: "지금 화면만 담을 수도 있어요.",
       },
       {
-        t: /^(복사|이미지로 내보내기)$/,
+        t: /^(복사|이미지 저장)$/,
+        sel: "[role=dialog] button",
         all: true,
-        title: "복사나 이미지로 내보내기를 눌러요",
+        title: "복사나 이미지 저장을 눌러요",
         sub: "복사하면 메신저에 바로 붙여 넣을 수 있어요.",
       },
     ],
@@ -536,6 +626,7 @@ export const TOURS: Tour[] = [
     id: "board-overview",
     cat: "board",
     name: "보드 전체 보기와 구역 이동",
+    why: "넓은 보드에서 보고 싶은 곳으로 바로 가요.",
     start: "board",
     steps: [
       {
@@ -548,9 +639,10 @@ export const TOURS: Tour[] = [
         title: "전체 보기를 눌러요",
         sub: "놓인 자료가 한눈에 들어와요. (Shift + 1)",
       },
-      { t: /^전체 보기 · 구역 이동$/, title: "목록을 다시 열어요" },
+      { t: /^전체 보기 · 구역 이동$/, title: "목록을 다시 열어요", sub: "이번엔 구역 하나로 바로 가 볼게요." },
       {
-        t: /^◦/,
+        t: /^[⌗◦]/, // ⌗ 이름 붙은 구역 · ◦ 가까이 모인 묶음
+        sel: "[role=menuitem]",
         all: true,
         title: "가고 싶은 구역을 눌러요",
         sub: "그 구역으로 바로 옮겨 가요.",
@@ -565,6 +657,7 @@ export const TOURS: Tour[] = [
     id: "plan-todo",
     cat: "plan",
     name: "할 일 만들고 상태 변경하기",
+    why: "할 일을 적고, 어디까지 했는지 한눈에 봐요.",
     basic: true,
     start: "drawer",
     steps: [
@@ -579,7 +672,7 @@ export const TOURS: Tour[] = [
         title: "할 일을 쓰고 Enter를 눌러요",
         sub: "고른 날짜에 할 일이 생겨요.",
       },
-      { t: /진행 상황: 시작 전$/, title: "할 일 옆 상태를 눌러요" },
+      { t: /진행 상황: 시작 전$/, title: "할 일 옆 상태를 눌러요", sub: "어디까지 했는지 표시하는 곳이에요." },
       {
         t: /^진행 중$/,
         sel: RADIO,
@@ -601,9 +694,10 @@ export const TOURS: Tour[] = [
     id: "plan-state",
     cat: "plan",
     name: "프로젝트 상태 변경하기",
+    why: "프로젝트가 어디까지 왔는지 표시해 둬요.",
     start: "drawer",
     steps: [
-      { t: /^진행 상태: /, title: "이름 옆 진행 상태를 눌러요" },
+      { t: /^진행 상태: /, title: "이름 옆 진행 상태를 눌러요", sub: "지금 단계를 바꾸는 곳이에요." },
       {
         t: /^(진행 중|검토 중|피드백 대기)$/,
         sel: RADIO,
@@ -621,6 +715,7 @@ export const TOURS: Tour[] = [
     id: "keep-backup",
     cat: "keep",
     name: "프로젝트 백업",
+    why: "브라우저 기록이 지워져도 자료를 되살릴 수 있게 해요.",
     basic: true,
     start: "home",
     steps: [
@@ -644,17 +739,18 @@ export const TOURS: Tour[] = [
     id: "keep-one",
     cat: "keep",
     name: "프로젝트 하나만 파일로 받기",
+    why: "프로젝트 하나만 파일로 만들어 옮기거나 보관해요.",
     start: "home",
     steps: [
-      { t: BACKUP, title: "프로젝트 백업을 눌러요" },
+      { t: BACKUP, title: "프로젝트 백업을 눌러요", sub: "자료를 파일로 받아 두는 곳이에요." },
       {
         t: /^프로젝트 선택해서 백업$/,
-        title: "프로젝트 선택해서 백업을 골라요",
+        title: "프로젝트 선택해서 백업을 골라요", sub: "필요한 프로젝트만 파일에 담아요.",
       },
       {
         t: /^예시 · 모루 커피 리뉴얼\d+$/,
         sel: "label",
-        title: "모루 커피 예시를 골라요",
+        title: "모루 커피 예시를 골라요", sub: "여러 개를 골라도 돼요.",
       },
       {
         t: /^\d+개 백업$/,
@@ -671,6 +767,7 @@ export const TOURS: Tour[] = [
     id: "keep-restore",
     cat: "keep",
     name: "백업 불러오기",
+    why: "받아 둔 파일로 자료를 다시 불러와요.",
     start: "home",
     steps: [
       {

@@ -55,6 +55,8 @@ export const FEATURES: Feature[] = [
   { id: "find-doc", area: "find", name: "문서 속 글자로 찾기", line: "PDF · 엑셀 안까지", d: "S37" },
   { id: "find-why", area: "find", name: "왜 걸렸는지", line: "찾은 이유를 보여 줘요", d: "D206" },
   { id: "find-tabs", area: "find", name: "결과 좁히기", line: "자료 · 할 일 · 프로젝트 탭", d: "D244" },
+  { id: "find-recent", area: "find", name: "최근 · 추천 검색어", line: "검색창을 누르면 펼쳐져요", isNew: true, d: "D338" },
+  { id: "find-pick", area: "find", name: "골라서 받기 · 보내기", line: "길게 눌러 선택해요", tour: "sort-out", isNew: true, d: "D338" },
 
   // ── 정리 ──
   { id: "sort-kind", area: "sort", name: "종류 나누기", line: "레퍼런스 · 시안 · 최종본 · 문서", tour: "stage-kind", d: "S26b", steps: ["프로젝트 [자료] 탭을 열어요", "자료 [⋮]에서 종류를 골라요", "위 탭으로 종류별로 모아 봐요"] },
@@ -131,6 +133,7 @@ export const FEATURES: Feature[] = [
   { id: "board-line", area: "board", name: "연결선", line: "옮겨도 따라와요", keys: "L", d: "S25h · D147" },
   { id: "board-color", area: "board", name: "색 만들기", line: "색상환 · 스포이드 · HEX", d: "S39 · D336" },
   { id: "board-source", area: "board", name: "색 출처 · 색 뽑기", line: "색이 나온 사진 자리 보기 · 옮기기", d: "D336" },
+  { id: "board-mood", area: "board", name: "분위기 바꾸기", line: "사진 속 색 하나를 바꿔 봐요", tour: "board-mood", isNew: true, d: "D340" },
   { id: "board-palette", area: "board", name: "내 팔레트", line: "6색 × 5세트 · 이름까지", d: "S39 · S40" },
   { id: "board-alpha", area: "board", name: "불투명도 · 색 없음", line: "색 고르는 모든 곳에서", d: "S52" },
   { id: "board-bg", area: "board", name: "보드 배경", line: "배경색 · 도트 켜고 끄기", d: "S54 · S57" },
@@ -139,6 +142,8 @@ export const FEATURES: Feature[] = [
   { id: "board-system", area: "board", name: "디자인 시스템 틀", line: "색 · 글꼴 · 규칙 · 이미지", d: "D169" },
   { id: "board-style", area: "board", name: "스타일 추출", line: "고른 것에서 색 · 글꼴 뽑기", d: "D170" },
   { id: "board-export", area: "board", name: "이미지로 내보내기", line: "PNG 한 장으로", tour: "board-image", d: "S32 · D95" },
+  { id: "board-more", area: "board", name: "보드 여러 개", line: "프로젝트마다 5개까지", tour: "board-more", isNew: true, d: "D339" },
+  { id: "board-file", area: "board", name: "보드 내보내기", line: "파일로 받아 이어서 써요", isNew: true, d: "D339" },
 
   // ── 일정 ──
   { id: "plan-cal", area: "plan", name: "달력", line: "한 달을 한눈에", d: "S26" },

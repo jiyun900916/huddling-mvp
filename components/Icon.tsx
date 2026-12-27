@@ -57,6 +57,7 @@ const PATHS = {
   folder: "M3.5 5h6l2.5 2.5h8.5v12h-17z",
   link: "M9.5 14.5l5-5M11 7l2.3-2.3a4.2 4.2 0 0 1 6 6L17 13M13 17l-2.3 2.3a4.2 4.2 0 0 1-6-6L7 11",
   unlink: "M10 8L14 4A4.243 4.243 0 0 1 20 10L16 14M8 10L4 14A4.243 4.243 0 0 0 10 20L14 16M4 4L20 20", // 링크 해제: 리픽 링크 아이콘 + 사선
+  download: "M12 2V14M7 9L12 14L17 9M3 15V20H21V15", // 파일로 저장
   down: "M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 20h15",
   box: "M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 15.5v4.5h15v-4.5",
   inbox: "M12 15.5V4M7.5 8.5 12 4l4.5 4.5M4.5 15.5v4.5h15v-4.5",
@@ -65,6 +66,8 @@ const PATHS = {
   out: "M3.5 5h6l2.5 2.5h8.5v12h-17zM9 13.5h6",
   share: "M12 3.5v11M8 7.5l4-4 4 4M5.5 11v8.5h13V11", // 💬 공유 (카톡 등)
   copy: "M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4",
+  lasso: "M7.5 15.5C5 14.6 3.5 12.7 3.5 10.5 3.5 6.9 7.3 4 12 4s8.5 2.9 8.5 6.5S16.7 17 12 17c-.9 0-1.7-.1-2.5-.3M9.5 16.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM7 18.5c.3 1 0 2-1 2.5",
+  wand: "M4.5 19.5 14 10M16.5 3.5v3M16.5 12v2.5M11.5 8h2M19 8h2M13.5 5l1 1M19.5 5l-1 1M19.5 11.5l-1-1",
   parts: "M4 4h7v7H4zM16.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 13.5l4 7h-8zM13.5 13.5h6.5V20h-6.5z",
   palette: "M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2c2 0 3-1.3 3-3.5 0-4.7-3.8-8.5-8.5-8.5zM8 11v.01M11 7.5v.01M15.5 8.5v.01",
   smile: `${ROUND}M8.5 14c.8 1.4 2 2.2 3.5 2.2s2.7-.8 3.5-2.2M9 9.8v.01M15 9.8v.01`,
@@ -157,7 +160,8 @@ const SWAP: Partial<Record<string, RepickIconName>> = {
   camera: "capture",
 };
 
-export default function Icon({ name, className = "" }: { name: IconName; className?: string }) {
+/** thin: 작은 안내 글(12px) 앞에 다는 아이콘. 글씨 획과 굵기를 맞춰요 (2026-12-27 사용자) */
+export default function Icon({ name, className = "", thin = false }: { name: IconName; className?: string; thin?: boolean }) {
   return (
     <svg
       aria-hidden
@@ -165,7 +169,7 @@ export default function Icon({ name, className = "" }: { name: IconName; classNa
       viewBox="0 0 24 24"
       fill={name === "starOn" ? "currentColor" : "none"}
       stroke="currentColor"
-      style={{ strokeWidth: "clamp(1.5px, 0.08em, 2px)" }} // 작아져도 1.5px보다 가늘어지지 않게 (D332)
+      style={{ strokeWidth: thin ? "1.1px" : "clamp(1.5px, 0.08em, 2px)" }} // 작아져도 1.5px보다 가늘어지지 않게 (D332)
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`inline-block h-[1.15em] w-[1.15em] shrink-0 align-[-0.2em] ${className}`}
@@ -177,7 +181,7 @@ export default function Icon({ name, className = "" }: { name: IconName; classNa
 
 /** 글 속의 [:이름:]을 아이콘으로 바꿔요. 예: "[:memo:] 메모" (메뉴 · 도움말처럼 글이 목록에 들어 있는 곳) */
 export function IconText({ children }: { children: string }): ReactNode {
-  return children.split(/\[:(\w+):\]/).map((part, i) => (i % 2 && part in PATHS ? <Icon key={i} name={part as IconName} /> : <Fragment key={i}>{part}</Fragment>));
+  return children.split(/\[:(\w+):\]/).map((part, i) => (i % 2 && part in PATHS ? <Icon key={i} name={part as IconName} thin={part === "help"} /> : <Fragment key={i}>{part}</Fragment>));
 }
 /** 아이콘 자리를 뺀 글만 (화면을 읽어 주는 이름 · 고르기 목록용) */
 export const plainText = (s: string) => s.replace(/\[:\w+:\]\s*/g, "");

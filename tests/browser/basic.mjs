@@ -126,7 +126,7 @@ for (const n of names) {
     // 폰은 길게 눌러 골라요 (D303: 짧게 누르면 원래 하던 일) → 누른 채 0.7초
     if (phone) { await page.mouse.move(s.x + s.width / 2, s.y + 4); await page.mouse.down(); await W(700); await page.mouse.up(); } else await page.mouse.click(s.x + s.width / 2, s.y + 4);
     await W(); must(await end.isVisible(), "편집 전에 도형이 안 골라져요");
-    await hit(T("shape").last().getByRole("button", { name: /삭제$/ })); await W(); must((await T("shape").count()) === n0, "× 로 안 지워져요");
+    await hit(page.getByRole("button", { name: /다각형 도형 삭제$/ }).first()); await W(); must((await T("shape").count()) === n0, "× 로 안 지워져요");
     await page.keyboard.press("Control+z"); await W(); must((await T("shape").count()) === n0 + 1, "되돌리기가 안 돼요");
     await page.keyboard.press("Escape"); await page.keyboard.press("e"); await W(); const e = await T("shape").last().boundingBox();
     await (phone ? page.touchscreen.tap(e.x + e.width / 2, e.y + 4) : page.mouse.click(e.x + e.width / 2, e.y + 4)); await W(); must((await T("shape").count()) === n0, "지우개로 안 지워져요"); must((await T("pick").count()) === picks, "사진이 지워졌어요");
@@ -151,6 +151,7 @@ for (const n of names) {
     await page.keyboard.press("Escape"); await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Control+a"); await W();
     await hit(page.getByRole("button", { name: "면 나누기" })); await W(700);
     const faces = page.locator("[data-face]"), f0 = await faces.count(); must(f0 === n0 + 3, `면이 ${f0}개예요`);
+    await page.locator("[data-wall] path").first().evaluate((e) => e.scrollIntoView({ block: "center" })); await W(400); // 폰: 점선이 화면 아래에 있을 수 있어요
     const spot = await page.locator("[data-wall] path").first().evaluate((e) => { const p = e.getPointAtLength(e.getTotalLength() * 0.4), m = e.getScreenCTM(); return [p.x * m.a + m.e, p.y * m.d + m.f]; });
     await at(...spot); must((await faces.count()) === f0 - 1, "선을 눌러도 안 합쳐져요");
     await hit(page.getByRole("button", { name: /^적용/ })); await W(700); must((await S.count()) === f0 - 1, "적용이 안 돼요");

@@ -17,6 +17,7 @@ import { askIfDone, askUser } from "./DoneAsk";
 import { takePhoto, useTouch } from "./camera";
 import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
 import { failNote } from "./failNote";
+import { tourRunning } from "./tourReset";
 import { isImageFile } from "@/lib/image";
 import { isChosungOnly, toChosung } from "@/lib/search";
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, savePick } from "@/lib/store";
@@ -56,7 +57,8 @@ export default function AddDialog({
   const [to, setTo] = useState<string | null>(drawerId ?? null);
   const [open, setOpen] = useState(false); // 저장할 곳 목록
   const [q, setQ] = useState("");
-  const [making, setMaking] = useState(false); // ＋ 새 프로젝트 이름 적는 중
+  const [making, setMaking] = useState(false); // ＋ 새 프로젝트 이름 적는 중 (저장할 때 같이 만들어요)
+  const [typing, setTyping] = useState(false); // 목록에서 직접 고른 때만 이름 칸으로 (처음부터 폰 자판이 올라오지 않게)
   const [newName, setNewName] = useState("");
   const [tab, setTab] = useState<"file" | "link">(tab0);
   const [files, setFiles] = useState<One[]>([]);
@@ -75,7 +77,11 @@ export default function AddDialog({
       if (!alive) return;
       const sorted = [...ds].sort((a, b) => (b.lastUsedAt ?? b.createdAt).localeCompare(a.lastUsedAt ?? a.createdAt));
       setDrawers(sorted);
-      setTo((now) => now ?? (last && ds.some((d) => d.id === last) ? last : (sorted.find((d) => !d.sample) ?? sorted[0])?.id ?? null));
+      // 기본값 (2026-12-28 사용자: "새 프로젝트가 기본값이어야지"): 연 프로젝트 → 최근에 쓴 내 프로젝트 → 없으면 새 프로젝트. 예시는 저절로 고르지 않아요
+      const mine = sorted.filter((d) => !d.sample);
+      const start = drawerId ?? (mine.find((d) => d.id === last) ?? mine[0])?.id ?? null;
+      setTo((now) => now ?? start);
+      if (!start) setMaking(true);
     });
     return () => {
       alive = false;
@@ -121,7 +127,11 @@ export default function AddDialog({
 
   async function makeProject() {
     const name = newName.trim();
-    if (!name) return setError("프로젝트 이름을 적어 주세요.");
+    if (!name) {
+      setError("새 프로젝트 이름을 적어 주세요.");
+      document.getElementById("add-new-name")?.focus();
+      return null;
+    }
     const d = await createDrawer(name);
     setDrawers((now) => [d, ...(now ?? []).filter((x) => x.id !== d.id)]);
     setTo(d.id);
@@ -129,20 +139,25 @@ export default function AddDialog({
     setNewName("");
     setOpen(false);
     setError("");
+    return d.id;
   }
 
   async function save() {
     if (busy) return;
-    if (!to || !here) return setError("저장할 곳을 골라 주세요.");
+    if (!making && !here) return setError("저장할 곳을 골라 주세요.");
     const site = tab === "link" ? findUrl(url, true) : null;
     if (tab === "file" && !files.length) return setError("담을 파일을 골라 주세요.");
     if (tab === "link" && !site) return setError("링크 주소를 확인해 주세요.");
     setBusy(true);
     try {
+      const to = making ? await makeProject() : here!.id; // 새 프로젝트는 담을 것이 준비된 뒤에 만들어요
+      if (!to) return;
       if ((await askIfDone(to)) === "no") return;
       if (site) {
         const dupes = await findDuplicates({ kind: "link", url: site.url });
-        if (dupes.length && !(await askUser({ title: "이미 리픽에 있는 링크예요", more: `${dupes.length}곳에 담겨 있어요.`, no: "취소", yes: "그래도 담기" }))) return;
+        // 🧭 따라 하기를 다시 하면 예시 링크가 이미 있어요: 묻지 않고, 같은 자료를 또 만들지도 않아요 (2026-12-27)
+        if (tourRunning() && dupes.some((p) => p.drawerIds.includes(to))) return onClose();
+        if (dupes.length && !tourRunning() && !(await askUser({ title: "이미 리픽에 있는 링크예요", more: `${dupes.length}곳에 담겨 있어요.`, no: "취소", yes: "그래도 담기" }))) return;
         await savePick({ kind: "link", url: site.url, memo: memo.trim() || site.note || undefined, drawerId: to });
       } else {
         // 종류가 같은 것끼리 한 번에 담아요 (못 담은 까닭은 addFiles가 알려 줘요)
@@ -209,20 +224,20 @@ export default function AddDialog({
                   ＋
                 </span>
                 <input
-                  autoFocus
+                  id="add-new-name"
+                  autoFocus={typing}
                   aria-label="새 프로젝트 이름"
                   value={newName}
                   maxLength={40}
-                  onChange={(e) => setNewName(e.target.value)}
+                  onChange={(e) => (setNewName(e.target.value), setError(""))}
                   placeholder="새 프로젝트 이름"
                   className="w-40 min-w-0 bg-transparent text-sm text-primary outline-none sm:w-48"
                 />
-                <button type="submit" className="h-8 rounded-md bg-action px-2.5 text-xs font-semibold text-on-action pointer-coarse:h-9">
-                  만들기
-                </button>
-                <button type="button" onClick={() => setMaking(false)} aria-label="새 프로젝트 그만두기" className="grid h-8 w-8 place-items-center rounded-md text-tertiary hover:bg-hover">
-                  ✕
-                </button>
+                {!!drawers?.length && (
+                  <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label="있는 프로젝트에서 고르기" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[10px] text-tertiary hover:bg-hover">
+                    <span aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`}>▼</span>
+                  </button>
+                )}
               </form>
             ) : (
               <button
@@ -256,19 +271,20 @@ export default function AddDialog({
                       <button
                         type="button"
                         role="option"
-                        aria-selected={d.id === to}
+                        aria-selected={!making && d.id === to}
                         onClick={() => {
                           setTo(d.id);
+                          setMaking(false);
                           setOpen(false);
                           setError("");
                         }}
-                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm ${d.id === to ? "bg-selected font-semibold text-selected" : "text-primary hover:bg-hover"}`}
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm ${!making && d.id === to ? "bg-selected font-semibold text-selected" : "text-primary hover:bg-hover"}`}
                       >
                         <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
                         <span className="min-w-0 flex-1 truncate">{nameOf(d)}</span>
                         {d.sample && <span className="shrink-0 text-xs font-normal text-tertiary">예시</span>}
                         {isDone(d) && <span className="shrink-0 text-xs font-normal text-tertiary">완료</span>}
-                        {d.id === to && (
+                        {!making && d.id === to && (
                           <span aria-hidden className="shrink-0">
                             <Icon name="check" />
                           </span>
@@ -282,13 +298,20 @@ export default function AddDialog({
                 <button
                   type="button"
                   onClick={() => {
-                    setNewName(q);
+                    if (q) setNewName(q);
+                    setTyping(true);
+                    if (making) document.getElementById("add-new-name")?.focus();
                     setMaking(true);
                     setOpen(false);
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold text-link hover:bg-hover"
+                  className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold ${making ? "bg-selected text-selected" : "text-link hover:bg-hover"}`}
                 >
                   ＋ 새 프로젝트
+                  {making && (
+                    <span aria-hidden className="ml-auto">
+                      <Icon name="check" />
+                    </span>
+                  )}
                 </button>
               </div>
             )}
@@ -436,7 +459,7 @@ export default function AddDialog({
         )}
 
         <div className="mt-6 flex items-center gap-2 max-sm:flex-col-reverse max-sm:items-stretch">
-          <button type="button" onClick={() => to && setBring(true)} disabled={!to} title={!to ? "먼저 담을 프로젝트를 골라 주세요" : undefined} className="mr-auto min-h-11 text-caption text-tertiary underline underline-offset-4 hover:text-primary max-sm:mx-auto">
+          <button type="button" onClick={() => to && setBring(true)} disabled={!to || making} title={!to || making ? "먼저 담을 프로젝트를 골라 주세요" : undefined} className="mr-auto min-h-11 text-caption text-tertiary underline underline-offset-4 hover:text-primary max-sm:mx-auto">
             다른 프로젝트에서 가져오기
           </button>
           <div className="flex items-center gap-2">

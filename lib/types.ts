@@ -1,3 +1,4 @@
+import type { Mood } from "./mood";
 import type { BlendMode, Gradient } from "./gradient";
 import type { Effects } from "./effects";
 import type { ImageFill } from "./adjust";
@@ -308,6 +309,7 @@ export interface PickItem extends BoardItemBase {
   pickId: string;
   mark?: TidyMark;
   mask?: PickMask; // ◇ 도형 모양대로 잘라 보여요 (D161)
+  mood?: Mood; // 🎨 분위기 바꾸기 (2026-12-27): 어떤 색을 어떤 색으로 칠해 보일지만 기억해요. 사진 원본은 그대로
   crop?: PickCrop; // ✂️ 원본에서 보이는 범위 (2026-12-25). 원본은 그대로, 칸이 크롭 상자예요. 없으면 가운데를 꽉 채워요
   bin?: string; // 🧹 직접 나눈 이름 "후보 A" (D152). 보드를 정리할 때만 써요. 자료 정보는 안 바꿔요
 }
@@ -630,4 +632,16 @@ export interface Board {
   comments?: Talk[]; // 💬 말풍선 (D86)
   noDots?: boolean; // 배경 도트 끄기 (D87)
   paper?: string; // 보드 배경색 (D84). 없으면 기본 #FAFAFA
+  name?: string; // 첫 보드의 이름. 없으면 "전체 보드"
+  more?: MoreBoard[]; // 🗂 더한 보드 (2026-12-27 · 모두 5개까지)
+}
+/** 🗂 더한 보드: 여기에는 보낸 것만 놓여요 (자료가 저절로 놓이는 건 첫 보드뿐) */
+export interface MoreBoard {
+  id: string;
+  name: string;
+  items: BoardItem[];
+  updatedAt: string;
+  comments?: Talk[];
+  noDots?: boolean;
+  paper?: string;
 }

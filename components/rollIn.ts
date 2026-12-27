@@ -58,7 +58,7 @@ export async function rollIn(from: DOMRect, imgs: string[], name: string, color:
         { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 1, offset: 0.15 },
         { transform: "translate(0,0) scale(1)", opacity: 1 },
       ],
-      { duration: 650, delay: i * 60, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      { duration: 650, delay: i * 60, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" },
     );
     layer.appendChild(im);
     return { im, x };
@@ -66,7 +66,7 @@ export async function rollIn(from: DOMRect, imgs: string[], name: string, color:
 
   await wait(450);
   strip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" });
-  can.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  can.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" });
   await wait(650 + n * 60);
 
   // 감겨 들어가기: 띠와 사진이 필름통 쪽으로 밀려 들어가며 사라져요

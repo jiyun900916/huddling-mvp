@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, PAGE, PAGE_PAD } from "./ui";
+import { BTN_MAIN, BTN_TEXT, PAGE, PAGE_PAD } from "./ui";
 
 // 홈 화면 (slices S1·S2·S5): 큰 창 + 픽하기 창 + 📚 드로어별 보기 (디그 중에는 결과 카드)
 // 페이지 어디서나 Ctrl/⌘+V로 링크를 붙여 넣으면 픽하기 창이 떠요 (D26).
@@ -8,7 +8,7 @@ import { failNote } from "./failNote";
 import MyWordsLine, { useMyWords } from "./MyWords";
 import { isDoc } from "./DocFile";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isRepickFile, openRepickFile } from "./backupFile";
 import Icon from "./Icon";
 import { scopeIds, scopeName } from "./StatusFilter";
@@ -31,11 +31,12 @@ import { tellUser } from "./DoneAsk";
 import DrawerShelves from "./DrawerShelves";
 import PickList from "./PickList";
 import { loadStep } from "./progress";
-import { SelectButton, SelectGroup } from "./Selecting";
-import { FilesBlockedError, StorageFullError, addRecentDig, canKeepFiles, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
+import { HoldHint, SelectButton, SelectGroup } from "./Selecting";
+import { FilesBlockedError, StorageFullError, addRecentDig, canKeepFiles, dropRecentDigs, getRecentDigs, listDrawers, listPicks, onStoreChange, setPickDocText } from "@/lib/store";
 import { buildDigIndex, foundInDoc, type FoundLine } from "@/lib/search";
 import FixNote from "./FixNote";
 import { fillMissingDocText } from "@/lib/office";
+import { tryWords } from "@/lib/tryWords";
 import { fillMissingPreviews } from "@/lib/preview";
 import type { Drawer, Pick } from "@/lib/types";
 import SampleHideAsk from "./SampleHideAsk";
@@ -49,7 +50,7 @@ import FilmIntro from "./FilmIntro";
 import HomeDash, { SampleCards } from "./HomeDash";
 import { DEMO_WORDS, LandingAll, LandingFold, LandingHero, LandingMore, LandingWords } from "./Landing";
 import { useHiddenSamples } from "./useHiddenSamples";
-import { useTourReset, whenNoTour } from "./tourReset";
+import { useTourReset, whenNoTour, tourListOn, watchTourList } from "./tourReset";
 
 function isOtherTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -141,8 +142,15 @@ export default function HomeScreen() {
     unNarrow();
     setWithHidden("");
   };
+  /** 검색어가 바뀌면 앞에서 고른 종류 · 보드 · 일정 · 정확히 일치만은 처음으로 → 같은 말이면 늘 같은 결과
+   *  (2026-12-27 사용자: "칠 때마다 결과값이 달라?" — 지우고 다시 쳐도 [일정]이 남아 로고 19개가 2개로 보였어요) */
   const typeQuery = (q: string) => {
     setQuery(q);
+    if (q.trim() !== query.trim()) {
+      unNarrow();
+      setAsTyped("");
+      setWithHidden("");
+    }
     if (!q.trim()) setScope("all"); // 글자를 다 지워도 같아요 (5-4)
   };
   // 오타를 고쳐 찾은 건 '정확히 일치'가 아니에요 (D247)
@@ -152,12 +160,13 @@ export default function HomeScreen() {
     [scoped, kind, strict, exactIds],
   );
   const where = scopeName(scope, drawers);
-  const more = useFindMore(query, drawers);
+  const more = useFindMore(query, drawers, { fix: found?.fix?.to, exact: strict, asTyped: asTyped !== "" && asTyped === query.trim(), empty: allResults?.length === 0 });
   const pickMap = useMemo(() => new Map((picks ?? []).map((p) => [p.id, p])), [picks]);
   const inScope = (id: string) => {
     const ids = scopeIds(scope, drawers);
     return ids ? ids.has(id) : showHidden || !hiddenSet.has(id);
   };
+  const fixed = found?.fix ?? more.fix; // 🔤 고쳐 찾은 말 (자료 · 보드 · 일정 어디서든)
   const boardHits = more.boards.filter((h) => inScope(h.drawerId));
   const planHits = more.plans.filter((h) => inScope(h.drawerId));
   const showPicks = area === "all" || area === "pick";
@@ -191,6 +200,19 @@ export default function HomeScreen() {
   useEffect(() => {
     getRecentDigs().then(setRecentDigs);
   }, []);
+  const dropDig = (q?: string) => void dropRecentDigs(q).then(() => getRecentDigs().then(setRecentDigs));
+  // 💡 추천 검색어: 내 자료에 자주 나오는 말. 내 프로젝트가 있으면 예시 자료의 말은 섞지 않아요
+  const ideas = useMemo(() => {
+    const mine = new Set(drawers.filter(isMine).map((d) => d.id));
+    return tryWords((picks ?? []).filter((p) => !mine.size || p.drawerIds.some((id) => mine.has(id))));
+  }, [picks, drawers]);
+  // Enter를 안 눌러도, 결과를 2초쯤 보고 있으면 최근 검색어에 남겨요
+  const looked = digging && total > 0 ? query.trim() : "";
+  useEffect(() => {
+    if ([...looked].length < 2) return;
+    const t = setTimeout(() => rememberDig(looked), 2000);
+    return () => clearTimeout(t);
+  }, [looked, rememberDig]);
 
   // 어디서든 `/`를 누르면 큰 창으로 (D30 단축키)
   useEffect(() => {
@@ -304,19 +326,62 @@ export default function HomeScreen() {
   const madeOnce = useSyncExternalStore(noSub, madeBefore, () => false) || hasMine;
   // 🚪 새 대문 (대문 V2 · B안): 내 프로젝트를 만든 적 없는 사람에게만. 예시 말로 찾으면 결과를 4개만 미리 보여요
   const landing = noMine && !madeOnce;
+  const tourList = useSyncExternalStore(watchTourList, tourListOn, () => false); // 🧭 고정 · 표지 연습 중
   const [fullView, setFullView] = useState(false);
   const demo = landing && !fullView && (DEMO_WORDS as readonly string[]).includes(query.trim());
-  const demoed = useRef(false);
-  useEffect(() => {
-    // 처음 한 번, 예시 자료가 생기면 검색창에 '오렌지'를 넣어 결과부터 보여 줘요 (따라 하기 중에는 안 해요)
-    if (!landing || demoed.current || !picks?.length || navigator.webdriver) return;
-    demoed.current = true;
-    whenNoTour(() => setQuery((q) => q || DEMO_WORDS[0]));
-  }, [landing, picks]);
   const pickWord = (w: string) => {
     setFullView(false);
+    unNarrow(); // 같은 말을 다시 눌러도 처음 모습으로
     typeQuery(w);
   };
+  // ‹ 이전으로 · 브라우저 뒤로 가기 (2026-12-27 사용자: "전체 결과를 봤는데 이전으로 어떻게 가는지 몰라")
+  // 전체 결과가 열리면 방문 기록에 한 칸을 더해요. [‹]와 뒤로 가기가 같은 곳(미리 보기 · 찾기 전)으로 가요
+  const wide = digging && !demo && !blank;
+  const canFold = landing && fullView && (DEMO_WORDS as readonly string[]).includes(query.trim()); // 미리 보기 4개로 접을 수 있어요
+  const goBack = () => {
+    if (canFold) {
+      setFullView(false);
+      unNarrow();
+    } else {
+      clearSearch();
+      setFullView(false);
+    }
+    window.scrollTo({ top: 0 });
+  };
+  const closing = useRef(false); // 우리가 스스로 한 칸 되돌리는 중
+  const onPop = useEffectEvent(() => {
+    const st = window.history.state;
+    const kept = st?.repickFind as string | undefined;
+    if (closing.current) {
+      closing.current = false;
+      if (wide && !kept) window.history.pushState({ ...st, repickFind: query }, ""); // 닫자마자 다시 쳤어요: 결과는 그대로 두고 칸만 다시
+      return;
+    }
+    if (!kept && wide) goBack();
+    else if (kept && !wide) {
+      setQuery(kept); // 앞으로 가기 · 결과를 눌러 다녀온 뒤: 보던 결과 그대로
+      setFullView(true);
+    }
+  });
+  useEffect(() => {
+    const t = setTimeout(onPop); // 결과를 눌렀다가 돌아왔을 때 (화면이 새로 열려요)
+    window.addEventListener("popstate", onPop);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, []);
+  const wasWide = useRef(false);
+  useEffect(() => {
+    const st = window.history.state;
+    if (wide && closing.current) return; // 되돌리기가 끝나면 onPop이 더해요
+    if (wide) window.history[st?.repickFind ? "replaceState" : "pushState"]({ ...st, repickFind: query }, "");
+    else if (wasWide.current && st?.repickFind) {
+      closing.current = true;
+      window.history.back(); // [‹] · ✕로 닫으면 더한 칸도 치워요
+    }
+    wasWide.current = wide;
+  }, [wide, query]);
   // 🎁 예시 칸 숨기기 (D254 · 사용자): 오른쪽 둘러보기 칸 · 아래 예시 칸을 통째로. [예시 표시 설정]에서 다시 켜요. 예시가 하나도 없으면 다시 보여요
   const trayHidden = hiddenSamples.band && drawers.some((d) => d.sample);
   const [making, setMaking] = useState<SampleKey | null>(null); // 🎁 예시 드로어 (D55 · D57)
@@ -434,15 +499,19 @@ export default function HomeScreen() {
 
       {/* 🚪 내 프로젝트가 없으면 늘 같은 대문 (2026-12-24 흐름도 개선 4: 빈 첫 화면 · 예시만 있는 화면도) */}
       {(blank || noMine) && <LandingHero samples={!blank} />}
-      {!blank && <BigBox example={demo} query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} />}
+      {!blank && <BigBox example={demo} query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} recent={recentDigs} ideas={landing ? [] : ideas} onDrop={dropDig} />}
       {landing && <LandingWords now={query} onPick={pickWord} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
       {digging && scoped && !demo && (
         // A안 (D244 · 사용자): 네이버 · 구글처럼 왼쪽 글자 탭 + 밑줄, 개수는 흐린 숫자
-        <div className="-mt-2 flex w-full gap-6 border-b border-default max-sm:gap-5" role="group" aria-label="어디서 찾을지">
+        <div className="-mt-2 flex w-full items-center border-b border-default">
+        <button type="button" onClick={goBack} aria-label="이전으로" title="이전으로" className="-ml-3 mr-1 grid size-11 shrink-0 place-items-center rounded-full text-secondary outline-none hover:bg-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus">
+          <span aria-hidden className="text-xl leading-none"><Icon name="prev" /></span>
+        </button>
+        <div className="flex min-w-0 flex-1 gap-6 max-sm:gap-4" role="group" aria-label="어디서 찾을지">
           {(
             [
-              ["all", "전체 결과", (results?.length ?? 0) + boardHits.length + planHits.length],
+              ["all", "전체 결과", (results?.length ?? 0) + (kind === "all" ? boardHits.length + planHits.length : 0)], // 종류를 고르면 보드 · 일정은 숨어서 숫자에서도 빼요
               ["pick", "자료", results?.length ?? 0],
               ["board", "보드", boardHits.length],
               ["plan", "일정", planHits.length],
@@ -453,6 +522,7 @@ export default function HomeScreen() {
               <span className="text-xs font-normal text-tertiary">{n}</span>
             </button>
           ))}
+        </div>
         </div>
       )}
       {digging && scoped && !demo && showPicks && (
@@ -479,7 +549,7 @@ export default function HomeScreen() {
         <p className="-mt-2 flex w-full items-center gap-2 text-sm text-secondary" role="status">
           {KINDS.find(([k]) => k === kind)?.[1]}만 보고 있어요
           <button type="button" onClick={() => setKind("all")} className="relative rounded-lg px-2 py-1 text-sm font-medium text-link hover:bg-hover after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden">
-            필터 풀기
+            전체 보기
           </button>
         </p>
       )}
@@ -492,24 +562,23 @@ export default function HomeScreen() {
         <section className="flex w-full flex-col items-center gap-5 text-center">
           {/* D241: 첫 방문엔 창 없이 여기서 바로 만들어요 */}
           <>
-            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." /> : cards}
+            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요. 자료는 지금 넣어도, 나중에 넣어도 돼요." /> : null}
             {/* 🎁 만들어 본 사람은 예시 입구 한 줄만 (흐름도 개선 3) · 처음 사람(대문)은 둘러보기 칸 그대로 */}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
           </>
-          {madeOnce ? <LandingFold /> : <LandingMore />}
+          {madeOnce ? <LandingFold /> : <LandingMore samples={cards} />}
         </section>
       ) : results && demo ? (
         // 🚪 대문 미리 보기: 찾은 자료 4개 + 모두 보기, 그 아래 전 · 후 · 이렇게 써요 · 만들기
         <>
           <div className="flex w-full max-w-[1000px] flex-col gap-2">
-            <p className="text-sm text-secondary" role="status">
-              <b>‘{query.trim()}’ {results.length}개</b> <span className="text-tertiary">· 메모 · 파일 이름 · 문서 속 글자에서 찾았어요</span>
+            <p className="text-body-lg text-secondary" role="status">
+              <b>‘{query.trim()}’ {total}개</b>
             </p>
-            <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
-            {results.length > 4 && <LandingAll word={query.trim()} total={results.length} onAll={() => setFullView(true)} />}
+            <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} query={found?.fix?.to ?? query} />
+            {total > Math.min(4, results.length) && <LandingAll word={query.trim()} total={total} onAll={() => setFullView(true)} />}
           </div>
-          {cards}
-          <LandingMore />
+          <LandingMore samples={cards} />
           {/* 숨긴 뒤 다시 켜는 길이 대문에도 있어야 해요 (2026-12-24 · 숨기면 되돌리기 말고는 길이 없었어요) */}
           {trayHidden && <SampleShowButton drawers={drawers} />}
         </>
@@ -517,8 +586,8 @@ export default function HomeScreen() {
         total > 0 ? (
           <div className={`flex ${PAGE} flex-col gap-2`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-sm text-tertiary" role="status">
-                <Icon name="search" /> {where && `${where}에서 `}‘{found?.fix?.to ?? query.trim()}’ {total}개
+              <p className="min-w-0 truncate text-body-lg text-secondary" role="status">
+                <Icon name="search" /> {where && `${where}에서 `}‘{fixed?.to ?? query.trim()}’ {total}개
               </p>
               {hiddenBtn}
               {pickCount > 0 && (
@@ -528,8 +597,9 @@ export default function HomeScreen() {
                 </div>
               )}
             </div>
-            {found?.fix && <FixNote from={found.fix.from} to={found.fix.to} onAsTyped={() => setAsTyped(query.trim())} />}
-            {hasMine && <MyWordsLine query={found?.fix?.to ?? query} groups={myWords} onChange={setMyWordsList} count={countOf} also={found?.also} onPick={setQuery} />}
+            {showPicks && results.length > 0 && <HoldHint />}
+            {fixed && <FixNote from={fixed.from} to={fixed.to} onAsTyped={() => setAsTyped(query.trim())} />}
+            {hasMine && <MyWordsLine query={found?.fix?.to ?? query} groups={myWords} onChange={setMyWordsList} count={countOf} also={found?.also} onPick={typeQuery} />}
             {showPicks && results.length > 0 && (() => {
                 // 정확히 일치(파일 이름 · 제목) → 메모에서 찾은 것 → 관련 자료(프로젝트 이름 · 비슷한 말 · 사진 속 · 색 · 오타) → 하나만 맞는 것 (D202 · D203 · D211)
                 const exact = results.filter((p) => !someIds.has(p.id) && !wideIds.has(p.id));
@@ -538,24 +608,22 @@ export default function HomeScreen() {
                 const near = exact.filter((p) => !found!.named.has(p.id) && !found!.memoed.has(p.id));
                 const wide = results.filter((p) => wideIds.has(p.id));
                 const one = results.filter((p) => someIds.has(p.id));
-                const part = (title: string, list: typeof results, first: boolean) =>
-                  list.length > 0 && (
-                    <>
-                      <h3 className={`text-sm font-semibold text-secondary ${first ? "mt-1" : "mt-4 border-t border-default pt-4"}`}>{title}</h3>
-                      <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} />
-                    </>
-                  );
+                // 묶음으로 나누지 않고 한 줄로 이어요. 순서는 그대로 · 찾은 까닭은 카드마다 적혀 있어요
+                // (2026-12-27 사용자: "실제 9개면 모두 보기 눌렀을 때 9개가 나와야지" — 아래 묶음에 있어서 5개뿐인 줄 알았어요)
+                const list = [...named, ...memo, ...near, ...wide, ...one];
                 return (
                   <>
-                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-tertiary">모든 말이 다 맞는 자료는 없어요</p>}
-                    {part(`정확히 일치하는 자료 ${named.length}개 · 파일 이름 · 제목`, named, true)}
-                    {part(`메모에서 찾은 자료 ${memo.length}개 · 메모 · 설명 · 문서 속`, memo, named.length === 0)}
-                    {part(`관련 자료 ${near.length + wide.length}개 · 프로젝트 이름 · 사진 속 · 색상`, [...near, ...wide], named.length === 0 && memo.length === 0)}
-                    {part(`일부 검색어만 맞는 자료 ${one.length}개`, one, exact.length === 0 && wide.length === 0)}
+                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-tertiary">모든 말이 다 맞는 자료는 없어요. 일부만 맞는 자료예요.</p>}
+                    <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} query={found?.fix?.to ?? query} />
                   </>
                 );
               })()}
-            <FoundMore key={`${query.trim()}|${scope}|${area}`} boards={shownBoards} plans={shownPlans} first={!showPicks || results.length === 0} picks={pickMap} />
+            <FoundMore key={`${query.trim()}|${scope}|${area}`} boards={shownBoards} plans={shownPlans} first={!showPicks || results.length === 0} picks={pickMap} query={query} />
+            {canFold && (
+              <div className="mt-2 flex justify-center">
+                <button type="button" onClick={goBack} className={`${BTN_TEXT} font-semibold text-link`}>접기</button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
@@ -575,15 +643,15 @@ export default function HomeScreen() {
             )}
             {hiddenBtn}
             <p className="text-sm text-tertiary">초성 · 메모 · 프로젝트 이름으로도 찾아져요</p>
-            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none count={countOf} also={found?.also} onPick={setQuery} />
+            <MyWordsLine query={query} groups={myWords} onChange={setMyWordsList} none count={countOf} also={found?.also} onPick={typeQuery} />
             {recentDigs.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
-                <span className="text-xs leading-7 text-tertiary">최근 찾기</span>
+                <span className="text-xs leading-7 text-tertiary">최근 검색어</span>
                 {recentDigs.map((q) => (
                   <button
                     key={q}
                     type="button"
-                    onClick={() => setQuery(q)}
+                    onClick={() => typeQuery(q)}
                     className="rounded-lg border border-default px-3 py-1 text-sm hover:border-strong"
                   >
                     {q}
@@ -598,8 +666,8 @@ export default function HomeScreen() {
           {noMine && (
             // D241: 예시만 있거나 내 프로젝트를 모두 삭제했을 때도 홈에서 바로 만들어요
             <>
-            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요." /> : cards}
-            {landing && <LandingMore />}
+            {madeOnce ? <NewProjectInline title="새 프로젝트 만들기" sub="이름을 적고 [만들기]를 누르면 바로 시작해요." /> : !landing && cards}
+            {landing && <LandingMore samples={cards} />}
             {madeOnce ? <SampleLine drawers={drawers} /> : trayHidden && <SampleShowButton drawers={drawers} />}
             {madeOnce && <LandingFold />}
           </>
@@ -612,12 +680,12 @@ export default function HomeScreen() {
           {!noMine ? (
             <section id="all" aria-labelledby="all-h" className={`flex ${PAGE} scroll-mt-4 flex-col gap-3 border-t border-default pt-8`}>
               <h2 id="all-h" className="text-[19px] font-bold tracking-tight text-primary sm:text-[22px]">
-                전체 자료
+                프로젝트 자료
               </h2>
               <DrawerShelves picks={picks} drawers={drawers} />
             </section>
           ) : (
-            madeOnce && <DrawerShelves picks={picks} drawers={drawers} preview />
+            (madeOnce || tourList) && <DrawerShelves picks={picks} drawers={drawers} preview />
           )}
         </>
       )}

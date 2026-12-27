@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import Lit from "./Lit";
 import Icon from "./Icon";
 import { StateIcon, stateName } from "./WorkState";
 import type { BoardHit, PlanHit } from "./findMore";
@@ -21,9 +22,9 @@ function State({ state }: { state: WorkState | null }) {
   );
 }
 
-const row = "flex w-full items-start gap-3 rounded-xl border border-default bg-white px-3.5 py-3 text-left hover:border-control";
+const row = "flex w-full items-start gap-3 rounded-xl border border-default bg-white px-3.5 py-3 text-left hover:border-hover";
 
-export default function FoundMore({ boards, plans, first, picks }: { boards: BoardHit[]; plans: PlanHit[]; first: boolean; picks: Map<string, Pick> }) {
+export default function FoundMore({ boards, plans, first, picks, query }: { query?: string; boards: BoardHit[]; plans: PlanHit[]; first: boolean; picks: Map<string, Pick> }) {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(boards.length / PER));
   const at = Math.min(page, pages - 1);
@@ -44,11 +45,11 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
               <ul className="grid gap-2 sm:grid-cols-2">
                 {list.map((h) => {
                   return (
-                    <li key={h.drawerId + h.itemId}>
-                      <Link href={`/drawer/${h.drawerId}?view=board&item=${encodeURIComponent(h.itemId)}`} className={`${row} items-center`}>
+                    <li key={h.drawerId + h.itemId} data-found>
+                      <Link href={`/drawer/${h.drawerId}?view=board${h.sub ? `&b=${h.sub}` : ""}&item=${encodeURIComponent(h.itemId)}`} className={`${row} items-center`}>
                         <BoardPeek items={h.items} at={h.at} picks={picks} paper={h.paper} />
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-3 whitespace-pre-line text-sm text-primary">{h.text}</span>
+                          <span className="line-clamp-3 whitespace-pre-line text-sm text-primary"><Lit text={h.text} query={h.hit ?? query} /></span>
                           <span className="mt-1 block text-xs text-tertiary">{h.what}</span>
                         </span>
                       </Link>
@@ -78,7 +79,7 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
           <h3 className={`text-sm font-semibold text-secondary ${first && boards.length === 0 ? "mt-1" : "mt-4 border-t border-default pt-4"}`}>일정 · 할 일 {plans.length}개</h3>
           <ul className="grid gap-2 sm:grid-cols-2">
             {plans.map((h) => (
-              <li key={h.drawerId + h.key}>
+              <li key={h.drawerId + h.key} data-found>
                 <Link
                   // 할 일은 수정 창 대신 할 일 목록의 그 줄로 (5-2) · 일정은 그 일정을 골라 둬요
                   href={h.what === "할 일" ? `/drawer/${h.drawerId}?view=plan&todo=${encodeURIComponent(h.key)}` : `/drawer/${h.drawerId}?view=plan${h.day ? `&day=${h.day}` : ""}${h.taskId ? `&task=${encodeURIComponent(h.taskId)}` : ""}`}
@@ -88,7 +89,7 @@ export default function FoundMore({ boards, plans, first, picks }: { boards: Boa
                     <Icon name="cal" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm text-primary">{h.text}</span>
+                    <span className="line-clamp-2 text-sm text-primary"><Lit text={h.text} query={h.hit ?? query} /></span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tertiary">
                       <span>{h.when}</span>· <span className="truncate">{h.drawerName}</span>· {h.what === "일" ? "일정" : "할 일"}
                       <State state={h.state} />

@@ -223,10 +223,10 @@ export function canLineOf(drawer: Drawer, count: number) {
 }
 
 /** 프로젝트 정보는 어디서나 그림 없이 "이름표  내용" 목록 (D135) */
-function InfoList({ dark, wide, children }: { dark?: boolean; wide?: boolean; children: ReactNode }) {
+export function InfoList({ dark, wide, children }: { dark?: boolean; wide?: boolean; children: ReactNode }) {
   return <dl className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] ${wide ? "gap-x-4 gap-y-1" : "gap-x-2 gap-y-0.5"} ${dark ? "[&_dt]:text-white/75" : "[&_dt]:text-tertiary"}`}>{children}</dl>;
 }
-function InfoRow({ name, children }: { name: string; children: ReactNode }) {
+export function InfoRow({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="contents">
       <dt className="whitespace-nowrap">{name}</dt>
@@ -234,7 +234,7 @@ function InfoRow({ name, children }: { name: string; children: ReactNode }) {
     </div>
   );
 }
-function StatusText({ status, dark }: { status: WorkState; dark?: boolean }) {
+export function StatusText({ status, dark }: { status: WorkState; dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: stateTextColor(status, dark) }}>
       <StateIcon state={status} dark={dark} /> {stateName(status)}
@@ -583,7 +583,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={status === k}
                   onClick={() => setStatus(status === k ? null : k)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-                    status === k ? "border-selected bg-selected text-selected" : "border-default text-secondary hover:border-control"
+                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"
                   }`}
                 >
                   <StateIcon state={k} />
@@ -609,7 +609,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => flip(k)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-selected bg-selected text-selected" : "border-default text-secondary hover:border-control"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"}`}
                   >
                     {on && <span aria-hidden>✓</span>}
                     {name}
@@ -713,7 +713,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={kind === k}
                   onClick={() => setKind(kind === k ? null : k)}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    kind === k ? "border-selected bg-selected text-selected" : "border-default text-secondary hover:border-control"
+                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"
                   }`}
                 >
                   {k}

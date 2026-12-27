@@ -109,7 +109,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 type="button"
                 aria-pressed={stage === k}
                 onClick={() => setStage(k)}
-                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-selected bg-selected text-selected" : "border-default text-secondary hover:border-control"}`}
+                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"}`}
               >
                 <Icon name={icon} /> {name}
               </button>

@@ -31,14 +31,14 @@ export function DemoHead({ n, tag, title, text, center }: { n: string; tag: stri
 
 const TRY = "inline-flex min-h-11 items-center text-body font-semibold text-link hover:underline";
 const CHIP = (on: boolean) =>
-  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:ring-control"}`;
+  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:text-selected hover:ring-selected"}`;
 
 /**
  * ▶ 스스로 한 번 보여 주기 (2026-12-25 사용자: "시안 기록 · 꾸미기 · 디자인 시스템 · 일정에 무빙을 줘서 알기 쉽게")
  * - 칸이 화면에 절반쯤 들어오면 한 번만 순서대로 움직여요 (steps: [기다릴 ms, 할 일])
  * - 누르거나 키를 누르면 그 자리에서 멈추고 직접 해 보게 둬요 · 움직임 줄이기 설정이면 움직이지 않아요
  */
-function useAutoPlay<T extends HTMLElement>(steps: [number, () => void][]) {
+export function useAutoPlay<T extends HTMLElement>(steps: [number, () => void][]) {
   const ref = useRef<T>(null);
   const plan = useRef(steps);
   useEffect(() => {
@@ -191,7 +191,7 @@ export function TidyDemo() {
           return (
             <span
               key={f}
-              className="absolute overflow-hidden rounded-md bg-muted shadow-md transition-[left,top,width,height,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+              className="absolute overflow-hidden rounded-md bg-muted shadow-md transition-[left,top,width,height,transform] duration-[900ms] ease-soft motion-reduce:transition-none"
               style={{ left: pct(x, 160), top: pct(y, 100), width: pct(w, 160), height: pct(h, 100), transform: `rotate(${r}deg)` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
@@ -391,7 +391,7 @@ export function StageDemo() {
     <div ref={playRef} className="flex w-full flex-col gap-6">
       <ol aria-label="시안 흐름" className="relative flex justify-between">
         <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-gray-200" />
-        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-selected-strong transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
+        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-selected-strong transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
         {STAGES.map((x, i) => (
           <li key={x.tag} className="relative flex min-w-10 shrink flex-col items-center gap-1.5">
             <button
@@ -399,7 +399,7 @@ export function StageDemo() {
               aria-current={i === at ? "step" : undefined}
               aria-label={`${x.tag} · ${x.when}`}
               onClick={() => setAt(i)}
-              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none focus-visible:ring-4 ${i === at ? "ring-selected" : i < at ? "ring-selected/40" : "ring-subtle"}`}
+              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none transition-shadow duration-500 focus-visible:ring-4 motion-reduce:transition-none ${i === at ? "ring-selected" : i < at ? "ring-selected/40" : "ring-subtle"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
               <img src={IMG(x.f)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -412,10 +412,11 @@ export function StageDemo() {
         <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle">
           {STAGES.map((x, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
-            <img key={x.f} src={IMG(x.f)} alt={i === at ? `${x.tag} — ${x.memo}` : ""} loading="lazy" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none ${i === at ? "opacity-100" : "opacity-0"}`} />
+            <img key={x.f} src={IMG(x.f)} alt={i === at ? `${x.tag} — ${x.memo}` : ""} loading="lazy" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${i === at ? "opacity-100" : "opacity-0"}`} />
           ))}
         </div>
         <div className="flex flex-col gap-3" aria-live="polite">
+          <div key={at} className="soft-in flex flex-col gap-3">
           <p className="flex items-center gap-2 text-sm text-tertiary">
             <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-secondary">{s.tag}</span>
             {s.when}
@@ -435,6 +436,7 @@ export function StageDemo() {
               </ul>
             </div>
           )}
+          </div>
           {/* 이전 · 다음: 같은 모양 · 가운데 지금 위치 (2026-12-25 사용자 "이렇게 가는 게 괜찮은 거 맞아?") */}
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button type="button" disabled={at === 0} title={at === 0 ? "첫 시안이에요" : undefined} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 font-semibold text-primary active:bg-press`}>
@@ -476,20 +478,20 @@ function SpotPhoto({ f, on, color, made }: { f: string; on: boolean; color: numb
   return (
     <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
-      <img src={IMG(f)} alt="" loading="lazy" className="h-full w-full object-cover transition-[filter,opacity] duration-300 motion-reduce:transition-none" style={rest} />
+      <img src={IMG(f)} alt="" loading="lazy" className="h-full w-full object-cover transition-[filter,opacity] duration-500 motion-reduce:transition-none" style={rest} />
       {made && (
         // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
         <img
           src={IMG(f)}
           alt=""
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
           style={{ maskImage: mask.image, WebkitMaskImage: mask.image, maskSize: mask.size, WebkitMaskSize: mask.size, maskPosition: mask.position, WebkitMaskPosition: mask.position }}
         />
       )}
       {made && at && (
         <span
           aria-hidden
-          className={`absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-white shadow-[0_0_6px_rgb(0_0_0/0.35)] transition-[opacity,scale] duration-300 motion-reduce:transition-none ${on ? "opacity-100" : "scale-125 opacity-0"}`}
+          className={`absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-white shadow-[0_0_6px_rgb(0_0_0/0.35)] transition-[opacity,scale] duration-500 motion-reduce:transition-none ${on ? "opacity-100" : "scale-125 opacity-0"}`}
           style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
         />
       )}
@@ -591,7 +593,61 @@ export function SystemDemo() {
   );
 }
 
-// ───────────────────────── 05 일정 ─────────────────────────
+// ───────────────────────── 05 분위기 바꾸기 ─────────────────────────
+// 색을 누르면 사진 속 브랜드 색이 칠해진 곳만 바뀌어요. 사진은 scripts/mood-samples.mjs로 미리 만들어 둬요
+const MOODS: { key: string; name: string; hex: string; said: string }[] = [
+  { key: "", name: "딥그린", hex: "#19382C", said: "원래 사진이에요" },
+  { key: "chestnut", name: "밤색", hex: "#4D2C21", said: "차분하고 묵직하게" },
+  { key: "sunset", name: "선셋", hex: "#E56926", said: "밝고 활기차게" },
+  { key: "cream", name: "크림", hex: "#FAF1DD", said: "포근하고 가볍게" },
+];
+const MOOD_PH: [string, string, string][] = [
+  ["06", "모루 커피 매장 안", "col-span-2 row-span-2"],
+  ["01", "모루 커피 매장 앞", ""],
+  ["03", "모루 커피 원두 봉투", ""],
+];
+const MOOD_MS = 1700; // 저절로 볼 때 한 분위기를 보여 주는 시간
+
+export function MoodDemo() {
+  const [now, setNow] = useState(0);
+  // ▶ 밤색 → 선셋 → 크림 → 원래대로. 직접 누르면 멈춰요
+  const playRef = useAutoPlay<HTMLDivElement>([
+    [0, () => setNow(0)],
+    [1000, () => setNow(1)],
+    [MOOD_MS, () => setNow(2)],
+    [MOOD_MS, () => setNow(3)],
+    [MOOD_MS, () => setNow(0)],
+  ]);
+  return (
+    <div ref={playRef} className="flex w-full flex-col gap-4">
+      <div className="grid grid-cols-3 gap-2">
+        {MOOD_PH.map(([f, alt, big]) => (
+          <div key={f} className={`relative aspect-square overflow-hidden rounded-xl bg-muted ${big}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 예시 사진 */}
+            <img src={IMG(f)} alt={alt} loading="lazy" className="absolute inset-0 size-full object-cover" />
+            {MOODS.slice(1).map((m, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- 미리 칠해 둔 예시 사진
+              <img key={m.key} src={IMG(`mood/${f}-${m.key}`)} alt="" loading="lazy" className={`absolute inset-0 size-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${now === i + 1 ? "opacity-100" : "opacity-0"}`} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div role="group" aria-label="분위기 색" className="grid grid-cols-4 gap-2">
+        {MOODS.map((m, i) => (
+          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected hover:ring-selected"}`}>
+            <span aria-hidden className="size-6 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: m.hex }} />
+            {m.name}
+          </button>
+        ))}
+      </div>
+      <p className="text-center text-sm text-secondary">
+        {MOODS[now].name} · {MOODS[now].said}
+      </p>
+    </div>
+  );
+}
+
+// ───────────────────────── 06 일정 ─────────────────────────
 const TASKS: { name: string; color: string; plan: [number, number]; photos: string[]; todo: string }[] = [
   { name: "매장 조사", color: "#d9cbb8", plan: [-15, -12], photos: ["01", "06", "05"], todo: "매장 사진 · 소재 정리해서 공유" },
   { name: "로고", color: "#a8d8c5", plan: [-11, -1], photos: ["07", "08", "10"], todo: "해 폭 120으로 줄인 수정본 공유" },
@@ -610,9 +666,9 @@ const TICKS = [-15, -10, -5, 0, 5, 10];
  * 막대가 왼쪽부터 그려져요 (사용자 2026-12-26: "일정 생성바에 움직임을, 그려지는 것처럼")
  * - 표가 화면에 들어올 때 위에서부터 차례로, 나갔다 오면 다시. 처음 값은 다 그려진 모습이라 움직임 줄이기 설정 · 스크립트가 없을 때도 보여요
  */
-const BEAT = 720; // 작업 하나를 그리고 짚는 박자
-const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
-const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
+const BEAT = 480; // 다음 작업으로 넘어가는 박자. 막대 하나는 이보다 오래 그려져서 서로 겹치며 이어져요 (2026-12-27 사용자: "파바밧보다 샤라락")
+const DRAW = "cubic-bezier(0.3, 0.1, 0.2, 1)"; // --ease-soft 와 같게
+const drawMs = ([a, b]: [number, number]) => 900 + (b - a) * 20; // 긴 일정일수록 조금 더 오래
 /** 마우스를 올린 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택하면이 아니라 호버하면으로"). 올림이 없는 손가락 · 키보드는 누를 때 */
 const redraw = (row: HTMLElement, plan: [number, number]) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -622,11 +678,12 @@ const redraw = (row: HTMLElement, plan: [number, number]) => {
 };
 
 export function ScheduleDemo() {
-  const [at, setAt] = useState(2);
+  const [at, setAt] = useState(2); // 짚은 줄
+  const [seen, setSeen] = useState(2); // 오른쪽에 보이는 작업: 저절로 볼 때는 오늘 작업에 그대로 있고, 누르면 바뀌어요
   const x = (d: number) => `${((d - D0) / (D1 - D0 + 1)) * 100}%`;
-  const t = TASKS[at];
+  const t = TASKS[seen];
   // ▶ 막대를 그리면서 그 작업을 함께 짚어요 (사용자 2026-12-26: "자동으로 짚어 주는 거 좋은데"). 그리기와 짚기를 합쳐 5초 안에 끝나요 (WCAG 2.2.2). 마지막엔 오늘 작업으로
-  const chartRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? BEAT : 150, () => setAt(i)]), [BEAT, () => setAt(2)]]);
+  const chartRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? BEAT : 150, () => (i || setSeen(2), setAt(i))]), [900, () => setAt(2)]]);
   const [, drawn] = useDrawn(chartRef, 0.45);
   return (
     <div className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -652,6 +709,8 @@ export function ScheduleDemo() {
               <span key={d} className={`absolute bottom-0 top-0 w-px ${d === 0 ? "bg-blue-400" : "bg-muted"}`} style={{ left: x(d + 0.5) }} />
             ))}
           </span>
+          {/* 고른 줄 표시: 칸마다 켜고 끄지 않고 하나가 미끄러져요. 한 줄 = 44px + 사이 4px */}
+          <span aria-hidden className="absolute inset-x-0 top-0 h-11 rounded-lg bg-info transition-transform duration-700 motion-reduce:transition-none" style={{ transform: `translateY(${at * 3}rem)` }} />
           {TASKS.map((k, i) => (
             <button
               key={k.name}
@@ -659,12 +718,13 @@ export function ScheduleDemo() {
               aria-pressed={i === at}
               onClick={(e) => {
                 setAt(i);
+                setSeen(i);
                 if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") redraw(e.currentTarget, k.plan);
               }}
               onPointerEnter={(e) => e.pointerType === "mouse" && redraw(e.currentTarget, k.plan)}
-              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-info" : "hover:bg-hover"}`} /* 고른 줄이 계속 옮겨 다녀서 보통 선택색보다 연하게, 대신 이름을 파랑으로 (사용자 2026-12-26) */
+              className={`relative flex h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "" : "hover:bg-hover/60"}`} /* 고른 줄이 계속 옮겨 다녀서 보통 선택색보다 연하게, 대신 이름을 파랑으로 (사용자 2026-12-26) */
             >
-              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-selected" : "text-secondary"}`}>{k.name}</span>
+              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm transition-colors duration-500 ${i === at ? "font-semibold text-selected" : "text-secondary"}`}>{k.name}</span>
               <span className="relative h-5 flex-1">
                 {/* clip이라 그리는 동안에도 끝이 둥글어요 */}
                 <span
@@ -684,16 +744,16 @@ export function ScheduleDemo() {
         </div>
       </div>
       <div className="flex flex-col gap-3" aria-live="polite">
-        <p className="text-lg font-semibold text-primary">{t.name}</p>
-        <p className="text-body text-secondary">
+        <p key={t.name} className="soft-in text-lg font-semibold text-primary">{t.name}</p>
+        <p key={t.todo} className="soft-in text-body text-secondary">
           <span className="mr-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-secondary">할 일</span>
           {t.todo}
         </p>
         {t.photos.length ? (
           <div className="grid grid-cols-3 gap-2">
-            {t.photos.map((f) => (
+            {t.photos.map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
-              <img key={f} src={IMG(f)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+              <img key={f} src={IMG(f)} alt="" loading="lazy" style={{ "--i": i + 1 } as React.CSSProperties} className="soft-in aspect-square w-full rounded-lg object-cover" />
             ))}
           </div>
         ) : (

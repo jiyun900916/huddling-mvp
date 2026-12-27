@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CLARITY_ID, counting, onRecordChange, recordChoice, setRecordChoice } from "@/lib/record";
 import { listDrawers, onStoreChange } from "@/lib/store";
 import { tapName, tapScreen } from "@/lib/tapNames";
+import { useNews } from "./NewsCard";
 import { MADE_KEY } from "./ResetDialog";
 import { isMine } from "./sampleDrawer";
 import { BTN_MAIN_SM, BTN_SUB_SM, BTN_TEXT_SM } from "./ui";
@@ -47,6 +48,7 @@ export default function Record() {
   const choice = useSyncExternalStore(onRecordChange, recordChoice, () => null);
 
   // 내 프로젝트가 없는 홈인지. 확인하기 전에는 아니라고 봐요
+  const news = useNews(); // 📣 새 기능 소식이 떠 있으면 닫은 뒤에 물어요
   const [noMine, setNoMine] = useState(false);
   useEffect(() => {
     if (!CLARITY_ID) return;
@@ -105,7 +107,7 @@ export default function Record() {
   return (
     <>
       <Analytics beforeSend={hideId} />
-      {open && choice === null && <RecordAsk />}
+      {open && choice === null && !news && <RecordAsk />}
     </>
   );
 }

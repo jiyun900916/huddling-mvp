@@ -3,9 +3,11 @@
 // 3주차에는 이 파일 안쪽에만 서버(Supabase) 연동을 더해요.
 
 import { cleanWords } from "./projectWords";
-import type { Asset, CheckLine, Board, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
+import { fillRoles } from "./fonts";
+import { BOARD_MAX, FIRST_NAME, boardKey, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
+import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
-import { asideBackup, copyBackup, copyName, mergeBackup, readBackup, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import { asideBackup, copyBackup, copyName, findSame, mergeBackup, readBackup, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 import { cleanContacts, cleanShares } from "./contacts";
@@ -452,13 +454,13 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
     const parts: Parameters<typeof stackBoards>[0] = [];
     const mine = had ? ((await done(tx.objectStore("boards").get(id))) as Board | undefined) : undefined;
     let roles: unknown;
-    if (!had || mine?.items.length)
+    if (!had || mine?.items.length || mine?.more?.length)
       for (const d of from) {
         const saved = papersOf.includes(d.id) ? ((await done(tx.objectStore("boards").get(d.id))) as Board | undefined) : undefined;
         const board = swapIds({ ...(saved ?? { drawerId: d.id, items: [], updatedAt: t }), items: (saved?.items ?? []).filter((it) => it.type !== "pick" || to.has(it.pickId)) }, to);
         const placed = new Set(board.items.map((it) => (it.type === "pick" ? it.pickId : "")));
         const rest = titled ? copies.filter((p) => p.fromName === d.name && !placed.has(p.id)) : [];
-        if (board.items.length || board.comments?.length || rest.length) parts.push({ name: titled ? d.name : "", board, rest });
+        if (board.items.length || board.comments?.length || board.more?.length || rest.length) parts.push({ name: titled ? d.name : "", board, rest });
         if (saved) roles ??= await setting(`textRoles:${d.id}`);
       }
     if (parts.length) tx.objectStore("boards").put(stackBoards(parts, id, mine));
@@ -1183,6 +1185,15 @@ export async function addRecentDig(raw: string): Promise<void> {
   }
 }
 
+/** 최근 검색어 지우기: 하나 또는 (말을 안 주면) 모두 */
+export async function dropRecentDigs(q?: string): Promise<void> {
+  try {
+    await setSetting("recentDigs", q === undefined ? [] : (await getRecentDigs()).filter((x) => x !== q));
+  } catch {
+    // 기록 실패는 찾기에 상관없어요
+  }
+}
+
 // ---------- 드로어별 보기 펼침 (S5) ----------
 
 /** 드로어별 보기에서 [더보기]로 펼친 드로어 id 목록 ("all" = 📚 전체) */
@@ -1236,7 +1247,7 @@ export async function backupSummary(only?: string[]): Promise<BackupSummary> {
     images: ps.filter((p) => p.kind === "image").length,
     docs: ps.filter((p) => p.kind === "file").length,
     links: ps.filter((p) => p.kind === "link").length,
-    boards: boards.filter((b) => ds.some((d) => d.id === b.drawerId) && (b.items?.length ?? 0) > 0).length,
+    boards: boards.filter((b) => ds.some((d) => d.id === b.drawerId)).reduce((n, b) => n + ((b.items?.length ?? 0) > 0 ? 1 : 0) + (b.more?.length ?? 0), 0),
     schedules: scheds.filter((x) => x && ((x.tasks?.length ?? 0) > 0 || Object.keys(x.days ?? {}).length > 0)).length,
     samples: ps.filter((p) => p.origin).length,
     bytes: Math.round(bytes * 1.37), // 파일 안에서는 글자로 바꿔 담아서 조금 커져요
@@ -1412,40 +1423,185 @@ export async function restoreBackup(b: BackupFile, how: "merge" | "replace" | "a
 
 // ---------- 🗺️ 보드 (D28 · D38, S25a) ----------
 
-/** 드로어의 보드. 아직 한 번도 안 옮겼으면 빈 보드예요 */
-export async function getBoard(drawerId: string): Promise<Board> {
+/** 보드 하나. key = 프로젝트 id(첫 보드) 또는 프로젝트 id#보드 id(더한 보드). 아직 한 번도 안 옮겼으면 빈 보드예요 */
+export async function getBoard(key: string): Promise<Board> {
+  const [drawerId, sub] = splitKey(key);
   const db = await openDb();
   const row = await done(db.transaction("boards").objectStore("boards").get(drawerId) as IDBRequest<Board | undefined>);
-  return row ?? { drawerId, items: [], updatedAt: "" };
+  if (!sub) return row ?? { drawerId, items: [], updatedAt: "" };
+  const m = row?.more?.find((x) => x.id === sub);
+  return m ? { ...m, drawerId } : { drawerId, items: [], updatedAt: "" };
 }
 
-/** 보드 자동 저장. 화면이 이미 그려 둔 상태라 바뀜 알림은 보내지 않아요 */
-export async function saveBoard(drawerId: string, items: BoardItem[]): Promise<void> {
+/** 보드 기록 한 줄을 읽고 고쳐서 넣어요 (한 묶음이라 동시에 저장해도 서로 안 덮어요). change가 null이면 그대로 */
+async function changeRow<T>(drawerId: string, change: (row: Board) => { row: Board | null; out: T }): Promise<T> {
   const db = await openDb();
   const tx = db.transaction("boards", "readwrite");
   const store = tx.objectStore("boards");
   const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
-  store.put({ ...was, drawerId, items, updatedAt: now() } satisfies Board); // 배경색은 그대로 (D84)
+  const { row, out } = change(was ?? { drawerId, items: [], updatedAt: "" });
+  if (row) store.put(row);
   await finished(tx);
+  return out;
 }
+type BoardLook = { items?: BoardItem[]; paper?: string; noDots?: boolean; comments?: Talk[]; name?: string };
+/** 그 보드의 준 칸만 바꾼 기록. 그사이 지운 보드면 null (늦게 온 저장이 되살리지 않게) */
+function patched(row: Board, sub: string | undefined, look: BoardLook): Board | null {
+  if (!sub) return { ...row, ...look, updatedAt: now() };
+  if (!row.more?.some((m) => m.id === sub)) return null;
+  return { ...row, more: row.more.map((m) => (m.id === sub ? { ...m, ...look, name: look.name ?? m.name, updatedAt: now() } : m)) };
+}
+const putLook = (key: string, look: BoardLook) => {
+  const [drawerId, sub] = splitKey(key);
+  return changeRow(drawerId, (row) => ({ row: patched(row, sub, look), out: undefined }));
+};
+
+/** 보드 자동 저장. 화면이 이미 그려 둔 상태라 바뀜 알림은 보내지 않아요 (배경색은 그대로, D84) */
+export const saveBoard = (key: string, items: BoardItem[]): Promise<void> => putLook(key, { items });
 /** 🎨 보드 배경색 (D84, undefined = 처음 색) · 배경 도트 (D87). 준 것만 바꿔요 */
-export async function setBoardPaper(drawerId: string, look: { paper?: string; noDots?: boolean }): Promise<void> {
-  const db = await openDb();
-  const tx = db.transaction("boards", "readwrite");
-  const store = tx.objectStore("boards");
-  const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
-  store.put({ drawerId, items: [], ...was, updatedAt: now(), ...look } satisfies Board);
-  await finished(tx);
+export const setBoardPaper = (key: string, look: { paper?: string; noDots?: boolean }): Promise<void> => putLook(key, look);
+/** 💬 말풍선 (D86). 보드 되돌리기와 따로 저장해요 */
+export const saveTalks = (key: string, comments: Talk[]): Promise<void> => putLook(key, { comments });
+
+// ---------- 🗂 보드 여러 개 (2026-12-27) ----------
+/** 이 프로젝트의 보드들 (첫 보드부터) */
+export const listBoards = async (drawerId: string): Promise<BoardTab[]> => tabsOf(await getBoard(drawerId));
+/** 안 열린 보드의 칸을 고쳐요. 앞뒤 모습을 돌려줘요. 보드가 없으면 null */
+export function editBoard(key: string, fn: (items: BoardItem[]) => BoardItem[]): Promise<{ before: BoardItem[]; after: BoardItem[] } | null> {
+  const [drawerId, sub] = splitKey(key);
+  return changeRow(drawerId, (row) => {
+    const before = sub ? row.more?.find((m) => m.id === sub)?.items : row.items;
+    if (!before) return { row: null, out: null };
+    const after = fn(before);
+    return { row: patched(row, sub, { items: after }), out: { before, after } };
+  });
+}
+/** 새 보드. 5개가 찼으면 null */
+export function addBoard(drawerId: string, want: string, items: BoardItem[] = [], look: { paper?: string; noDots?: boolean } = {}): Promise<string | null> {
+  return changeRow(drawerId, (row) => {
+    if (1 + (row.more?.length ?? 0) >= BOARD_MAX) return { row: null, out: null };
+    const id = crypto.randomUUID();
+    const name = freeName(want, tabsOf(row).map((t) => t.name));
+    return { row: { ...row, more: [...(row.more ?? []), { ...look, id, name, items, updatedAt: now() }] }, out: boardKey(drawerId, id) };
+  });
+}
+export const renameBoard = (key: string, name: string): Promise<void> => putLook(key, { name: name.trim().slice(0, 20) || undefined });
+/** 더한 보드를 지워요 (자료는 프로젝트에 그대로). 되돌리기용으로 지운 것을 돌려줘요 */
+export function removeBoard(key: string): Promise<{ board: MoreBoard; at: number } | null> {
+  const [drawerId, sub] = splitKey(key);
+  return changeRow(drawerId, (row) => {
+    const at = row.more?.findIndex((m) => m.id === sub) ?? -1;
+    if (at < 0) return { row: null, out: null };
+    return { row: { ...row, more: row.more!.filter((m) => m.id !== sub) }, out: { board: row.more![at], at } };
+  });
+}
+/** 지운 보드를 제자리에. 그사이 5개가 찼으면 false */
+export function putBackBoard(drawerId: string, gone: { board: MoreBoard; at: number }): Promise<boolean> {
+  return changeRow(drawerId, (row) => {
+    const more = [...(row.more ?? [])];
+    if (more.some((m) => m.id === gone.board.id) || 1 + more.length >= BOARD_MAX) return { row: null, out: false };
+    more.splice(gone.at, 0, gone.board);
+    return { row: { ...row, more }, out: true };
+  });
+}
+/** 더한 보드끼리 순서 바꾸기 (첫 보드는 늘 맨 앞) */
+export function moveBoard(key: string, by: -1 | 1): Promise<void> {
+  const [drawerId, sub] = splitKey(key);
+  return changeRow(drawerId, (row) => {
+    const more = [...(row.more ?? [])];
+    const at = more.findIndex((m) => m.id === sub);
+    if (at < 0 || !more[at + by]) return { row: null, out: undefined };
+    [more[at], more[at + by]] = [more[at + by], more[at]];
+    return { row: { ...row, more }, out: undefined };
+  });
 }
 
-/** 💬 말풍선 (D86). 보드 되돌리기와 따로 저장해요 */
-export async function saveTalks(drawerId: string, comments: Talk[]): Promise<void> {
+/** 📤 보드 하나를 파일로. items = 지금 화면의 칸 (아직 저장 전 자리까지). 쓰인 자료 원본도 함께 담아요 */
+export async function exportBoard(key: string, name: string, items: BoardItem[], roles: RoleStyles): Promise<{ blob: Blob; failed: string[] }> {
+  const b = await getBoard(key);
+  const text = JSON.stringify(items);
+  const [picks, assets] = await Promise.all([listPicks(), openDb().then((db) => done(db.transaction("assets").objectStore("assets").getAll() as IDBRequest<Asset[]>))]);
+  const failed: string[] = [];
+  const read = async (x: Blob | null | undefined, p: Pick) => {
+    if (!x) return null;
+    try {
+      return await blobToDataUrl(x);
+    } catch {
+      failed.push(p.fileName || p.title || p.memo || "사진");
+      return null;
+    }
+  };
+  const used = picks.filter((p) => text.includes(p.id));
+  const data = {
+    app: "repick",
+    version: SCHEMA_VERSION,
+    scope: "board",
+    exportedAt: now(),
+    name,
+    board: { items, comments: b.comments, paper: b.paper, noDots: b.noDots },
+    roles,
+    picks: await Promise.all(used.map(async (p) => ({ ...p, drawerIds: [], taskId: null, thumb: await read(p.thumb, p), image: await read(p.image, p), file: await read(p.file, p) }))),
+    assets: await Promise.all(assets.filter((a) => text.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) }))),
+  };
+  return { blob: new Blob([JSON.stringify(data)], { type: "application/octet-stream" }), failed: [...new Set(failed)] };
+}
+export const openBoardFile = (file: Blob): Promise<BoardFile> => readBoardFile(file, SCHEMA_VERSION);
+
+/** 📥 보드 파일을 새 보드로. 5개가 찼으면 drop(사용자가 고른 보드)을 빼고 넣어요. 한 묶음이라 중간에 멈추면 하나도 안 바뀌어요 */
+export async function importBoard(drawerId: string, f: BoardFile, drop?: string): Promise<{ key: string; gone: { board: MoreBoard; at: number } | null } | null> {
+  const mineRoles = fillRoles((await getDrawerTextRoles(drawerId)) ?? (await getTextRoles()));
+  const theirs = fillRoles(f.roles);
+  const sameRoles = JSON.stringify(mineRoles) === JSON.stringify(theirs);
+  const live = await listPicks();
+  const known = f.picks.flatMap((p) => findSame(p, live)?.id ?? []);
+  const safe = await holdFiles("picks", known);
   const db = await openDb();
-  const tx = db.transaction("boards", "readwrite");
-  const store = tx.objectStore("boards");
-  const was = await done(store.get(drawerId) as IDBRequest<Board | undefined>);
-  store.put({ drawerId, items: [], ...was, updatedAt: now(), comments } satisfies Board);
-  await finished(tx);
+  const tx = db.transaction(["picks", "boards", "assets"], "readwrite");
+  const end = finished(tx);
+  try {
+    const picks = tx.objectStore("picks");
+    const all = (await done(picks.getAll() as IDBRequest<Pick[]>)).filter((p) => !p.deletedAt);
+    const row = ((await done(tx.objectStore("boards").get(drawerId))) as Board | undefined) ?? { drawerId, items: [], updatedAt: "" };
+    const more = [...(row.more ?? [])];
+    let gone: { board: MoreBoard; at: number } | null = null;
+    if (drop) {
+      const at = more.findIndex((m) => boardKey(drawerId, m.id) === drop);
+      if (at >= 0) gone = { board: more.splice(at, 1)[0], at };
+    }
+    if (1 + more.length >= BOARD_MAX) {
+      await end;
+      return null;
+    }
+    const to = new Map<string, string>();
+    for (const p of f.picks) {
+      const had = findSame(p, all);
+      to.set(p.id, had?.id ?? crypto.randomUUID());
+      if (!had) picks.put({ ...p, id: to.get(p.id)!, drawerIds: [drawerId], taskId: null, openCount: 0, lastOpenedAt: null, updatedAt: now() } satisfies Pick);
+      else if (!had.drawerIds.includes(drawerId)) picks.put(safe({ ...had, drawerIds: [...had.drawerIds, drawerId], updatedAt: now() } satisfies Pick));
+    }
+    for (const it of f.board.items) if (!to.has(it.id)) to.set(it.id, crypto.randomUUID());
+    for (const t of f.board.comments ?? []) if (!to.has(t.id)) to.set(t.id, crypto.randomUUID());
+    const board = swapIds(f.board, to);
+    // 글 역할(제목 · 본문…)의 모양이 이 프로젝트와 다르면, 보낸 모양 그대로 굳혀서 넣어요
+    const items = board.items.map((it): BoardItem => (it.type === "text" && it.role && !sameRoles ? { ...it, ...theirs[it.role], role: undefined } : it));
+    const have = new Set((await done(tx.objectStore("assets").getAllKeys())) as string[]);
+    for (const a of f.assets) if (!have.has(a.id)) tx.objectStore("assets").put(a);
+    const id = crypto.randomUUID();
+    const name = freeName(f.name, [row.name || FIRST_NAME, ...more.map((m) => m.name)]);
+    more.push({ id, name, items, comments: board.comments, paper: board.paper, noDots: board.noDots, updatedAt: now() });
+    tx.objectStore("boards").put({ ...row, more } satisfies Board);
+    await end;
+    emitChange();
+    return { key: boardKey(drawerId, id), gone };
+  } catch (e) {
+    end.catch(() => {});
+    try {
+      tx.abort();
+    } catch {
+      // 이미 멈췄어요
+    }
+    throw await whyFailed(e, tx);
+  }
 }
 
 /** ✍️ 마지막에 쓴 글 모양 (D39). 없으면 undefined */

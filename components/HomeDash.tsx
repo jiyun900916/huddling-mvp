@@ -114,7 +114,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
               최근 추가한 자료
             </h2>
             <a href="#all" className={MORE} onClick={(e) => (e.preventDefault(), document.getElementById("all")?.scrollIntoView({ behavior: "smooth", block: "start" }))}>
-              전체 자료 ›
+              프로젝트 자료 ›
             </a>
           </div>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
@@ -175,7 +175,7 @@ export function SampleCards({ picks, drawers, making, onMake }: { picks: Pick[];
           const body = (
             <>
               <span className={PHOTO}>
-                <Photo src={`/about/images/${key}.webp`} />
+                <Photo src={spec.card ? `/samples/${key}/${spec.card}` : `/about/images/${key}.webp`} />
                 {making === key && (
                   <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-semibold text-link" role="status">
                     여는 중…

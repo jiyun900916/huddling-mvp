@@ -95,9 +95,12 @@ label:has(> select:disabled) {
 .loading-petal { transform-box: fill-box; transform-origin: center; animation: loading-petal 1.8s infinite; }
 .loading-in { animation: loading-in 0.2s ease-out 0.2s backwards; }
 .loading-late { animation: loading-in 0.2s ease-out 0.5s backwards; } /* 간혹 느릴 때만 */
-.photo-in { animation: loading-in 0.25s ease-out; }
+.photo-in { animation: loading-in 0.45s var(--ease-soft); }
+/* 샤라락: 사진 · 설명이 바뀔 때 살짝 올라오며 나타나요. 여러 개면 --i 순서대로 이어져요 (2026-12-27 사용자: "파바밧보다 샤라락") */
+@keyframes soft-in { from { opacity: 0; transform: translateY(6px); } }
+.soft-in { animation: soft-in var(--motion-show) var(--ease-soft) calc(var(--i, 0) * 90ms) both; }
 @media (prefers-reduced-motion: reduce) {
-  .loading, .loading-petal, .loading-in, .photo-in { animation: none; }
+  .loading, .loading-petal, .loading-in, .photo-in, .soft-in { animation: none; }
 }
 
 /* ⋮ 그림 위 점 세 개 (D120): 카드([data-hold])에 마우스를 올리거나 Tab으로 골랐을 때만 보여요 */
@@ -236,12 +239,12 @@ label:has(> select:disabled) {
 @keyframes dim-out { to { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rise-out { to { opacity: 0; transform: translateY(8px); } }
-.dim-in { animation: dim-in var(--motion-dialog) ease-out both; }
+.dim-in { animation: dim-in var(--motion-dialog) var(--ease-soft) both; }
 .dim-out { animation: dim-out var(--motion-press) ease-in both; }
-.rise-in { animation: rise-in var(--motion-dialog) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rise-in { animation: rise-in var(--motion-dialog) var(--ease-soft) both; }
 /* 방금 만든 일정 막대 (Schedule) */
 @keyframes bar-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px); } }
-.bar-draw { animation: bar-draw 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.bar-draw { animation: bar-draw 800ms var(--ease-soft) both; }
 .rise-out { animation: rise-out var(--motion-press) ease-in both; }
 @media (prefers-reduced-motion: reduce) {
   .dim-in, .dim-out, .rise-in, .rise-out, .bar-draw { animation: none; }
@@ -264,3 +267,67 @@ label:has(> select:disabled) {
 @media (pointer: coarse) {
   .touch-row > :is(button, label), .touch-row > div > :is(button, label) { min-height: 44px; min-width: 44px; }
 }
+
+/* 🧭 따라 하기: 다른 곳을 누르면 누른 자리 → 눌러야 할 곳으로 점이 날아가고, 여백의 말풍선과 점선이 그 자리를 가리켜요 (2026-12-27) */
+@keyframes tour-fly { 0% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 75% { transform: none; opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes tour-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tour-ring { 0% { stroke-dasharray: 0 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dasharray: 1 0; opacity: 1; } } /* 점선이 닿은 자리에서 실선이 한 바퀴 (2026-12-27 사용자) */
+@keyframes tour-word { from { opacity: 0; } }
+.tour-fly { animation: tour-fly 700ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+.tour-draw { stroke-dasharray: 1; animation: tour-draw 500ms ease-out 500ms both; }
+.tour-ring { animation: tour-ring 700ms ease-in-out 1000ms backwards; }
+.tour-ring-now { animation-delay: 0ms; }
+.tour-word { animation: tour-word 200ms ease-out 420ms backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-fly { display: none; }
+  .tour-draw, .tour-ring, .tour-word { animation: none; }
+}
+
+/* ▫ 보드 크기 손잡이: 손가락 화면은 누르는 칸(44px)을 바깥쪽으로 밀어서 작은 사진도 끌 수 있게 */
+.size-grip { --o: 0px; transform: translate(calc(-50% + var(--sx) * var(--o)), calc(-50% + var(--sy) * var(--o))); }
+.size-grip > span { transform: translate(calc(var(--sx) * var(--o) * -1), calc(var(--sy) * var(--o) * -1)); }
+@media (pointer: coarse) { .size-grip { --o: 10px; } }
+
+/* 따라 하기 중에는 다른 권유 창이 끼어들지 않아요 (끝나면 다시 보여요) */
+body:has([data-tour-ui]) [data-hush] { display: none; }
+
+/* 자료를 고르는 동안 폰 아래 탭은 숨겨요: 고르기 막대와 겹쳐 비쳐 보였어요 (2026-12-27) */
+body:has([data-select-bar]) [data-app-tabs] {
+  visibility: hidden;
+}
+
+/* 🎞️ 대문 필름통: 고른 설명 · 그림이 펼쳐지며 들어와요 (LandingFilm.tsx) */
+@keyframes film-grow {
+  from { max-height: 0; opacity: 0; }
+  to { max-height: 110px; opacity: 1; }
+}
+.film-grow { animation: film-grow 500ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .film-grow { animation: none; }
+}
+
+/* ✏️ 대문 이름표 고치기: 바뀐 곳에 가는 하늘색 선이 스며들었다 사라져요 (LandingFilm data-part). 같은 곳이 또 바뀌면 beat로 다시
+   2026-12-27 사용자: "선이 너무 뚱뚱하고 색이 확 튀어, 좀 더 자연스럽게" → 2px 진한 파랑에서 1px 옅은 하늘색으로 */
+[data-part] { --part-line: color-mix(in srgb, var(--color-blue-500) 45%, transparent); }
+@keyframes part-0 { 0%, 100% { outline-color: transparent; } 30%, 55% { outline-color: var(--part-line); background-color: color-mix(in srgb, var(--color-blue-100) 60%, transparent); } }
+@keyframes part-1 { 0%, 100% { outline-color: transparent; } 30%, 55% { outline-color: var(--part-line); background-color: color-mix(in srgb, var(--color-blue-100) 60%, transparent); } }
+@keyframes part-line-0 { 0%, 100% { outline-color: transparent; } 30%, 55% { outline-color: var(--part-line); } }
+@keyframes part-line-1 { 0%, 100% { outline-color: transparent; } 30%, 55% { outline-color: var(--part-line); } }
+@keyframes pen-press { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.14); } 75% { transform: scale(0.96); } }
+[data-part="name"] [data-film-can] p,
+[data-part="info"] [data-film-can] dl { outline: 1px solid transparent; outline-offset: 2px; border-radius: 4px; animation: part-0 1.6s ease-in-out; }
+[data-part="info"] [data-film-can] dl { outline-width: 0; }
+[data-part="photo"] [data-film-can] img { outline: 1px solid transparent; outline-offset: 2px; animation: part-line-0 1.6s ease-in-out; }
+[data-part="color"] [data-film-can] { outline: 1px solid transparent; outline-offset: 3px; animation: part-line-0 1.6s ease-in-out; }
+[data-beat="1"][data-part] [data-film-can] :is(p, dl) { animation-name: part-1; }
+[data-beat="1"][data-part="photo"] [data-film-can] img, [data-beat="1"][data-part="color"] [data-film-can] { animation-name: part-line-1; }
+[data-part="pen"] [data-pen] { animation: pen-press 0.9s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { [data-part] [data-film-can], [data-part] [data-film-can] :is(p, dl, img), [data-part] [data-pen] { animation: none; } }
+
+/* 🔎 대문 찾기 칸: 치는 자리 깜빡임 (LandingFind) */
+.find-caret { display: inline-block; width: 1px; height: 1.1em; margin-left: 2px; vertical-align: -0.15em; background: var(--text-color-primary); animation: find-caret 1.1s steps(1) infinite; }
+@keyframes find-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .find-caret { animation: none; } }
+
+/* 최근 · 추천 검색어를 고르는 동안은 새 소식 카드가 가리지 않게 잠깐 숨겨요 */
+body:has([data-words]) [data-news] { visibility: hidden; }

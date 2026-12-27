@@ -1,7 +1,8 @@
 // 📥 백업 파일 읽기 · 합치기 (slices S20 · decisions D14 · D22 · D94)
 // 여기는 셈만 해요. 저장은 lib/store.ts의 restoreBackup이 한 번에 해요 (D21).
 
-import type { Asset, Board, BoardItem, Drawer, Kit, MyStamp, Pick, Schedule, StampStyle } from "./types";
+import { joinMore } from "./boards";
+import type { Asset, Board, BoardItem, Drawer, Kit, MyStamp, Pick, RoleStyles, Schedule, StampStyle } from "./types";
 import { isSampleOrigin } from "./types";
 
 export interface Kept {
@@ -48,6 +49,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
   } catch {
     throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
   }
+  if (isObj(data) && data.app === "repick" && data.scope === "board") throw new BackupError("보드 파일이에요. 프로젝트를 열고 보드 탭의 [가져오기]에서 골라 주세요.");
   if (!isObj(data) || data.app !== "repick" || !Array.isArray(data.picks) || !Array.isArray(data.drawers)) {
     throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
   }
@@ -101,6 +103,29 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
   }
   return { at, ...(data.scope === "project" ? { partial: true } : {}), drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
 }
+
+// ---------- 🗂 보드 하나짜리 파일 (2026-12-27): 다시 올리면 그림이 아니라 움직이고 고칠 수 있는 보드 그대로 ----------
+export type BoardFile = { name: string; board: Board; picks: Pick[]; assets: Asset[]; roles: Partial<RoleStyles> | null };
+/** 남이 준 파일일 수 있어서, 누르면 코드가 도는 주소는 빼요 */
+const safeLinks = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(safeLinks) : isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => !(/^(href|url)$/i.test(k) && typeof x === "string" && /^\s*(javascript|vbscript|data):/i.test(x))).map(([k, x]) => [k, safeLinks(x)])) : v;
+export async function readBoardFile(file: Blob, newest: number): Promise<BoardFile> {
+  const wrong = "리픽 보드 파일이 아니에요. 보드 메뉴의 [보드 파일로 저장]으로 만든 .repick 파일을 골라 주세요.";
+  let data: unknown;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new BackupError(wrong);
+  }
+  if (isObj(data) && data.app === "repick" && data.scope !== "board") throw new BackupError("프로젝트 백업 파일이에요. 처음 화면의 [불러오기]에서 열어 주세요.");
+  if (!isObj(data) || data.app !== "repick" || !isObj(data.board) || !Array.isArray(data.board.items) || !Array.isArray(data.picks)) throw new BackupError(wrong);
+  const b = await readBackup(new Blob([JSON.stringify({ ...data, scope: "project", drawers: [], boards: [] })]), newest);
+  const board = safeLinks(data.board) as Loose;
+  const items = (board.items as unknown[]).filter((it) => isObj(it) && !!str(it.id) && !!str(it.type) && [it.x, it.y, it.w, it.h].every((n) => typeof n === "number" && Number.isFinite(n)));
+  return { name: str(data.name) || "가져온 보드", board: { ...(board as unknown as Board), drawerId: "", items: items as BoardItem[] }, picks: b.picks, assets: b.assets, roles: isObj(data.roles) ? (data.roles as Partial<RoleStyles>) : null };
+}
+/** 이 자료가 리픽에 이미 있나요? (같은 id · 같은 링크 · 같은 사진 · 같은 파일) */
+export const findSame = (p: Pick, live: Pick[]) => live.find((x) => x.id === p.id) ?? live.find((x) => sameThing(p, x));
 
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 /** first를 바탕으로 빈 칸만 second로 채워요 */
@@ -176,7 +201,10 @@ export function stackBoards(parts: { name: string; board: Board; rest: Pick[] }[
     down += row + 80;
   }
   const { paper, noDots } = mine ?? parts[0].board;
-  return { drawerId, items, comments, updatedAt: new Date().toISOString(), ...(paper ? { paper } : {}), ...(noDots ? { noDots } : {}) };
+  // 🗂 더한 보드는 합치지 않고 따로 이어서. 여러 프로젝트면 이름 앞에 원래 프로젝트 이름을
+  const more = [...(mine?.more ?? []), ...parts.flatMap(({ name, board }) => (board.more ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), name: name ? `${name} · ${m.name}` : m.name })))];
+  const first = mine ? mine.name : parts.length === 1 ? parts[0].board.name : undefined;
+  return { drawerId, ...(first ? { name: first } : {}), ...(more.length ? { more } : {}), items, comments, updatedAt: new Date().toISOString(), ...(paper ? { paper } : {}), ...(noDots ? { noDots } : {}) };
 }
 
 const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {}, ...(isObj(v) && Array.isArray(v.skip) ? { skip: v.skip as string[] } : {}), ...(isObj(v) && v.noAuto === true ? { noAuto: true } : {}) });
@@ -283,11 +311,14 @@ export function mergeBackup(mine: Kept, b: BackupFile): { put: Kept; count: Rest
     if (!id) continue;
     const board: Board = { ...swapIds(raw, to), drawerId: id };
     const now = mine.boards.find((x) => x.drawerId === id);
+    const more = joinMore(now?.more, board.more); // 🗂 더한 보드는 어느 쪽 것도 안 잃어요
+    if (more) board.more = more;
     if (!now || (!now.items.length && !now.comments?.length)) put.boards.push(board);
     else if (!twins.has(id)) {
       if (board.updatedAt > now.updatedAt) put.boards.push(board);
     } else if (!decorated(now) || put.drawers.some((d) => d.id === id && d.sample)) put.boards.push(board);
-    else if (decorated(board)) put.boards.push(stitch(now, board));
+    else if (decorated(board)) put.boards.push({ ...stitch(now, board), ...(more ? { more } : {}) });
+    else if (more && more.length !== now.more?.length) put.boards.push({ ...now, more });
   }
 
   // ---------- 내 스티커 · 글꼴: 없는 것만 (뺐던 것은 백업 목록에 있으면 다시) ----------

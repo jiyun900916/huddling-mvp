@@ -10,6 +10,7 @@ import Remote from "@/components/Remote";
 import AppNav from "@/components/AppNav";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
+import NewsCard from "@/components/NewsCard";
 import Record from "@/components/Record";
 import UndoHost from "@/components/Undo";
 import UploadProgress from "@/components/UploadProgress";
@@ -69,6 +70,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* 📊 방문자 수 · 버튼 횟수 · 허용한 사람만 화면 기록 (D333) — 주소를 읽어서 Suspense로 감싸요 */}
           <Suspense fallback={null}>
             <Record />
+          </Suspense>
+          {/* 📣 쓰던 사람에게 새 기능 소식 — 주소를 읽어서 Suspense로 감싸요 */}
+          <Suspense fallback={null}>
+            <NewsCard />
           </Suspense>
           <UndoHost />
           <UploadProgress />
