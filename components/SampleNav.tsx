@@ -13,6 +13,7 @@ import { SAMPLES, createSampleDrawer, type SampleKey } from "./sampleDrawer";
 import { tellUser } from "./DoneAsk";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
+import { useDialog } from "./useDialog";
 import { useHiddenSamples } from "./useHiddenSamples";
 
 /** grid = R → 따라 해보기 · 홈 [예시 둘러보기] 창 안의 예시 목록 (2026-12-24 사용자) · onGo = 고르면 창 닫기
@@ -196,7 +197,8 @@ export function SampleLine({ drawers }: { drawers: Drawer[] }) {
   );
 }
 
-function SampleDialog({ onClose }: { onClose: () => void }) {
+export function SampleDialog({ currentId, onClose }: { currentId?: string; onClose: () => void }) {
+  const box = useDialog<HTMLDivElement>();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -204,13 +206,13 @@ function SampleDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="sample-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="sample-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2">
           <h2 id="sample-dialog-title" className="text-title">예시 둘러보기</h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
         <p className="mb-3 mt-1 text-xs text-tertiary">누르면 그 예시가 열려요 · 눈 = 홈 목록에 보이기</p>
-        <SampleNav grid onGo={onClose} />
+        <SampleNav grid currentId={currentId} onGo={onClose} />
       </div>
     </div>
   );

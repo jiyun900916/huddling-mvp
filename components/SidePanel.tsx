@@ -10,18 +10,21 @@ import { CAPTION } from "./ui";
 
 const DOCK_QUERY = "(min-width: 1024px), (orientation: landscape) and (min-width: 640px)";
 
-/** 패널을 보드 옆에 붙일 수 있는 화면인지 (PC · 폰 가로) */
-export function useDocked() {
+function useMedia(query: string) {
   return useSyncExternalStore(
     (on) => {
-      const m = window.matchMedia(DOCK_QUERY);
+      const m = window.matchMedia(query);
       m.addEventListener("change", on);
       return () => m.removeEventListener("change", on);
     },
-    () => window.matchMedia(DOCK_QUERY).matches,
+    () => window.matchMedia(query).matches,
     () => true,
   );
 }
+/** 패널을 보드 옆에 붙일 수 있는 화면인지 (PC · 폰 가로) */
+export const useDocked = () => useMedia(DOCK_QUERY);
+/** 보드 버튼을 탭 줄에 올릴 수 있는 폭인지 (노트북부터) */
+export const useWide = () => useMedia("(min-width: 1024px)");
 
 /** 엣지 패널 폭 (px) — 보드가 120px 이상 보이게 (고른 것을 배율 그대로 옆에 보여 주려고, 2026-12-25), 240~352 */
 export const edgeWidth = (boardW: number) => Math.min(352, Math.max(240, boardW - 120), Math.round(boardW * 0.85));
@@ -29,21 +32,54 @@ export const edgeWidth = (boardW: number) => Math.min(352, Math.max(240, boardW 
 export type PanelTab = { key: string; label: string; icon: IconName; body?: React.ReactNode; badge?: number };
 
 /** PC · 폰 가로: 보드 오른쪽에 붙는 패널 + 맨 오른쪽 아이콘 줄(레일). 탭을 누르면 패널 내용이 바뀌어요 (Repick-UX 꾸러미 · 피그마 오른쪽 패널처럼)
- *  - 고른 게 생기면 꾸미기 탭으로 돌아와요 */
+ *  - 고른 게 생기면 꾸미기 탭으로 펼쳐지고, 없어지면 아이콘만 남아 보드가 넓어져요 (2026-12-27 시안)
+ *  - 켜진 아이콘을 다시 누르면 접혀요 · 레이어는 직접 접을 때까지 열려 있어요 */
 export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
-  const [on, setOn] = useState(tabs[0].key);
+  const first = tabs[0].key;
   const has = !!tabs[0].body;
-  const [had, setHad] = useState(has);
-  if (has !== had) {
-    setHad(has);
-    if (has) setOn(tabs[0].key);
-  }
+  const [on, setOn] = useState(first);
+  const [open, setOpen] = useState(has);
+  const pressed = useRef(false);
+  const onRef = useRef(on);
+  useEffect(() => { onRef.current = on; }, [on]);
+  useEffect(() => {
+    const down = () => { pressed.current = true; };
+    const up = () => { pressed.current = false; };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+    };
+  }, []);
+  // 누르고 있는 동안에는 펼치거나 접지 않아요 — 끄는 중에 보드 폭이 바뀌면 놓는 자리가 흔들려요
+  useEffect(() => {
+    let timer = 0;
+    const go = () => {
+      timer = window.setTimeout(() => {
+        if (has) setOn(first);
+        setOpen((was) => has || (was && onRef.current !== first));
+      }, has ? 0 : 150);
+    };
+    if (!pressed.current) go();
+    else {
+      window.addEventListener("pointerup", go, { once: true });
+      window.addEventListener("pointercancel", go, { once: true });
+    }
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerup", go);
+      window.removeEventListener("pointercancel", go);
+    };
+  }, [has, first]);
   const tab = tabs.find((t) => t.key === on) ?? tabs[0];
   return (
     // 높이는 보드 창에 맞춰요 (안이 길면 패널 안에서만 스크롤) — 겉 칸은 폭만 차지하고, 안은 그 칸을 꽉 채워요
-    <div data-side-panel className="relative w-80 shrink-0 lg:w-[22rem] 2xl:w-[24rem]">
+    <div data-side-panel className={`relative shrink-0 ${open ? "w-80 lg:w-[22rem] 2xl:w-[24rem]" : "w-16"}`}>
       <div className="absolute inset-0 flex overflow-hidden rounded-xl bg-surface ring-1 ring-subtle">
-        <aside
+        {open && <aside
           data-prop-bar
           id="dock-panel"
           role="tabpanel"
@@ -52,18 +88,24 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
         >
           <h2 className="mb-3 text-sm font-semibold text-primary">{tab.label}</h2>
           {tab.body ?? <p className={`m-auto text-center ${CAPTION}`}>고르면 여기서 꾸며요</p>}
-        </aside>
-        <div role="tablist" aria-label="패널" aria-orientation="vertical" className="flex w-14 shrink-0 flex-col items-center gap-1 border-l border-subtle py-2">
+        </aside>}
+        <div role="tablist" aria-label="패널" aria-orientation="vertical" className={`flex shrink-0 flex-col items-center gap-1 py-2 ${open ? "w-14 border-l border-subtle" : "w-full"}`}>
           {tabs.map((t) => {
-            const sel = t.key === tab.key;
+            const now = t.key === tab.key;
+            const sel = now && open;
             return (
               <button
                 key={t.key}
                 type="button"
                 role="tab"
                 aria-selected={sel}
-                aria-controls="dock-panel"
-                onClick={() => setOn(t.key)}
+                aria-expanded={sel}
+                aria-controls={open ? "dock-panel" : undefined}
+                title={sel ? `${t.label} 접기` : `${t.label} 펼치기`}
+                onClick={() => {
+                  setOn(t.key);
+                  setOpen(!sel);
+                }}
                 onKeyDown={(e) => {
                   const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
                   if (!d) return;
@@ -72,7 +114,7 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
                   setOn(n.key);
                   (e.currentTarget.parentElement?.querySelectorAll("[role=tab]")[tabs.indexOf(n)] as HTMLElement | undefined)?.focus();
                 }}
-                tabIndex={sel ? 0 : -1}
+                tabIndex={now ? 0 : -1}
                 className={`relative flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus ${sel ? "bg-selected font-semibold text-selected" : "text-secondary hover:bg-hover"}`}
               >
                 <Icon name={t.icon} />

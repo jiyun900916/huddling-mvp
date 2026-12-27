@@ -467,6 +467,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               live={live}
               rangeOf={rangeOf}
               inPeriod={inPeriod}
+              hasPeriod={!!drawer.periodStart || !!drawer.periodEnd}
               onCellDown={(e, d) => startDrag(e, { kind: "new", anchor: d })}
               onBarDown={barDown}
             />
@@ -482,6 +483,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               live={live}
               rangeOf={rangeOf}
               inPeriod={inPeriod}
+              hasPeriod={!!drawer.periodStart || !!drawer.periodEnd}
               onRowDown={(e, d, row) => startDrag(e, { kind: "new", anchor: d, row })}
               onNewDown={(e, d) => startDrag(e, { kind: "new", anchor: d })}
               onBarDown={barDown}
@@ -614,7 +616,7 @@ function Bar({
       aria-label={`${task.name} ${plan ? "계획" : "실제"} ${rangeText(range)}`}
       title={`${task.name} · ${plan ? "◻ 계획" : "■ 실제"} ${rangeText(range)}`}
       onPointerDown={(e) => onDown(e, "move")}
-      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[11px] leading-none font-medium select-none active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
+      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[13px] leading-none font-medium select-none active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
         openL ? "" : "rounded-l-md"
       } ${openR ? "" : "rounded-r-md"} ${selected ? "ring-2 ring-strong ring-offset-1" : ""}`}
       style={{
@@ -650,10 +652,12 @@ type GridProps = {
   live: Drag | null;
   rangeOf: (t: PlanTask, w: Which) => DateRange | null;
   inPeriod: (d: string) => boolean;
+  hasPeriod: boolean; // 프로젝트 기간을 정했는지 — 정했을 때만 기간 밖을 흐리게
   onBarDown: (e: React.PointerEvent, t: PlanTask, w: Which, kind: Drag["kind"]) => void;
 };
 
-const LANE = 22; // 일 하나 = 막대 16 + 틈 (달력은 한 일에 막대 하나)
+const BAR = 20; // 막대 두께 (글자 13px가 들어가게, 2026-12-27 시안)
+const LANE = 26; // 일 하나 = 막대 20 + 틈 (달력은 한 일에 막대 하나)
 function MonthGrid({
   month,
   monthEnd,
@@ -705,9 +709,7 @@ function MonthGrid({
                     key={d}
                     data-date={d}
                     onPointerDown={(e) => onCellDown(e, d)}
-                    className={`relative cursor-cell touch-pan-y select-none ${g.inPeriod(d) && !out ? "bg-period" : ""} ${
-                      g.selDay === d ? "bg-selected" : ""
-                    }`}
+                    className={`relative cursor-cell touch-pan-y select-none ${g.selDay === d ? "bg-selected" : g.hasPeriod && !g.inPeriod(d) ? "bg-off-period" : ""}`}
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
@@ -737,11 +739,11 @@ function MonthGrid({
                   {a && touches(a, w0, w6)
                     ? (() => {
                         const q = pos(a);
-                        return <Bar task={t} which="actual" draw={drawAt(t.id, a)} range={a} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
+                        return <Bar task={t} which="actual" draw={drawAt(t.id, a)} range={a} {...q} top={top} height={BAR} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "actual", k)} />;
                       })()
                     : !a && p && touches(p, w0, w6) && (() => {
                         const q = pos(p);
-                        return <Bar task={t} which="plan" draw={drawAt(t.id, p)} range={p} {...q} top={top} height={16} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
+                        return <Bar task={t} which="plan" draw={drawAt(t.id, p)} range={p} {...q} top={top} height={BAR} selected={sel} label onDown={(e, k) => g.onBarDown(e, t, "plan", k)} />;
                       })()}
                 </div>
               );
@@ -749,7 +751,7 @@ function MonthGrid({
             {ghost && (
               <div
                 className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
-                style={{ ...pos(ghost), top: 26 + lanes.length * LANE, height: 16 }}
+                style={{ ...pos(ghost), top: 26 + lanes.length * LANE, height: BAR }}
               >
                 {g.live!.cur.end <= w6 && <GhostSpan range={g.live!.cur} />}
               </div>
@@ -796,7 +798,7 @@ function Gantt({
           data-date={d}
           onPointerDown={onDown ? (e) => onDown(e, d) : undefined}
           className={`h-full shrink-0 touch-pan-y border-r border-subtle ${onDown ? "cursor-cell" : ""} ${
-            d === g.today ? "bg-muted" : g.inPeriod(d) ? "bg-period" : wd === 0 || wd === 6 ? "bg-page" : ""
+            d === g.today ? "bg-selected" : g.hasPeriod ? (g.inPeriod(d) ? "" : "bg-off-period") : wd === 0 || wd === 6 ? "bg-page" : ""
           }`}
           style={{ width: DAY_W }}
           data-row={row?.taskId}

@@ -81,7 +81,7 @@
   --background-color-action-press: var(--color-navy-950);
   --background-color-inverse: var(--color-gray-900);
   --background-color-info: var(--color-blue-50);
-  --background-color-period: var(--color-brand-50);
+  --background-color-off-period: var(--color-gray-100);
   --background-color-warning: var(--color-yellow-50);
   --background-color-danger: var(--color-state-urgent-bg);
   --background-color-success: var(--color-state-done-bg);

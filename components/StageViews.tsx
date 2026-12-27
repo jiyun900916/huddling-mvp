@@ -37,7 +37,6 @@ export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 export function StageBar({
   drawerId,
   stage,
-  main,
   counts,
   onStage,
   onDocLink,
@@ -45,7 +44,6 @@ export function StageBar({
 }: {
   drawerId: string;
   stage: StageFilter;
-  main?: boolean; // 내 프로젝트에서는 [추가하기]가 핵심, 예시에서는 [내 프로젝트 만들기]가 핵심 (D332)
   counts: Record<StageFilter, number>;
   onStage: (s: StageFilter) => void;
   onDocLink?: (url: string, name: string) => Promise<boolean>; // 🔗 문서 링크 (D60)
@@ -75,7 +73,10 @@ export function StageBar({
         ))}
       </div>
       <span className="ml-auto flex items-center">{children}</span>
-      <AddMenu key={stage} drawerId={drawerId} stage={stage} bar main={main} />
+      {/* PC는 제목 줄의 [자료 추가]와 겹쳐서 폰에서만 (2026-12-27 시안) */}
+      <span className="sm:hidden">
+        <AddMenu key={stage} drawerId={drawerId} stage={stage} bar />
+      </span>
       {stage === "doc" && onDocLink && (
         <form
           className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-default bg-white p-2"

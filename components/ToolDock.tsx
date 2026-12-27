@@ -1023,7 +1023,7 @@ export default function ToolDock({
                       }
                     />
                   )}
-                  <span className="whitespace-nowrap text-[10px] leading-none">
+                  <span className="whitespace-nowrap text-[10px] leading-none sm:text-xs sm:leading-none">
                     {(edit && GROUP_NAME[t]) || LABEL[face][0]}
                   </span>
                   {t === "pen" && (

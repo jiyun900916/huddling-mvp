@@ -19,7 +19,7 @@ export function LandingHero({ samples = true }: { samples?: boolean }) {
   return (
     <section data-clarity-unmask="true" className="flex w-full flex-col items-center gap-3 pt-2 text-center sm:pt-6">
       <h2 className="text-display tracking-tight text-primary">
-        그 자료, <span className="bg-[linear-gradient(transparent_62%,var(--color-brand-500)_62%)] px-0.5">한마디면</span> 찾아요.
+        그 자료, <span className="bg-[linear-gradient(transparent_62%,var(--color-yellow-500)_62%)] px-0.5">한마디면</span> 찾아요.
       </h2>
       <p className="text-body text-tertiary sm:text-lg">
         {samples ? (

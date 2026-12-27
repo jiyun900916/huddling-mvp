@@ -57,15 +57,15 @@
 
 | 토큰 | 값 | 쓰임 |
 | --- | --- | --- |
-| `--color-brand-50` | `#F3EFFF` | 옅은 연보라: 강조 바탕, 일정의 프로젝트 기간 |
-| `--color-brand-500` | `#C4B5FD` | 연보라 강조: 제목 형광펜, 작은 표시. 버튼에는 쓰지 않아요 |
+| `--color-brand-50` | `#F3EFFF` | 옅은 연보라: 강조 바탕 |
+| `--color-brand-500` | `#C4B5FD` | 연보라 강조: 작은 표시. 버튼에는 쓰지 않아요 |
 | `--color-brand-700` | `#6841B7` | 연보라 계열 글자 |
 | `--color-navy-700` | `#303A4D` | 핵심 버튼에 올렸을 때 |
 | `--color-navy-900` | `#19212D` | 로고의 남색. 핵심 버튼 |
 | `--color-navy-950` | `#121925` | 핵심 버튼을 누르는 동안 |
 | `--color-yellow-50` | `#FFFAE8` | 은은한 강조 바탕 |
 | `--color-yellow-100` | `#FFF4C7` | 찾은 말 표시 |
-| `--color-yellow-500` | `#FFD84D` | 주의 안내의 선, 보드에서 찾은 자리 |
+| `--color-yellow-500` | `#FFD84D` | 제목 형광펜, 주의 안내의 선, 보드에서 찾은 자리 |
 | `--color-yellow-700` | `#E8B91C` | [파생] 주의 안내의 선에 올렸을 때 |
 | `--color-blue-50` | `#F2F8FF` | 정보 안내 바탕 |
 | `--color-blue-100` | `#DFEEFF` | 선택된 영역 |
@@ -153,7 +153,7 @@
 | `--background-color-action-press` | `color-navy-950` #121925 | 핵심 버튼 누름 |
 | `--background-color-inverse` | `color-gray-900` #20242C | 결과 알림, 말풍선 |
 | `--background-color-info` | `color-blue-50` #F2F8FF | 정보 안내, 소개 구역 바탕 |
-| `--background-color-period` | `color-brand-50` #F3EFFF | 일정의 프로젝트 기간. 오늘 · 고른 날의 하늘색과 구분 |
+| `--background-color-off-period` | `color-gray-100` #F0F3F7 | 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 |
 | `--background-color-warning` | `color-yellow-50` #FFFAE8 | 주의 안내, 켜진 표시 |
 | `--background-color-danger` | `color-state-urgent-bg` #FFE8F0 | 삭제 버튼, 오류 안내 |
 | `--background-color-success` | `color-state-done-bg` #DCFFF1 | 잘 됨 안내 |
@@ -251,12 +251,12 @@
 | 핵심 버튼 누름 | `--text-color-on-action` | `--background-color-action-press` | 17.63 : 1 | 4.5 : 1 |
 | 고른 것 | `--text-color-selected` | `--background-color-selected` | 5.38 : 1 | 4.5 : 1 |
 | 고른 영역의 설명 | `--text-color-secondary` | `--background-color-selected` | 6.41 : 1 | 4.5 : 1 |
-| 일정 기간 안의 날짜 | `--text-color-secondary` | `--background-color-period` | 6.69 : 1 | 4.5 : 1 |
-| 일정 기간 안의 다른 달 날짜 | `--text-color-tertiary` | `--background-color-period` | 4.65 : 1 | 4.5 : 1 |
+| 일정 기간 밖의 날짜 | `--text-color-secondary` | `--background-color-off-period` | 6.79 : 1 | 4.5 : 1 |
+| 일정 기간 밖의 다른 달 날짜 | `--text-color-tertiary` | `--background-color-off-period` | 4.72 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-page` | 6.58 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-info` | 6.49 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--color-brand-50` | 6.14 : 1 | 4.5 : 1 |
-| 형광펜 위 제목 | `--text-color-primary` | `--color-brand-500` | 8.43 : 1 | 4.5 : 1 |
+| 형광펜 위 제목 | `--text-color-primary` | `--color-yellow-500` | 11.24 : 1 | 4.5 : 1 |
 | 오류 글자 | `--text-color-error` | `--background-color-surface` | 6.74 : 1 | 4.5 : 1 |
 | 삭제 버튼 | `--text-color-error` | `--background-color-danger` | 5.79 : 1 | 4.5 : 1 |
 | 주의 글자 | `--text-color-warning` | `--background-color-warning` | 6.55 : 1 | 4.5 : 1 |

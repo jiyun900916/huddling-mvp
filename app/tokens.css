@@ -6,15 +6,15 @@
 
 @theme static {
   /* @원본 색 */
-  --color-brand-50: #F3EFFF; /* 옅은 연보라: 강조 바탕, 일정의 프로젝트 기간 */
-  --color-brand-500: #C4B5FD; /* 연보라 강조: 제목 형광펜, 작은 표시. 버튼에는 쓰지 않아요 */
+  --color-brand-50: #F3EFFF; /* 옅은 연보라: 강조 바탕 */
+  --color-brand-500: #C4B5FD; /* 연보라 강조: 작은 표시. 버튼에는 쓰지 않아요 */
   --color-brand-700: #6841B7; /* 연보라 계열 글자 */
   --color-navy-700: #303A4D; /* 핵심 버튼에 올렸을 때 */
   --color-navy-900: #19212D; /* 로고의 남색. 핵심 버튼 */
   --color-navy-950: #121925; /* 핵심 버튼을 누르는 동안 */
   --color-yellow-50: #FFFAE8; /* 은은한 강조 바탕 */
   --color-yellow-100: #FFF4C7; /* 찾은 말 표시 */
-  --color-yellow-500: #FFD84D; /* 주의 안내의 선, 보드에서 찾은 자리 */
+  --color-yellow-500: #FFD84D; /* 제목 형광펜, 주의 안내의 선, 보드에서 찾은 자리 */
   --color-yellow-700: #E8B91C; /* [파생] 주의 안내의 선에 올렸을 때 */
   --color-blue-50: #F2F8FF; /* 정보 안내 바탕 */
   --color-blue-100: #DFEEFF; /* 선택된 영역 */
@@ -95,7 +95,7 @@
   --background-color-action-press: var(--color-navy-950); /* 핵심 버튼 누름 */
   --background-color-inverse: var(--color-gray-900); /* 결과 알림, 말풍선 */
   --background-color-info: var(--color-blue-50); /* 정보 안내, 소개 구역 바탕 */
-  --background-color-period: var(--color-brand-50); /* 일정의 프로젝트 기간. 오늘 · 고른 날의 하늘색과 구분 */
+  --background-color-off-period: var(--color-gray-100); /* 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 */
   --background-color-warning: var(--color-yellow-50); /* 주의 안내, 켜진 표시 */
   --background-color-danger: var(--color-state-urgent-bg); /* 삭제 버튼, 오류 안내 */
   --background-color-success: var(--color-state-done-bg); /* 잘 됨 안내 */

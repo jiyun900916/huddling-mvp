@@ -19,7 +19,7 @@ export function DemoHead({ n, tag, title, text, center }: { n: string; tag: stri
   return (
     <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : ""}`}>
       <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
-        <span aria-hidden className="h-1 w-6 rounded-full bg-brand-500" />{/* 연보라 강조 (D332, 전에는 로고 노랑 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
+        <span aria-hidden className="h-1 w-6 rounded-full bg-yellow-500" />{/* 로고 노랑 (2026-12-27 시안 · D332의 연보라에서 되돌림, 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
         {n} · {tag}
       </p>
       {/* 깔끔하게 (2026-12-25 사용자 참고 대문): 큰 제목 · 좁은 자간 · 본문은 회청색 · 줄 간격 넉넉히 */}

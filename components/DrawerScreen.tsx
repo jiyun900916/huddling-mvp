@@ -31,7 +31,8 @@ import { useRatios } from "./useRatios";
 import { getBoard, getInfoOpen, getSchedule, listDrawers, listPicks, onStoreChange, removeSampleDrawer, savePick, setInfoOpen, setPickProduct, type InfoTab } from "@/lib/store";
 import type { Drawer, Pick, PlanTask } from "@/lib/types";
 import { askIfDone, askUser, tellUser } from "./DoneAsk";
-import SampleNav from "./SampleNav";
+import { SampleDialog } from "./SampleNav";
+import { useWide } from "./SidePanel";
 import { NewProjectDialog } from "./NewProject";
 import { addFiles } from "./addFiles";
 import { BoardStart, NoneBox } from "./NoneYet";
@@ -67,6 +68,7 @@ function Origin({ name, picks, children }: { name: string; picks: Pick[]; childr
   );
 }
 
+const ICON_BTN = "-my-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[18px] text-secondary hover:bg-hover hover:text-primary pointer-coarse:-my-2.5 pointer-coarse:h-11 pointer-coarse:w-11"; // 제목 줄의 ⌄ · ⓘ
 const PER_PAGE = 30; // D8
 const GAP = 8; // D8
 export default function DrawerScreen({ id }: { id: string }) {
@@ -93,7 +95,10 @@ export default function DrawerScreen({ id }: { id: string }) {
   }, [onBoard, noPicks, id]);
   const [viewing, setViewing] = useState<Pick | null>(null);
   const tab: InfoTab = onPlan ? "plan" : onBoard ? "board" : "grid";
-  const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: true, board: false, plan: false }); // 상세 정보 펼침, 탭마다 (D158)
+  const [infoOpen, setOpen] = useState<Record<InfoTab, boolean>>({ grid: false, board: false, plan: false }); // ⓘ 상세 정보 펼침, 탭마다 (D158) · 처음에는 모두 접어서 자료가 먼저 (2026-12-27 시안)
+  const [others, setOthers] = useState(false); // ⌄ 다른 예시 목록 창
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null); // 🗺️ 보드 버튼이 들어갈 탭 줄 오른쪽 칸 (PC)
+  const wide = useWide();
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [adding, setAdding] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
   const [makeOwn, setMakeOwn] = useState(false); // 🌉 예시 안내의 [내 프로젝트 만들기]
@@ -264,7 +269,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       <ConfirmNotes drawerId={id} picks={ps} tasks={under(name)} onView={setViewing} />
     );
   /** 전체 보기의 최종본 · 시안 · 문서 칸 */
-  const others = (of: (k: StageFilter) => Pick[], name?: string) => (
+  const othersOf = (of: (k: StageFilter) => Pick[], name?: string) => (
     <>
       <StageSection stage="final" picks={of("final")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("final")} />
       <StageSection stage="confirm" picks={of("confirm")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
@@ -293,68 +298,65 @@ export default function DrawerScreen({ id }: { id: string }) {
 
   return (
     <div className={`flex ${onBoard ? "w-full" : PAGE} flex-col gap-4`}>
-      {drawer.sample && <SampleNav currentId={id} />}
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
-      <header className={`flex gap-2 max-lg:flex-wrap max-lg:gap-y-1.5 ${infoOpen[tab] ? "items-start" : "items-center"}`}>
+      <header className={`flex gap-2 max-xl:flex-wrap max-xl:gap-y-2 items-center`}>
         <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-secondary hover:bg-hover" aria-label="홈으로">
           <Icon name="prev" />
         </Link>
         <span className="flex h-6 shrink-0 items-center">
           <FilmCan color={drawer.color} own={drawer.colorOwn} size="sq" />
         </span>
-        <h1 className="min-w-0 shrink text-base font-semibold leading-6 tracking-[-0.01em] max-sm:flex-1 sm:text-2xl sm:font-bold sm:leading-8">
+        <h1 className="min-w-0 shrink max-xl:max-w-[70%] text-base font-semibold leading-6 tracking-[-0.01em] sm:text-2xl sm:font-bold sm:leading-8">
           {/* 접혔을 땐 한 줄 …, 펼치면 위 제목 자체가 줄바꿈되어 전체로 (사용자 시안). 예시는 [예시] 배지로만 */}
           <button type="button" onClick={() => setEditInfo(true)} title={`${drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name} · 이름 바꾸기`} className={`block w-full text-left rounded-md decoration-gray-300 underline-offset-4 hover:underline ${infoOpen[tab] ? "break-keep" : "truncate"}`}>
             {drawer.sample ? drawer.name.replace(/^예시\s*·\s*/, "") : drawer.name}
           </button>
         </h1>
-        <div className="flex min-h-6 shrink-0 items-center gap-2 max-lg:max-w-full max-lg:shrink max-lg:flex-wrap sm:ml-2 sm:flex-1 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
+        {/* ⌄ 다른 예시: 위쪽에 늘 떠 있던 예시 줄을 창으로 (2026-12-27 시안 · 자료가 먼저) */}
+        {drawer.sample && (
+          <button type="button" aria-haspopup="dialog" aria-label="다른 예시 보기" title="다른 예시 보기" onClick={() => setOthers(true)} className={`${ICON_BTN} -ml-1`}>
+            <Icon name="down" />
+          </button>
+        )}
+        <div className="flex min-h-6 shrink-0 items-center gap-2 max-xl:order-last max-xl:basis-full max-xl:shrink max-xl:flex-wrap max-xl:pl-[54px] xl:ml-2 xl:flex-1">
           {drawer.sample && <span className="shrink-0 rounded border border-default px-1.5 py-px text-xs font-medium leading-4 text-secondary">예시</span>}
           <span className="shrink-0 sm:order-first">
             <StatusSelect drawer={drawer} />
           </span>
           <span className="shrink-0 whitespace-nowrap text-caption text-tertiary">
-            {periodLabel(drawer) && <span className="max-sm:hidden">{periodLabel(drawer)} · </span>}자료 {picks.length}개
+            {periodLabel(drawer) && <span className="max-sm:hidden xl:max-[1400px]:hidden">{periodLabel(drawer)} · </span>}자료 {picks.length}개
           </span>
-          {/* ＋ 자료 추가 (2026-12-25 일정 시안): PC 머리 오른쪽 · 자료 탭은 아래 [＋ 추가하기]가 있어서 보드 · 일정에서만 */}
-          {(onPlan || onBoard) && (
-            <button type="button" onClick={() => setAdding(true)} className={`${BTN_MAIN} ml-auto max-sm:hidden`}>
-              ＋ 자료 추가
+          {/* 🌉 예시 → 내 것 (2026-12-24 사용자): 선 버튼 — 남색 핵심은 옆의 [자료 추가] 하나 (D332) */}
+          {drawer.sample && (
+            <button type="button" onClick={() => setMakeOwn(true)} className={`${BTN_SUB} sm:ml-auto`}>
+              ＋ 내 프로젝트 만들기
             </button>
           )}
-        </div>
-        <span aria-hidden className="mx-2 mt-1 h-4 w-px shrink-0 self-start bg-gray-200 max-sm:hidden" />
-        {/* 상세 ⌄: 폰은 늘 있어요 — 펼치면 잘린 제목 전체가 보여요 (사용자 규칙) */}
-        {(
-          <button
-            type="button"
-            aria-expanded={infoOpen[tab]}
-            aria-controls="project-details"
-            aria-label={infoOpen[tab] ? "상세 정보 접기" : "상세 정보 펼치기"}
-            title={infoOpen[tab] ? "기간 · 담당 · 설명 접기" : "기간 · 담당 · 설명 펼치기"}
-            onClick={() => {
-              const next = { ...infoOpen, [tab]: !infoOpen[tab] };
-              setOpen(next);
-              void setInfoOpen(next).catch(() => {}); // 못 기억해도 지금 화면은 그대로
-            }}
-            className={`${details ? "" : "sm:hidden"} -my-1.5 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-secondary hover:bg-hover hover:text-primary`}
-          >
-            <Icon name="down" className={infoOpen[tab] ? "rotate-180" : ""} />
+          {/* ＋ 자료 추가: 자료 · 보드 · 일정 모두 같은 자리 (2026-12-27 시안). 폰은 아래 가운데 [＋담기] */}
+          <button type="button" onClick={() => setAdding(true)} className={`${BTN_MAIN} max-sm:hidden ${drawer.sample ? "" : "ml-auto"}`}>
+            ＋ 자료 추가
           </button>
-        )}
+        </div>
+        {/* ⓘ 상세 정보: 기간 · 담당 · 설명 · 정보 수정 · 예시 안내를 한곳에 */}
         <button
           type="button"
-          onClick={() => setEditInfo(true)}
-          aria-label="프로젝트 정보 수정"
-          title={hasInfo(drawer) ? "프로젝트 정보" : "프로젝트 정보 적기"}
-          className={`-my-1.5 -ml-2 inline-flex h-9 w-9 max-sm:-my-2.5 max-sm:h-11 max-sm:w-10 shrink-0 items-center justify-center rounded-full text-[18px] text-secondary hover:bg-hover hover:text-primary`}
+          aria-expanded={infoOpen[tab]}
+          aria-controls="project-details"
+          aria-label={infoOpen[tab] ? "상세 정보 접기" : "상세 정보 펼치기"}
+          title={infoOpen[tab] ? "상세 정보 접기" : "기간 · 담당 · 설명"}
+          onClick={() => {
+            const next = { ...infoOpen, [tab]: !infoOpen[tab] };
+            setOpen(next);
+            void setInfoOpen(next).catch(() => {}); // 못 기억해도 지금 화면은 그대로
+          }}
+          className={`${ICON_BTN} ${infoOpen[tab] ? "bg-selected text-selected" : ""} ml-auto`}
         >
           <Icon name="info" />
         </button>
       </header>
-      {/* 🎞️ 프로젝트 정보 (D35) */}
-      {details && infoOpen[tab] && (
-        <div id="project-details" className={`-mt-1 pl-[4.5rem] text-sm text-secondary max-sm:pl-2`}>
+      {/* 🎞️ 프로젝트 정보 (D35) · 예시 안내 (D55) */}
+      {infoOpen[tab] && (
+        <div id="project-details" className="flex flex-col gap-3 text-sm text-secondary sm:pl-[4.5rem]">
           {details && <ProjectInfoLines
             drawer={drawer}
             noteLines={4}
@@ -362,45 +364,40 @@ export default function DrawerScreen({ id }: { id: string }) {
             chips
             onPeriod={() => router.replace(`/drawer/${id}?view=plan`, { scroll: false })}
           />}
+          {drawer.sample && (
+            <p>
+              예시 프로젝트예요. 마음껏 만져 보세요 · 일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-link" />
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEditInfo(true)} aria-label={`프로젝트 정보 ${hasInfo(drawer) ? "수정" : "적기"}`} className={BTN_SUB_SM}>
+              정보 {hasInfo(drawer) ? "수정" : "적기"}
+            </button>
+            {drawer.sample && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!(await askUser({ title: "예시 프로젝트를 삭제할까요?", more: "그 안의 사진도 같이 삭제돼요.", no: "취소", yes: "삭제", danger: true }))) return;
+                  removeSampleDrawer(id)
+                    .then(() => router.push("/"))
+                    .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
+                }}
+                className={BTN_SUB_SM}
+              >
+                예시 삭제
+              </button>
+            )}
+          </div>
         </div>
       )}
-      {/* 🎁 예시 드로어 (D55) */}
-      {drawer.sample && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-info px-4 py-2.5 text-sm text-primary">
-          <span className="flex flex-col">
-            <span><Icon name="gift" /> 예시 프로젝트 · 마음껏 만져 보세요</span>
-            <span className="text-xs text-secondary">
-              일부 이미지는 생성형 AI로 만들었어요 · <UsageLink className="hover:text-link" />
-            </span>
-          </span>
-          {/* 🌉 예시 → 내 것 (2026-12-24 사용자 · 흐름도 개선 1): 예시를 본 뒤 바로 내 프로젝트를 만들어요 — 리픽에서 가장 중요한 다음 걸음이라 핵심 버튼 */}
-          <button
-            type="button"
-            onClick={() => setMakeOwn(true)}
-            className={`${tab === "grid" ? BTN_MAIN : BTN_SUB} ml-auto`} /* 보드 · 일정에는 [자료 추가]가 핵심이라 선 버튼으로 (D332: 한 화면에 핵심 하나) */
-          >
-            ＋ 내 프로젝트 만들기
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              if (!(await askUser({ title: "예시 프로젝트를 삭제할까요?", more: "그 안의 사진도 같이 삭제돼요.", no: "취소", yes: "삭제", danger: true }))) return;
-              removeSampleDrawer(id)
-                .then(() => router.push("/"))
-                .catch(() => tellUser(failNote("sample-del", "예시를 지우지 못했어요. 새로고침한 뒤 다시 눌러 주세요."))); // D205
-            }}
-            className={BTN_SUB_SM}
-          >
-            예시 삭제
-          </button>
-        </div>
-      )}
+      {others && <SampleDialog currentId={id} onClose={() => setOthers(false)} />}
       {makeOwn && <NewProjectDialog onClose={() => setMakeOwn(false)} />}
-      {adding && <AddDialog drawerId={id} onClose={() => setAdding(false)} />}
+      {adding && <AddDialog drawerId={id} stage={onBoard || onPlan ? "ref" : stage} onClose={() => setAdding(false)} />}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
-      <div role="tablist" aria-label="프로젝트 보기" className="flex gap-1 border-b border-default">
+      <div className="flex items-end gap-3 border-b border-default">
+      <div role="tablist" aria-label="프로젝트 보기" className="flex shrink-0 gap-1">
         {(
           [
             ["grid", "[:grid:] 자료", `/drawer/${id}`],
@@ -424,8 +421,10 @@ export default function DrawerScreen({ id }: { id: string }) {
           </button>
         ))}
       </div>
+      {onBoard && wide && <div ref={setToolSlot} className="ml-auto flex min-w-0 items-center gap-1.5 pb-1.5" />}
+      </div>
 
-      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} main={!drawer.sample} counts={counts} onStage={setStage} onDocLink={addDocLink}>
+      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
         {stage !== "all" && !origins && <SelectGroup list={picks.filter((p) => kindOf(p) === stage)} />}
         {picks.length > 0 && <SelectButton />}
       </StageBar>}
@@ -450,7 +449,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       ) : picks.length === 0 && !(onBoard && (blankBoard === id || boardUsed === id)) ? (
         onBoard ? <BoardStart drawerId={id} onBlank={() => setBlankBoard(id)} /> : <NoneBox stage="all" drawerId={id} />
       ) : onBoard ? (
-        <Board drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} focus={search.get("item") ?? undefined} />
+        <Board toolSlot={wide ? toolSlot : null} drawerId={id} name={drawer.name} picks={picks} people={peopleOf(drawer).map((p) => [p.role, p.name].filter(Boolean).join(" "))} onView={setViewing} focus={search.get("item") ?? undefined} />
       ) : origins ? (
         <div className="flex flex-col gap-12">
           {origins.map(([name, all]) => {
@@ -459,7 +458,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             if (page > 1 && !here.length) return null;
             return (
               <Origin key={name} name={name} picks={all}>
-                {page === 1 && others(mine, name)}
+                {page === 1 && othersOf(mine, name)}
                 {here.length > 0 && (
                   <section className="flex flex-col gap-3" aria-label="레퍼런스">
                     <StageHead stage="ref" picks={mine("ref")} onMore={() => setStage("ref")} />
@@ -472,7 +471,7 @@ export default function DrawerScreen({ id }: { id: string }) {
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          {multiKind && page === 1 && others((k) => picks.filter((p) => kindOf(p) === k))}
+          {multiKind && page === 1 && othersOf((k) => picks.filter((p) => kindOf(p) === k))}
           {refs.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="레퍼런스">
         {multiKind && <StageHead stage="ref" picks={refs} onMore={() => setStage("ref")} />}

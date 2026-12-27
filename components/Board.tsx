@@ -529,8 +529,8 @@ export default function Board({
   picks,
   people,
   onView,
-  focus,
-}: {
+  focus, toolSlot}: {
+  toolSlot?: HTMLElement | null; // 🗺️ PC: 보드 버튼을 탭 줄 오른쪽으로 (2026-12-27 시안)
   focus?: string; // 🔎 찾기에서 눌러 왔을 때 그 칸 · 말풍선 id (D240): 화면을 옮기고 잠깐 반짝여요
   drawerId: string;
   name: string; // 🖼️ 이미지 파일 이름에 (D95)
@@ -628,6 +628,7 @@ export default function Board({
   // 🎛 패널 열고 닫기 (2026-12-25): 열기 전 자리 · 옮긴 자리 · 그때 배율 / 마지막으로 본 보드 칸 넓이
   const [panelBack, setPanelBack] = useState<{ from: { x: number; y: number }; to: { x: number; y: number }; zoom: number } | null>(null);
   const [seenW, setSeenW] = useState(0);
+  const [keptZoom, setKeptZoom] = useState(false); // 고른 것 때문에 패널이 펼쳐져서 배율을 그대로 둔 중인지
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [paper, setPaper] = useState<string | undefined>(ready?.paper); // 🎨 보드 배경색 (D84)
   const [dots, setDots] = useState(!ready?.noDots); // 배경 도트 (D87)
@@ -753,7 +754,7 @@ export default function Board({
     const bar = barRef.current;
     if (!el || !bar) return;
     const measure = () => {
-      const more = Math.max(bar.offsetHeight - BAR_H, 0);
+      const more = Math.max(bar.offsetHeight - (toolSlot ? 0 : BAR_H), 0); // 버튼이 탭 줄로 가면 이 줄은 비어 있어요
       setWidth(el.clientWidth);
       setBoxH(el.clientHeight);
       setBarMore(more);
@@ -766,7 +767,7 @@ export default function Board({
     if (page) ro.observe(page); // 프로젝트 상세 정보를 접고 펴면 보드가 그만큼 커지고 작아져요 (D158)
     measure();
     return () => ro.disconnect();
-  }, [saved === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [saved === null, toolSlot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf) : []), [saved, picks, ratioOf]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
@@ -3778,7 +3779,13 @@ export default function Board({
   // PC · 폰 가로: 붙는 패널이 생기면 보드 칸이 좁아져요 → 보이는 크기(배율)는 그대로 두고, 가려진 만큼만 옮겨요
   if (seenW !== width) {
     setSeenW(width);
-    if (placed && seenW > 0 && width > 0) {
+    const keep = width < seenW ? panelItems.length > 0 : keptZoom;
+    setKeptZoom(width < seenW && keep);
+    if (placed && seenW > 0 && width > 0 && !keep) {
+      // 고른 것 없이 폭만 바뀌면(편집 켜고 끄기 · 레이어 · 창 크기): 보던 범위 그대로 새 폭에 맞춰요 (오른쪽이 잘리지 않게)
+      setOff({ x: (ox * width) / seenW, y: oy });
+      setPanelBack(null);
+    } else if (placed && seenW > 0 && width > 0) {
       const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (zoom * seenW) / width));
       setZoom(z);
       const sc = (width / BOARD_W) * z;
@@ -3807,6 +3814,68 @@ export default function Board({
   };
   if (edgeOpen && !panelItems.length) setEdgeOpen(false); // 고른 것이 없어지면 닫아요
 
+  const editButton = (
+        <button
+          type="button"
+          onClick={() => toggleEdit(!edit)}
+          aria-pressed={edit}
+          style={{ order: -3 }}
+          title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
+          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
+        >
+          {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
+        </button>
+  );
+  const boardTools = (
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5" style={{ order: -1 }}>
+          {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
+          {edit && !facing && selItems.length < 2 && items.filter((it) => it.type === "pick" && !it.hidden).length > 1 && <MoodButton onMood={moodSel} />}
+          {edit && (
+            <button type="button" onClick={() => void makeSystem()} title="사진과 글을 보고 디자인 시스템 틀을 만들어요 · 내용은 마음대로 고쳐요" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+              <Icon name="palette" /> 디자인 시스템
+            </button>
+          )}
+          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
+          <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+            <Icon name="image" /> 이미지로 내보내기
+          </button>
+        </div>
+  );
+  const hintText = drawing
+                ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
+                : handOn
+                  ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
+                  : tool === "eraser" && eraseBy === "side"
+                    ? "도형에서 지울 변을 눌러요 · Esc로 끝내기"
+                  : tool === "eraser"
+                    ? "지울 것을 누르거나 문질러요 · 사진은 안 지워져요 · Esc로 끝내기"
+                  : tool === "laser"
+                    ? "그으면 잠시 뒤 사라져요 · 저장 안 돼요"
+                  : tool === "stamp"
+                    ? wipe ? "찍힌 도장을 누르면 지워져요 · Esc로 끝내기" : "누를 때마다 도장을 찍어요 · Esc로 끝내기"
+                  : tool === "comment"
+                    ? "의견을 남길 자리를 콕 눌러요 · Esc로 끝내기"
+                  : tool === "lasso"
+                    ? "둘러서 여러 개 골라요"
+                  : tool === "shape"
+                    ? "끌어서 그려요 · Shift: 반듯하게"
+                  : tool === "path"
+                    ? "선을 그으면 글이 그 선을 따라가요"
+                  : tool === "text"
+                    ? "누르면 글에 맞춰 커지고, 끌면 그 크기로 정해져요"
+                  : tool === "note"
+                    ? "보드를 누른 자리에 생겨요"
+                    : tool === "link"
+                      ? "레퍼런스에서 다른 레퍼런스로 끌어서 이어요 · Esc로 끝내기"
+                      : tool === "frame"
+                      ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
+                      : overview
+                        ? <><Icon name="focus" />{" 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"}</>
+                        : edit
+                          ? <>{"빈 곳을 누르면 글쓰기 · 끌면 여러 개 선택 · "}<Icon name="keys" />{" 단축키"}</>
+                          : <>{"빈 곳을 끌면 여러 개 선택 · 스페이스+끌기: 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>;
+  /** 도구를 고르는 등 지금 할 일이 따로 있을 때만 보드 위에 안내해요 (탭 줄로 버튼이 올라간 PC) */
+  const floatHint = !!toolSlot && (drawing || handOn || overview || tool !== "select");
   const tiltBar = edit && liveMark && (
     <TiltBar
       mark={liveMark}
@@ -3838,17 +3907,9 @@ export default function Board({
 
   return (
     <div className="relative flex flex-col gap-2">
-      <div ref={barRef} className="flex min-h-9 flex-wrap items-center gap-1 text-sm">
-        <button
-          type="button"
-          onClick={() => toggleEdit(!edit)}
-          aria-pressed={edit}
-          style={{ order: -3 }}
-          title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
-          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
-        >
-          {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
-        </button>
+      {toolSlot && createPortal(<>{editButton}{boardTools}</>, toolSlot)}
+      <div ref={barRef} className={`${toolSlot ? "" : "min-h-9"} flex flex-wrap items-center gap-1 text-sm`}>
+        {!toolSlot && editButton}
         {facing && faceNow && (
           <FaceBar
             count={new Set(faceNow.of).size}
@@ -4054,63 +4115,19 @@ export default function Board({
             </div>
             )}
           </div>
-        ) : edit && propItems.length ? null : (
+        ) : (edit && propItems.length) || toolSlot ? null : (
           <p className="ml-2 min-w-0 truncate text-xs text-tertiary" style={{ order: -2 }}>
             <span className="sm:hidden">{tool === "stamp" && wipe ? "찍힌 도장을 누르면 지워져요" : tool === "eraser" ? (eraseBy === "side" ? "지울 변을 눌러요" : "누르거나 문질러 지워요") : edit ? "끌어서 옮겨요 · 빈 곳을 누르면 글" : "누르면 크게 · 끌면 이동"}</span>
             <span
               className="hidden sm:inline"
               title="단축키 — 스페이스+끌기 · 방향키: 화면 이동 · Ctrl+↑↓ · Ctrl+휠: 확대 · Shift+1: 전체 보기 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · F 구역 · L 선 잇기 · C 말풍선 · D 도장 · 옮길 때 Shift: 가로 · 세로로만, Alt: 복제 · 복제: Ctrl+D · 돌릴 때 Shift: 15도씩 · 지우기: Delete · Backspace"
             >
-              {drawing
-                ? "끌어서 그려요 · 멈추고 꾹 = 반듯하게 · 이어지면 도형"
-                : handOn
-                  ? "끌어서 화면을 옮겨요 · Ctrl+휠로 확대·축소"
-                  : tool === "eraser" && eraseBy === "side"
-                    ? "도형에서 지울 변을 눌러요 · Esc로 끝내기"
-                  : tool === "eraser"
-                    ? "지울 것을 누르거나 문질러요 · 사진은 안 지워져요 · Esc로 끝내기"
-                  : tool === "laser"
-                    ? "그으면 잠시 뒤 사라져요 · 저장 안 돼요"
-                  : tool === "stamp"
-                    ? wipe ? "찍힌 도장을 누르면 지워져요 · Esc로 끝내기" : "누를 때마다 도장을 찍어요 · Esc로 끝내기"
-                  : tool === "comment"
-                    ? "의견을 남길 자리를 콕 눌러요 · Esc로 끝내기"
-                  : tool === "lasso"
-                    ? "둘러서 여러 개 골라요"
-                  : tool === "shape"
-                    ? "끌어서 그려요 · Shift: 반듯하게"
-                  : tool === "path"
-                    ? "선을 그으면 글이 그 선을 따라가요"
-                  : tool === "text"
-                    ? "누르면 글에 맞춰 커지고, 끌면 그 크기로 정해져요"
-                  : tool === "note"
-                    ? "보드를 누른 자리에 생겨요"
-                    : tool === "link"
-                      ? "레퍼런스에서 다른 레퍼런스로 끌어서 이어요 · Esc로 끝내기"
-                      : tool === "frame"
-                      ? "끌어서 구역 네모를 그려요 · 그냥 누르면 기본 크기"
-                      : overview
-                        ? <><Icon name="focus" />{" 전체 보기 · 구역을 누르면 크게 봐요 · Esc로 닫기"}</>
-                        : edit
-                          ? <>{"빈 곳을 누르면 글쓰기 · 끌면 여러 개 선택 · "}<Icon name="keys" />{" 단축키"}</>
-                          : <>{"빈 곳을 끌면 여러 개 선택 · 스페이스+끌기: 화면 이동 · "}<Icon name="keys" />{" 단축키"}</>}
+              {hintText}
             </span>
           </p>
         )}
         {/* 보드 전체 기능은 무엇을 골라도 그대로 (D209) */}
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5" style={{ order: -1 }}>
-          {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
-          {edit && !facing && selItems.length < 2 && items.filter((it) => it.type === "pick" && !it.hidden).length > 1 && <MoodButton onMood={moodSel} />}
-          {edit && (
-            <button type="button" onClick={() => void makeSystem()} title="사진과 글을 보고 디자인 시스템 틀을 만들어요 · 내용은 마음대로 고쳐요" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
-              <Icon name="palette" /> 디자인 시스템
-            </button>
-          )}
-          {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
-          <button type="button" onClick={openShot} title="보드를 이미지(PNG)로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
-            <Icon name="image" /> 이미지로 내보내기
-          </button>
-        </div>
+        {!toolSlot && boardTools}
         {phone && tiltBar}
       </div>
 
@@ -4118,6 +4135,7 @@ export default function Board({
       <div
         ref={boxRef}
         className={`relative isolate min-w-0 flex-1 touch-none overflow-hidden rounded-xl ring-1 ${edit ? "ring-blue-200" : `ring-subtle ${panning ? "cursor-grabbing" : ""}`}`}
+        onDragStart={(e) => e.preventDefault()} // 사진 위에서 끌 때 브라우저가 사진을 통째로 끌어가면 옮기기가 끊겨요
         // 보드 = 화면 높이에 맞춘 창 (D42). 안에서만 움직여요
         style={{ height: `calc(100dvh - ${Math.round(boxTop + barMore) + 16}px)`, minHeight: 420, backgroundColor: paper ?? PAPER, backgroundImage: dotted?.image, backgroundSize: dotted && `${dotted.gap}px ${dotted.gap}px`, backgroundPosition: `${ox}px ${oy - lift}px` }}
         onPointerDownCapture={(e) => {
@@ -4218,6 +4236,11 @@ export default function Board({
         aria-label="보드"
         role="region"
       >
+        {floatHint && (
+          <p className="pointer-events-none absolute left-1/2 top-3 max-w-[60%] -translate-x-1/2 truncate rounded-full bg-surface px-3 py-1.5 text-xs text-secondary shadow-sm ring-1 ring-subtle" style={{ zIndex: 100001 }}>
+            {hintText}
+          </p>
+        )}
         <div
           ref={canvasRef}
           className="absolute left-0 top-0 isolate"
