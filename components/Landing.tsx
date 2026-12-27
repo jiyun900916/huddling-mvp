@@ -120,7 +120,7 @@ export function LandingMore() {
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 두 칸에 살짝 걸쳐서 이어요 (2026-12-27 사용자) */}
         <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_24px_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_40px_minmax(0,7fr)]">
-          <div className="flex flex-col rounded-3xl bg-muted px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:self-start xl:pt-10 min-[90rem]:px-10">
+          <div className="flex flex-col rounded-3xl bg-muted px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:self-start xl:max-[100rem]:min-h-[410px] xl:pt-10 min-[90rem]:px-10">
             <span className="self-start rounded-full bg-surface px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <p className="mt-3 break-keep text-h3 font-bold text-primary">“어디 있더라?” <span className="inline-block">찾는 데만 10분</span></p>
             <ul className="mt-3 flex flex-1 flex-col xl:flex-none">
