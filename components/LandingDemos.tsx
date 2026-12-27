@@ -552,7 +552,7 @@ export function SystemDemo() {
         <div className={`${fade} grid grid-cols-4 gap-2 ${made ? "" : "hidden"}`} style={show(1)}>
           {SYS_COLORS.map(([hex, name], i) => (
             <div key={hex} className="flex min-w-0 flex-col">
-              <button type="button" onClick={() => showSpot(i)} aria-label={`${name}, 사진에서 나온 자리 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none active:[&>span:first-child]:scale-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
+              <button type="button" onClick={() => showSpot(i)} aria-label={`${name} 색 출처 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none active:[&>span:first-child]:scale-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
                 <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? "ring-1 ring-control ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex }} />
                 <span className="text-xs font-semibold text-primary">{name}</span>
               </button>
@@ -563,7 +563,7 @@ export function SystemDemo() {
           ))}
         </div>
         <p className={`${fade} -mt-2 text-xs ${spot < 0 ? "text-tertiary" : "text-primary"} ${made ? "" : "hidden"}`} style={show(1)}>
-          {spot < 0 ? "색을 누르면 나온 자리가 보이고, 색상 코드를 누르면 복사돼요" : `${SYS_COLORS[spot][1]} · 사진 ${Object.values(SPOTS).filter((p) => p[spot]).length}장에서 찾은 색이에요`}
+          {spot < 0 ? "색상 누르면 출처 보기 · 코드 누르면 복사" : `${SYS_COLORS[spot][1]} · 사진 ${Object.values(SPOTS).filter((p) => p[spot]).length}장에 있어요`}
         </p>
         <dl className={`${fade} grid gap-2 border-t border-subtle pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
           <div className="flex gap-3">
