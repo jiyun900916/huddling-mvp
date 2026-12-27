@@ -131,7 +131,7 @@ import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, t
 } from "@/lib/types";
 import SystemFace, { SYS, type UnlockPart } from "./SystemFace";
 import SystemUpdateDialog from "./SystemUpdateDialog";
-import { colorName } from "@/lib/paletteName";
+import { colorName, shownName } from "@/lib/colorNames";
 import { fontsIn, pickRules, pickTone, sourcesOf } from "@/lib/systemDraft";
 import { linkAt, linkLook, linkTarget, piecesOf, projectOf, safeHref, setLink, shiftLinks } from "@/lib/textLinks";
 import LinkInput, { LinkLabel } from "./LinkInput";
@@ -149,7 +149,7 @@ function tidySystem(p: { colors: string[]; names: string[]; fonts: StyleFont[]; 
   };
   const cs: { c: string; n: string }[] = [];
   p.colors.forEach((c, i) => {
-    if (!cs.some((x) => near(x.c, c))) cs.push({ c, n: p.names[i] ?? colorName(c) });
+    if (!cs.some((x) => near(x.c, c))) cs.push({ c, n: shownName(p.names[i], c) });
   });
   cs.sort((a, b) => lum(a.c) - lum(b.c));
   const fk = new Set<string>();
@@ -2175,7 +2175,7 @@ export default function Board({
     }
     const t = tidySystem({
       colors: [...cur.colors, ...(d.colors ?? [])],
-      names: [...cur.colors.map((c, i) => cur.names?.[i] ?? colorName(c)), ...(d.names ?? [])],
+      names: [...cur.colors.map((c, i) => shownName(cur.names?.[i], c)), ...(d.names ?? [])],
       fonts: [...cur.fonts, ...(d.fonts ?? [])],
       rules: [...(cur.rules ?? []), ...(d.rules ?? [])],
       images: [...(cur.images ?? []), ...(d.images ?? [])],
@@ -2221,7 +2221,7 @@ export default function Board({
         colors.push(it.fillColor);
         // 바로 아래 이름 글 (풀 때 칩 아래에 있던 것)
         const nm = texts.find((t) => t.sys === "name" && Math.abs(t.x - it.x) < 12 && t.y > it.y && t.y - (it.y + it.h) < 60);
-        names.push(nm?.text.trim() || colorName(it.fillColor));
+        names.push(shownName(nm?.text.trim(), it.fillColor));
       } else if (it.type === "pick") {
         const p = pickOf.get(it.pickId);
         const blob = p && (p.image ?? p.thumb);

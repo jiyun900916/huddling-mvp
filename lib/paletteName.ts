@@ -85,8 +85,8 @@ export function paletteName(colors: string[], taken: string[] = []): string {
   return out;
 }
 
-/** 🧩 색 하나의 이름 (디자인 시스템 틀): "딥 그린" · "크림" · "차콜" 처럼 짧게. 사용자가 고쳐 써요 */
-export function colorName(hex: string): string {
+/** 예전 자동 이름 ("딥 그린" · "차콜"). 저장된 보드에서 자동 이름인지 알아볼 때만 써요. 새 이름은 lib/colorNames.ts */
+export function oldColorName(hex: string): string {
   const { family, tone } = lookAt(hex);
   if (family === "gray") return tone === "light" ? "화이트" : tone === "deep" ? "차콜" : "그레이";
   if (family === "orange" && tone === "light") return "크림";

@@ -14,7 +14,7 @@ import Icon from "./Icon";
 import { PhotoChooser, type StylePhoto } from "./StyleGuideFace";
 import { FONTS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import { normHex, styleImageOf, weightName } from "@/lib/styleExtract";
-import { colorName } from "@/lib/paletteName";
+import { colorName, shownName } from "@/lib/colorNames";
 import { DARK_BACK } from "@/lib/image";
 import type { FontId, StyleFont, StyleItem, SysEdit, SysRole, SystemPart } from "@/lib/types";
 
@@ -59,7 +59,7 @@ export default function SystemFace({
   onUnlock: (parts: UnlockPart[]) => void;
 }) {
   const colors = item.colors ?? [];
-  const names = colors.map((c, i) => item.names?.[i] ?? colorName(c));
+  const names = colors.map((c, i) => shownName(item.names?.[i], c));
   const fonts = useMemo(() => item.fonts ?? [], [item.fonts]);
   const rules = item.rules ?? [];
   const images = item.images ?? [];
@@ -106,7 +106,7 @@ export default function SystemFace({
       if (!hex) return;
       const { item: it, onChange: change } = latest.current;
       const cur = it.colors ?? [];
-      const nm = cur.map((c, i) => it.names?.[i] ?? colorName(c));
+      const nm = cur.map((c, i) => shownName(it.names?.[i], c));
       const at = colorAt.current;
       change({
         colors: at < 0 ? [...cur, hex] : cur.map((c, i) => (i === at ? hex : c)),
@@ -206,15 +206,15 @@ export default function SystemFace({
                   <div key={`${c}-${i}`} className="group/sw relative min-w-0">
                     <button type="button" data-u={u({ k: "rect", s: "color", fill: c })} onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block aspect-square w-full rounded-xl border border-default" style={{ background: c }} />
                     <div className="mt-2 font-mono text-[14px] font-bold leading-5">
-                      <EditText value={c} can={active} onSave={(v) => setHex(i, v)} max={9} aria={`${c} 색 코드`} u={u({ k: "text", s: "hex", size: 14, weight: 700, font: "pretendard", color: "#262626" })} />
+                      <EditText value={c} can={active} onSave={(v) => setHex(i, v)} max={9} aria={`${c} 색 코드`} className="block" u={u({ k: "text", s: "hex", size: 14, weight: 700, font: "pretendard", color: "#262626" })} />
                     </div>
                     <div className="text-[12px] leading-5 text-secondary">
                       <EditText
                         value={names[i]}
                         can={active}
-                        onSave={(v) => v !== names[i] && edit("colors", { names: names.map((n, j) => (j === i ? v : n)) })}
+                        onSave={(v) => v !== names[i] && edit("colors", { names: names.map((n, j) => (j === i ? v || colorName(c) : n)) })}
                         max={16}
-                        aria={`${c} 색 이름`}
+                        aria={`${c} 색 이름`} className="block"
                         empty="이름"
                         u={u({ k: "text", s: "name", size: 12, weight: 400, font: "pretendard", color: "#525252" })}
                       />
@@ -461,8 +461,31 @@ function EditText({
   const hold = useRef({ t: 0, x: 0, y: 0 });
   const done = useRef(false);
   const last = useRef(0);
+  const text = useRef<HTMLSpanElement>(null);
+  const back = useRef(false); // 키보드로 끝냈으면 글자로 초점을 돌려줘요
   const editing = on || open;
   useEffect(() => () => window.clearTimeout(hold.current.t), []);
+  useEffect(() => {
+    if (editing || !back.current) return;
+    back.current = false;
+    text.current?.focus({ preventScroll: true });
+  }, [editing]);
+
+  /** 길게 누르기 (손가락 · 마우스): 끌거나 떼면 취소. 보드가 누른 칸을 붙잡아서 창 전체에서 지켜봐요 */
+  const watchHold = (x: number, y: number) => {
+    window.clearTimeout(hold.current.t);
+    const off = () => {
+      window.clearTimeout(hold.current.t);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", off, true);
+      window.removeEventListener("pointercancel", off, true);
+    };
+    const move = (e: PointerEvent) => Math.hypot(e.clientX - x, e.clientY - y) > 8 && off();
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", off, true);
+    window.addEventListener("pointercancel", off, true);
+    hold.current = { x, y, t: window.setTimeout(() => (off(), begin()), 500) };
+  };
 
   const begin = () => {
     if (!can) return;
@@ -486,9 +509,13 @@ function EditText({
       onDoubleClick: stop,
       onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         e.stopPropagation();
-        if (e.key === "Escape") finish(null);
+        if (e.key === "Escape") {
+          back.current = true;
+          finish(null);
+        }
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault();
+          back.current = true;
           finish(e.currentTarget.value);
         }
       },
@@ -501,9 +528,17 @@ function EditText({
 
   return (
     <span
+      ref={text}
       data-u={data}
       data-text={value}
-      title={can ? "두 번 눌러 고치기" : undefined}
+      title={can ? "두 번 누르거나 길게 눌러 고치기" : undefined}
+      {...(can ? { role: "button", tabIndex: 0, "aria-label": `${aria} 고치기${value ? `, ${value}` : ""}` } : {})}
+      onKeyDown={(e) => {
+        if (!can || (e.key !== "Enter" && e.key !== "F2")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        begin();
+      }}
       onDoubleClick={(e) => {
         if (!can) return;
         e.stopPropagation();
@@ -520,19 +555,9 @@ function EditText({
           return begin();
         }
         last.current = now;
-        window.clearTimeout(hold.current.t);
-        if (e.pointerType === "mouse") {
-          hold.current = { ...hold.current, x: e.clientX, y: e.clientY };
-          return;
-        }
-        hold.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(begin, 500) };
+        if (e.button === 0) watchHold(e.clientX, e.clientY);
       }}
-      onPointerMove={(e) => {
-        if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8) window.clearTimeout(hold.current.t);
-      }}
-      onPointerUp={() => window.clearTimeout(hold.current.t)}
-      onPointerCancel={() => window.clearTimeout(hold.current.t)}
-      className={`${multi ? "block whitespace-pre-wrap break-words" : ""} ${can ? "cursor-text rounded-md hover:bg-info" : ""} ${className}`}
+      className={`${multi ? "block whitespace-pre-wrap break-words" : ""} ${can ? "cursor-text rounded-md outline-none hover:bg-info focus-visible:ring-2 focus-visible:ring-focus" : ""} ${className}`}
     >
       {value || (empty ? <span className="text-[0.8em] font-normal text-tertiary">{empty}</span> : "\u00a0")}
     </span>
