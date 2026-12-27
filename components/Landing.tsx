@@ -133,7 +133,7 @@ export function LandingMore() {
               ))}
             </ul>
           </div>
-          <PencilArrow to="right" className="relative z-10 hidden w-[100px] rotate-45 xl:-translate-x-0.5 self-center justify-self-center md:block xl:w-[120px] min-[90rem]:w-[160px]" />
+          <PencilArrow to="right" className="relative z-10 hidden w-[100px] rotate-45 self-center justify-self-center md:block xl:w-[110px] xl:translate-x-px xl:translate-y-[3px] min-[90rem]:w-[130px] min-[90rem]:translate-x-[7px] min-[90rem]:translate-y-[10px]" />
           <PencilArrow to="down" className="relative z-10 mx-auto -my-[18px] block w-[108px] md:hidden" />
           {/* 후만 강조: 옅은 파랑 바탕 + 짙은 파랑 배지 + 흰 카드 (2026-12-27 사용자) */}
           <div className="flex flex-col rounded-3xl bg-blue-75 px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:px-10 xl:py-10">
