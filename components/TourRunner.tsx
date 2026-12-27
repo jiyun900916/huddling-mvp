@@ -257,7 +257,11 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
     let last: Box | null = null;
     const look = () => {
       // 벌써 된 단계면 넘어가요 (D239)
-      if (s.skip && findAll({ ...s.skip, title: "" }).length) return nextRef.current();
+      // 방금 눌러서 넘어가는 중이면 건너뛰기까지 겹쳐 두 단계를 넘지 않게 (2026-12-28)
+      if (s.skip && !fired.current && findAll({ ...s.skip, title: "" }).length) {
+        fired.current = true;
+        return nextRef.current();
+      }
       let els = findAll(s);
       viaOn.current = false;
       if (!els.length && s.via) {
