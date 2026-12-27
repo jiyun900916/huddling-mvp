@@ -88,7 +88,7 @@ const ramp = (a: number, b: number, set: (v: number) => void, n = 14, gap = 35):
   Array.from({ length: n }, (_, i) => [i ? gap : 0, () => set(Math.round(a + ((b - a) * (i + 1)) / n))]);
 
 /** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요 */
-function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35) {
+export function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35) {
   const own = useRef<T>(null);
   const ref = shared ?? own;
   const [drawn, setDrawn] = useState(true);
