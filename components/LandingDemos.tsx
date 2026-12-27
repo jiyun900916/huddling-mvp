@@ -462,6 +462,7 @@ const SPOTS: Record<string, ([number, number] | null)[]> = {
   "03": [[74, 75], [21, 35], [62, 58], [13, 21]],
 };
 const SPOT_MS = 2200; // 잠깐 보여 주고 원래 사진으로
+const SPOT_BEAT = 1600; // 저절로 볼 때 다음 색으로 넘어가는 박자
 
 /** 디자인 시스템 체험의 사진 한 장: 색을 누르면 그 색 자리만 또렷하게 */
 function SpotPhoto({ f, on, color, made }: { f: string; on: boolean; color: number; made: boolean }) {
@@ -507,9 +508,11 @@ export function SystemDemo() {
   };
   const [spot, setSpot] = useState(-1); // 지금 자리를 보여 주는 색
   const [lastSpot, setLastSpot] = useState(2); // 옅어지며 사라지는 동안에도 같은 색 자리를 그려요
+  const [tap, setTap] = useState(-1); // 저절로 볼 때 눌리는 모양
   const spotTimer = useRef(0);
   useEffect(() => () => clearTimeout(spotTimer.current), []);
   const showSpot = (i: number) => {
+    setTap(-1);
     setSpot(i);
     setLastSpot(i);
     clearTimeout(spotTimer.current);
@@ -523,7 +526,11 @@ export function SystemDemo() {
     [0, () => setMade(false)],
     [800, () => setPress(true)],
     [250, () => (setPress(false), setMade(true))],
-    [1300, () => showSpot(2)], // 선셋이 나온 자리를 한 번 보여 줘요
+    // 딥그린 → 밤색 → 선셋 → 크림을 하나씩 눌러 보듯이 (사용자 2026-12-27). 직접 누르면 멈추고 누른 색을 보여 줘요
+    ...SYS_COLORS.flatMap((_, i): [number, () => void][] => [
+      [i ? SPOT_BEAT - 180 : 1100, () => setTap(i)],
+      [180, () => (setTap(-1), showSpot(i))],
+    ]),
   ]);
   return (
     <div ref={playRef} className="grid w-full gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-stretch">
@@ -545,8 +552,8 @@ export function SystemDemo() {
         <div className={`${fade} grid grid-cols-4 gap-2 ${made ? "" : "hidden"}`} style={show(1)}>
           {SYS_COLORS.map(([hex, name], i) => (
             <div key={hex} className="flex min-w-0 flex-col">
-              <button type="button" onClick={() => showSpot(i)} aria-label={`${name}, 사진에서 나온 자리 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
-                <span className={`h-12 rounded-lg ${spot === i ? "ring-2 ring-selected ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex }} />
+              <button type="button" onClick={() => showSpot(i)} aria-label={`${name}, 사진에서 나온 자리 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none active:[&>span:first-child]:scale-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
+                <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? "ring-2 ring-selected ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex }} />
                 <span className="text-xs font-semibold text-primary">{name}</span>
               </button>
               <button type="button" onClick={() => void copyColor(hex)} aria-label={`${name} ${hex} 복사`} title="색상 코드 복사" className="flex min-h-6 items-center self-start whitespace-nowrap rounded text-xs tabular-nums text-tertiary outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 pointer-coarse:w-full">
