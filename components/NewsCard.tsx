@@ -14,9 +14,10 @@ const KEY = "repick:news"; // 마지막으로 본 소식의 id
 const now = (() => {
   try {
     const seen = NEWS.findIndex((n) => n.id === localStorage.getItem(KEY));
-    return NEWS[seen < 0 ? Math.min(1, NEWS.length - 1) : Math.max(0, Math.min(1, seen - 1))];
+    // 이 화면에서 못 쓰는 기능은 건너뛰어요 (폰 세로의 창 떼기)
+    return NEWS.slice(0, seen < 0 ? 2 : Math.min(2, seen)).filter((n) => !n.wide || innerWidth >= 640).at(-1);
   } catch {
-    return NEWS[0];
+    return undefined;
   }
 })();
 let fresh: boolean | null = null; // 이번 방문에 보여 줄까요
@@ -25,7 +26,7 @@ const hear = (f: () => void) => (ears.add(f), () => void ears.delete(f));
 function saw() {
   fresh = false;
   try {
-    localStorage.setItem(KEY, now.id);
+    if (now) localStorage.setItem(KEY, now.id);
   } catch {}
   ears.forEach((f) => f());
 }
@@ -34,8 +35,8 @@ function check() {
   if (fresh !== null) return fresh;
   try {
     const used = Object.keys(localStorage).some((k) => /^repick[-:.]/.test(k));
-    fresh = !!now && used && localStorage.getItem(KEY) !== now.id && !navigator.webdriver;
-    if (!used && now) localStorage.setItem(KEY, NEWS[0].id); // 처음 온 사람: 지금까지의 소식은 본 것으로
+    fresh = !!now && used && localStorage.getItem(KEY) !== now?.id && !navigator.webdriver;
+    if (!used) localStorage.setItem(KEY, NEWS[0].id); // 처음 온 사람: 지금까지의 소식은 본 것으로
   } catch {
     fresh = false;
   }

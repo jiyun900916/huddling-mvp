@@ -44,6 +44,8 @@ export type Tour = {
   needs?: "objet";
   /** 홈의 프로젝트 목록에서 하는 연습 (처음 온 사람에게도 목록을 보여 줘요) */
   list?: boolean;
+  /** 폭 640px 이상에서만 할 수 있어요 (오른쪽 칸이 있는 화면) */
+  wide?: boolean;
   steps: TourStep[];
   done: { title: string; sub: string };
 };
@@ -67,7 +69,7 @@ export const TOUR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   {
     id: "board",
     label: "보드 활용",
-    ids: ["board-tidy", "board-more", "board-mood", "board-image", "board-overview"],
+    ids: ["board-tidy", "board-more", "board-mood", "board-panels", "board-image", "board-overview"],
   },
 ];
 /** 연습을 시작하기 전 목록 자리 (참고 M4 · 개발 시 반영할 동작): 끝내거나 건너뛰면 그 자리로 돌아와요 */
@@ -588,8 +590,24 @@ export const TOURS: Tour[] = [
     ],
     done: {
       title: "보드 분위기를 바꿨어요!",
-      sub: "덜 바뀐 곳은 [범위 고치기]로 더하거나 빼요.",
+      sub: "물건 하나만 바꾸려면 [사진에서 누르기]를 써요.",
     },
+  },
+  {
+    id: "board-panels",
+    cat: "board",
+    name: "칸을 창으로 떼기",
+    why: "레이어를 창으로 두고 꾸미기와 나란히 봐요.",
+    basic: true,
+    start: "board",
+    wide: true,
+    steps: [
+      { t: EDIT, title: "편집하기를 눌러요", sub: "보드를 고치고 꾸밀 수 있게 돼요.", skip: { t: /^편집 끝내기$/ } },
+      { t: /^레이어$/, sel: "[data-side-panel] [role=tab]", title: "레이어를 눌러요", sub: "오른쪽 칸이 펼쳐져요.", skip: { t: /^레이어 (창으로 떼기|오른쪽에 붙이기)$/ } },
+      { t: /^레이어 창으로 떼기$/, title: "창으로 떼기를 눌러요", sub: "제목을 끌어내도 돼요.", skip: { t: /^레이어 오른쪽에 붙이기$/ } },
+      { t: /^레이어 오른쪽에 붙이기$/, title: "다시 붙여 봐요", sub: "창은 제목을 끌어 옮길 수 있어요." },
+    ],
+    done: { title: "떼고 붙여 봤어요!", sub: "꾸미기 · 분위기도 똑같이 돼요. 자리는 기억해요." },
   },
   {
     id: "board-image",

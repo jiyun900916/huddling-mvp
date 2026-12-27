@@ -9,8 +9,18 @@ export type News = {
   pics?: [string, string];
   /** 써 보기로 시작할 따라 하기 (tours.ts) */
   tour: string;
+  /** 폭 640px 이상에서만 되는 기능: 폰 세로에는 알리지 않아요 */
+  wide?: boolean;
 };
 export const NEWS: News[] = [
+  {
+    id: "2026-12-panels",
+    title: "칸을 창으로 떼기",
+    text: "도구를 떼어 나란히 놓고 써요.",
+    pics: ["/news/panels-1.webp", "/news/panels-2.webp"],
+    tour: "board-panels",
+    wide: true,
+  },
   {
     id: "2026-12-boards",
     title: "보드 여러 개",

@@ -646,6 +646,7 @@ export default function Board({
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
   const [colorAsk, setColorAsk] = useState<SourceAsk | null>(null); // 🎯 색 출처 보기 · 색 뽑기
   const colorBack = useRef<{ zoom: number; ox: number; oy: number } | null>(null); // 사진을 크게 보기 전 화면
+  const [moodSlot, setMoodSlot] = useState<HTMLElement | null>(null); // 분위기 바꾸기가 들어갈 자리 (오른쪽 칸 또는 떼어 놓은 창)
   const [moodAsk, setMoodAsk] = useState<string | null>(null); // 🎨 분위기 바꾸기를 연 디자인 시스템
   const [moodLive, setMoodLive] = useState<MoodPlan | null>(null); // 고르는 동안의 미리 보기
   const [colorLive, setColorLive] = useState<string | null>(null); // 동그라미를 끄는 동안의 색
@@ -4977,6 +4978,7 @@ export default function Board({
             area={() => boxRef.current?.getBoundingClientRect() ?? null}
             onLive={setMoodLive}
             onView={showMood}
+            slot={docked ? moodSlot : undefined}
             onApply={(plan) => {
               commit(items.map((s) => (s.type === "pick" && plan.has(s.id) ? { ...s, mood: plan.get(s.id) } : s)));
               const n = [...plan.values()].filter(Boolean).length;
@@ -5236,6 +5238,7 @@ export default function Board({
           tabs={[
             { key: "props", label: "꾸미기", icon: "palette", body: panelBody || undefined },
             { key: "layers", label: "레이어", icon: "rows", body: layerList("flex-1 p-0"), badge: items.filter((s) => s.hidden).length || undefined },
+            ...(moodItem ? [{ key: "mood", label: "분위기", title: "분위기 바꾸기", icon: "drop" as const, ask: true, onClose: closeMood, body: <div ref={setMoodSlot} /> }] : []),
           ]}
         />
       )}

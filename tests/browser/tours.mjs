@@ -4,7 +4,7 @@ import fs from "node:fs";
 const dev = process.argv[2] || "chrome";
 const only = process.argv[3];
 const src = fs.readFileSync(new URL("../../components/tours.ts", import.meta.url), "utf8");
-const ids = [...src.matchAll(/^    id: "([a-z-]+)",/gm)].map((m) => m[1]).filter((id) => !["sort", "project", "board"].includes(id) && (!only || only.split(",").includes(id)));
+const ids = [...src.matchAll(/^    id: "([a-z-]+)",/gm)].map((m) => m[1]).filter((id) => !["sort", "project", "board"].includes(id) && (!only || only.split(",").includes(id)) && !(id === "board-panels" && ["iphone", "android"].includes(dev)));
 const { ctx, page, errs } = await openKeep(dev);
 page.on("filechooser", () => {});
 const out = [];
@@ -37,7 +37,7 @@ for (const id of process.env.TWICE ? ids.flatMap((i) => [i, i]) : ids) { // TWIC
     if (same === 0) { await page.waitForTimeout(1200); }
     else if (same % 5 !== 0) continue; // 같은 단계면 3초마다 다시 눌러 봐요
     const hole = await page.evaluate(() => { const d = [...document.querySelectorAll("div")].find((e) => (e.style.boxShadow || "").includes("9999px")); if (!d) return null; const r = d.getBoundingClientRect(); return { x: r.left + Math.min(70, r.width / 2), y: r.top + Math.min(30, r.height / 2) }; });
-    if (!hole) continue;
+    if (!hole) continue; if (same) hole.x -= 20; // 단추 사이 빈틈을 눌렀을 수 있어서 다시 누를 땐 조금 옆을
     if (/꾹/.test(title) && touchy) await hold(hole.x, hole.y);
     else if (touchy) await page.touchscreen.tap(hole.x, hole.y);
     else await page.mouse.click(hole.x, hole.y);
@@ -48,11 +48,11 @@ for (const id of process.env.TWICE ? ids.flatMap((i) => [i, i]) : ids) { // TWIC
     else if (/붙여 넣어요/.test(title)) await page.keyboard.type("https://www.behance.net", { delay: 10 });
     else if (/붙여 넣고 담기/.test(title)) { await dlg.getByRole("button", { name: "예시 링크 넣기" }).click().catch(() => {}); await page.waitForTimeout(300); await page.keyboard.press("Enter"); } // [예시 링크 넣기] → 담기
   }
-  // [다시 하기]: 남은 창 없이 첫 단계(벌써 된 단계는 건너뛰어 2단계)부터 다시 누를 수 있어야 해요 (2026-12-27)
+  // [다시 하기]: 남은 창 없이 첫 단계(벌써 된 단계는 건너뛰어 2~3단계)부터 다시 누를 수 있어야 해요 (2026-12-27)
   if (res === "완료") {
     await page.waitForTimeout(400);
     await dlg.getByRole("button", { name: "다시 하기" }).click();
-    const ok = await page.waitForFunction(() => /[12] \/ \d/.test(document.querySelector("[data-tour-ui]")?.textContent ?? "") && document.querySelector("#tour-line") && !document.querySelector("[aria-modal=true]"), null, { timeout: 20000 }).then(() => true, () => false);
+    const ok = await page.waitForFunction(() => /[1-3] \/ \d/.test(document.querySelector("[data-tour-ui]")?.textContent ?? "") && document.querySelector("#tour-line") && !document.querySelector("[aria-modal=true]"), null, { timeout: 20000 }).then(() => true, () => false);
     if (!ok) res = "다시 하기가 막힘";
   }
   if (res !== "완료") await page.screenshot({ path: `C:/dev/huddling-mvp/submit/_t-${id}.png` });

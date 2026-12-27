@@ -210,7 +210,7 @@ export function TidyDemo() {
 
 // ───────────────────────── 02 꾸미기 ─────────────────────────
 const EDIT_SRC = "20"; // 파우치 두 종 + 딥그린 컵
-const EDIT_ASPECT = 4 / 3;
+const EDIT_ASPECT = 3 / 2; // 원본 사진과 같은 비율이라 처음엔 사진 전체가 보여요
 // 효과는 보드와 같은 아이콘 + 이름 말풍선 (D323)
 const FX_DEMO: [string, string, keyof typeof FX_ICON][] = [["shadow", "바깥쪽 그림자", "drop"], ["blur", "레이어 흐림", "blur"], ["noise", "노이즈", "noise"]];
 const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
@@ -254,17 +254,20 @@ export function EditDemo() {
     ...ramp(60, 0, setSat, 10),
     ...ramp(35, 0, setExp, 10),
     [500, () => pick("crop")],
-    ...Array.from({ length: 12 }, (_, i): [number, () => void] => [i ? 45 : 700, () => setDraft((d) => d && fit({ ...d, w: d.w - 0.015, x: d.x + 0.012, y: d.y + 0.006 }))]),
+    ...Array.from({ length: 12 }, (_, i): [number, () => void] => [i ? 45 : 700, () => setDraft((d) => d && fit({ ...d, w: d.w - 0.015, x: d.x + 0.0245, y: d.y + 0.006 }))]),
     [900, () => setDraft((d) => (setCrop(d && d.w < 0.99 ? d : null), null))],
     [10, () => setTab("adjust")],
     [900, () => setTab("fx")],
     // 효과는 하나씩만 켜서 차례로 (2026-12-27 사용자: "하나하나 다 선택하지 않고 그림자에만 머물러 있어")
     ...FX_DEMO.map(([k], i): [number, () => void] => [i ? 1100 : 600, () => setFx({ [k]: true })]),
+    // 마지막은 원래 사진으로: 제목의 "원본은 그대로"를 눈으로 보여 줘요 (2026-12-28)
+    [1400, () => (setFx({}), setCrop(null), setTab("adjust"))],
   ]);
   const fullW = ratio >= EDIT_ASPECT ? 100 : (ratio / EDIT_ASPECT) * 100;
   const fullH = ratio >= EDIT_ASPECT ? (EDIT_ASPECT / ratio) * 100 : 100;
   return (
-    <div ref={playRef} className="flex w-full flex-col gap-4">
+    // 사진 · 단추 · 막대를 흰 판 하나에 (2026-12-28 사용자: "가독성이 별로야")
+    <div ref={playRef} data-panel className="flex w-full flex-col gap-4 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-5 sm:p-8">
       <div
         ref={area}
         className={`relative w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle ${fx.shadow ? "shadow-[0_18px_40px_-12px_rgba(30,43,69,0.45)]" : ""}`}
@@ -334,12 +337,12 @@ export function EditDemo() {
           </button>
         ))}
       </div>
-      <div className="flex min-h-[92px] flex-col items-center justify-center gap-3">
+      <div className="flex min-h-36 flex-col items-center justify-between gap-2 sm:min-h-24">
         {tab === "adjust" && (
-          <div className="grid w-full max-w-sm gap-3">
+          <div className="grid w-full gap-x-8 gap-y-1 sm:grid-cols-2">
             {([["채도", sat, setSat], ["노출", exp, setExp]] as const).map(([label, v, set]) => (
               <label key={label} className="flex items-center gap-3 text-sm text-secondary">
-                <span className="w-10 shrink-0">{label}</span>
+                <span className="shrink-0 font-medium">{label}</span>
                 <input type="range" min={-100} max={100} value={v} onChange={(e) => set(Number(e.target.value))} onDoubleClick={() => set(0)} className="h-11 min-w-0 flex-1 accent-selected" />
                 <span className="w-10 shrink-0 text-right tabular-nums text-tertiary">{v}</span>
               </label>
@@ -357,16 +360,17 @@ export function EditDemo() {
           </div>
         )}
         {tab === "fx" && (
-          <div role="group" aria-label="효과" className="flex flex-wrap justify-center gap-2">
+          <div role="group" aria-label="효과" className="grid w-full max-w-xs grid-cols-3">
             {FX_DEMO.map(([k, label, icon]) => (
-              <div key={k} className="w-16">
-                <FxToggle name={label} on={!!fx[k]} icon={FX_ICON[icon]} onToggle={() => setFx({ ...fx, [k]: !fx[k] })} />
+              <div key={k} className="flex min-w-0 flex-col items-center">
+                <div className="w-16"><FxToggle name={label} on={!!fx[k]} icon={FX_ICON[icon]} onToggle={() => setFx({ ...fx, [k]: !fx[k] })} named /></div>
+                <span aria-hidden className={`whitespace-nowrap text-sm ${fx[k] ? "font-semibold text-selected" : "text-secondary"}`}>{label}</span>
               </div>
             ))}
           </div>
         )}
         <p className="text-center text-sm text-tertiary">
-          {tab === "crop" ? "상자를 끌고, 모서리로 크기를 바꿔요 · 원본은 그대로" : tab === "fx" ? "아이콘을 눌러 켜고 꺼요 · 올리면 이름" : "끌어 보세요 · 두 번 누르면 0"}
+          {tab === "crop" ? "상자를 끌고, 모서리로 크기를 바꿔요 · 원본은 그대로" : tab === "fx" ? "아이콘을 눌러 켜고 꺼요" : "끌어 보세요 · 두 번 누르면 0"}
         </p>
       </div>
     </div>
@@ -375,11 +379,11 @@ export function EditDemo() {
 
 // ───────────────────────── 03 시안 기록 ─────────────────────────
 const STAGES: { tag: string; f: string; when: string; memo: string; changes?: string[]; ok?: boolean }[] = [
-  { tag: "레퍼런스", f: "01", when: "15일 전", memo: "매장 외관 — 간판의 해 모양에서 출발" },
-  { tag: "시안 A", f: "07", when: "7일 전", memo: "글자만 — 간판에선 잘 읽히는데 좀 심심함" },
+  { tag: "레퍼런스", f: "01", when: "15일 전", memo: "간판의 해 모양에서 출발" },
+  { tag: "시안 A", f: "07", when: "7일 전", memo: "잘 읽히지만 조금 심심함" },
   { tag: "시안 B", f: "08", when: "7일 전", memo: "해 + 세리프 로고. 운영팀 픽", changes: ["A안 글자에 해 심볼 얹음", "세리프 글꼴로 바꿈"] },
   { tag: "수정본", f: "09", when: "어제", memo: "회의 반영: 해 폭 180 → 120", changes: ["해 폭 180 → 120", "글자 간격 유지"] },
-  { tag: "최종본", f: "10", when: "오늘", memo: "로고 확정 — 딥그린 바탕 · 크림 글자 · 오렌지 해", changes: ["B안 수정본 그대로 확정"], ok: true },
+  { tag: "최종본", f: "10", when: "오늘", memo: "딥그린 · 크림 · 오렌지 확정", changes: ["B안 수정본 그대로 확정"], ok: true },
 ];
 
 export function StageDemo() {
@@ -388,7 +392,8 @@ export function StageDemo() {
   // ▶ 레퍼런스부터 최종본까지 한 칸씩 넘어가요
   const playRef = useAutoPlay<HTMLDivElement>(STAGES.map((_, i) => [i ? 1700 : 300, () => setAt(i)]));
   return (
-    <div ref={playRef} className="flex w-full flex-col gap-6">
+    // 흐름 줄 · 그림 · 설명을 흰 판 하나에 (2026-12-28 사용자: "바닥에 뿌려져 있는데 정리되어 보이지 않아")
+    <div ref={playRef} data-panel className="flex w-full flex-col gap-5 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-6 sm:p-8">
       <ol aria-label="시안 흐름" className="relative flex justify-between">
         <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-gray-200" />
         <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-selected-strong transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
@@ -408,21 +413,21 @@ export function StageDemo() {
           </li>
         ))}
       </ol>
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8">
         <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle">
           {STAGES.map((x, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
             <img key={x.f} src={IMG(x.f)} alt={i === at ? `${x.tag} — ${x.memo}` : ""} loading="lazy" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${i === at ? "opacity-100" : "opacity-0"}`} />
           ))}
         </div>
-        <div className="flex flex-col gap-3" aria-live="polite">
-          <div key={at} className="soft-in flex flex-col gap-3">
+        <div className="flex flex-col gap-4" aria-live="polite">
+          <div key={at} className="soft-in flex flex-col gap-3 max-sm:min-h-44">
           <p className="flex items-center gap-2 text-sm text-tertiary">
             <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-secondary">{s.tag}</span>
             {s.when}
             {s.ok && <span className="rounded-badge bg-state-done-bg px-2.5 py-1 font-semibold text-state-done">운영팀 컨펌</span>}
           </p>
-          <p className="text-lg font-semibold text-primary">{s.memo}</p>
+          <p className="text-balance text-lg font-semibold text-primary">{s.memo.replaceAll(" · ", "\u00a0· ")}</p>
           {s.changes && (
             <div className="flex flex-col gap-1.5">
               <p className="text-sm font-semibold text-tertiary">바뀐 점</p>
@@ -438,7 +443,7 @@ export function StageDemo() {
           )}
           </div>
           {/* 이전 · 다음: 같은 모양 · 가운데 지금 위치 (2026-12-25 사용자 "이렇게 가는 게 괜찮은 거 맞아?") */}
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="-ml-3 mt-auto flex flex-wrap items-center gap-3">
             <button type="button" disabled={at === 0} title={at === 0 ? "첫 시안이에요" : undefined} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 font-semibold text-primary active:bg-press`}>
               ‹ 이전
             </button>
@@ -476,7 +481,7 @@ function SpotPhoto({ f, on, color, made }: { f: string; on: boolean; color: numb
   // 나머지는 흑백 대신 제 색 그대로 옅게 (사용자: "다 흑백이니까 너무 칙칙해") · 밝은 크림은 나머지를 조금 어둡게
   const rest = !on ? undefined : color === 3 ? { filter: "brightness(.68)" } : { opacity: 0.38 };
   return (
-    <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-white">
+    <div className="relative isolate aspect-square overflow-hidden rounded-xl bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
       <img src={IMG(f)} alt="" loading="lazy" className="h-full w-full object-cover transition-[filter,opacity] duration-500 motion-reduce:transition-none" style={rest} />
       {made && (

@@ -36,7 +36,10 @@ function findAll(s: TourStep): HTMLElement[] {
     if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility === "hidden") continue;
     // 다른 창이나 막대에 가려져 있으면 아직 못 누르니 건너뛰어요 (화면 밖이면 굴려서 보여 줘요)
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (top && !el.contains(top) && !top.closest("[data-tour-ui]")) continue;
+    if (top && !el.contains(top) && !top.closest("[data-tour-ui]")) {
+      if (top.closest("[data-tool-dock]")) under ??= el; // 📱 보드 아래 도구 막대에 깔린 것은 굴리면 보여요
+      continue;
+    }
     if (s.all && cut(el, r.top + r.height / 2)) {
       under ??= el; // 여러 개를 비출 때 목록 안에 가려진 줄은 빼요
       continue;
@@ -161,6 +164,8 @@ async function closeAll() {
 function floorOf(el: Element) {
   const tabs = document.querySelector("[data-app-tabs]");
   const top = tabs?.getBoundingClientRect();
+  const dock = el.closest("[data-board-item]") && document.querySelector("[data-tool-dock]")?.getBoundingClientRect();
+  if (dock && dock.height) return dock.top; // 보드 위의 단추는 도구 막대 위까지
   return top?.height && !tabs!.contains(el) && !el.closest("[role=dialog]") ? top.top : innerHeight;
 }
 

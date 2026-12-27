@@ -197,7 +197,7 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
 /** 효과 하나 켜기 · 끄기 아이콘 칸 + 이름 말풍선 (onName을 주면 말풍선 대신 이름을 넘겨요)
  *  - 마우스: 올리면 말풍선 · 키보드: 고르면(Tab) 말풍선
  *  - 터치: 누르면 켜고 끄며 "이름 켜짐/꺼짐"을 1.5초 · 꾹(0.5초) 누르면 켜지 않고 이름만 */
-export function FxToggle({ name, on, icon, onToggle, onName }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void; onName?: (name: string | null) => void }) {
+export function FxToggle({ name, on, icon, onToggle, onName, named }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void; onName?: (name: string | null) => void; /** 이름을 밖에 이미 써 둔 자리 (대문 체험): 말풍선을 안 띄워요 */ named?: boolean }) {
   const [tip, setTip] = useState<string | null>(null);
   const [hover, setHover] = useState(false);
   const press = useRef<{ timer: number; long: boolean } | null>(null);
@@ -208,7 +208,7 @@ export function FxToggle({ name, on, icon, onToggle, onName }: { name: string; o
     hide.current = window.setTimeout(() => setTip(null), 1500);
   };
   useEffect(() => () => window.clearTimeout(hide.current), []);
-  const shown = tip ?? (hover ? name : null);
+  const shown = named ? null : (tip ?? (hover ? name : null));
   const told = useRef<string | null>(null);
   useEffect(() => {
     if (told.current === shown) return;

@@ -23,6 +23,8 @@ try {
   // 저장된 원본의 지문
   const prints = () => page.evaluate(() => new Promise((res) => { indexedDB.open("repick").onsuccess = (e) => { const g = e.target.result.transaction("picks").objectStore("picks").getAll(); g.onsuccess = async () => { const o = {}; for (const p of g.result) { const b = p.kind === "file" ? p.file : (p.image ?? p.thumb); if (!b) continue; const buf = b instanceof Blob ? await b.arrayBuffer() : (b.buf ?? b.data ?? b); const h = await crypto.subtle.digest("SHA-1", buf).catch(() => null); if (h) o[p.id] = [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join(""); } e.target.result.close(); res(o); }; }; }));
   await page.evaluate(() => { const enc = async (f) => { const u = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { name: f.name, type: f.type, b64: btoa(s) }; }; navigator.canShare = () => true; navigator.share = async (d) => { window.__sent = Promise.all(d.files.map(enc)); }; });
+  // 목록 순서가 다 잡힐 때까지: 1초 동안 그대로면 (바쁠 때 고른 것과 적어 둔 것이 달랐어요)
+  for (let was = "", same = 0; same < 4; ) { const now = (await cards.evaluateAll((l) => l.map((e) => e.dataset.pickId))).join(); same = now === was ? same + 1 : 0; was = now; await page.waitForTimeout(250); }
   const n = Math.min(await cards.count(), 13); const ids = await cards.evaluateAll((l) => l.map((e) => e.dataset.pickId));
   const start = async () => {
     const c = cards.first(); await c.scrollIntoViewIfNeeded(); const b = await c.boundingBox();

@@ -571,6 +571,7 @@ export default function ToolDock({
     <div
       ref={rootRef}
       // 고르기 줄이 안 보일 때는 그 빈 자리가 보드를 막지 않게 (D112)
+      data-tool-dock
       className={`fixed inset-x-0 bottom-4 z-30 mx-auto max-sm:bottom-20 flex w-fit max-w-[calc(100vw-1.5rem)] flex-col items-center gap-2 ${showOptions || listOpen || panel ? "" : "pointer-events-none"}`}
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       // 글 쓰는 중에는 마우스가 나가도(이모지 창 · 한자 고르기) 안 접어요. 다 쓰고 다른 곳을 누르면 접혀요 (D91)

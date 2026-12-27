@@ -29,7 +29,7 @@ export type SourceAsk = { id: string; i: number; see?: string; rect: DOMRect; ke
 /** 스포이드가 보드의 사진을 원본에서 읽게 해요 (자르기 · 회전해도 정확한 색) */
 export function BoardDropper({ canvas, scale, photos, nameOf }: { canvas: React.RefObject<HTMLDivElement | null>; scale: number; photos: () => Photo[]; nameOf: (p: Photo) => string }) {
   const look = useRef<DropSource["look"]>(() => null);
-  const shots = useRef(new Map<string, Shot | null>());
+  const shots = useRef(new Map<string, Shot | null | "reading">());
   const src = useRef<DropSource | null>(null);
   useEffect(() => {
     look.current = (x, y): Look | null => {
@@ -43,7 +43,7 @@ export function BoardDropper({ canvas, scale, photos, nameOf }: { canvas: React.
         const k = mood ? `${photo.pick.id} ${moodKey(mood)}` : photo.pick.id;
         const s = shots.current.get(k);
         if (s === undefined) {
-          shots.current.set(k, null); // 읽는 동안 한 번만
+          shots.current.set(k, "reading"); // 읽는 동안 한 번만
           // 분위기를 바꾼 사진은 지금 보이는 색을 읽어요
           const blob = photo.pick.thumb ?? photo.pick.image;
           void (mood && blob ? moodBlob(blob, mood).then((p) => shotOfBlob(p?.blob ?? blob), () => null) : shotOf(photo.pick)).then((v) => {
@@ -52,9 +52,11 @@ export function BoardDropper({ canvas, scale, photos, nameOf }: { canvas: React.
           });
           return null;
         }
+        if (s === "reading") return null; // 다 읽으면 다시 봐요. 그동안 뒤 바탕색을 집지 않게 (폰에서 톡 누를 때)
         if (s)
           return {
             hex: pixelAt(s, at[0], at[1]),
+            on: { id: photo.it.id, x: at[0], y: at[1] },
             ...(mood ? { from: nameOf(photo) } : { spot: { pickId: k, x: at[0], y: at[1], r: R_MIN } }), // 바꾼 색은 원본에 없어서 출처로 남기지 않아요
           };
       }

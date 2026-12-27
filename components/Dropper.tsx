@@ -11,7 +11,8 @@ import { colorName } from "@/lib/colorNames";
 import { rgbToHex, type Rgb } from "@/lib/color";
 import type { ColorSpot } from "@/lib/types";
 
-export type Drop = { hex: string; spot?: ColorSpot };
+/** on = 누른 사진 칸과 원본 사진에서의 자리(0~1). 색을 바꿔 보는 중인 사진이어도 알려 줘요 */
+export type Drop = { hex: string; spot?: ColorSpot; on?: { id: string; x: number; y: number } };
 /** 화면 자리의 색 */
 export type Look = Drop & { from?: string };
 export type DropSource = { look: (x: number, y: number) => Look | null; area: () => DOMRect | null; ready?: () => void };
@@ -141,7 +142,7 @@ function Lens() {
     const end = (take: boolean) => {
       const l = take ? pos.current.look : null;
       if (take && !l) return;
-      asking?.(l ? { hex: l.hex, spot: l.spot } : null);
+      asking?.(l ? { hex: l.hex, spot: l.spot, on: l.on } : null);
     };
     const eat = (e: Event) => {
       e.preventDefault();

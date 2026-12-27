@@ -2,11 +2,11 @@
 // 기본 검사(run.mjs) 다음에 돌려요. 실패한 것만 자세히 보여 줘요
 import { spawn } from "node:child_process";
 import path from "node:path";
-const BOTH = ["landing-film", "landing-filter", "landing-find", "search-words", "search-back", "search-count", "search-same", "search-ways", "todo-count", "boards", "board-out", "pick-send", "project-out", "share-files", "film-real", "nav-pick"];
-const ONE = ["about-still", "board-continue"]; // board-continue 는 project-out 이 만든 파일을 써요
+const BOTH = ["mood-one", "landing-film", "landing-filter", "landing-find", "search-words", "search-back", "search-count", "search-same", "search-ways", "todo-count", "boards", "board-out", "pick-send", "project-out", "share-files", "film-real", "nav-pick"];
+const ONE = ["about-still", "news-panels", "board-continue"]; // board-continue 는 project-out 이 만든 파일을 써요
 const [only, dev] = process.argv.slice(2);
 const want = only && only !== "all" ? only.split(",") : null;
-const list = [...BOTH.flatMap((f) => [[f, "chrome"], [f, "iphone"]]), ["add-default", "iphone"], ["add-default", "android"]].filter(([f, e]) => (!want || want.includes(f)) && (!dev || dev === e));
+const list = [...BOTH.flatMap((f) => [[f, "chrome"], [f, "iphone"]]), ["panel-float", "chrome"], ["panel-fold", "android"], ["add-default", "iphone"], ["add-default", "android"]].filter(([f, e]) => (!want || want.includes(f)) && (!dev || dev === e));
 const tail = ONE.filter((f) => (!want || want.includes(f)) && (!dev || dev === "chrome")).map((f) => [f, "chrome"]);
 let bad = 0;
 const run = ([f, e]) => new Promise((done) => {

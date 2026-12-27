@@ -9,12 +9,16 @@ export interface Touch {
   r: number; // 붓: 반지름 · 마술봉: 비슷한 정도 (색 차이)
   cut?: true; // 빼기 (없으면 더하기)
 }
+/** 누른 물건을 얼마나 넓게 볼지: -1 좁게 · 없으면 보통 · 1 넓게 */
+export type Wide = -1 | 0 | 1;
 export interface Mood {
   /** 바꿀 색 (사진의 주인공 색) → 칠할 색 */
   from: string;
   to: string;
   /** 바꿀 색을 사진에서 스포이드로 뽑았어요 → 이미 빛을 받은 색이라 그 둘레만 고르게 찾아요 */
   seen?: true;
+  /** 🎯 사진에서 누른 자리 [x, y] (너비를 1로): 여기서 이어진 물건만 바꿔요. 없으면 비슷한 색 모두 */
+  only?: { at: [number, number]; wide?: Wide };
   /** 포인트 색도 함께 바꿀 때 (주황 벽에 주황 해가 묻히지 않게) */
   point?: { from: string; to: string };
   /** 색으로 찾은 범위에서 더하고 뺀 곳 (차례대로) */
@@ -216,6 +220,166 @@ function wand(L: Float32Array, A: Float32Array, B: Float32Array, w: number, h: n
     }
 }
 
+/** 🎯 누른 물건 하나 찾기 (2026-12-28 사용자: "셀로판지 그냥 통으로 툭 한 느낌"): 색이 같고 끊기지 않고 이어진 곳만
+ * - 그늘에서는 색도 같이 옅어지니 밝기에 맞춰 견줘요. 가는 틈으로 옆 물건까지 새지 않게 한 번 깎았다가 되돌려요 */
+function thing(L: Float32Array, A: Float32Array, B: Float32Array, w: number, h: number, { at: [px, py], wide: how = 0 }: NonNullable<Mood["only"]>): Float32Array {
+  // 테두리로 볼 색 차이 · 이을 조각의 크기(지금까지의 몇 배) · 이을 조각의 색 차이 · 밝은 쪽 너그러움 [가정: 예시 사진 16곳으로 맞췄어요]
+  const [rim, much, same, bright] = how < 0 ? [5, 0.3, 0.5, 0.2] : how > 0 ? [12, 3, 0.7, 0.1] : [7, 1.6, 0.5, 0.2];
+  const k = Math.min(1, 320 / Math.max(w, h));
+  const [sw, sh] = [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+  const small = [L, A, B].map((src) => {
+    const sum = new Float32Array(sw * sh);
+    const num = new Float32Array(sw * sh);
+    for (let y = 0; y < h; y++) {
+      const base = Math.min(sh - 1, Math.floor((y * sh) / h)) * sw;
+      for (let x = 0; x < w; x++) {
+        const j = base + Math.min(sw - 1, Math.floor((x * sw) / w));
+        sum[j] += src[y * w + x];
+        num[j]++;
+      }
+    }
+    return sum.map((v, j) => v / Math.max(1, num[j]));
+  });
+  const [cx, cy] = [Math.max(0, Math.min(sw - 1, Math.floor(px * sw))), Math.max(0, Math.min(sh - 1, Math.floor(py * sw)))];
+  // 누른 둘레의 가운데값 (점 하나가 튀어도 괜찮게)
+  const around: number[] = [];
+  for (let y = Math.max(0, cy - 2); y <= Math.min(sh - 1, cy + 2); y++) for (let x = Math.max(0, cx - 2); x <= Math.min(sw - 1, cx + 2); x++) around.push(y * sw + x);
+  const [l0, a0, b0] = small.map((v) => around.map((j) => v[j]).sort((a, b) => a - b)[around.length >> 1]);
+  const c0 = Math.hypot(a0, b0);
+  const tol = 8 + Math.min(8, c0 * 0.14); // 또렷한 색일수록 빛에 따라 더 많이 달라져요
+  const far = (l: number, a: number, b: number) => {
+    const q = Math.max(0.35, Math.min(1.8, (l + 8) / (l0 + 8)));
+    return Math.hypot(a - a0 * q, b - b0 * q, (l - l0) * (l > l0 ? bright : 0.16));
+  };
+  const ok = new Float32Array(sw * sh);
+  for (let j = 0; j < ok.length; j++) ok[j] = far(small[0][j], small[1][j], small[2][j]) <= tol ? 1 : 0;
+  // 물건의 테두리(색이 갑자기 바뀌는 곳)는 넘어가지 않아요 → 비슷한 색의 바닥 · 그림자로 새지 않게
+  const step = (p: number, q: number) => Math.hypot((small[0][p] - small[0][q]) * 0.6, small[1][p] - small[1][q], small[2][p] - small[2][q]);
+  const wall = new Float32Array(sw * sh);
+  for (let y = 0; y < sh; y++)
+    for (let x = 0; x < sw; x++) {
+      const j = y * sw + x;
+      const e = Math.max(x && x < sw - 1 ? step(j - 1, j + 1) : 0, y && y < sh - 1 ? step(j - sw, j + sw) : 0);
+      wall[j] = e > rim ? 1 : 0;
+    }
+  const pass = ok.map((v, j) => (v && !wall[j] ? 1 : 0));
+  const thin = spread(pass.map((v) => 1 - v), sw, sh, 1, true).map((v) => 1 - v); // 한 칸 깎아 가는 틈을 끊어요
+  // 이어진 조각마다 번호 · 크기 · 평균 색
+  const tag = new Int32Array(sw * sh);
+  const parts: { size: number; sum: Lab }[] = [{ size: 0, sum: [0, 0, 0] }];
+  for (let s = 0; s < tag.length; s++) {
+    if (!thin[s] || tag[s]) continue;
+    const one = { size: 0, sum: [0, 0, 0] as Lab };
+    const go = [s];
+    tag[s] = parts.length;
+    while (go.length) {
+      const j = go.pop()!;
+      const x = j % sw;
+      one.size++;
+      for (let k = 0; k < 3; k++) one.sum[k] += small[k][j];
+      for (const q of [x ? j - 1 : -1, x < sw - 1 ? j + 1 : -1, j - sw, j + sw])
+        if (q >= 0 && q < tag.length && !tag[q] && thin[q]) {
+          tag[q] = parts.length;
+          go.push(q);
+        }
+    }
+    parts.push(one);
+  }
+  // 누른 자리에서 가장 가까운 조각 (테두리 위를 눌러도 되게)
+  let first = 0;
+  let best = 99;
+  for (let y = Math.max(0, cy - 8); y <= Math.min(sh - 1, cy + 8); y++)
+    for (let x = Math.max(0, cx - 8); x <= Math.min(sw - 1, cx + 8); x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (tag[y * sw + x] && d < best) [best, first] = [d, tag[y * sw + x]];
+    }
+  let core: Float32Array;
+  if (!first) {
+    // 아주 가는 물건(글자 획 등): 누른 곳에 이어진 것만
+    core = new Float32Array(sw * sh);
+    const go = around.filter((j) => ok[j]);
+    for (const j of go) core[j] = 1;
+    while (go.length) {
+      const j = go.pop()!;
+      const x = j % sw;
+      for (const q of [x ? j - 1 : -1, x < sw - 1 ? j + 1 : -1, j - sw, j + sw])
+        if (q >= 0 && q < ok.length && !core[q] && ok[q]) {
+          core[q] = 1;
+          go.push(q);
+        }
+    }
+  } else {
+    // 줄눈 · 글자 · 라벨로 끊긴 같은 물건: 바로 옆의, 색이 같고 더 크지 않은 조각은 이어요. 큰 벽 · 바닥은 안 이어요
+    const mine = new Set([first]);
+    const mean = parts.map((q) => q.sum.map((v) => v / Math.max(1, q.size)) as Lab);
+    const [l1, a1, b1] = mean[first];
+    const alike = mean.map(([l, a, b], n) => {
+      const q = Math.max(0.35, Math.min(1.35, (l + 8) / (l1 + 8)));
+      return Math.hypot(a - a1 * q, b - b1 * q) < tol * same && Math.abs(l - l1) < 14;
+    });
+    let total = parts[first].size;
+    for (let more = true; more; ) {
+      more = false;
+      const reach = spread(tag.map((t) => (mine.has(t) ? 1 : 0)) as unknown as Float32Array, sw, sh, 8, true);
+      const touch = new Map<number, number>();
+      for (let j = 0; j < tag.length; j++) if (tag[j] && reach[j] && !mine.has(tag[j]) && alike[tag[j]]) touch.set(tag[j], (touch.get(tag[j]) ?? 0) + 1);
+      for (const [t, n] of touch)
+        if (n > Math.min(10, parts[t].size * 0.15) && parts[t].size <= Math.max(40, total * much)) {
+          mine.add(t);
+          total += parts[t].size;
+          more = true;
+        }
+    }
+    core = spread(Float32Array.from(tag, (t) => (mine.has(t) ? 1 : 0)), sw, sh, 3, true).map((v, j) => Math.min(v, ok[j]));
+  }
+  // 물건에 둘러싸인 안쪽(글자 O · R의 속)도 살펴봐요. 글자 획 · 라벨은 색이 달라서 아래에서 빠져요 (2026-12-28 사용자: "O랑 R 안쪽은 안 칠해져?")
+  const outer = new Uint8Array(sw * sh); // 사진 가장자리에서 닿는 바깥
+  const go: number[] = [];
+  const open = (j: number) => {
+    if (outer[j] || core[j]) return;
+    outer[j] = 1;
+    go.push(j);
+  };
+  for (let x = 0; x < sw; x++) (open(x), open((sh - 1) * sw + x));
+  for (let y = 0; y < sh; y++) (open(y * sw), open(y * sw + sw - 1));
+  while (go.length) {
+    const j = go.pop()!;
+    const x = j % sw;
+    if (x) open(j - 1);
+    if (x < sw - 1) open(j + 1);
+    if (j >= sw) open(j - sw);
+    if (j < outer.length - sw) open(j + sw);
+  }
+  for (let j = 0; j < core.length; j++) if (!outer[j]) core[j] = 1;
+  // 점처럼 빠진 구멍 메우기 (글자 · 라벨은 큰 구멍이라 남아요)
+  const wide = spread(core, sw, sh, 1, true);
+  const out = new Float32Array(w * h);
+  const read = (v: Float32Array, x: number, y: number) => {
+    const [fx, fy] = [Math.max(0, Math.min(sw - 1, ((x + 0.5) * sw) / w - 0.5)), Math.max(0, Math.min(sh - 1, ((y + 0.5) * sh) / h - 0.5))];
+    const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
+    const [x1, y1] = [Math.min(sw - 1, x0 + 1), Math.min(sh - 1, y0 + 1)];
+    const [u, t] = [fx - x0, fy - y0];
+    return (v[y0 * sw + x0] * (1 - u) + v[y0 * sw + x1] * u) * (1 - t) + (v[y1 * sw + x0] * (1 - u) + v[y1 * sw + x1] * u) * t;
+  };
+  // 가장자리는 원래 크기의 색으로 다시 재서 물건 테두리에 딱 맞춰요
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const e = read(wide, x, y);
+      if (e < 0.05) continue;
+      const i = y * w + x;
+      out[i] = smooth(e, 0.15, 0.6) * (1 - smooth(far(L[i], A[i], B[i]), tol * 1.25, tol * 2.4));
+    }
+  return out;
+}
+
+/** 비슷한 색 모두: 흐릿하게 걸쳤거나 점점이 흩어진 곳은 물건이 아니라 얼룩이에요 → 빼요 (0 = 뺄 곳) */
+function spots(mask: Float32Array, w: number, h: number): Float32Array {
+  const r = Math.max(2, Math.round(Math.max(w, h) / 60));
+  const thick = spread(mask, w, h, r);
+  const best = spread(thick, w, h, r, true); // 가장자리도 바로 옆 물건의 진하기로 봐요
+  return best.map((v) => smooth(v, 0.35, 0.6));
+}
+
 /** 고른 색으로 칠할 때 묻혀 버리는 포인트 색이 있으면 → 가장 밝은 색으로 같이 바꿔요 */
 export function moodOf(from: string, to: string, palette: string[], seen?: true): Mood {
   const base: Mood = seen ? { from, to, seen } : { from, to };
@@ -228,7 +392,7 @@ export function moodOf(from: string, to: string, palette: string[], seen?: true)
   const light = [...palette].sort((a, b) => labOf(b)[0] - labOf(a)[0])[0];
   return { ...base, point: { from: hit, to: light && labOf(light)[0] > 80 ? light : "#FAF1DD" } };
 }
-export const moodKey = (m: Mood) => [m.from, m.to, m.point?.from, m.point?.to, m.seen, m.light, m.touch?.length ? JSON.stringify(m.touch) : ""].join();
+export const moodKey = (m: Mood) => [m.from, m.to, m.point?.from, m.point?.to, m.seen, m.light, m.only && [m.only.at, m.only.wide], m.touch?.length ? JSON.stringify(m.touch) : ""].join();
 
 /** RGBA 픽셀 → 분위기를 바꾼 새 픽셀 */
 export function moodPixels(d: Uint8ClampedArray, w: number, h: number, m: Mood): { data: Uint8ClampedArray<ArrayBuffer>; share: number } {
@@ -270,21 +434,33 @@ export function moodPixels(d: Uint8ClampedArray, w: number, h: number, m: Mood):
   for (let i = 0; i < n; i++) sure[i] = match(sA[i], sB[i], 0, L[i]) * (1 - smooth(L[i], top, top + 16));
   // 확실한 곳 가까이면 조금 더 너그럽게 → 반짝이는 면이나 그림자에 옛 색이 남지 않아요
   const near = spread(spread(sure, w, h, r), w, h, r * 4, true);
+  // 🎯 누른 물건만: 색으로 찾은 범위 대신 그 물건의 범위를 써요
+  const one = m.only ? thing(L, sA, sB, w, h, m.only) : null;
+  if (one) sure.set(one);
   const mask = new Float32Array(n);
   let sum = 0;
   let tone = 0;
   for (let i = 0; i < n; i++) {
-    mask[i] = Math.max(sure[i], smooth(near[i], 0.25, 0.7) * Math.max(match(A[i], B[i], 14, L[i]), match(sA[i], sB[i], 12, L[i])) * (1 - smooth(L[i], top, top + 16)));
+    mask[i] = one ? one[i] : Math.max(sure[i], smooth(near[i], 0.25, 0.7) * Math.max(match(A[i], B[i], 14, L[i]), match(sA[i], sB[i], 12, L[i])) * (1 - smooth(L[i], top, top + 16)));
     sum += mask[i];
     tone += mask[i] * L[i];
   }
-  const mid = sum > n * 0.002 ? tone / sum : from[0]; // 이 사진 속 그 색의 보통 밝기
+  if (!one) {
+    const solid = spots(mask, w, h);
+    sum = tone = 0;
+    for (let i = 0; i < n; i++) {
+      mask[i] *= solid[i];
+      sum += mask[i];
+      tone += mask[i] * L[i];
+    }
+  }
+  const mid = sum > (one ? 1 : n * 0.002) ? tone / sum : from[0]; // 이 사진 속 그 색의 보통 밝기
 
   const cover = spread(sure, w, h, r * 8); // 둘레에 칠한 면이 얼마나 있는지 (넓은 벽의 타일 줄눈을 글자로 보지 않게)
   // 칠한 면에 바로 붙은 어두운 테두리까지 칠하고, 경계는 한 픽셀만 부드럽게
   const edge = spread(mask, w, h, Math.max(1, r - 1), true);
   for (let i = 0; i < n; i++) {
-    let v = Math.max(mask[i], edge[i] * (1 - smooth(L[i], mid + 2, mid + 12)));
+    let v = one ? mask[i] : Math.max(mask[i], edge[i] * (1 - smooth(L[i], mid + 2, mid + 12)));
     // 밝은 바탕 위의 글자는 그대로 (읽을 수 있게)
     v *= 1 - smooth(filled[i] - L[i], 12, 24) * smooth(filled[i], 48, 58) * (1 - smooth(cover[i], 0.1, 0.22));
     mask[i] = v;
@@ -295,7 +471,7 @@ export function moodPixels(d: Uint8ClampedArray, w: number, h: number, m: Mood):
   const inv = (v: number) => 100 - v;
   const opened = isLight ? spread(spread(L.map(inv), w, h, r * 3, true).map(inv), w, h, r * 3, true) : L;
 
-  const pt = m.point && ([labOf(m.point.from), labOf(m.point.to)] as const);
+  const pt = !m.only && m.point && ([labOf(m.point.from), labOf(m.point.to)] as const);
   const ptHue = pt ? hueOf(pt[0][1], pt[0][2]) : 0;
   const light = m.light ?? [0, 0, 0];
   const out = new Uint8ClampedArray(d.length);

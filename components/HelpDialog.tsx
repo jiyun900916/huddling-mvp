@@ -3,6 +3,7 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
+import { useDocked } from "./SidePanel";
 import { CLARITY_ID } from "@/lib/record";
 import { RecordSetting } from "./Record";
 import Icon, { IconText, type IconName } from "./Icon";
@@ -1071,8 +1072,22 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           intro: "네. 사진 속 색 하나를 골라 다른 색으로 바꿔 봐요. 원본은 그대로예요.",
           steps: [
             "보드 [편집하기]에서 [디자인 시스템]을 누르고 [분위기 바꾸기]를 눌러요.",
-            "새 색을 고르면 그 색이 쓰인 곳만 바뀌어요.",
-            "덜 바뀐 곳은 [범위 고치기]로 더하거나 빼고 [적용]을 눌러요.",
+            "물건 하나만 바꾸려면 [사진에서 누르기]로 그 물건을 눌러요. 색만 고르면 비슷한 색이 모두 바뀌어요.",
+            "새 색을 골라요. 덜 바뀌거나 번지면 [좁게 · 보통 · 넓게]를 바꿔 봐요.",
+            "남은 곳은 [범위 고치기]로 더하거나 빼고 [적용]을 눌러요. 회색이나 아주 밝은 색 물건은 배경과 구분이 안 돼 바꿀 수 없어요.",
+          ],
+        },
+      },
+      {
+        q: "오른쪽 칸을 창으로 뗄 수 있어요?",
+        a: {
+          type: "steps",
+          intro: "네. 꾸미기 · 레이어 · 분위기를 따로 떼어 같이 볼 수 있어요.",
+          steps: [
+            "칸 제목 옆의 [창으로 떼기]를 누르거나, 제목을 끌어내요.",
+            "제목을 끌면 창이 옮겨져요. 자리는 다음에도 그대로예요.",
+            "[오른쪽에 붙이기]를 누르거나 오른쪽 칸으로 끌어 놓으면 다시 붙어요.",
+            "폰을 세로로 보면 떼지 않고 고정된 창으로 보여요. 가로로 눕히거나 폴더폰을 펼치면 뗄 수 있어요.",
           ],
         },
       },
@@ -2278,7 +2293,9 @@ function TourList({
   backupOpen: boolean;
   onBackup: (v: boolean) => void;
 }) {
-  const ids = TOUR_GROUPS.flatMap((g) => g.ids);
+  const roomy = useDocked(); // 오른쪽 칸이 없는 폰 세로에서는 그 연습을 빼요
+  const groups = TOUR_GROUPS.map((g) => ({ ...g, ids: g.ids.filter((id) => roomy || !TOURS.find((t) => t.id === id)?.wide) }));
+  const ids = groups.flatMap((g) => g.ids);
   const n = ids.filter((id) => done.includes(id)).length;
   // 돌아온 자리 (연습 시작 전에 기억해 둔 것). 처음 그릴 때 한 번만 꺼내요
   const [back] = useState<TourSpot | null>(() => peekTourSpot());
@@ -2389,7 +2406,7 @@ function TourList({
         기능별 살펴보기
       </h3>
       <div className="mt-1 flex flex-col divide-y divide-subtle">
-        {TOUR_GROUPS.map((g) => {
+        {groups.map((g) => {
           const on = open === g.id;
           const k = g.ids.filter((id) => done.includes(id)).length;
           return (

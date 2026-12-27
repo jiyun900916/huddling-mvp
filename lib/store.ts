@@ -1858,6 +1858,17 @@ export async function setTidyPrefs(prefs: TidyPrefs): Promise<void> {
   await setSetting("tidyPrefs", prefs);
 }
 
+// ---------- 🪟 떼어 놓은 패널 (D349) ----------
+
+/** 창으로 떼어 놓은 패널의 자리. 붙어 있는 패널은 들어 있지 않아요 */
+export type PanelSpots = Record<string, { x: number; y: number }>;
+export async function getPanelSpots(): Promise<PanelSpots> {
+  return (await getSetting<PanelSpots>("panelSpots")) ?? {};
+}
+export async function setPanelSpots(spots: PanelSpots): Promise<void> {
+  await setSetting("panelSpots", spots);
+}
+
 // ---------- 📔 묶음 보기 · 표지 (slices S34) ----------
 
 export type HomeView = "shelves" | "bundles";

@@ -18,7 +18,8 @@ export async function paintBlob(blob: Blob, mood: Mood, max: number): Promise<Pa
   x.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   const made = moodPixels(x.getImageData(0, 0, w, h).data, w, h, mood);
-  if (made.share < LEAST) return { blob: null, share: made.share };
+  if (made.share < (mood.only ? LEAST / 20 : LEAST)) // 누른 물건은 작아도 돼요
+    return { blob: null, share: made.share };
   x.putImageData(new ImageData(made.data, w, h), 0, 0);
   const out = "convertToBlob" in c ? await c.convertToBlob({ type: "image/webp", quality: 0.92 }) : await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/webp", 0.92));
   if (!out) throw new Error("no image");
