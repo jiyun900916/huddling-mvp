@@ -25,6 +25,8 @@ function useMedia(query: string) {
 export const useDocked = () => useMedia(DOCK_QUERY);
 /** 보드 버튼을 탭 줄에 올릴 수 있는 폭인지 (노트북부터) */
 export const useWide = () => useMedia("(min-width: 1024px)");
+/** 손가락 화면 (폰 · 태블릿): 단추가 44px로 커져요 */
+export const useTouch = () => useMedia("(pointer: coarse)");
 
 /** 엣지 패널 폭 (px) — 보드가 120px 이상 보이게 (고른 것을 배율 그대로 옆에 보여 주려고, 2026-12-25), 240~352 */
 export const edgeWidth = (boardW: number) => Math.min(352, Math.max(240, boardW - 120), Math.round(boardW * 0.85));

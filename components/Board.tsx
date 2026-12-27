@@ -41,7 +41,7 @@ import PaintBar from "./PaintBar";
 import PropBar, { hasRadius, radiusOf, type PropField } from "./PropBar";
 import EffectsPanel from "./EffectsPanel";
 import CropLayer from "./CropLayer";
-import { DockPanel, EdgePanel, edgeWidth, useDocked } from "./SidePanel";
+import { DockPanel, EdgePanel, edgeWidth, useDocked, useTouch } from "./SidePanel";
 import { BLEND_MODES, type BlendMode } from "@/lib/gradient";
 import { LEAN_RANGE, SIDES, isOpen, radiusOfShape, shapePath } from "@/lib/shapePath";
 import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
@@ -607,6 +607,7 @@ export default function Board({
   const [dockOpen, setDockOpen] = useState(false); // 도구 막대 펼침
   const [panning, setPanning] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const touch = useTouch();
   const docked = useDocked(); // 🎛 꾸미기 패널: PC · 폰 가로 = 보드 옆에 붙이기, 폰 세로 = 엣지 패널 (2026-12-25)
   const [edgeOpen, setEdgeOpen] = useState(false);
   const [boxH, setBoxH] = useState(0);
@@ -835,8 +836,9 @@ export default function Board({
     return () => cancelAnimationFrame(id);
   }, [width, dockOn]);
   // 막대가 커져 보드 창이 내려간 만큼 판을 올려, 보던 게 제자리에 있게 해요. 고른 것이 위로 가려지진 않게 (D75)
+  // 손가락 화면은 72: 위쪽 단추(8 + 44px)에 고른 것의 × 가 안 덮이게 (2026-12-27)
   const held = barMore && active ? items.find((it) => it.id === active) : undefined;
-  const lift = held && held.type !== "link" ? Math.max(0, Math.min(barMore, hullOf(held).y * scale + oy - 40)) : barMore;
+  const lift = held && held.type !== "link" ? Math.max(0, Math.min(barMore, hullOf(held).y * scale + oy - (touch ? 72 : 40))) : barMore;
   // 🔭 지금 보는 구역 (7-1): 화면 가운데를 품은 가장 작은 구역. 전체 보기 중이면 "all"
   const here = (() => {
     if (overview) return "all";
