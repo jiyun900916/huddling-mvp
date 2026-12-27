@@ -119,15 +119,15 @@ export function LandingMore() {
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 문장끼리 이어요 (2026-12-27 사용자) */}
-        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_clamp(76px,12%,148px)_minmax(0,6fr)]">
-          <div className="flex flex-col rounded-3xl bg-muted p-5 sm:p-8 md:px-6 xl:px-8">
+        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_clamp(76px,12%,148px)_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_112px_minmax(0,7fr)]">
+          <div className="flex flex-col rounded-3xl bg-muted p-5 sm:p-8 md:px-6">
             <span className="self-start rounded-full bg-surface px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <p className="mt-3 break-keep text-h3 font-bold text-primary">“어디 있더라?” <span className="inline-block">찾는 데만 10분</span></p>
             <ul className="mt-3 flex flex-1 flex-col">
               {BEFORE.map(([name, where]) => (
-                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary last:border-0">
-                  <span className="min-w-0 truncate">{name}</span>
-                  <span className="shrink-0 text-tertiary">{where}</span>
+                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary last:border-0 xl:flex-col xl:items-start xl:justify-center xl:gap-0 xl:py-1.5">
+                  <span className="min-w-0 max-w-full truncate">{name}</span>
+                  <span className="shrink-0 text-tertiary xl:text-sm">{where}</span>
                 </li>
               ))}
             </ul>
