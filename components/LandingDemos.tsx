@@ -24,7 +24,7 @@ export function DemoHead({ n, tag, title, text, center }: { n: string; tag: stri
       </p>
       {/* 깔끔하게 (2026-12-25 사용자 참고 대문): 큰 제목 · 좁은 자간 · 본문은 회청색 · 줄 간격 넉넉히 */}
       <h2 className="break-keep text-[28px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[40px]">{title}</h2>
-      <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary sm:text-[17px]">{text}</p>
+      <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary">{text}</p>
     </div>
   );
 }
@@ -169,9 +169,11 @@ export function TidyDemo() {
         ))}
       </div>
       <div
-        className="relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-subtle"
-        style={{ aspectRatio: "8 / 5", backgroundImage: "radial-gradient(#d4d4d4 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+        className="landing-stage relative aspect-[8/5] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-subtle"
+        style={{ backgroundImage: "radial-gradient(#d4d4d4 1px, transparent 1px)", backgroundSize: "18px 18px" }}
       >
+        {/* 큰 화면에서는 보드 바탕만 넓어지고, 사진 자리는 8:5 그대로 가운데 있어요 (.landing-stage) */}
+        <div className="absolute inset-y-0 left-1/2 aspect-[8/5] h-full -translate-x-1/2">
         <svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden className="absolute inset-0 h-full w-full">
           {look.lines && <path d={look.lines} fill="none" stroke="#a3a3a3" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
         </svg>
@@ -196,6 +198,7 @@ export function TidyDemo() {
             </span>
           );
         })}
+        </div>
       </div>
       <p className="text-center text-body text-secondary" aria-live="polite">
         <b className="font-semibold text-primary">{name}</b> · {hint}

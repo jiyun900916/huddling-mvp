@@ -52,12 +52,12 @@ export const NOTICE = {
 /**
  * 화면 너비 한곳 모음 (D277 · 사용자: 넓은 화면에서 양옆이 비지 않게, 중간에 툭 바뀌지 않게)
  * - PAGE: 내용 최대 1800px. 화면마다 따로 쓰던 896 · 1024 · 1104px를 이걸로 맞춰요
- * - PAGE_PAD: 양옆 여백이 화면 너비의 3.3% (폰 16 · 태블릿 약 26 · 노트북 약 34 · 데스크톱 48px)로 부드럽게
+ * - PAGE_PAD: 양옆 여백을 끊어서 (폰 16 · 큰 폰 20 · 태블릿 30 · 노트북 40 · 1280부터 50px · 2026-12-27 사용자: 10단위로). 숫자는 globals.css .page-pad에 있고, 오른쪽은 스크롤바 폭만큼 빼서 양쪽이 똑같이 보여요
  * - AUTO_GRID: 카드가 220px보다 작아지지 않게 들어가는 만큼 칸을 채워요 (폰은 늘 2칸)
  * 긴 글 · 입력 칸 · 대화상자는 읽기 편한 폭을 그대로 써요.
  */
 export const PAGE = "w-full max-w-[1800px]";
-export const PAGE_PAD = "px-[clamp(1rem,3.33vw,3rem)]";
+export const PAGE_PAD = "page-pad";
 export const AUTO_GRID = "grid-cols-[repeat(auto-fill,minmax(min(220px,calc(50%_-_0.75rem)),1fr))]";
 export const AUTO_GRID_SM = "grid-cols-[repeat(auto-fill,minmax(min(160px,calc(50%_-_0.75rem)),1fr))]";
 

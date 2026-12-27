@@ -10,7 +10,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import Icon, { type IconName } from "./Icon";
@@ -71,6 +71,14 @@ export default function AppNav() {
   const targetName = drawers.find((d) => d.id === target)?.name.replace(/^예시\s*·\s*/, "");
 
   // 화면 여백 맞추기
+  // 스크롤바 폭을 재서 양옆 여백이 스크롤바까지 넣어 똑같이 보이게 해요 (.page-pad · 폰처럼 떠 있는 스크롤바는 0)
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const look = () => root.style.setProperty("--scrollbar", `${Math.max(0, window.innerWidth - root.getBoundingClientRect().width)}px`);
+    look();
+    window.addEventListener("resize", look);
+    return () => window.removeEventListener("resize", look);
+  }, []);
   useEffect(() => {
     if (shown) document.body.dataset.nav = "on";
     else delete document.body.dataset.nav;
