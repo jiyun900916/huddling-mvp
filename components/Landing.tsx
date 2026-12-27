@@ -119,23 +119,23 @@ export function LandingMore() {
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 문장끼리 이어요 (2026-12-27 사용자) */}
-        <div className="grid pt-2 md:grid-cols-[minmax(0,2fr)_clamp(72px,11%,132px)_minmax(0,3fr)]">
-          <div className="flex flex-col sm:py-8">
-            <span className="self-start rounded-full bg-muted px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
+        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_clamp(76px,12%,148px)_minmax(0,6fr)]">
+          <div className="flex flex-col rounded-3xl bg-muted p-5 sm:p-8 md:px-6 xl:px-8">
+            <span className="self-start rounded-full bg-surface px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <p className="mt-3 break-keep text-h3 font-bold text-primary">“어디 있더라?” <span className="inline-block">찾는 데만 10분</span></p>
             <ul className="mt-3 flex flex-1 flex-col">
               {BEFORE.map(([name, where]) => (
-                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary">
+                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary last:border-0">
                   <span className="min-w-0 truncate">{name}</span>
                   <span className="shrink-0 text-tertiary">{where}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <PencilArrow to="right" className="hidden self-start px-2 pt-[60px] md:block xl:-ml-9 xl:pt-[52px]" />
-          <PencilArrow to="down" className="mx-auto my-3 block w-[108px] md:hidden" />
+          <PencilArrow to="right" className="hidden self-start px-2.5 pt-[60px] md:block xl:pt-[52px]" />
+          <PencilArrow to="down" className="mx-auto my-4 block w-[108px] md:hidden" />
           {/* 후만 강조: 옅은 파랑 바탕 + 짙은 파랑 배지 + 흰 카드 (2026-12-27 사용자) */}
-          <div className="flex flex-col rounded-3xl bg-blue-75 p-4 sm:p-8">
+          <div className="flex flex-col rounded-3xl bg-blue-75 p-5 sm:p-8 md:px-6 xl:px-8">
             <span className="self-start rounded-full bg-blue-800 px-3 py-1 text-sm font-semibold text-on-action">후 · 프로젝트 하나에</span>
             <p className="mb-5 mt-3 break-keep text-h3 font-bold text-primary">흩어진 자료 27개가 종류별로 한눈에</p>
             <AfterCard />
