@@ -73,7 +73,7 @@ export function LandingAll({ word, total, onAll }: { word: string; total: number
 const BEFORE: [string, string][] = [
   ["최종_진짜최종(2).png", "다운로드"],
   ["로고 수정본 보내드려요!", "카톡"],
-  ["스크린샷 2026-12-03 오후 4.12", "바탕화면"],
+  ["스크린샷 2026-12-03.png", "바탕화면"],
   ["RE: RE: 라벨 견적서 첨부", "메일"],
   ["시안3_수정_v4.jpg", "드라이브"],
   ["그 오렌지색 컵 사진 뭐였죠?", "카톡"],
@@ -119,21 +119,22 @@ export function LandingMore() {
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 두 칸에 살짝 걸쳐서 이어요 (2026-12-27 사용자) */}
-        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_40px_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_40px_minmax(0,7fr)]">
+        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_24px_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_40px_minmax(0,7fr)]">
           <div className="flex flex-col rounded-3xl bg-muted px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:py-10 min-[90rem]:px-10">
             <span className="self-start rounded-full bg-surface px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <p className="mt-3 break-keep text-h3 font-bold text-primary">“어디 있더라?” <span className="inline-block">찾는 데만 10분</span></p>
             <ul className="mt-3 flex flex-1 flex-col">
+              {/* 옆으로 놓일 땐 위치를 앞에: 오른쪽 끝을 비워서 화살표가 글자에 안 닿게 */}
               {BEFORE.map(([name, where]) => (
-                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary last:border-0 xl:flex-col xl:items-start xl:justify-center xl:gap-0 xl:py-1.5">
+                <li key={name} className="flex flex-1 items-center justify-between gap-3 border-b border-subtle py-2.5 text-body text-secondary last:border-0 md:flex-row-reverse md:justify-end md:text-sm">
                   <span className="min-w-0 max-w-full truncate">{name}</span>
-                  <span className="shrink-0 text-tertiary xl:text-sm">{where}</span>
+                  <span className="shrink-0 text-tertiary md:w-14">{where}</span>
                 </li>
               ))}
             </ul>
           </div>
           <PencilArrow to="right" className="relative z-10 hidden w-[100px] rotate-45 xl:-translate-x-0.5 self-center justify-self-center md:block xl:w-[120px] min-[90rem]:w-[160px]" />
-          <PencilArrow to="down" className="mx-auto my-4 block w-[108px] md:hidden" />
+          <PencilArrow to="down" className="relative z-10 mx-auto -my-[18px] block w-[108px] md:hidden" />
           {/* 후만 강조: 옅은 파랑 바탕 + 짙은 파랑 배지 + 흰 카드 (2026-12-27 사용자) */}
           <div className="flex flex-col rounded-3xl bg-blue-75 px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:px-10 xl:py-10">
             <span className="self-start rounded-full bg-blue-800 px-3 py-1 text-sm font-semibold text-on-action">후 · 프로젝트 하나에</span>
