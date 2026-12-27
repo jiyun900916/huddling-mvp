@@ -1,7 +1,8 @@
 "use client";
 
 // ✨ 효과 칸 (2026-12-25 사용자 · 보드 채우기 2단계 · 아이콘화 같은 날)
-// - 아이콘 칸 7개(4 + 3): 누르면 켜고 꺼요. 이름은 PC = 올리면 말풍선, 폰 = 누르면 잠깐 · 꾹 누르면 이름만
+// - 배경 없는 아이콘 한 줄 (2026-12-26 사용자 "투박하게" → B안): 누르면 켜고 꺼요
+// - 이름은 제목 오른쪽에: PC = 올리면, 폰 = 누르면 잠깐 · 꾹 누르면 이름만. 줄이 넘치면(폰 · 도형 7개) 옆으로 밀어요
 // - 켠 효과만 아래에 이름 + 설정이 펼쳐져요: 그림자(X · Y · 흐림 · 퍼짐 · 색 · 불투명도) · 흐림 정도 · 노이즈 · 텍스처 · 유리
 // - 숫자는 Enter나 다른 곳을 누르면 적용 (되돌리기 한 번)
 import { useEffect, useRef, useState } from "react";
@@ -63,6 +64,7 @@ const only = (lo: number, hi: number) => (n: number) => Math.min(hi, Math.max(lo
 
 export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem[]; onFx: (fx: Effects | undefined) => void; inline?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState<string | null>(null); // 지금 가리키는 효과 이름 (제목 오른쪽)
   const box = useRef<HTMLDivElement>(null);
   const fx: Effects = items[0]?.fx ?? {};
   const any = items.some((it) => hasFx(it.fx));
@@ -84,14 +86,19 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
       <div className="grid grid-cols-2 gap-2">
         <Num label="X" face="X" value={s.x} onSet={(n) => set({ x: n })} />
         <Num label="Y" face="Y" value={s.y} onSet={(n) => set({ y: n })} />
-        <Num label="흐림" face="흐림" value={s.blur} onSet={(n) => set({ blur: Math.max(0, n) })} />
+        <div className={k === "inner" || shape ? "" : "col-span-2"}>
+          <Num label="흐림" face="흐림" value={s.blur} onSet={(n) => set({ blur: Math.max(0, n) })} />
+        </div>
         {(k === "inner" || shape) && <Num label="퍼짐" face="퍼짐" value={s.spread} onSet={(n) => set({ spread: n })} />}
-        <label className="relative h-8 overflow-hidden rounded-lg ring-1 ring-black/10 pointer-coarse:h-11" style={{ background: s.color }} title="그림자 색">
-          <span className="sr-only">그림자 색</span>
-          <input type="color" value={s.color} onChange={(e) => set({ color: e.target.value.toUpperCase() })} className="absolute inset-0 cursor-pointer opacity-0" />
-        </label>
-        <div>
-          <Num label="불투명도" face="◐" unit="%" value={s.alpha} onSet={(n) => set({ alpha: Math.min(100, Math.max(0, n)) })} />
+        {/* 색은 작은 칸으로, 불투명도와 한 칸에 (2026-12-26) */}
+        <div className="col-span-2 flex items-center gap-2">
+          <label className="relative h-8 w-8 shrink-0 cursor-pointer rounded-lg ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-ink" style={{ background: s.color }} title="그림자 색">
+            <span className="sr-only">그림자 색</span>
+            <input type="color" value={s.color} onChange={(e) => set({ color: e.target.value.toUpperCase() })} className="absolute -inset-1.5 h-11 w-11 cursor-pointer opacity-0" />
+          </label>
+          <div className="min-w-0 flex-1">
+            <Num label="불투명도" face="◐" unit="%" value={s.alpha} onSet={(n) => set({ alpha: Math.min(100, Math.max(0, n)) })} />
+          </div>
         </div>
       </div>
     );
@@ -130,17 +137,25 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
   );
   const body = (
     <>
-      {/* 아이콘 칸: 누르면 켜고 꺼요. 이름은 PC = 올리면 말풍선, 폰 = 누르면 잠깐 · 꾹 누르면 이름만 (2026-12-25 사용자) */}
-      <div className="grid grid-cols-4 gap-1.5">
-        {list.map(([k, n]) => (
-          <FxToggle key={k} name={n} on={fx[k] !== undefined} icon={FX_ICON[k]} onToggle={() => toggle(k, fx[k] !== undefined)} />
-        ))}
+      <div>
+        <div className="flex h-6 items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-neutral-900">효과</h3>
+          <span aria-hidden className={`truncate ${CAPTION}`}>{name}</span>
+        </div>
+        {/* 이름은 말풍선 대신 제목 오른쪽에 (옆으로 미는 줄 안에서는 말풍선이 잘려요) */}
+        <div className="-mx-2 mt-1 flex overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+          {list.map(([k, n]) => (
+            <div key={k} className={`min-w-9 flex-1 ${list.length > 5 ? "pointer-coarse:min-w-12" : "pointer-coarse:min-w-11"}`} /* 7개면 끝 칸이 걸쳐 보여서 더 있는 걸 알아요 */>
+              <FxToggle name={n} on={fx[k] !== undefined} icon={FX_ICON[k]} onToggle={() => toggle(k, fx[k] !== undefined)} onName={setName} />
+            </div>
+          ))}
+        </div>
       </div>
       {/* 켠 효과만 이름과 설정을 펼쳐요 */}
       {list
         .filter(([k]) => fx[k] !== undefined)
         .map(([k, n]) => (
-          <section key={k} aria-label={n} className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
+          <section key={k} aria-label={n} className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-medium text-neutral-900">{n}</h4>
               <button type="button" onClick={() => toggle(k, true)} aria-label={`${n} 끄기`} className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 pointer-coarse:h-11 pointer-coarse:w-11">
@@ -177,10 +192,10 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
   );
 }
 
-/** 효과 하나 켜기 · 끄기 아이콘 칸 + 이름 말풍선
+/** 효과 하나 켜기 · 끄기 아이콘 칸 + 이름 말풍선 (onName을 주면 말풍선 대신 이름을 넘겨요)
  *  - 마우스: 올리면 말풍선 · 키보드: 고르면(Tab) 말풍선
  *  - 터치: 누르면 켜고 끄며 "이름 켜짐/꺼짐"을 1.5초 · 꾹(0.5초) 누르면 켜지 않고 이름만 */
-export function FxToggle({ name, on, icon, onToggle }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void }) {
+export function FxToggle({ name, on, icon, onToggle, onName }: { name: string; on: boolean; icon: React.ReactNode; onToggle: () => void; onName?: (name: string | null) => void }) {
   const [tip, setTip] = useState<string | null>(null);
   const [hover, setHover] = useState(false);
   const press = useRef<{ timer: number; long: boolean } | null>(null);
@@ -192,6 +207,12 @@ export function FxToggle({ name, on, icon, onToggle }: { name: string; on: boole
   };
   useEffect(() => () => window.clearTimeout(hide.current), []);
   const shown = tip ?? (hover ? name : null);
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    if (told.current === shown) return;
+    told.current = shown;
+    onName?.(shown);
+  }, [shown, onName]);
   return (
     <div className="relative">
       <button
@@ -217,13 +238,13 @@ export function FxToggle({ name, on, icon, onToggle }: { name: string; on: boole
           onToggle();
           if (p) flash(`${name} ${on ? "꺼짐" : "켜짐"}`);
         }}
-        className={`grid h-11 w-full place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink ${on ? "bg-ink/10 text-ink" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200/70"}`}
+        className={`grid h-11 w-full place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink ${on ? "bg-ink/10 text-ink" : "text-neutral-600 hover:bg-neutral-100"}`}
       >
         <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           {icon}
         </svg>
       </button>
-      {shown && (
+      {shown && !onName && (
         <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white shadow">
           {shown}
           <span aria-hidden className="absolute left-1/2 top-full -translate-x-1/2 border-x-4 border-t-4 border-x-transparent border-t-ink" />

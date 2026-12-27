@@ -23,8 +23,8 @@ export function useDocked() {
   );
 }
 
-/** 엣지 패널 폭 (px) — 화면의 85%, 많아야 352 */
-export const edgeWidth = (boardW: number) => Math.min(Math.round(boardW * 0.85), 352);
+/** 엣지 패널 폭 (px) — 보드가 120px 이상 보이게 (고른 것을 배율 그대로 옆에 보여 주려고, 2026-12-25), 240~352 */
+export const edgeWidth = (boardW: number) => Math.min(352, Math.max(240, boardW - 120), Math.round(boardW * 0.85));
 
 export type PanelTab = { key: string; label: string; icon: IconName; body?: React.ReactNode; badge?: number };
 
@@ -41,7 +41,7 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
   const tab = tabs.find((t) => t.key === on) ?? tabs[0];
   return (
     // 높이는 보드 창에 맞춰요 (안이 길면 패널 안에서만 스크롤) — 겉 칸은 폭만 차지하고, 안은 그 칸을 꽉 채워요
-    <div className="relative w-80 shrink-0 lg:w-[22rem] 2xl:w-[24rem]">
+    <div data-side-panel className="relative w-80 shrink-0 lg:w-[22rem] 2xl:w-[24rem]">
       <div className="absolute inset-0 flex overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200">
         <aside
           data-prop-bar
@@ -109,6 +109,7 @@ export function EdgePanel({ open, onOpen, width, children }: { open: boolean; on
   };
   return (
     <div
+      data-side-panel
       className="pointer-events-none absolute inset-y-0 right-0 z-30 overflow-hidden"
       style={{ width: width + 36 }}
       onKeyDown={(e) => {
@@ -148,7 +149,7 @@ export function EdgePanel({ open, onOpen, width, children }: { open: boolean; on
           data-prop-bar
           aria-label="꾸미기 패널"
           inert={!open}
-          className="flex h-full flex-col overflow-y-auto overscroll-contain rounded-l-2xl bg-white p-4 shadow-2xl ring-1 ring-black/5"
+          className="flex h-full flex-col overflow-y-auto overscroll-contain rounded-l-2xl bg-white p-4 pb-20 shadow-2xl ring-1 ring-black/5"
         >
           {children}
         </aside>

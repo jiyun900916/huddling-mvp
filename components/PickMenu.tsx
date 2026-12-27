@@ -20,6 +20,7 @@ import { MEMO_MAX } from "@/lib/types";
 import PickInfoDialog, { stageOf } from "./PickInfo";
 import { SelectCover, useSelecting } from "./Selecting";
 import { showUndo } from "./Undo";
+import { sharePick, shareText } from "@/lib/share";
 import { holdHandlers } from "./hold";
 import { addMyThing, hideMyThing } from "@/lib/myThings";
 import { useRouter } from "next/navigation";
@@ -325,6 +326,22 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           </button>
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
             <Icon name="infoItalic" /> 자료 정보 <span className={WHERE}>종류·작업·시간</span>
+          </button>
+          {/* 💬 공유 (2026-12-25 요청 "리픽에 있는 파일을 바로 카톡으로"): 폰 공유 창 · PC 사진 복사 · PC 문서 내려받기 */}
+          <button
+            type="button"
+            role="menuitem"
+            className={itemCls}
+            onClick={() => {
+              const p = menu.pick;
+              setMenu(null);
+              void sharePick(p).then((r) => {
+                const t = shareText(r);
+                if (t) showUndo(t, () => {}, "");
+              });
+            }}
+          >
+            <Icon name="share" /> 공유 <span className={WHERE}>카톡 · 메신저</span>
           </button>
           {/* ＋ 내 스티커 (D100) */}
           {menu.pick.kind === "image" && (menu.pick.image || menu.pick.thumb) && (

@@ -43,7 +43,6 @@ import EffectsPanel from "./EffectsPanel";
 import CropLayer from "./CropLayer";
 import { DockPanel, EdgePanel, edgeWidth, useDocked } from "./SidePanel";
 import { BLEND_MODES, type BlendMode } from "@/lib/gradient";
-import { FIELD, GROUP_TITLE } from "./ui";
 import { LEAN_RANGE, SIDES, isOpen, radiusOfShape, shapePath } from "@/lib/shapePath";
 import { MAX_FACED, outlineOf, pieceOf, planFaces, wallsOf, type Plan } from "@/lib/faces";
 import { cutSide, type Side } from "@/lib/sides";
@@ -626,6 +625,9 @@ export default function Board({
   const hoverTimer = useRef<number | null>(null);
   const [frameDraft, setFrameDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [off, setOff] = useState({ x: 0, y: 0 }); // 확대했을 때 안쪽 판이 밀린 만큼 (px)
+  // 🎛 패널 열고 닫기 (2026-12-25): 열기 전 자리 · 옮긴 자리 · 그때 배율 / 마지막으로 본 보드 칸 넓이
+  const [panelBack, setPanelBack] = useState<{ from: { x: number; y: number }; to: { x: number; y: number }; zoom: number } | null>(null);
+  const [seenW, setSeenW] = useState(0);
   const [pen, setPen] = useState<PenStyle>({ brush: "pencil", size: 8, color: INK_COLORS[0][0] });
   const [paper, setPaper] = useState<string | undefined>(ready?.paper); // 🎨 보드 배경색 (D84)
   const [dots, setDots] = useState(!ready?.noDots); // 배경 도트 (D87)
@@ -2919,7 +2921,8 @@ export default function Board({
 
   // 단축키: V 선택 · H 손바닥 · P 펜 · E 지우개 · K 레이저 · M 포스트잇 · T 글상자 · S 도형 · Q 올가미 · Esc 선택 · 스페이스바 누르는 동안 손바닥 (D41)
   useEffect(() => {
-    const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(TYPING) || !!editing;
+    // 패널 안(버튼 · 슬라이더 · 탭)에서 누른 방향키는 보드를 움직이지 않아요 (2026-12-25 "패널 조작 중 의도하지 않은 입력 X")
+    const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.(`${TYPING}, [data-prop-bar], [data-side-panel]`) || !!editing;
     const onDown = (e: KeyboardEvent) => {
       if (e.key === "Alt" && edit && !typing(e)) e.preventDefault(); // Alt+끌기 뒤에 브라우저 메뉴로 안 가게 (D88)
       // Ctrl+Shift+H = 고른 것 숨기기 (D44)
@@ -3649,13 +3652,13 @@ export default function Board({
           onUpload={(f) => void uploadFill(f, activeShape.id)}
         />
       )}
-      <section className="flex flex-col gap-3 border-t border-neutral-100 pt-5" aria-label="효과">
-        <h3 className="text-sm font-semibold text-neutral-900">효과</h3>
+      <section className={activeShape ? "border-t border-neutral-100 pt-5" : ""} aria-label="효과">
         <EffectsPanel inline items={panelItems.map((it) => (it.type === "pick" && asShape(it)) || it)} onFx={(fx) => setProps(panelItems, () => ({ fx }))} />
       </section>
-      <section className="flex flex-col gap-2 border-t border-neutral-100 pt-5" aria-label="블렌드 모드">
-        <label htmlFor="panel-blend" className={GROUP_TITLE}>블렌드 모드 · 아래와 섞이는 방식</label>
-        <select id="panel-blend" value={blendNow} onChange={(e) => setProps(panelItems, () => ({ blend: e.target.value === "normal" ? undefined : (e.target.value as BlendMode) }))} className={FIELD}>
+      {/* 섞기 = 블렌드 모드: 제목과 고른 값을 한 줄에 (2026-12-26) */}
+      <section className="flex items-center justify-between gap-3" aria-label="블렌드 모드">
+        <label htmlFor="panel-blend" title="블렌드 모드 · 아래와 섞이는 방식" className="shrink-0 text-sm font-semibold text-neutral-900">섞기</label>
+        <select id="panel-blend" aria-label="섞기 · 블렌드 모드, 아래와 섞이는 방식" value={blendNow} onChange={(e) => setProps(panelItems, () => ({ blend: e.target.value === "normal" ? undefined : (e.target.value as BlendMode) }))} className="-mr-2 h-8 min-w-0 cursor-pointer rounded-lg bg-transparent px-2 text-right text-xs text-neutral-700 outline-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11">
           {blendNow === "" && <option value="">여러 가지</option>}
           {BLEND_MODES.map(([k, n]) => (
             <option key={k} value={k}>{n}</option>
@@ -3754,21 +3757,53 @@ export default function Board({
     </div>
   );
 
-  // 📱 엣지 패널을 열면: 고른 것이 패널에 가리지 않게 왼쪽 보이는 곳 가운데로 (크면 조금 줄여요)
-  const reveal = () => {
-    const it = panelItems.length === 1 ? panelItems[0] : null;
-    if (!it || !fit) return;
-    const b = hullOf(it);
-    const room = width - edgeWidth(width);
-    const z = Math.max(ZOOM_MIN, Math.min(zoom, (room - 32) / (b.w * fit), (viewH - 96) / (b.h * fit)));
-    const sc = fit * z;
-    const top = oy + b.y * sc;
-    const y = top > 48 && top + b.h * sc < viewH - 96 && z === zoom ? oy : viewH / 2 - (b.y + b.h / 2) * sc;
-    flyTo(z, room / 2 - (b.x + b.w / 2) * sc, y);
+  // 🎛 패널을 열고 닫아도 고른 것이 보이게 (2026-12-25 요청: 보이는 칸 다시 계산 · 가려진 만큼만 옮기기 · 배율 · 고른 것 그대로 · 직접 안 옮겼으면 닫을 때 제자리)
+  /** 고른 것 전체(여러 개 포함)가 [16, room-16] 안에 들어오려면 옆으로 몇 px 옮겨야 하는지. 안 가려졌으면 0 */
+  const needDx = (room: number, sc: number, x: number) => {
+    if (!panelItems.length || sc <= 0) return 0;
+    const b = boundsOf(panelItems.map(hullOf));
+    const M = 16;
+    const x0 = x + b.x * sc;
+    const x1 = x + (b.x + b.w) * sc;
+    if (x1 > room - M) return Math.max(room - M - x1, M - x0); // 오른쪽이 가려짐 · 너무 넓으면 왼쪽 끝을 맞춰요
+    if (x0 < M) return M - x0;
+    return 0;
   };
+  /** 닫을 때: 그사이 직접 옮기거나 확대하지 않았으면 열기 전 자리로 */
+  const panelRestore = () => {
+    const b = panelBack;
+    setPanelBack(null);
+    if (b && Math.abs(ox - b.to.x) < 1 && Math.abs(oy - b.to.y) < 1 && Math.abs(zoom - b.zoom) < 1e-6) flyTo(zoom, b.from.x, b.from.y);
+  };
+  // PC · 폰 가로: 붙는 패널이 생기면 보드 칸이 좁아져요 → 보이는 크기(배율)는 그대로 두고, 가려진 만큼만 옮겨요
+  if (seenW !== width) {
+    setSeenW(width);
+    if (placed && seenW > 0 && width > 0) {
+      const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (zoom * seenW) / width));
+      setZoom(z);
+      const sc = (width / BOARD_W) * z;
+      if (width < seenW) {
+        const dx = needDx(width, sc, ox);
+        if (dx) {
+          const to = { x: ox + dx, y: oy };
+          setOff(to);
+          setPanelBack({ from: { x: ox, y: oy }, to, zoom: z });
+        }
+      } else if (panelBack && Math.abs(ox - panelBack.to.x) < 1 && Math.abs(oy - panelBack.to.y) < 1) {
+        setOff(panelBack.from);
+        setPanelBack(null);
+      } else setPanelBack(null);
+    }
+  }
+  // 📱 폰 세로 엣지 패널은 보드를 덮어요 → 열 때 가려진 만큼만 옮기고(배율 그대로), 닫을 때 제자리로
   const openEdge = (open: boolean) => {
     setEdgeOpen(open);
-    if (open) reveal();
+    if (!open) return panelRestore();
+    const dx = needDx(width - edgeWidth(width), scale, ox);
+    if (!dx) return setPanelBack(null);
+    const to = { x: ox + dx, y: oy };
+    setPanelBack({ from: { x: ox, y: oy }, to, zoom });
+    flyTo(zoom, to.x, to.y);
   };
   if (edgeOpen && !panelItems.length) setEdgeOpen(false); // 고른 것이 없어지면 닫아요
 
@@ -5477,7 +5512,8 @@ function PaperButton({ value, onPick, dots, onDots }: { value: string; onPick: (
   );
 }
 
-const inTextBar = (el: EventTarget | null) => el instanceof Element && !!el.closest("[data-text-bar], [data-color-maker]");
+// 꾸미기 패널(손잡이 포함)로 옮겨 가도 글쓰기 · 고른 것이 풀리지 않아요 (2026-12-25 "패널 조작 중 의도하지 않은 입력 X")
+const inTextBar = (el: EventTarget | null) => el instanceof Element && !!el.closest("[data-text-bar], [data-color-maker], [data-side-panel]");
 
 /** ✍️ 고른 글 바로 위(자리가 없으면 아래)에 막대를 띄워요 (D77) */
 function FloatBar({

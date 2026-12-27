@@ -10,6 +10,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import { showUndo } from "./Undo";
+import { sharePick, shareText } from "@/lib/share";
 import { useRouter } from "next/navigation";
 import { useEditMemo } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
@@ -519,6 +521,14 @@ export default function ImageViewer({
             <Icon name="board" /> 보드에서 보기
           </button>
         )}
+        {/* 💬 공유 (2026-12-25 요청): 폰 공유 창 → 카톡 · PC 사진은 복사 → Ctrl+V · 문서는 내려받기 */}
+        <button
+          type="button"
+          onClick={() => void sharePick(cur).then((r) => { const t = shareText(r); if (t) showUndo(t, () => {}, ""); })}
+          className={`${pbtn} ${row ? "justify-start" : ""}`}
+        >
+          <Icon name="share" /> 공유
+        </button>
         {wide && !light && (
           <button
             type="button"

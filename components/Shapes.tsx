@@ -237,7 +237,7 @@ export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, o
   const sides = !drawn && (value.kind === "polygon" || value.kind === "star") && (
     <SideNum kind={value.kind} value={sidesOf(value)} tabIndex={tabIndex} onSet={(sides) => onChange({ sides })} />
   );
-  const stroke = <StrokeBar size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />;
+  const stroke = <StrokeBar wrap={stack} size={value.size} dash={value.dash} tabIndex={tabIndex} onChange={onChange} />;
   const del = onDelete && (
     <button type="button" onClick={onDelete} aria-label="도형 삭제" title="삭제 (Delete)" className={ICON_BTN}>
       <Icon name="trash" />

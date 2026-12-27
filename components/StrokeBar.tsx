@@ -24,7 +24,9 @@ export default function StrokeBar({
   noDash,
   tabIndex,
   onChange,
+  wrap,
 }: {
+  wrap?: boolean; // 좁은 꾸미기 패널에서 두 줄로
   size: number;
   dash?: Dash;
   noDash?: boolean; // 🖌️ 붓펜은 굵기가 변하는 선이라 끊지 않아요
@@ -38,7 +40,7 @@ export default function StrokeBar({
     setSlide(null);
   };
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label="획 설정">
+    <div className={`flex items-center gap-1.5 ${wrap ? "flex-wrap" : ""}`} role="group" aria-label="획 설정">
       {!noDash && (
         <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="선 모양">
           {DASHES.map(([d, label, look]) => (
