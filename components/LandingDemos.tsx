@@ -454,6 +454,45 @@ export function StageDemo() {
 const SYS_COLORS: [string, string][] = [["#19382C", "딥그린"], ["#4D2C21", "밤색"], ["#E56926", "선셋"], ["#FAF1DD", "크림"]];
 const SYS_RULES = ["해 폭은 900px 기준 120px", "로고 · 컵은 딥그린, 파우치는 밤색", "300 g 표기는 접착선에 걸리지 않게"];
 
+/** 색이 나온 자리 (사용자 2026-12-27: "어디서 어느 색 때문에 추출했는지 궁금할 수도") — 사진마다 색 순서대로 동그라미 자리 [x%, y%], 없으면 null. 자리 그림은 scripts/build-color-spots.mjs */
+const SPOTS: Record<string, ([number, number] | null)[]> = {
+  "01": [[51, 75], [55, 51], [15, 41], [41, 22]],
+  "06": [[72, 62], [28, 77], [78, 15], [22, 87]],
+  "10": [[78, 80], null, [50, 31], [25, 51]],
+  "03": [[74, 75], [21, 35], [62, 58], [13, 21]],
+};
+const SPOT_MS = 2200; // 잠깐 보여 주고 원래 사진으로
+
+/** 디자인 시스템 체험의 사진 한 장: 색을 누르면 그 색 자리만 또렷하게 */
+function SpotPhoto({ f, on, color, made }: { f: string; on: boolean; color: number; made: boolean }) {
+  const at = SPOTS[f][color];
+  const mask = { image: `url(/samples/moru/spots/${f}.webp)`, size: "400% 100%", position: `${(color * 100) / 3}% 0` };
+  // 나머지는 흑백 대신 제 색 그대로 옅게 (사용자: "다 흑백이니까 너무 칙칙해") · 밝은 크림은 나머지를 조금 어둡게
+  const rest = !on ? undefined : color === 3 ? { filter: "brightness(.68)" } : { opacity: 0.38 };
+  return (
+    <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-white">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+      <img src={IMG(f)} alt="" loading="lazy" className="h-full w-full object-cover transition-[filter,opacity] duration-300 motion-reduce:transition-none" style={rest} />
+      {made && (
+        // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+        <img
+          src={IMG(f)}
+          alt=""
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
+          style={{ maskImage: mask.image, WebkitMaskImage: mask.image, maskSize: mask.size, WebkitMaskSize: mask.size, maskPosition: mask.position, WebkitMaskPosition: mask.position }}
+        />
+      )}
+      {made && at && (
+        <span
+          aria-hidden
+          className={`absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-white shadow-[0_0_6px_rgb(0_0_0/0.35)] transition-[opacity,scale] duration-300 motion-reduce:transition-none ${on ? "opacity-100" : "scale-125 opacity-0"}`}
+          style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function SystemDemo() {
   const [made, setMade] = useState(false);
   const [copied, setCopied] = useState<{ hex: string; ok: boolean } | null>(null);
@@ -466,6 +505,16 @@ export function SystemDemo() {
     clearTimeout(backTimer.current);
     backTimer.current = window.setTimeout(() => setCopied(null), 1500);
   };
+  const [spot, setSpot] = useState(-1); // 지금 자리를 보여 주는 색
+  const [lastSpot, setLastSpot] = useState(2); // 옅어지며 사라지는 동안에도 같은 색 자리를 그려요
+  const spotTimer = useRef(0);
+  useEffect(() => () => clearTimeout(spotTimer.current), []);
+  const showSpot = (i: number) => {
+    setSpot(i);
+    setLastSpot(i);
+    clearTimeout(spotTimer.current);
+    spotTimer.current = window.setTimeout(() => setSpot(-1), SPOT_MS);
+  };
   const show = (i: number) => (made ? { transitionDelay: `${i * 90}ms` } : undefined);
   const fade = `transition-[opacity,transform] duration-500 motion-reduce:transition-none ${made ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`;
   // ▶ [디자인 시스템 만들기]를 스스로 눌러 색 · 글꼴 · 규칙이 차례로 나와요
@@ -474,17 +523,17 @@ export function SystemDemo() {
     [0, () => setMade(false)],
     [800, () => setPress(true)],
     [250, () => (setPress(false), setMade(true))],
+    [1300, () => showSpot(2)], // 선셋이 나온 자리를 한 번 보여 줘요
   ]);
   return (
     <div ref={playRef} className="grid w-full gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-stretch">
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-2">
           {["01", "06", "10", "03"].map((f) => (
-            // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
-            <img key={f} src={IMG(f)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+            <SpotPhoto key={f} f={f} on={spot >= 0} color={lastSpot} made={made} />
           ))}
         </div>
-        <button type="button" onClick={() => setMade(!made)} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition-transform duration-150 ${press ? "scale-95" : ""} ${made ? "text-secondary ring-1 ring-inset ring-subtle hover:bg-hover" : "bg-action text-on-action hover:bg-action-hover"}`}>
+        <button type="button" onClick={() => (setMade(!made), setSpot(-1))} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition-transform duration-150 ${press ? "scale-95" : ""} ${made ? "text-secondary ring-1 ring-inset ring-subtle hover:bg-hover" : "bg-action text-on-action hover:bg-action-hover"}`}>
           {made ? "다시 보기" : "디자인 시스템 만들기"}
         </button>
       </div>
@@ -494,20 +543,21 @@ export function SystemDemo() {
           MORU
         </p>
         <div className={`${fade} grid grid-cols-4 gap-2 ${made ? "" : "hidden"}`} style={show(1)}>
-          {SYS_COLORS.map(([hex, name]) => (
-            <button
-              key={hex}
-              type="button"
-              onClick={() => void copyColor(hex)}
-              aria-label={`${name} ${hex} 복사`}
-              className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <span className="h-12 rounded-lg ring-1 ring-inset ring-black/10" style={{ background: hex }} />
-              <span className="text-xs font-semibold text-primary">{name}</span>
-              <span className="text-[11px] tabular-nums text-tertiary">{copied?.hex !== hex ? hex : copied.ok ? "복사했어요" : "복사 안 됨"}</span>
-            </button>
+          {SYS_COLORS.map(([hex, name], i) => (
+            <div key={hex} className="flex min-w-0 flex-col">
+              <button type="button" onClick={() => showSpot(i)} aria-label={`${name}, 사진에서 나온 자리 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
+                <span className={`h-12 rounded-lg ${spot === i ? "ring-2 ring-selected ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex }} />
+                <span className="text-xs font-semibold text-primary">{name}</span>
+              </button>
+              <button type="button" onClick={() => void copyColor(hex)} aria-label={`${name} ${hex} 복사`} title="색상 코드 복사" className="flex min-h-6 items-center self-start whitespace-nowrap rounded text-xs tabular-nums text-tertiary outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 pointer-coarse:w-full">
+                {copied?.hex !== hex ? hex : copied.ok ? "복사했어요" : "복사 안 됨"}
+              </button>
+            </div>
           ))}
         </div>
+        <p className={`${fade} -mt-2 text-xs ${spot < 0 ? "text-tertiary" : "font-semibold text-link"} ${made ? "" : "hidden"}`} style={show(1)}>
+          {spot < 0 ? "색을 누르면 사진에서 나온 자리가 보여요" : `${SYS_COLORS[spot][1]} · 사진 ${Object.values(SPOTS).filter((p) => p[spot]).length}장에서 찾은 색이에요`}
+        </p>
         <dl className={`${fade} grid gap-2 border-t border-subtle pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
           <div className="flex gap-3">
             <dt className="w-10 shrink-0 text-tertiary">글꼴</dt>
