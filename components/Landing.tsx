@@ -132,7 +132,7 @@ export function LandingMore() {
               ))}
             </ul>
           </div>
-          <PencilArrow to="right" className="hidden self-start px-2.5 pt-[60px] md:block xl:pt-[52px]" />
+          <PencilArrow to="right" className="hidden rotate-45 self-center px-1 md:block" />
           <PencilArrow to="down" className="mx-auto my-4 block w-[108px] md:hidden" />
           {/* 후만 강조: 옅은 파랑 바탕 + 짙은 파랑 배지 + 흰 카드 (2026-12-27 사용자) */}
           <div className="flex flex-col rounded-3xl bg-blue-75 p-5 sm:p-8 md:px-6 xl:px-8">
