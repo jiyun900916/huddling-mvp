@@ -60,6 +60,7 @@
   --text-color-tertiary: var(--color-gray-600);
   --text-color-disabled: var(--color-silver-700);
   --text-color-disabled-on-dark: #A3ADBA;
+  --text-color-disabled-quiet: #9AA3B0;
   --text-color-faint: var(--color-gray-400);
   --text-color-readonly: var(--color-gray-900);
   --text-color-link: var(--color-blue-700);

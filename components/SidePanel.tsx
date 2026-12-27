@@ -176,7 +176,7 @@ export function EdgePanel({ open, onOpen, width, children }: { open: boolean; on
           onPointerUp={up}
           onPointerCancel={() => (start.current = null)}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(!open))}
-          className={`absolute right-full top-1/2 flex h-16 w-7 -translate-y-1/2 touch-none flex-col items-center justify-center gap-1 rounded-l-xl bg-inverse text-white shadow-lg after:absolute after:-inset-x-3 after:-inset-y-1 ${nudge && !open ? "animate-[edge-nudge_0.8s_ease-in-out_2] motion-reduce:animate-none" : ""}`}
+          className={`absolute right-full top-1/2 flex h-16 w-7 pointer-coarse:h-20 pointer-coarse:w-11 -translate-y-1/2 touch-none flex-col items-center justify-center gap-1 rounded-l-xl bg-inverse text-white shadow-lg after:absolute after:-inset-x-3 after:-inset-y-1 ${nudge && !open ? "animate-[edge-nudge_0.8s_ease-in-out_2] motion-reduce:animate-none" : ""}`}
         >
           <svg aria-hidden viewBox="0 0 12 12" className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <path d="M7.5 2.5 4 6l3.5 3.5" />

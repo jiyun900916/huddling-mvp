@@ -64,6 +64,8 @@ label:has(> select:disabled) {
   cursor: not-allowed;
 }
 :is(button:disabled:not([aria-busy="true"], [data-still]), [aria-disabled="true"]:not([aria-busy="true"]), label:has(> select:disabled)) :not(img, [data-keep]) { color: inherit; }
+/* 바탕이 없는 글자 · 아이콘 버튼(.quiet)은 실버 바탕이 오히려 켜진 것처럼 보여요 (2026-12-27 사용자: 1/5인데 이전이 켜져 보임) → 바탕 없이 옅은 글자만 */
+.quiet:disabled:not([aria-busy="true"]) { background: transparent; color: var(--text-color-disabled-quiet); }
 .on-dark:disabled:not([aria-busy="true"]) { background: transparent; color: var(--text-color-disabled-on-dark); }
 :disabled[aria-busy="true"] { cursor: progress; }
 
@@ -256,4 +258,9 @@ label:has(> select:disabled) {
   body[data-nav="on"] [data-lift] { translate: 0 calc(-4.5rem - env(safe-area-inset-bottom)); }
   /* R 동그라미는 아래 탭이 있는 화면에서 숨겨요: [추가하기] · 달력을 가려서 (사용자 2026-12-26). 하던 일은 모두 [더 보기]와 [담기]에 있어요. 탭이 없는 보드에서는 그대로 */
   body[data-nav="on"] [data-remote] { display: none; }
+}
+
+/* 📱 손가락으로 쓰는 화면: 막대의 버튼 · 칸을 44칸으로 (2026-12-27 폴더폰 의견). 막대에서 여는 창 속은 건드리지 않아요 */
+@media (pointer: coarse) {
+  .touch-row > :is(button, label), .touch-row > div > :is(button, label) { min-height: 44px; min-width: 44px; }
 }

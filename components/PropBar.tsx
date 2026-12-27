@@ -22,7 +22,7 @@ export const hasRadius = (it: BoardItem) => it.type === "pick" || (it.type === "
 export const radiusOf = (it: BoardItem) => (it.type === "shape" ? radiusOfShape(it) : (it.radius ?? (it.type === "text" ? 2 : 6)));
 const isRect = (it: BoardItem): it is ShapeItem => it.type === "shape" && it.kind === "rect";
 const isFlat = (it: BoardItem) => it.type === "shape" && isLine(it.kind); // 선은 높이가 없어요
-let keepOpen = true; // 위치 · 크기 펼침 (고를 때마다 새로 그려져도 기억)
+let keepOpen: boolean | null = null; // 위치 · 크기 펼침 (고를 때마다 새로 그려져도 기억). 좁은 폰은 보드가 보이게 접어서 시작
 
 export default function PropBar({
   items,
@@ -51,7 +51,7 @@ export default function PropBar({
 }) {
   // 위치 · 크기 숫자는 처음부터 펼쳐 둬요 (사용자 2026-12-24: 도형 · 사진 · 글 등 고르는 모든 것에 보이게)
   // 접으면 그 뒤로 고르는 것도 접힌 채로 — 이 창을 닫기 전까지 기억해요
-  const [open, setOpenNow] = useState(keepOpen);
+  const [open, setOpenNow] = useState(() => keepOpen ?? innerWidth >= 640);
   // 🔗 객체 링크 칸
   const href = items.length === 1 ? items[0].href : undefined;
   const [linking, setLinking] = useState(false);
@@ -88,7 +88,7 @@ export default function PropBar({
     </svg>
   );
   return (
-    <div data-prop-bar role="toolbar" aria-label="모양 막대" className="flex min-w-0 flex-wrap items-center gap-1">
+    <div data-prop-bar role="toolbar" aria-label="모양 막대" className="touch-row flex min-w-0 flex-wrap items-center gap-1">
       {/* 처음 쓰는 사람에게 더 중요한 것부터: 정렬 · 복제 · 앞뒤 순서 → 좌표는 접어 둬요 (D209) */}
       {align}
       {quick}

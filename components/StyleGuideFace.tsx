@@ -8,7 +8,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import { useObjectUrl } from "./useObjectUrl";
 import { FONTS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
-import { normHex, styleImageOf, weightName } from "@/lib/styleExtract";
+import { styleImageOf, weightName } from "@/lib/styleExtract";
+import { dropColor } from "@/lib/recolor";
 import { DARK_BACK } from "@/lib/image";
 import type { FontId, SampleOrigin, StyleFont, StyleItem } from "@/lib/types";
 
@@ -38,6 +39,8 @@ export default function StyleGuideFace({
   onFit,
   onRename,
   onStartRename,
+  locked,
+  onColor,
 }: {
   item: StyleItem;
   scale: number;
@@ -48,6 +51,8 @@ export default function StyleGuideFace({
   onFit: (h: number) => void;
   onRename: (name: string) => void;
   onStartRename: () => void;
+  locked: boolean; // 보는 중: 색 = 출처 보기
+  onColor: (i: number, rect: DOMRect) => void;
 }) {
   // 예전 기록 · 다른 기기 백업에 빈 칸이 있어도 그려요
   const item: StyleItem = { ...raw, name: raw.name || "스타일 가이드", colors: raw.colors ?? [], fonts: raw.fonts ?? [], tags: raw.tags ?? [], memo: raw.memo ?? "" };
@@ -60,17 +65,6 @@ export default function StyleGuideFace({
   const [tag, setTag] = useState("");
   const [memoOn, setMemoOn] = useState(false);
   const [choosing, setChoosing] = useState(false); // 대표 이미지 고르기
-  const colorIn = useRef<HTMLInputElement>(null);
-  const colorAt = useRef<number>(-1); // -1 = 새 색
-  const onChangeRef = useRef(onChange);
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  });
-  const itemRef = useRef(item);
-  useEffect(() => {
-    itemRef.current = item;
-  });
-
   // 높이는 내용에 맞춰요 (보드 칸 단위)
   const fitRef = useRef(onFit);
   useEffect(() => {
@@ -88,28 +82,10 @@ export default function StyleGuideFace({
     for (const f of item.fonts) ensureFont(f.font);
   }, [item.fonts]);
 
-  // 색 고르기 창을 닫을 때 한 번만 저장해요 (끌 때마다 기록이 쌓이지 않게)
-  useEffect(() => {
-    const el = colorIn.current;
-    if (!el) return;
-    const done = () => {
-      const hex = normHex(el.value);
-      if (!hex) return;
-      const cur = itemRef.current.colors;
-      const at = colorAt.current;
-      onChangeRef.current({ colors: at < 0 ? [...cur, hex] : cur.map((c, i) => (i === at ? hex : c)) });
-      setAdding(null);
-    };
-    el.addEventListener("change", done);
-    return () => el.removeEventListener("change", done);
-  }, []);
-
-  const pickColor = (at: number) => {
-    colorAt.current = at;
-    const el = colorIn.current;
-    if (!el) return;
-    el.value = at < 0 ? "#888888" : item.colors[at];
-    el.click();
+  const pickColor = (at: number, el?: Element | null) => {
+    setAdding(null);
+    const r = (el ?? box.current)?.getBoundingClientRect();
+    if (r) onColor(at, r);
   };
   const copy = (hex: string) => {
     void navigator.clipboard?.writeText(hex).catch(() => {});
@@ -140,7 +116,6 @@ export default function StyleGuideFace({
     setMenu(false);
     if (k === "image") return setChoosing(true);
     if (k === "colors") {
-      setAdding("colors");
       return pickColor(-1);
     }
     if (k === "fonts") {
@@ -158,7 +133,6 @@ export default function StyleGuideFace({
   return (
     <div className="absolute left-0 top-0" style={{ width: item.w, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
       <div ref={box} className="flex flex-col rounded-xl border border-default bg-white text-caption text-primary">
-        <input ref={colorIn} type="color" className="pointer-events-none absolute h-0 w-0 opacity-0" tabIndex={-1} aria-hidden />
         {/* 접기 · 이름 (접기는 왼쪽 끝: 오른쪽 위 [⋮]와 떨어지게) */}
         <div className="flex items-center gap-1 py-2 pl-1.5 pr-10">
           <button type="button" onPointerDown={stop} onClick={() => onChange({ folded: !item.folded })} aria-label={item.folded ? "펼치기" : "접기"} aria-expanded={!item.folded} className={`${small} shrink-0`}>
@@ -240,7 +214,7 @@ export default function StyleGuideFace({
                   {colors.map((c, i) => (
                     <div key={`${c}-${i}`} className="group/sw relative min-w-0">
                       <div className="relative h-9 overflow-hidden rounded-md">
-                        <button type="button" onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block h-9 w-full rounded-md border border-default" style={{ background: c }} />
+                        <button type="button" onPointerDown={stop} onClick={(e) => pickColor(i, e.currentTarget)} aria-label={locked ? `${c} 색 출처 보기` : `${c} 색 바꾸기`} className="block h-9 w-full rounded-md border border-default" style={{ background: c }} />
                         {/* ✓ 복사됨: 칩 아래쪽 띠로 1.2초 (HEX 글자는 그대로, 위쪽 색은 보이게) (D276) */}
                         {copied === c && (
                           <span role="status" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-4 items-center justify-center gap-0.5 bg-white/85 text-[11px] leading-none text-secondary">
@@ -264,7 +238,7 @@ export default function StyleGuideFace({
                       <button
                         type="button"
                         onPointerDown={stop}
-                        onClick={() => onChange({ colors: item.colors.filter((_, j) => j !== i) })}
+                        onClick={() => onChange(dropColor(item, i))}
                         aria-label={`${c} 빼기`}
                         className={`absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] leading-none text-secondary shadow-sm ring-1 ring-default hover:text-primary ${showX}`}
                       >

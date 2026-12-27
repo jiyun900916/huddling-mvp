@@ -8,8 +8,9 @@
 import { useEffect, useRef, useState } from "react";
 import { START_GLASS, START_INNER, START_NOISE, START_SHADOW, START_TEXTURE, hasFx, type Effects, type Shadow } from "@/lib/effects";
 import type { BoardItem } from "@/lib/types";
+import { DropButton } from "./Dropper";
 import { Num } from "./Num";
-import { CAPTION, POPOVER } from "./ui";
+import { CAPTION, ICON_BTN, POPOVER } from "./ui";
 
 type Key = keyof Effects;
 const NAMES: [Key, string][] = [
@@ -96,6 +97,7 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
             <span className="sr-only">그림자 색</span>
             <input type="color" value={s.color} onChange={(e) => set({ color: e.target.value.toUpperCase() })} className="absolute -inset-1.5 h-11 w-11 cursor-pointer opacity-0" />
           </label>
+          <DropButton was={s.color} what="그림자 색" onDrop={(d) => set({ color: d.hex })} className={ICON_BTN} />
           <div className="min-w-0 flex-1">
             <Num label="불투명도" face="◐" unit="%" value={s.alpha} onSet={(n) => set({ alpha: Math.min(100, Math.max(0, n)) })} />
           </div>

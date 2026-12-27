@@ -79,7 +79,7 @@ export function SelectButton({ className = "", label = "선택", bring = false }
       type="button"
       aria-pressed={on}
       onClick={() => (on ? stop() : start(undefined, bring))}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-blue-600 font-medium text-white" : "text-secondary hover:bg-hover hover:text-primary"} ${className}`}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${on ? "bg-blue-600 font-medium text-white" : "text-secondary hover:bg-hover hover:text-primary"} ${className}`}
     >
       {on ? "✓ 선택 중" : <><Icon name="select" />{` ${label}`}</>}
     </button>

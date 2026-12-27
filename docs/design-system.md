@@ -127,6 +127,7 @@
 | `--text-color-tertiary` | `color-gray-600` #626D7C | 날짜, 개수. 선택 바탕에는 쓰지 않아요 (4.46 : 1) |
 | `--text-color-disabled` | `color-silver-700` #626B78 | 사용할 수 없는 것의 글자 · 아이콘. 비활성 바탕과 늘 함께 |
 | `--text-color-disabled-on-dark` | `#A3ADBA` | [파생] 어두운 막대에서 사용할 수 없는 것 |
+| `--text-color-disabled-quiet` | `#9AA3B0` | [파생] 바탕이 없는 글자 · 아이콘 버튼에서 사용할 수 없는 것 (실버 바탕을 깔지 않아요) |
 | `--text-color-faint` | `color-gray-400` #9AA4B2 | 구분 기호, 빈 칸의 장식 글자. 읽어야 하는 글에는 쓰지 않아요 |
 | `--text-color-readonly` | `color-gray-900` #20242C | 읽기 전용 값. 또렷하게 |
 | `--text-color-link` | `color-blue-700` #245DB5 | 링크 |

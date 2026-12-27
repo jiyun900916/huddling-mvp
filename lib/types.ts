@@ -529,6 +529,13 @@ export interface StyleImage {
   pickId?: string; // 어디서 왔는지 (지워져도 괜찮아요)
   origin?: SampleOrigin; // 🎁 예시 자료에서 뽑은 대표 이미지 (D174). 색 · 글꼴 값에는 안 붙여요
 }
+/** 💧 색을 뽑은 자리 (2026-12-27): 원본 사진 너비 · 높이를 1로 본 자리, r = 짧은 변을 1로 본 원 반지름 */
+export interface ColorSpot {
+  pickId: string;
+  x: number;
+  y: number;
+  r: number;
+}
 export interface StyleItem extends BoardItemBase {
   type: "style";
   name: string;
@@ -541,6 +548,8 @@ export interface StyleItem extends BoardItemBase {
   // 🧩 디자인 시스템 틀 (2026-12-23 사용자): 정해진 자리(컬러 · 글꼴 · 톤 · 규칙 · 이미지)에 넣으면 여백 · 간격이 늘 같게 정리돼요
   system?: boolean;
   names?: string[]; // 색 이름 (colors와 같은 차례)
+  spots?: Record<string, { at?: ColorSpot; was?: string }>; // 💧 색 코드마다: 뽑은 자리 · 바꾸기 전 추천 색. 자리가 없으면 사진에서 찾아 보여요
+  first?: { colors: string[]; names?: string[] }; // 리픽이 처음 추천한 색 조합 — 색을 고친 뒤에만 있어요 ([추천 조합으로])
   tone?: string;
   rules?: string[];
   images?: StyleImage[]; // 이미지 자리 (대표 이미지 image는 안 써요)

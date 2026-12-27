@@ -219,7 +219,7 @@ export function EditDemo() {
   const [tab, setTab] = useState<"adjust" | "crop" | "fx">("adjust");
   const [sat, setSat] = useState(0);
   const [exp, setExp] = useState(0);
-  const [fx, setFx] = useState<Record<string, boolean>>({ shadow: true });
+  const [fx, setFx] = useState<Record<string, boolean>>({});
   const [ratio, setRatio] = useState(1.5);
   const [crop, setCrop] = useState<PickCrop | null>(null); // 보이는 범위 (원본은 그대로)
   const [draft, setDraft] = useState<PickCrop | null>(null); // 자르는 중
@@ -245,7 +245,7 @@ export function EditDemo() {
   // 자르는 중엔 원본 전체를 비율 그대로 칸 가운데에
   // ▶ 보정 슬라이더 → 자르기 상자 → 효과 켜고 끄기를 한 번 보여 줘요
   const playRef = useAutoPlay<HTMLDivElement>([
-    [0, () => (setTab("adjust"), setSat(0), setExp(0), setCrop(null), setDraft(null), setFx({ shadow: true }))],
+    [0, () => (setTab("adjust"), setSat(0), setExp(0), setCrop(null), setDraft(null), setFx({}))],
     [700, () => {}],
     ...ramp(0, 60, setSat),
     [500, () => {}],
@@ -258,9 +258,8 @@ export function EditDemo() {
     [900, () => setDraft((d) => (setCrop(d && d.w < 0.99 ? d : null), null))],
     [10, () => setTab("adjust")],
     [900, () => setTab("fx")],
-    [700, () => setFx((f) => ({ ...f, shadow: false }))],
-    [700, () => setFx((f) => ({ ...f, shadow: true, blur: true }))],
-    [900, () => setFx((f) => ({ ...f, blur: false }))],
+    // 효과는 하나씩만 켜서 차례로 (2026-12-27 사용자: "하나하나 다 선택하지 않고 그림자에만 머물러 있어")
+    ...FX_DEMO.map(([k], i): [number, () => void] => [i ? 1100 : 600, () => setFx({ [k]: true })]),
   ]);
   const fullW = ratio >= EDIT_ASPECT ? 100 : (ratio / EDIT_ASPECT) * 100;
   const fullH = ratio >= EDIT_ASPECT ? (EDIT_ASPECT / ratio) * 100 : 100;
@@ -438,13 +437,13 @@ export function StageDemo() {
           )}
           {/* 이전 · 다음: 같은 모양 · 가운데 지금 위치 (2026-12-25 사용자 "이렇게 가는 게 괜찮은 거 맞아?") */}
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" disabled={at === 0} title={at === 0 ? "첫 시안이에요" : undefined} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 active:bg-press`}>
+            <button type="button" disabled={at === 0} title={at === 0 ? "첫 시안이에요" : undefined} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 font-semibold text-primary active:bg-press`}>
               ‹ 이전
             </button>
             <span className="min-w-10 text-center text-sm tabular-nums text-tertiary" aria-hidden>
               {at + 1} / {STAGES.length}
             </span>
-            <button type="button" disabled={at === STAGES.length - 1} title={at === STAGES.length - 1 ? "마지막 시안이에요" : undefined} onClick={() => setAt(at + 1)} aria-label="다음 시안" className={`${BTN_TEXT} px-3 active:bg-press`}>
+            <button type="button" disabled={at === STAGES.length - 1} title={at === STAGES.length - 1 ? "마지막 시안이에요" : undefined} onClick={() => setAt(at + 1)} aria-label="다음 시안" className={`${BTN_TEXT} px-3 font-semibold text-primary active:bg-press`}>
               다음 ›
             </button>
           </div>

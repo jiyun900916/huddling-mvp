@@ -15,6 +15,7 @@ import { PhotoChooser, type StylePhoto } from "./StyleGuideFace";
 import { FONTS, ensureFont, fontOf, nearestWeight } from "@/lib/fonts";
 import { normHex, styleImageOf, weightName } from "@/lib/styleExtract";
 import { colorName, shownName } from "@/lib/colorNames";
+import { dropColor, firstColors, recolor } from "@/lib/recolor";
 import { DARK_BACK } from "@/lib/image";
 import type { FontId, StyleFont, StyleItem, SysEdit, SysRole, SystemPart } from "@/lib/types";
 
@@ -46,6 +47,8 @@ export default function SystemFace({
   onRename,
   onUpdate,
   onUnlock,
+  locked,
+  onColor,
 }: {
   item: StyleItem;
   scale: number;
@@ -57,6 +60,8 @@ export default function SystemFace({
   onRename: (name: string) => void;
   onUpdate: () => void;
   onUnlock: (parts: UnlockPart[]) => void;
+  locked: boolean; // 보는 중: 색 = 출처 보기 · 코드 = 복사
+  onColor: (i: number, rect: DOMRect) => void; // i = -1이면 새 색
 }) {
   const colors = item.colors ?? [];
   const names = colors.map((c, i) => shownName(item.names?.[i], c));
@@ -65,15 +70,9 @@ export default function SystemFace({
   const images = item.images ?? [];
   const drafted = new Set(item.drafted ?? []);
   const box = useRef<HTMLDivElement>(null);
-  const colorIn = useRef<HTMLInputElement>(null);
-  const colorAt = useRef(-1);
   const [fontAt, setFontAt] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [newRule, setNewRule] = useState(-1); // 방금 더한 규칙은 바로 쓰기 상태로
-  const latest = useRef({ item, onChange });
-  useEffect(() => {
-    latest.current = { item, onChange };
-  });
 
   /** 고친 자리: 자동 표시를 빼고 "직접 고친 자리"로 기억 */
   const mark = (it: StyleItem, key: SysEdit) => ({
@@ -97,38 +96,22 @@ export default function SystemFace({
     for (const f of fonts) ensureFont(f.font);
   }, [fonts]);
 
-  // 색 고르기 창을 닫을 때 한 번만 저장
-  useEffect(() => {
-    const el = colorIn.current;
-    if (!el) return;
-    const done = () => {
-      const hex = normHex(el.value);
-      if (!hex) return;
-      const { item: it, onChange: change } = latest.current;
-      const cur = it.colors ?? [];
-      const nm = cur.map((c, i) => shownName(it.names?.[i], c));
-      const at = colorAt.current;
-      change({
-        colors: at < 0 ? [...cur, hex] : cur.map((c, i) => (i === at ? hex : c)),
-        names: at < 0 ? [...nm, colorName(hex)] : nm.map((n, i) => (i === at && n === colorName(cur[i]) ? colorName(hex) : n)),
-        ...mark(it, "colors"),
-      });
-    };
-    el.addEventListener("change", done);
-    return () => el.removeEventListener("change", done);
-  }, []);
-  const pickColor = (at: number) => {
-    colorAt.current = at;
-    const el = colorIn.current;
-    if (!el) return;
-    el.value = at < 0 ? "#888888" : colors[at];
-    el.click();
+  const rectOf = (el: Element) => el.getBoundingClientRect();
+  const [copied, setCopied] = useState<string | null>(null);
+  const copyTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  /** 보는 중: 코드를 누르면 복사 (잠깐 "복사했어요", 1.5초 뒤 코드로) */
+  const copy = async (hex: string) => {
+    const ok = await (navigator.clipboard?.writeText(hex) ?? Promise.reject()).then(() => true, () => false);
+    setCopied(ok ? hex : null);
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(null), 1500);
   };
   /** 색 코드를 글로 고쳤을 때: 맞는 코드면 칩 색도 같이 (틀리면 원래대로) */
   const setHex = (i: number, v: string) => {
     const hex = normHex(v.startsWith("#") ? v : `#${v}`);
     if (!hex || hex === colors[i]) return;
-    edit("colors", { colors: colors.map((c, j) => (j === i ? hex : c)), names: names.map((n, j) => (j === i && n === colorName(colors[i]) ? colorName(hex) : n)) });
+    onChange(recolor(item, i, hex));
   };
   const setFont = (i: number, patch: Partial<StyleFont>) => edit("fonts", { fonts: fonts.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
   const addImage = async (p: StylePhoto) => {
@@ -166,7 +149,6 @@ export default function SystemFace({
   return (
     <div className="absolute left-0 top-0" style={{ width: item.w, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
       <div ref={box} className="rounded-2xl border border-default bg-white text-primary" style={{ padding: SYS.pad }}>
-        <input ref={colorIn} type="color" className="pointer-events-none absolute h-0 w-0 opacity-0" tabIndex={-1} aria-hidden />
 
         {/* 머리: 이름 · 업데이트 · 배열 정리 */}
         <div className="flex items-center gap-3" style={{ marginBottom: SYS.sec }}>
@@ -200,13 +182,25 @@ export default function SystemFace({
           {/* ① 컬러 · 톤 */}
           <div className="flex flex-col" style={{ rowGap: SYS.sec }}>
             <section aria-label="컬러">
-              <Label title={label("colors")} onTitle={(v) => setLabel("colors", v)} can={active} note={noteOf("colors")} onAdd={() => pickColor(-1)} add="색 추가" />
+              <Label title={label("colors")} onTitle={(v) => setLabel("colors", v)} can={active} note={noteOf("colors")} onAdd={locked ? undefined : (el) => onColor(-1, rectOf(el))} add="색 추가">
+                {item.first && !locked && (
+                  <button type="button" onPointerDown={stop} onClick={() => onChange(firstColors(item))} title="리픽이 처음 추천한 색으로 되돌려요" className="ml-auto flex h-6 items-center gap-1 rounded px-1.5 text-[12px] text-secondary hover:bg-hover">
+                    <Icon name="retry" className="h-3 w-3" /> 추천 조합으로
+                  </button>
+                )}
+              </Label>
               <div className="grid grid-cols-4" style={{ gap: SYS.gap }}>
                 {colors.map((c, i) => (
-                  <div key={`${c}-${i}`} className="group/sw relative min-w-0">
-                    <button type="button" data-u={u({ k: "rect", s: "color", fill: c })} onPointerDown={stop} onClick={() => pickColor(i)} aria-label={`${c} 색 바꾸기`} className="block aspect-square w-full rounded-xl border border-default" style={{ background: c }} />
+                  <div key={i} className="group/sw relative min-w-0">
+                    <button type="button" data-u={u({ k: "rect", s: "color", fill: c })} onPointerDown={stop} onClick={(e) => onColor(i, rectOf(e.currentTarget))} aria-label={locked ? `${names[i]} 색 출처 보기` : `${c} 색 바꾸기`} title={locked ? "색 출처 보기" : "색 바꾸기"} className="block aspect-square w-full rounded-xl border border-default" style={{ background: c }} />
                     <div className="mt-2 font-mono text-[14px] font-bold leading-5">
+                      {locked ? (
+                        <button type="button" data-u={u({ k: "text", s: "hex", size: 14, weight: 700, font: "pretendard", color: "#262626" })} data-text={c} onPointerDown={stop} onClick={() => void copy(c)} aria-label={`${names[i]} ${c} 복사`} title="색상 코드 복사" className="block w-full whitespace-nowrap rounded text-left hover:underline">
+                          <span role="status">{copied === c ? "복사했어요" : c}</span>
+                        </button>
+                      ) : (
                       <EditText value={c} can={active} onSave={(v) => setHex(i, v)} max={9} aria={`${c} 색 코드`} className="block" u={u({ k: "text", s: "hex", size: 14, weight: 700, font: "pretendard", color: "#262626" })} />
+                      )}
                     </div>
                     <div className="text-[12px] leading-5 text-secondary">
                       <EditText
@@ -219,19 +213,21 @@ export default function SystemFace({
                         u={u({ k: "text", s: "name", size: 12, weight: 400, font: "pretendard", color: "#525252" })}
                       />
                     </div>
+                    {!locked && (
                     <button
                       type="button"
                       onPointerDown={stop}
-                      onClick={() => edit("colors", { colors: colors.filter((_, j) => j !== i), names: names.filter((_, j) => j !== i) })}
+                      onClick={() => onChange(dropColor(item, i))}
                       aria-label={`${c} 빼기`}
                       className={`absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-secondary shadow-sm ring-1 ring-default hover:text-primary ${active ? "opacity-100" : "opacity-0 group-hover/sw:opacity-100"}`}
                     >
                       ✕
                     </button>
+                    )}
                   </div>
                 ))}
                 {colors.length === 0 && (
-                  <button type="button" onPointerDown={stop} onClick={() => pickColor(-1)} className={`${dashed} aspect-square text-caption`}>
+                  <button type="button" onPointerDown={stop} onClick={(e) => onColor(-1, rectOf(e.currentTarget))} className={`${dashed} aspect-square text-caption`}>
                     ＋ 색
                   </button>
                 )}
@@ -408,7 +404,7 @@ export default function SystemFace({
   );
 }
 
-function Label({ title, onTitle, can, note, onAdd, add }: { title: string; onTitle: (v: string) => void; can: boolean; note?: string | null; onAdd?: () => void; add?: string }) {
+function Label({ title, onTitle, can, note, onAdd, add, children }: { title: string; onTitle: (v: string) => void; can: boolean; note?: string | null; onAdd?: (el: HTMLElement) => void; add?: string; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2" style={{ marginBottom: SYS.head, height: 20 }}>
       <span className="shrink-0 text-[14px] font-semibold text-tertiary">
@@ -419,8 +415,9 @@ function Label({ title, onTitle, can, note, onAdd, add }: { title: string; onTit
           {note}
         </span>
       )}
+      {children}
       {onAdd && (
-        <button type="button" onPointerDown={stop} onClick={onAdd} aria-label={add} title={add} className="ml-auto flex h-6 w-6 items-center justify-center rounded text-tertiary hover:bg-hover hover:text-primary">
+        <button type="button" onPointerDown={stop} onClick={(e) => onAdd(e.currentTarget)} aria-label={add} title={add} className={`${children ? "" : "ml-auto"} flex h-6 w-6 items-center justify-center rounded text-tertiary hover:bg-hover hover:text-primary`}>
           ＋
         </button>
       )}

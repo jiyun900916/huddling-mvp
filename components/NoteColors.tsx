@@ -1,7 +1,7 @@
 "use client";
 
 // 🎨 색 고르기 (slices S39 · S46 · decisions D73 · D76): 포스트잇 · 펜 · 형광펜 · 도형 · 선이 같이 써요. 기본색 + 지금 팔레트 + 무지개 [＋] 색 만들기
-// - 색상환(색·연하기) · 채도 · 밝기 · RGB · HEX · 💧 스포이드(PC 크롬·엣지만)
+// - 색상환(색·연하기) · 채도 · 밝기 · RGB · HEX · 💧 스포이드(보드 위에서는 어디서나 · Dropper.tsx)
 // - 내 팔레트: 색 6개씩 5세트까지. 처음엔 안 보이다가 색을 만들면 하나씩 늘어나요
 // - 이름: 색을 보고 지은 이름을 회색으로 추천 → Enter·[만들기]면 그대로, 쓰면 쓴 대로 (S40)
 
@@ -11,6 +11,7 @@ import { cleanHex, hexToRgb, hsvToRgb, readableOn, rgbToHex, rgbToHsv, splitAlph
 import { NOTE_COLORS } from "@/lib/fonts";
 import { paletteName } from "@/lib/paletteName";
 import Icon from "./Icon";
+import { DropButton, startDrop, useCanDrop } from "./Dropper";
 import { putAt, showUndo } from "./Undo";
 import { Num } from "./Num";
 import ReorderChip, { reorderAt, reorderStep, useEditingOff } from "./ReorderChip";
@@ -62,9 +63,6 @@ function subscribe(f: () => void) {
 export const nowPalettes = () => mine; // 되돌릴 때: 그사이 바뀐 것까지 (D148)
 export const usePalettes = () => useSyncExternalStore(subscribe, () => mine, () => EMPTY);
 
-type Dropper = { open: () => Promise<{ sRGBHex: string }> };
-const dropperOf = () => (window as unknown as { EyeDropper?: new () => Dropper }).EyeDropper;
-
 export default function NoteColors({
   value: full,
   onPick: send,
@@ -114,6 +112,14 @@ export default function NoteColors({
     });
   };
   const isBase = (c: string) => base.some(([x]) => x === c);
+  /** 새로 만든 색 쓰기: 지금 팔레트 빈자리에도 남겨요 (꽉 찼으면 지금 쓰는 곳에만) */
+  const addAndPick = (c: string) => {
+    if (!isBase(c) && !my.includes(c)) {
+      if (!sets.length) savePalettes([{ colors: [c] }], 0);
+      else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? { ...s, colors: [...s.colors, c] } : s)), on);
+    }
+    onPick(c);
+  };
   const chip = ([c, name]: [string, string], key = c) => (
     <button
       key={key}
@@ -231,6 +237,7 @@ export default function NoteColors({
           ＋
         </span>
       </button>
+      <DropButton was={value} tabIndex={tabIndex} onDrop={(d) => addAndPick(d.hex)} className={`${size} flex shrink-0 items-center justify-center rounded-full bg-surface text-primary ring-1 ring-black/10 hover:ring-strong`} />
       {!none && <AlphaBar hex={hex} alpha={alpha} tabIndex={tabIndex} onSet={(a) => send(withAlpha(hex, a))} />}
       {at && (
         <ColorMaker
@@ -243,12 +250,7 @@ export default function NoteColors({
           on={on}
           onClose={close}
           onUse={(c) => {
-            // 새 색이면 지금 팔레트 빈자리에 남겨요 (꽉 찼으면 지금 쓰는 곳에만)
-            if (!isBase(c) && !my.includes(c)) {
-              if (!sets.length) savePalettes([{ colors: [c] }], 0);
-              else if (my.length < COLOR_MAX) savePalettes(sets.map((s, i) => (i === on ? { ...s, colors: [...s.colors, c] } : s)), on);
-            }
-            onPick(c);
+            addAndPick(c);
             close();
           }}
         />
@@ -341,6 +343,7 @@ export function ColorMaker({
   const [top, setTop] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const dark = hsv.v < 30; // 검정에서 시작해도 색상환은 밝게 보여 주고, 누르면 밝기를 올려요 (D76)
+  const canDrop = useCanDrop();
   const badHex = typed !== null && !cleanHex(typed);
 
   const setRgb = (next: Rgb) => {
@@ -382,16 +385,10 @@ export function ColorMaker({
   };
 
   const drop = async () => {
-    const D = dropperOf();
-    if (!D) return;
-    try {
-      const { sRGBHex } = await new D().open();
-      const nums = (sRGBHex.match(/\d+/g) ?? []).slice(0, 3).map(Number) as Rgb;
-      setTyped(null);
-      setRgb(hexToRgb(cleanHex(sRGBHex) ?? rgbToHex(nums)));
-    } catch {
-      // Esc로 그만뒀어요
-    }
+    const d = await startDrop(start);
+    if (!d) return; // Esc로 그만뒀어요
+    setTyped(null);
+    setRgb(hexToRgb(d.hex));
   };
 
   const putIn = (set: number) => {
@@ -782,7 +779,7 @@ export function ColorMaker({
       </div>
 
       <div className="sticky -bottom-4 -mx-4 -mb-4 flex gap-2 bg-white px-4 pb-4 pt-1">
-        {dropperOf() && (
+        {canDrop && (
           <button
             type="button"
             onClick={drop}

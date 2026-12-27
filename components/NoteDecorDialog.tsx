@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import ReorderChip, { reorderAt, reorderStep, useEditingOff } from "./ReorderChip";
 import type { Pick } from "@/lib/types";
 import { setPickDecor } from "@/lib/store";
+import { DropButton } from "./Dropper";
 import { BTN_MAIN } from "./ui";
 import {
   DECOR_KINDS,
@@ -262,6 +263,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                 onChange={(e) => setHex(e.target.value)}
                 className="h-11 w-11 cursor-pointer rounded-md border border-default bg-white p-1"
               />
+              <DropButton was={isHex(typed) ? typed : null} onDrop={(d) => setHex(d.hex)} className="flex h-11 w-11 items-center justify-center rounded-md border border-default bg-white hover:bg-hover" />
               <input
                 type="text"
                 aria-label="헥스코드"

@@ -300,7 +300,7 @@ export default function DrawerScreen({ id }: { id: string }) {
     <div className={`flex ${onBoard ? "w-full" : PAGE} flex-col gap-4`}>
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
       <header className={`flex gap-2 max-xl:flex-wrap max-xl:gap-y-2 items-center`}>
-        <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center rounded-full px-1 text-secondary hover:bg-hover" aria-label="홈으로">
+        <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center justify-center rounded-full px-1 pointer-coarse:-ml-3 pointer-coarse:h-11 pointer-coarse:w-11 text-secondary hover:bg-hover" aria-label="홈으로">
           <Icon name="prev" />
         </Link>
         <span className="flex h-6 shrink-0 items-center">

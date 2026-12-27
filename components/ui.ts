@@ -11,7 +11,7 @@ const LG = "h-12 gap-2 rounded-menu text-body-lg font-semibold";
 const SM = "h-8 pointer-coarse:h-11 gap-1 rounded-badge text-caption font-medium";
 const MAIN = "bg-action text-on-action enabled:hover:bg-action-hover enabled:active:bg-action-press [a&]:hover:bg-action-hover [a&]:active:bg-action-press";
 const SUB = "border border-default bg-surface text-primary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
-const PLAIN = "text-secondary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
+const PLAIN = "quiet text-secondary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
 export const BTN_MAIN = `${BASE} ${MD} ${MAIN} px-5`;
 export const BTN_SUB = `${BASE} ${MD} ${SUB} px-4`;
 export const BTN_TEXT = `${BASE} ${MD} ${PLAIN} px-4`;
@@ -75,7 +75,7 @@ export const FIELD =
 export const FIELD_NUM =
   "h-8 rounded-lg bg-surface ring-1 ring-inset ring-control px-2 text-xs tabular-nums text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 export const ICON_BTN =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11";
+  "quiet grid h-8 w-8 shrink-0 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11";
 export const SEG = "flex items-center rounded-lg bg-muted p-0.5";
 export const SEG_ITEM = "h-7 rounded-md px-2 text-xs pointer-coarse:h-10";
 export const SEG_ON = "bg-surface font-semibold text-selected shadow-sm";

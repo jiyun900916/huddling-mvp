@@ -1097,7 +1097,7 @@ export default function ToolDock({
               title={run ? label : name === "undo" ? "되돌릴 작업이 없어요" : "다시 할 작업이 없어요"}
               disabled={!run}
               onClick={() => run?.()}
-              className="flex h-11 w-9 items-center justify-center rounded-2xl text-secondary hover:bg-hover"
+              className="quiet flex h-11 w-9 pointer-coarse:w-11 items-center justify-center rounded-2xl text-secondary hover:bg-hover"
             >
               <Icon name={name} />
             </button>

@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { Gradient, GradStop } from "@/lib/gradient";
 import { GRAD_KINDS, colorAt, flipGradient, gradientCss, sortStops, withAngle } from "@/lib/gradient";
 import Icon from "./Icon";
+import { DropButton } from "./Dropper";
 import { CAPTION, FIELD, FIELD_NUM, GROUP_TITLE, ICON_BTN } from "./ui";
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -110,9 +111,13 @@ export default function GradientEditor({ value, tabIndex, onChange }: { value: G
       <div className="flex min-w-0 flex-col gap-1">
       <div className="-my-1 flex items-center justify-between">
         <span className={GROUP_TITLE}>중지점</span>
-        <button type="button" tabIndex={tabIndex} aria-label="중지점 더하기" title="중지점 더하기" onClick={() => add()} className={`${ICON_BTN} -my-1`}>
-          <Icon name="plus" />
-        </button>
+        <span className="flex">
+          {/* 고른 중지점의 색을 뽑아요 (줄마다 두면 좁은 패널에서 [빼기]가 밀려나요) */}
+          <DropButton was={g.stops[sel]?.color} tabIndex={tabIndex} what={`중지점 ${sel + 1} 색`} onDrop={(d) => setStop(sel, { color: d.hex })} className={`${ICON_BTN} -my-1`} />
+          <button type="button" tabIndex={tabIndex} aria-label="중지점 더하기" title="중지점 더하기" onClick={() => add()} className={`${ICON_BTN} -my-1`}>
+            <Icon name="plus" />
+          </button>
+        </span>
       </div>
       <ul className="flex flex-col gap-1">
         {sortStops(g).map((s) => {

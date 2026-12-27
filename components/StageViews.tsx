@@ -1058,7 +1058,7 @@ export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: P
       </h2>
       <span className="text-sm text-tertiary">{picks.length}</span>
       <SelectGroup list={picks} />
-      <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-tertiary hover:bg-hover hover:text-primary">
+      <button type="button" onClick={onMore} className="ml-auto rounded-full px-2.5 py-1 text-sm text-tertiary hover:bg-hover hover:text-primary pointer-coarse:min-h-11">
         {name}만 보기 <Icon name="next" />
       </button>
     </div>

@@ -129,7 +129,11 @@ import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, t
   type StyleItem,
   type SystemPart,
 } from "@/lib/types";
+import { BoardDropper, ColorPick, SourceShow, type SourceAsk } from "./ColorSource";
+import { fillOf } from "@/lib/shapeFill";
 import SystemFace, { SYS, type UnlockPart } from "./SystemFace";
+import { recolor } from "@/lib/recolor";
+import type { Photo } from "@/lib/spotColor";
 import SystemUpdateDialog from "./SystemUpdateDialog";
 import { colorName, shownName } from "@/lib/colorNames";
 import { fontsIn, pickRules, pickTone, sourcesOf } from "@/lib/systemDraft";
@@ -611,6 +615,9 @@ export default function Board({
   const [boxTop, setBoxTop] = useState(260); // 페이지 맨 위에서 보드 창까지 (창이 화면 끝에 딱 맞게) // 보드 창 높이 (화면 높이에 맞춤, D42)
   const [overview, setOverview] = useState(false); // 🔭 전체 보기 중 (구역 이름표가 떠요)
   const [renaming, setRenaming] = useState<string | null>(null); // 이름 바꾸는 중인 구역
+  const [colorAsk, setColorAsk] = useState<SourceAsk | null>(null); // 🎯 색 출처 보기 · 색 뽑기
+  const colorBack = useRef<{ zoom: number; ox: number; oy: number } | null>(null); // 사진을 크게 보기 전 화면
+  const [colorLive, setColorLive] = useState<string | null>(null); // 동그라미를 끄는 동안의 색
   const [sysAsk, setSysAsk] = useState<string | null>(null); // 🧩 [업데이트] 창을 띄운 디자인 시스템 틀
   const [linkDraft, setLinkDraft] = useState<{ from: string; x: number; y: number } | null>(null); // 🔗 잇는 중
   const [labeling, setLabeling] = useState<string | null>(null); // 🔗 선 글 쓰는 중
@@ -1123,7 +1130,7 @@ export default function Board({
     setMarquee(null);
     const r = { x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), w: Math.abs(m.x1 - m.x0), h: Math.abs(m.y1 - m.y0) };
     if (r.w < 4 && r.h < 4) {
-      if (!edit) return grab(decorAt(m.x0, m.y0));
+      if (!edit) return tapDecor(decorAt(m.x0, m.y0));
       if (blankTap.current && !m.add) addBox({ x: m.x0, y: m.y0 }); // 고른 게 없었으면 글상자 (D75)
       return; // 있었으면 고른 것 풀기
     }
@@ -1466,7 +1473,7 @@ export default function Board({
       const p = pickOf.get(it.pickId);
       if (p) open(p);
     } else if (it?.type === "sticker" && stickerOf(it.name).toggle) commit(update(it.id, { on: !it.on }));
-    else if (it) grab([it.id]);
+    else if (it) tapDecor([it.id]);
   };
 
   /** 🖼️ 막대에서 고른 사진 → 이 프로젝트 레퍼런스로 담고 보이는 곳에 (D74) */
@@ -2000,6 +2007,33 @@ export default function Board({
       const blob = p && (p.image ?? p.thumb); // 썸네일은 세로로 긴 그림의 위쪽만 담아서 원본 크기로 (D170)
       return p && blob ? [{ id: p.id, label: pickLabel(p), blob, logo: looksLogo(p, pickLabel(p)), origin: p.origin }] : [];
     });
+  /** 🎯 색을 찾을 사진들: 보드에 보이는 자료 사진, 위에 있는 것부터 */
+  const colorPhotos = (): Photo[] =>
+    items
+      .flatMap((it) => {
+        const p = it.type === "pick" && !it.hidden ? pickOf.get(it.pickId) : undefined;
+        return p && it.type === "pick" && (p.image ?? p.thumb) && !isDoc(p) ? [{ it, pick: p, ratio: ratioOf(p) }] : [];
+      })
+      .sort((a, b) => b.it.z - a.it.z);
+  const colorItem = items.find((s): s is StyleItem => s.type === "style" && s.id === colorAsk?.id);
+  const photoName = (f: Photo) => pickLabel(f.pick);
+  /** 색을 눌렀어요: 보는 중 = 출처 보기 · 편집 중 = 색 바꾸기 */
+  const askColor = (it: StyleItem, i: number, rect: DOMRect) => {
+    setColorLive(null);
+    setColorAsk((c) => ({ id: it.id, i, see: edit ? undefined : it.colors[i], rect, key: (c?.key ?? 0) + 1 }));
+  };
+  const inSystem = (it: BoardItem) => items.some((f) => f.type === "frame" && f.name.includes("디자인 시스템") && it.x >= f.x && it.y >= f.y && it.x + it.w <= f.x + f.w && it.y + it.h <= f.y + f.h);
+  /** 보는 중에 꾸밈을 눌렀을 때: 낱개로 놓인 디자인 시스템도 색 = 출처 · 코드 = 복사, 나머지는 고르기 */
+  const tapDecor = (ids: string[]) => {
+    const it = items.find((s) => s.id === ids[0]);
+    if (it && inSystem(it)) {
+      const fill = it.type === "shape" ? fillOf(it) : null;
+      const code = it.type === "text" ? it.text.trim().match(/^#[0-9a-f]{6}\b/i)?.[0].toUpperCase() : undefined;
+      if (fill && splitAlpha(fill).alpha === 100) return setColorAsk((c) => ({ id: it.id, i: -1, see: splitAlpha(fill).hex.toUpperCase(), rect: new DOMRect(), key: (c?.key ?? 0) + 1 }));
+      if (code) return void (navigator.clipboard?.writeText(code) ?? Promise.reject()).then(() => showHint(`${code} 복사했어요`), () => showHint("복사하지 못했어요"));
+    }
+    grab(ids);
+  };
   /** 높이는 내용에 맞춰요 (실행 취소 기록 없이) */
   const fitStyle = (id: string, h: number) =>
     setSaved((prev) => prev && prev.map((s) => (s.id === id && s.type === "style" && Math.abs(s.h - h) > 1 ? { ...s, h } : s)));
@@ -2170,7 +2204,7 @@ export default function Board({
     }
     const d = await draftSystem();
     if (mode === "reset") {
-      commit(update(id, { ...d, name: systemTitle(), labels: undefined, edited: [] } as Patch));
+      commit(update(id, { ...d, name: systemTitle(), labels: undefined, edited: [], spots: undefined, first: undefined } as Patch));
       return showHint("처음 상태로 다시 채웠어요 · 되돌리려면 Ctrl+Z");
     }
     const t = tidySystem({
@@ -2868,7 +2902,7 @@ export default function Board({
       if (t.id && !t.moved) tapItem(t.id, t.check);
       else if (!edit && !t.moved && tool === "select" && !talking) {
         const cv = canvasRef.current!.getBoundingClientRect();
-        grab(decorAt((t.x - cv.left) / scale, (t.y - cv.top) / scale));
+        tapDecor(decorAt((t.x - cv.left) / scale, (t.y - cv.top) / scale));
       }
       if (edit && blankTap.current && !t.moved) {
         const cv = canvasRef.current!.getBoundingClientRect();
@@ -3821,13 +3855,13 @@ export default function Board({
           aria-pressed={edit}
           style={{ order: -3 }}
           title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
-          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
+          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center pointer-coarse:h-11 justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
         >
           {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
   );
   const boardTools = (
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5" style={{ order: -1 }}>
+        <div className="touch-row ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5" style={{ order: -1 }}>
           {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
           {edit && !facing && selItems.length < 2 && items.filter((it) => it.type === "pick" && !it.hidden).length > 1 && <MoodButton onMood={moodSel} />}
           {edit && (
@@ -3907,6 +3941,7 @@ export default function Board({
 
   return (
     <div className="relative flex flex-col gap-2">
+      <BoardDropper canvas={canvasRef} scale={scale} photos={colorPhotos} nameOf={photoName} />
       {toolSlot && createPortal(<>{editButton}{boardTools}</>, toolSlot)}
       <div ref={barRef} className={`${toolSlot ? "" : "min-h-9"} flex flex-wrap items-center gap-1 text-sm`}>
         {!toolSlot && editButton}
@@ -3955,7 +3990,7 @@ export default function Board({
                     ⧉ 복제
                   </button>
                   {propItems.length === 1 && (
-                    <div className="flex items-center rounded-lg border border-default" role="group" aria-label="앞뒤 순서">
+                    <div className="touch-row flex items-center rounded-lg border border-default" role="group" aria-label="앞뒤 순서">
                       <button type="button" onClick={() => runMenu("front", propItems[0])} title="맨 앞으로" className="h-8 whitespace-nowrap rounded-l-lg px-2 text-xs font-medium text-secondary hover:bg-hover">
                         맨 앞으로
                       </button>
@@ -4515,7 +4550,9 @@ export default function Board({
                   </div>
                 ) : it.type === "style" && it.system ? (
                   <SystemFace
-                    item={it}
+                    item={colorAsk?.id === it.id && colorLive && colorAsk.i >= 0 ? { ...it, ...recolor(it, colorAsk.i, colorLive) } : it}
+                    locked={!edit}
+                    onColor={(i, rect) => askColor(it, i, rect)}
                     scale={scale}
                     active={isActive}
                     photos={stylePhotos}
@@ -4528,7 +4565,9 @@ export default function Board({
                   />
                 ) : it.type === "style" ? (
                   <StyleGuideFace
-                    item={it}
+                    item={colorAsk?.id === it.id && colorLive && colorAsk.i >= 0 ? { ...it, ...recolor(it, colorAsk.i, colorLive) } : it}
+                    locked={!edit}
+                    onColor={(i, rect) => askColor(it, i, rect)}
                     scale={scale}
                     active={isActive}
                     photos={stylePhotos}
@@ -4622,6 +4661,48 @@ export default function Board({
             onOpen={openTalk}
             onMove={(id, x, y) => putTalks(talksRef.current.map((t) => (t.id === id ? { id, remarks: t.remarks, doneAt: t.doneAt, ...pinAt(x, y, items) } : t)))}
           />
+        )}
+        {scale > 0 && colorAsk?.see && (
+          <SourceShow
+            key={colorAsk.key}
+            hex={colorAsk.see}
+            at={colorItem?.spots?.[colorAsk.see]?.at}
+            photos={colorPhotos}
+            canvas={canvasRef}
+            scale={scale}
+            z={99990}
+            onFound={(list) => showHint(list.length ? `${colorName(colorAsk.see!)} · ${photoName(list[0].photo)}${list.length > 1 ? ` 외 ${list.length - 1}장` : ""}에 있어요` : "보드 사진에는 없는 색이에요", list.length ? { label: "사진 보기", run: () => {
+              goRegion(list[0].photo.it);
+              setTimeout(() => setColorAsk({ ...colorAsk, key: colorAsk.key + 1 }), 450);
+            } } : undefined)}
+            onEnd={() => setColorAsk((c) => (c === colorAsk ? null : c))}
+          />
+        )}
+        {scale > 0 && colorAsk && !colorAsk.see && edit && colorItem && (
+          <ColorPick
+            key={colorAsk.key}
+            item={colorItem}
+            i={colorAsk.i}
+            rect={colorAsk.rect}
+            photos={colorPhotos}
+            nameOf={photoName}
+            canvas={canvasRef}
+            scale={scale}
+            z={100001}
+            onLive={setColorLive}
+            onChange={(patch) => commit(update(colorItem.id, patch as Patch))}
+            onGo={(b) => {
+              if (!colorBack.current) colorBack.current = viewRef.current;
+              fitBox(b, 0, 4);
+            }}
+            onClose={() => {
+              const v = colorBack.current;
+              colorBack.current = null;
+              setColorLive(null);
+              setColorAsk(null);
+              if (v) flyTo(v.zoom, v.ox, v.oy);
+            }}
+            />
         )}
         {marquee && (
           // ☑ 네모로 고르기 (D45)
@@ -4742,7 +4823,7 @@ export default function Board({
               type="button"
               aria-expanded={layersOpen}
               onClick={() => setLayersOpen((o) => !o)}
-              className={`flex h-7 items-center gap-1 rounded-full px-3 text-xs shadow ring-1 ring-subtle ${layersOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:bg-hover"}`}
+              className={`flex h-7 items-center gap-1 rounded-full px-3 pointer-coarse:h-11 text-xs shadow ring-1 ring-subtle ${layersOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:bg-hover"}`}
             >
               ▤ 레이어
               {items.some((s) => s.hidden) && <span className={layersOpen ? "text-secondary" : "text-tertiary"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
@@ -4752,7 +4833,7 @@ export default function Board({
         )}
         {fit > 0 && (
           <div
-            className="absolute right-2 top-2 flex items-center rounded-full bg-white text-xs text-secondary shadow ring-1 ring-subtle"
+            className="touch-row absolute right-2 top-2 flex items-center rounded-full bg-white text-xs text-secondary shadow ring-1 ring-subtle"
             style={{ zIndex: 100002 }}
             onPointerDown={(e) => e.stopPropagation()}
             role="group"
@@ -5036,7 +5117,7 @@ const ALIGN: [AlignKind, string, string][] = [
 /** 정렬 단추 6개 (여러 개 막대 · 하나 막대가 같이 써요) */
 function AlignButtons({ where, onAlign }: { where?: string; onAlign: (k: AlignKind) => void }) {
   return (
-    <div className="flex items-center rounded-lg border border-default p-0.5" role="group" aria-label={where ? `${where} 기준 정렬` : "정렬"}>
+    <div className="touch-row flex items-center rounded-lg border border-default p-0.5" role="group" aria-label={where ? `${where} 기준 정렬` : "정렬"}>
       {ALIGN.map(([k, label, d]) => (
         <button
           key={k}
