@@ -87,24 +87,25 @@ function useAutoPlay<T extends HTMLElement>(steps: [number, () => void][]) {
 const ramp = (a: number, b: number, set: (v: number) => void, n = 14, gap = 35): [number, () => void][] =>
   Array.from({ length: n }, (_, i) => [i ? gap : 0, () => set(Math.round(a + ((b - a) * (i + 1)) / n))]);
 
-/** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요 */
-export function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35) {
+/** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요.
+ *  low = 화면 아래쪽 몇 %는 아직 도착하지 않은 것으로 봐요 (작은 그림이 맨 아래에서 먼저 움직이고 끝나 버리지 않게) */
+export function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35, low = 0) {
   const own = useRef<T>(null);
   const ref = shared ?? own;
   const [drawn, setDrawn] = useState(true);
   useEffect(() => {
     const el = ref.current;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) setDrawn(false);
-        else if (e.intersectionRatio >= enter) setDrawn(true);
-      },
-      { threshold: [0, enter] },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref, enter]);
+    // 지우기는 화면에서 완전히 나갔을 때만, 그리기는 도착했을 때 (둘을 나눠야 보이는 채로 사라지지 않아요)
+    const out = new IntersectionObserver(([e]) => !e.isIntersecting && setDrawn(false));
+    const come = new IntersectionObserver(([e]) => e.isIntersecting && e.intersectionRatio >= enter && setDrawn(true), { threshold: enter, rootMargin: `0px 0px -${low}% 0px` });
+    out.observe(el);
+    come.observe(el);
+    return () => {
+      out.disconnect();
+      come.disconnect();
+    };
+  }, [ref, enter, low]);
   return [ref, drawn] as const;
 }
 
