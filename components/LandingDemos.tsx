@@ -18,7 +18,7 @@ const IMG = (f: string) => `/samples/moru/${f}.webp`;
 export function DemoHead({ n, tag, title, text, center }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean }) {
   return (
     <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : ""}`}>
-      <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-link">
+      <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
         <span aria-hidden className="h-1 w-6 rounded-full bg-yellow-500" />{/* 로고 노랑 (2026-12-27 시안 · D332의 연보라에서 되돌림, 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
         {n} · {tag}
       </p>

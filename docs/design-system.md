@@ -74,6 +74,7 @@
 | `--color-blue-500` | `#2F6FD4` | [파생] 키보드 초점. 흰 바탕과 남색 버튼 모두에서 보여요 |
 | `--color-blue-600` | `#2563C5` | 선택 테두리 |
 | `--color-blue-700` | `#245DB5` | 링크, 선택 글자 |
+| `--color-blue-800` | `#1E3A9E` | 짙은 파랑: 소개 화면 이름표 (2026-12-27 사용자 선택) |
 | `--color-gray-50` | `#F8F9FB` | 전체 바탕 |
 | `--color-gray-100` | `#F0F3F7` | 올렸을 때, 빈 칸 |
 | `--color-gray-200` | `#E8EBF0` | 장식용 구분선 |
@@ -129,7 +130,7 @@
 | `--text-color-readonly` | `color-gray-900` #20242C | 읽기 전용 값. 또렷하게 |
 | `--text-color-link` | `color-blue-700` #245DB5 | 링크 |
 | `--text-color-selected` | `color-blue-700` #245DB5 | 고른 것 |
-| `--text-color-brand` | `color-brand-700` #6841B7 | 브랜드 강조 문구. 짧은 말에만 |
+| `--text-color-brand` | `color-blue-800` #1E3A9E | 소개 화면 이름표처럼 짧은 강조 문구. 링크에는 쓰지 않아요 |
 | `--text-color-on-action` | `#FFFFFF` | 핵심 버튼 위 글자 |
 | `--text-color-error` | `color-state-urgent` #B51042 | 오류, 삭제 |
 | `--text-color-warning` | `color-state-hold` #805000 | 주의, 켜진 표시 |
@@ -253,9 +254,9 @@
 | 고른 영역의 설명 | `--text-color-secondary` | `--background-color-selected` | 6.41 : 1 | 4.5 : 1 |
 | 일정 기간 밖의 날짜 | `--text-color-secondary` | `--background-color-off-period` | 6.79 : 1 | 4.5 : 1 |
 | 일정 기간 밖의 다른 달 날짜 | `--text-color-tertiary` | `--background-color-off-period` | 4.72 : 1 | 4.5 : 1 |
-| 브랜드 강조 문구 | `--text-color-brand` | `--background-color-page` | 6.58 : 1 | 4.5 : 1 |
-| 브랜드 강조 문구 | `--text-color-brand` | `--background-color-info` | 6.49 : 1 | 4.5 : 1 |
-| 브랜드 강조 문구 | `--text-color-brand` | `--color-brand-50` | 6.14 : 1 | 4.5 : 1 |
+| 브랜드 강조 문구 | `--text-color-brand` | `--background-color-page` | 9.25 : 1 | 4.5 : 1 |
+| 브랜드 강조 문구 | `--text-color-brand` | `--background-color-info` | 9.12 : 1 | 4.5 : 1 |
+| 브랜드 강조 문구 | `--text-color-brand` | `--color-brand-50` | 8.64 : 1 | 4.5 : 1 |
 | 형광펜 위 제목 | `--text-color-primary` | `--color-yellow-500` | 11.24 : 1 | 4.5 : 1 |
 | 오류 글자 | `--text-color-error` | `--background-color-surface` | 6.74 : 1 | 4.5 : 1 |
 | 삭제 버튼 | `--text-color-error` | `--background-color-danger` | 5.79 : 1 | 4.5 : 1 |

@@ -6,7 +6,7 @@ paths: ["app/**", "components/**", "public/about/**", "stories/**", "scripts/*to
 - 실버(`#E8EBF0` · `#D8DCE5` · `#626B78`)는 비활성 전용이에요. 판 · 버튼 바탕 · 그라데이션 · 광택에 쓰지 않아요.
 - 값은 `app/tokens.css`에만 적어요. 다른 파일이나 문서에 HEX를 다시 적지 않아요. 고친 뒤 `npm run tokens` → `npm run check:tokens`.
 - 화면과 부품은 쓰임 이름을 써요: `text-primary/secondary/tertiary`, `bg-page/surface/muted/hover`, `bg-action`, `bg-selected`, `bg-info/warning/danger/success`, `border-subtle/default/control`. 원본 이름(`gray-200`)은 맞는 쓰임 이름이 없을 때만.
-- 남색(`bg-action` + `text-on-action`)은 핵심 버튼에만. 연보라(`brand`)는 제목 형광펜과 일정 기간 같은 작은 강조에만 쓰고 버튼에는 쓰지 않아요. 연보라 글자는 `text-brand`. 버튼 색을 바꿀 때는 `--color-navy-*`, 강조색은 `--color-brand-*`만 고쳐요.
+- 남색(`bg-action` + `text-on-action`)은 핵심 버튼에만. 연보라(`brand`)는 제목 형광펜과 일정 기간 같은 작은 강조에만 쓰고 버튼에는 쓰지 않아요. 소개 화면 이름표처럼 짧은 강조 글자는 짙은 파랑 `text-brand` (2026-12-27 사용자 선택, 링크에는 쓰지 않아요). 버튼 색을 바꿀 때는 `--color-navy-*`, 강조색은 `--color-brand-*`만 고쳐요.
 - 고른 것은 `bg-selected` + `text-selected` + 굵게. 고른 자료 · 칩은 파랑 테두리도. 바탕만으로는 알아보기 어려워요. 그 위 보조 글자는 `text-secondary`를 써요 (`text-tertiary`는 4.46 : 1).
 - 노랑은 주의와 표시에만. 연보라와 노랑은 글자색으로 쓰지 않고, 그 위에 흰 글자를 쓰지 않아요.
 - `border-subtle/default`는 장식용이에요. 입력칸과 체크 상자 경계는 `border-control`.

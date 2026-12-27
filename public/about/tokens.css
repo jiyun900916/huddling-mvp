@@ -17,6 +17,7 @@
   --color-blue-500: #2F6FD4;
   --color-blue-600: #2563C5;
   --color-blue-700: #245DB5;
+  --color-blue-800: #1E3A9E;
   --color-gray-50: #F8F9FB;
   --color-gray-100: #F0F3F7;
   --color-gray-200: #E8EBF0;
@@ -62,7 +63,7 @@
   --text-color-readonly: var(--color-gray-900);
   --text-color-link: var(--color-blue-700);
   --text-color-selected: var(--color-blue-700);
-  --text-color-brand: var(--color-brand-700);
+  --text-color-brand: var(--color-blue-800);
   --text-color-on-action: #FFFFFF;
   --text-color-error: var(--color-state-urgent);
   --text-color-warning: var(--color-state-hold);
