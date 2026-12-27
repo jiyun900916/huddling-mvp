@@ -130,9 +130,9 @@ export function LandingMore() {
             </ul>
             <p className="mt-4 text-body text-secondary">“어디 있더라?” 찾는 데만 10분</p>
           </div>
-          {/* 후만 강조 바탕 (연보라) + 흰 카드. 결과 문장도 크게 */}
-          <div className="flex flex-col rounded-3xl bg-brand-50 p-4 sm:p-8">
-            <span className="self-start rounded-full bg-brand-500 px-3 py-1 text-sm font-semibold text-primary">후 · 프로젝트 하나에</span>
+          {/* 후만 강조: 옅은 파랑 바탕 + 짙은 파랑 배지 + 흰 카드 (2026-12-27 사용자). 결과 문장도 크게 */}
+          <div className="flex flex-col rounded-3xl bg-blue-75 p-4 sm:p-8">
+            <span className="self-start rounded-full bg-blue-800 px-3 py-1 text-sm font-semibold text-on-action">후 · 프로젝트 하나에</span>
             <p className="mb-5 mt-3 text-h3 font-bold text-primary">흩어진 자료 27개가 종류별로 한눈에</p>
             <AfterCard />
           </div>

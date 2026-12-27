@@ -56,6 +56,8 @@ export const PAIRS = [
   ["브랜드 강조 문구", "text-color-brand", "background-color-page", 4.5],
   ["브랜드 강조 문구", "text-color-brand", "background-color-info", 4.5],
   ["브랜드 강조 문구", "text-color-brand", "color-brand-50", 4.5],
+  ["소개 \"후\" 배지", "text-color-on-action", "color-blue-800", 4.5],
+  ["소개 \"후\" 칸 제목", "text-color-primary", "color-blue-75", 4.5],
   ["형광펜 위 제목", "text-color-primary", "color-yellow-500", 4.5],
   ["오류 글자", "text-color-error", "background-color-surface", 4.5],
   ["삭제 버튼", "text-color-error", "background-color-danger", 4.5],

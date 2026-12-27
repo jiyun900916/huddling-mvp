@@ -68,13 +68,14 @@
 | `--color-yellow-500` | `#FFD84D` | 제목 형광펜, 주의 안내의 선, 보드에서 찾은 자리 |
 | `--color-yellow-700` | `#E8B91C` | [파생] 주의 안내의 선에 올렸을 때 |
 | `--color-blue-50` | `#F2F8FF` | 정보 안내 바탕 |
+| `--color-blue-75` | `#EAF0FF` | 옅은 파랑: 소개 화면 "후" 칸 바탕. 짙은 파랑 배지와 짝 |
 | `--color-blue-100` | `#DFEEFF` | 선택된 영역 |
 | `--color-blue-200` | `#C2DCFB` | [파생] 보드 선택의 옅은 선 |
 | `--color-blue-400` | `#7FB0EE` | [파생] 보드 안내선 |
 | `--color-blue-500` | `#2F6FD4` | [파생] 키보드 초점. 흰 바탕과 남색 버튼 모두에서 보여요 |
 | `--color-blue-600` | `#2563C5` | 선택 테두리 |
 | `--color-blue-700` | `#245DB5` | 링크, 선택 글자 |
-| `--color-blue-800` | `#1E3A9E` | 짙은 파랑: 소개 화면 이름표 (2026-12-27 사용자 선택) |
+| `--color-blue-800` | `#1E3A9E` | 짙은 파랑: 소개 화면 이름표 · "후" 배지 (2026-12-27 사용자 선택) |
 | `--color-gray-50` | `#F8F9FB` | 전체 바탕 |
 | `--color-gray-100` | `#F0F3F7` | 올렸을 때, 빈 칸 |
 | `--color-gray-200` | `#E8EBF0` | 장식용 구분선 |
@@ -257,6 +258,8 @@
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-page` | 9.25 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-info` | 9.12 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--color-brand-50` | 8.64 : 1 | 4.5 : 1 |
+| 소개 "후" 배지 | `--text-color-on-action` | `--color-blue-800` | 9.75 : 1 | 4.5 : 1 |
+| 소개 "후" 칸 제목 | `--text-color-primary` | `--color-blue-75` | 13.63 : 1 | 4.5 : 1 |
 | 형광펜 위 제목 | `--text-color-primary` | `--color-yellow-500` | 11.24 : 1 | 4.5 : 1 |
 | 오류 글자 | `--text-color-error` | `--background-color-surface` | 6.74 : 1 | 4.5 : 1 |
 | 삭제 버튼 | `--text-color-error` | `--background-color-danger` | 5.79 : 1 | 4.5 : 1 |
