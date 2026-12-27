@@ -42,14 +42,14 @@ const make = (box: string, line: number[], head: number[]) => {
   return {
     box,
     parts: [
-      { mid: mid(body), shape: brush(body, (t) => 2.2 + 1.5 * Math.sin(Math.PI * Math.min(1, t * 1.25 + 0.05)) ** 0.8 + 0.6 * t) },
+      { mid: mid(body), shape: brush(body, (t) => 3.2 + 2 * Math.sin(Math.PI * Math.min(1, t * 1.25 + 0.05)) ** 0.8 + 0.7 * t) },
       { mid: mid(tip), shape: "" },
     ],
   };
 };
 const SHAPE = {
-  right: make("0 0 170 96", [5, 36, 24, 62, 62, 78, 86, 56, 102, 40, 90, 17, 74, 27, 58, 38, 74, 71, 106, 72, 130, 72, 150, 62, 162, 49], [146, 49.5, 152, 49, 158, 48.6, 163, 48, 162.6, 53, 162, 58, 161, 64]),
-  down: make("0 0 120 84", [4, 16, 26, 8, 52, 10, 62, 26, 70, 40, 56, 52, 46, 43, 36, 33, 54, 18, 76, 26, 96, 33, 104, 50, 103, 76], [92, 66, 96, 70, 99, 74, 103, 78, 106, 74, 109, 70, 113, 66]),
+  right: make("0 0 170 96", [5, 36, 24, 62, 62, 78, 86, 56, 102, 40, 90, 17, 74, 27, 58, 38, 74, 71, 106, 72, 130, 72, 150, 62, 162, 49], [143, 49.5, 150, 49, 157, 48.6, 163, 48, 162.6, 54, 162, 60, 161, 67]),
+  down: make("0 0 120 84", [4, 16, 26, 8, 52, 10, 62, 26, 70, 40, 56, 52, 46, 43, 36, 33, 54, 18, 76, 26, 96, 33, 104, 50, 103, 76], [90, 64, 95, 69, 99, 74, 103, 78, 106, 74, 110, 69, 115, 64]),
 };
 
 export default function PencilArrow({ to, className = "" }: { to: keyof typeof SHAPE; className?: string }) {
@@ -63,9 +63,9 @@ export default function PencilArrow({ to, className = "" }: { to: keyof typeof S
           <g key={k} mask={`url(#${id}-${k})`}>
             {/* 넓은 선이 지나간 곳만 보여서, 긋는 것처럼 나타나요. 길이를 1로 보고 밀어 두었다가 당겨요 */}
             <mask id={`${id}-${k}`} maskUnits="userSpaceOnUse" x="-10" y="-10" width="200" height="120">
-              <path d={mid} pathLength={1} stroke="#fff" strokeWidth="9" strokeDasharray="1.2 1.2" strokeDashoffset={on ? 0 : 1.2} style={{ transition: on ? `stroke-dashoffset ${k ? 280 : 1000}ms cubic-bezier(.45,.05,.4,1) ${k ? 1200 : 250}ms` : "none" }} />
+              <path d={mid} pathLength={1} stroke="#fff" strokeWidth="12" strokeDasharray="1.2 1.2" strokeDashoffset={on ? 0 : 1.2} style={{ transition: on ? `stroke-dashoffset ${k ? 280 : 1000}ms cubic-bezier(.45,.05,.4,1) ${k ? 1200 : 250}ms` : "none" }} />
             </mask>
-            {shape ? <path d={shape} fill="currentColor" /> : <path d={mid} stroke="currentColor" strokeWidth="3.4" />}
+            {shape ? <path d={shape} fill="currentColor" /> : <path d={mid} stroke="currentColor" strokeWidth="4.9" />}
           </g>
         ))}
       </svg>
