@@ -44,7 +44,7 @@ function Peek({ backup }: { backup: BackupFile }) {
     };
   }, [backup]);
   return (
-    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl border border-neutral-200 bg-white px-3 py-3">
+    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl border border-default bg-white px-3 py-3">
       {backup.drawers.map((d) => {
         const ps = backup.picks.filter((p) => p.drawerIds.includes(d.id));
         const shots = ps.filter((p) => urls.has(p.id)).slice(0, 4);
@@ -53,7 +53,7 @@ function Peek({ backup }: { backup: BackupFile }) {
             <span className="flex items-center gap-2">
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
               <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-              <span className="shrink-0 text-xs text-neutral-500">자료 {ps.length}개</span>
+              <span className="shrink-0 text-xs text-tertiary">자료 {ps.length}개</span>
             </span>
             {shots.length > 0 && (
               <span className="flex gap-1.5 pl-4.5">
@@ -61,7 +61,7 @@ function Peek({ backup }: { backup: BackupFile }) {
                   // eslint-disable-next-line @next/next/no-img-element -- 파일 속 미리보기 (blob)
                   <img key={p.id} src={urls.get(p.id)} alt="" className="h-11 w-11 rounded-md object-cover ring-1 ring-black/5" />
                 ))}
-                {ps.length > shots.length && <span className="grid h-11 w-11 place-items-center rounded-md bg-white text-xs text-neutral-500 ring-1 ring-black/5">+{ps.length - shots.length}</span>}
+                {ps.length > shots.length && <span className="grid h-11 w-11 place-items-center rounded-md bg-white text-xs text-tertiary ring-1 ring-black/5">+{ps.length - shots.length}</span>}
               </span>
             )}
           </li>
@@ -136,8 +136,8 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
     }
   };
 
-  const strong = "w-full rounded-lg bg-ink py-2.5 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-50";
-  const way = "flex w-full flex-col gap-0.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-left hover:border-neutral-500 disabled:opacity-50";
+  const strong = "w-full rounded-lg bg-action py-2.5 text-sm font-medium text-on-action hover:bg-action-hover";
+  const way = "flex w-full flex-col gap-0.5 rounded-xl border border-default px-3 py-2.5 text-left hover:border-control";
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={close}>
@@ -146,18 +146,18 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         aria-modal="true"
         aria-label="백업 불러오기"
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm text-neutral-800 shadow-xl sm:rounded-2xl"
+        className="flex max-h-[85vh] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-t-sheet bg-white p-5 text-sm text-primary shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold"><Icon name="inbox" /> {backup?.partial ? "프로젝트 백업 불러오기" : "백업 불러오기"}</h2>
-          <button type="button" aria-label="닫기" onClick={close} disabled={!!busy} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 disabled:opacity-40">
+          <h2 className="text-title"><Icon name="inbox" /> {backup?.partial ? "프로젝트 백업 불러오기" : "백업 불러오기"}</h2>
+          <button type="button" aria-label="닫기" onClick={close} disabled={!!busy} aria-busy={!!busy} className="grid h-8 w-8 place-items-center rounded-full text-tertiary hover:bg-hover">
             ✕
           </button>
         </div>
 
         {result ? (
           <>
-            <p role="status" className="rounded-xl border border-neutral-200 bg-white px-4 py-3 leading-relaxed">
+            <p role="status" className="rounded-xl border border-default bg-white px-4 py-3 leading-relaxed">
               <Icon name="ok" /> {result}
             </p>
             <button ref={main} type="button" onClick={close} className={strong}>
@@ -169,13 +169,13 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
             <p className="leading-relaxed">
               지금 있는 <b>자료 {sure}개를 지우고</b> 이 백업으로 모두 바꿔요.
               <br />
-              <span className="text-neutral-500">바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받아요.</span>
+              <span className="text-tertiary">바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받아요.</span>
             </p>
             <div className="flex gap-2">
-              <button type="button" disabled={!!busy} onClick={() => setSure(null)} className="flex-1 rounded-lg py-2.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-50">
+              <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => setSure(null)} className="flex-1 rounded-lg py-2.5 text-secondary hover:bg-hover">
                 그만두기
               </button>
-              <button type="button" disabled={!!busy} onClick={() => void run("replace")} className="flex-1 rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-50">
+              <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void run("replace")} className="flex-1 rounded-lg bg-danger py-2.5 font-medium text-error hover:bg-state-urgent-bg/70">
                 {busy ? "잠깐만요…" : "모두 바꾸기"}
               </button>
             </div>
@@ -183,7 +183,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
         ) : backup?.partial ? (
           <>
             <Peek backup={backup} />
-            <p className="-mt-2 text-xs text-neutral-500">{whenText(backup.at)}에 내려받음</p>
+            <p className="-mt-2 text-xs text-tertiary">{whenText(backup.at)}에 내려받음</p>
             {twins.length ? (
               <>
                 <p className="leading-relaxed">
@@ -191,18 +191,18 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
                   {twins.length > 1 && ` 외 ${twins.length - 1}개`} 프로젝트가 이미 있어요. 어떻게 열까요?
                 </p>
                 <div className="flex flex-col gap-2">
-                  <button ref={main} type="button" disabled={!!busy} onClick={() => void run("copy")} className={way}>
+                  <button ref={main} type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void run("copy")} className={way}>
                     <span className="font-medium">{busy || "복사본 만들기"}</span>
-                    <span className="text-xs text-neutral-500">기존 프로젝트를 유지하고 별도로 추가해요</span>
+                    <span className="text-xs text-tertiary">기존 프로젝트를 유지하고 별도로 추가해요</span>
                   </button>
-                  <button type="button" disabled={!!busy} onClick={() => void run("merge")} className={way}>
+                  <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void run("merge")} className={way}>
                     <span className="font-medium">기존 프로젝트와 합치기</span>
-                    <span className="text-xs text-neutral-500">기존 프로젝트에 백업 자료를 함께 정리해요 · 겹치는 건 최근 것만</span>
+                    <span className="text-xs text-tertiary">기존 프로젝트에 백업 자료를 함께 정리해요 · 겹치는 건 최근 것만</span>
                   </button>
                 </div>
               </>
             ) : (
-              <button ref={main} type="button" disabled={!!busy || !backup.drawers.length} onClick={() => void run("merge")} className={strong}>
+              <button ref={main} type="button" disabled={!!busy || !backup.drawers.length} title={!backup.drawers.length ? "파일에 프로젝트가 없어요" : undefined} aria-busy={!!busy} onClick={() => void run("merge")} className={strong}>
                 {busy || "열기"}
               </button>
             )}
@@ -213,68 +213,68 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
               <p className="font-medium">
                 자료 {backup.picks.length}개 · 프로젝트 {backup.drawers.length}개 · 보드 {backup.boards.length}개
               </p>
-              <p className="mt-0.5 text-xs text-neutral-500">{whenText(backup.at)}에 만든 백업</p>
+              <p className="mt-0.5 text-xs text-tertiary">{whenText(backup.at)}에 만든 백업</p>
             </div>
             <Peek backup={backup} />
             {plan && (
-              <p className="text-xs leading-relaxed text-neutral-600">
+              <p className="text-xs leading-relaxed text-secondary">
                 {plan.added + plan.revived ? (
                   <>
-                    불러오면 <b className="font-medium text-neutral-900">새 자료 {plan.added + plan.revived}개</b>가 들어와요
+                    불러오면 <b className="font-medium text-primary">새 자료 {plan.added + plan.revived}개</b>가 들어와요
                   </>
                 ) : (
                   "새로 들어오는 자료는 없어요"
                 )}
-                {plan.known > 0 && <> · <b className="font-medium text-neutral-900">{plan.known}개</b>는 지금도 있는 자료예요</>}
+                {plan.known > 0 && <> · <b className="font-medium text-primary">{plan.known}개</b>는 지금도 있는 자료예요</>}
                 {plan.sameDrawers.length > 0 && <> · 같은 이름 프로젝트 {plan.sameDrawers.length}개</>}
               </p>
             )}
             {plan && (plan.known > 0 || plan.sameDrawers.length > 0) && (
               <fieldset className="flex flex-col gap-1.5">
-                <legend className="mb-1 text-xs font-medium text-neutral-700">겹치는 자료는 어떻게 할까요?</legend>
+                <legend className="mb-1 text-xs font-medium text-secondary">겹치는 자료는 어떻게 할까요?</legend>
                 {(
                   [
                     ["merge", "기존 프로젝트와 합치기", "기존 프로젝트에 백업 자료를 함께 정리해요 · 겹치는 건 최근 것만"],
                     ["copy", "복사본 만들기", "기존 프로젝트를 유지하고 별도로 추가해요"],
                   ] as const
                 ).map(([k, t, sub]) => (
-                  <label key={k} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${dup === k ? "border-neutral-900" : "border-neutral-200 hover:border-neutral-400"}`}>
-                    <input type="radio" name="dup" checked={dup === k} onChange={() => setDup(k)} className="mt-1 accent-neutral-900" />
+                  <label key={k} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${dup === k ? "border-strong" : "border-default hover:border-control"}`}>
+                    <input type="radio" name="dup" checked={dup === k} onChange={() => setDup(k)} className="mt-1 accent-selected" />
                     <span className="flex flex-col gap-0.5">
                       <span className="font-medium">{t}</span>
-                      <span className="text-xs text-neutral-500">{sub}</span>
+                      <span className="text-xs text-tertiary">{sub}</span>
                     </span>
                   </label>
                 ))}
               </fieldset>
             )}
             <div className="flex flex-col gap-1.5">
-              <button ref={main} type="button" disabled={!!busy} onClick={() => void run(dup)} className={strong}>
+              <button ref={main} type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void run(dup)} className={strong}>
                 {busy || (dup === "copy" ? "복사본 만들기" : "불러오기")}
               </button>
-              {!(plan && (plan.known > 0 || plan.sameDrawers.length > 0)) && <p className="text-center text-xs text-neutral-500">지금 자료는 그대로 · 백업에만 있는 것을 더해요</p>}
+              {!(plan && (plan.known > 0 || plan.sameDrawers.length > 0)) && <p className="text-center text-xs text-tertiary">지금 자료는 그대로 · 백업에만 있는 것을 더해요</p>}
             </div>
-            <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="self-center rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100">
+            <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="self-center rounded-lg px-2 py-1 text-xs text-tertiary hover:bg-hover">
               다른 방법 {more ? "▴" : "▾"}
             </button>
             {more && (
               <div className="flex flex-col gap-2">
-                <button type="button" disabled={!!busy} onClick={() => void run("aside")} className={way}>
+                <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void run("aside")} className={way}>
                   <span className="font-medium">따로 추가</span>
-                  <span className="text-xs text-neutral-500">새 프로젝트에 자료만 넣어요 · 보드와 일정은 빼고</span>
+                  <span className="text-xs text-tertiary">새 프로젝트에 자료만 넣어요 · 보드와 일정은 빼고</span>
                 </button>
-                <button type="button" disabled={!!busy} onClick={() => void countPicks().then(setSure)} className={way}>
-                  <span className="font-medium text-red-600">전부 바꾸기</span>
-                  <span className="text-xs text-neutral-500">지금 자료를 지우고 백업한 때로 돌아가요</span>
+                <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void countPicks().then(setSure)} className={way}>
+                  <span className="font-medium text-error">전부 바꾸기</span>
+                  <span className="text-xs text-tertiary">지금 자료를 지우고 백업한 때로 돌아가요</span>
                 </button>
               </div>
             )}
           </>
         ) : (
-          !error && <p className="py-4 text-center text-neutral-500">파일을 읽는 중…</p>
+          !error && <p className="py-4 text-center text-tertiary">파일을 읽는 중…</p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 leading-relaxed text-red-700">
+          <p role="alert" className="rounded-xl bg-danger px-4 py-3 leading-relaxed text-error">
             {error}
           </p>
         )}

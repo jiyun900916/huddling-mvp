@@ -39,7 +39,7 @@ export default function SaveToast({
       onPointerEnter={(e) => e.pointerType === "mouse" && matchMedia("(hover: hover)").matches && setHover(true)}
       onPointerLeave={() => setHover(false)}
       data-toast
-      data-lift className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-lg"
+      data-lift className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl bg-inverse px-4 py-3 text-sm text-white shadow-lg"
     >
       <span className="min-w-0 truncate">
         <b className="font-semibold">{notice.drawerName}</b>에 담았어요

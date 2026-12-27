@@ -118,7 +118,7 @@ export function TalkPins({
             aria-label={`${first.who}의 말풍선: ${first.text.slice(0, 40)}${t.doneAt ? " (해결)" : ""}`}
             title={on ? undefined : `${first.who}: ${first.text.slice(0, 80)}`}
             aria-expanded={on}
-            className={`${shape} touch-none ${on ? "ring-2 ring-sky-500" : "ring-1 ring-neutral-200 hover:ring-neutral-400"} ${t.doneAt && !on ? "opacity-60" : ""} ${still ? "pointer-events-none" : "cursor-pointer"}`}
+            className={`${shape} touch-none ${on ? "ring-2 ring-blue-600" : "ring-1 ring-subtle hover:ring-control"} ${t.doneAt && !on ? "opacity-60" : ""} ${still ? "pointer-events-none" : "cursor-pointer"}`}
             style={{ zIndex: on ? 100002 : 100001, left: p.x * scale, top: p.y * scale }}
             onPointerDown={(e) => {
               e.stopPropagation();
@@ -154,13 +154,13 @@ export function TalkPins({
               if (!grab.current?.moved) onOpen(t);
             }}
           >
-            {t.doneAt ? <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs text-white">✓</span> : <Face who={first.who} />}
-            {t.remarks.length > 1 && <span className="pr-1 text-xs font-medium tabular-nums text-neutral-600">{t.remarks.length}</span>}
+            {t.doneAt ? <span className="flex h-6 w-6 items-center justify-center rounded-full bg-state-done text-xs text-white">✓</span> : <Face who={first.who} />}
+            {t.remarks.length > 1 && <span className="pr-1 text-xs font-medium tabular-nums text-secondary">{t.remarks.length}</span>}
           </button>
         );
       })}
       {draft && (
-        <span data-talk className={`${shape} pointer-events-none ring-2 ring-sky-500`} style={{ zIndex: 100002, left: draft.x * scale, top: draft.y * scale }} aria-hidden>
+        <span data-talk className={`${shape} pointer-events-none ring-2 ring-blue-600`} style={{ zIndex: 100002, left: draft.x * scale, top: draft.y * scale }} aria-hidden>
           <Face who={who} />
         </span>
       )}
@@ -244,7 +244,7 @@ export function TalkCard({
       data-talk
       role="dialog"
       aria-label={talk ? "말풍선" : "새 말풍선"}
-      className={`${phone ? "fixed inset-x-2 top-2 max-h-[50dvh]" : "absolute"} flex touch-pan-y cursor-default flex-col overflow-hidden rounded-2xl bg-white text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200`}
+      className={`${phone ? "fixed inset-x-2 top-2 max-h-[50dvh]" : "absolute"} flex touch-pan-y cursor-default flex-col overflow-hidden rounded-2xl bg-white text-sm text-primary shadow-xl ring-1 ring-subtle`}
       style={phone ? { zIndex: 50 } : { zIndex: 100003, left, width: W, ...place }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -256,37 +256,37 @@ export function TalkCard({
     >
       {talk && (
         <>
-          <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 py-1.5 pl-3 pr-1.5">
-            <span className="text-xs text-neutral-500">{talk.doneAt ? "✓ 해결한 의견" : `의견 ${count}개`}</span>
+          <div className="flex shrink-0 items-center justify-between border-b border-subtle py-1.5 pl-3 pr-1.5">
+            <span className="text-xs text-tertiary">{talk.doneAt ? "✓ 해결한 의견" : `의견 ${count}개`}</span>
             <span className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={onDone}
-                className={`h-7 rounded-full px-2.5 text-xs font-medium ${talk.doneAt ? "text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-100" : "bg-emerald-700 text-white hover:bg-emerald-800"}`}
+                className={`h-7 rounded-full px-2.5 text-xs font-medium ${talk.doneAt ? "text-secondary ring-1 ring-subtle hover:bg-hover" : "bg-state-done text-white hover:bg-state-done"}`}
               >
                 {talk.doneAt ? "다시 열기" : "✓ 해결"}
               </button>
-              <button type="button" aria-label="닫기" onClick={onClose} className="h-7 w-7 rounded-full text-neutral-500 hover:bg-neutral-100">
+              <button type="button" aria-label="닫기" onClick={onClose} className="h-7 w-7 rounded-full text-tertiary hover:bg-hover">
                 ✕
               </button>
             </span>
           </div>
           <div ref={listRef} data-talk-list className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
             {talk.remarks.map((r, i) => (
-              <div key={r.id} className={`flex gap-2 rounded-lg ${talking.editing === r.id ? "bg-sky-50 ring-4 ring-sky-50" : ""}`}>
+              <div key={r.id} className={`flex gap-2 rounded-lg ${talking.editing === r.id ? "bg-info ring-4 ring-blue-50" : ""}`}>
                 <Face who={r.who} />
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-neutral-500">
-                    <b className="font-semibold text-neutral-900">{r.who}</b>
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-tertiary">
+                    <b className="font-semibold text-primary">{r.who}</b>
                     {ago(r.at, now)}
                     {r.edited && " · 고침"}
                   </p>
                   <p className="whitespace-pre-wrap break-words leading-snug">{r.text}</p>
-                  <p className="mt-0.5 flex gap-2 text-xs text-neutral-500">
-                    <button type="button" onClick={() => onEdit(r)} className="py-0.5 hover:text-neutral-900 hover:underline">
+                  <p className="mt-0.5 flex gap-2 text-xs text-tertiary">
+                    <button type="button" onClick={() => onEdit(r)} className="py-0.5 hover:text-primary hover:underline">
                       수정
                     </button>
-                    <button type="button" onClick={() => onDelete(r)} title={i === 0 ? "말풍선을 통째로 삭제해요" : undefined} className="py-0.5 hover:text-neutral-900 hover:underline">
+                    <button type="button" onClick={() => onDelete(r)} title={i === 0 ? "말풍선을 통째로 삭제해요" : undefined} className="py-0.5 hover:text-primary hover:underline">
                       {i === 0 && count > 1 ? "모두 삭제" : "삭제"}
                     </button>
                   </p>
@@ -296,11 +296,11 @@ export function TalkCard({
           </div>
         </>
       )}
-      <div className="flex shrink-0 flex-col gap-1.5 border-t border-neutral-100 p-2 first:border-t-0">
+      <div className="flex shrink-0 flex-col gap-1.5 border-t border-subtle p-2 first:border-t-0">
         {talking.editing ? (
-          <p className="flex items-center justify-between pl-1 text-xs text-sky-700">
+          <p className="flex items-center justify-between pl-1 text-xs text-blue-700">
             고치는 중
-            <button type="button" onClick={() => onEdit(null)} className="rounded px-1.5 py-0.5 text-neutral-500 hover:bg-neutral-100">
+            <button type="button" onClick={() => onEdit(null)} className="rounded px-1.5 py-0.5 text-tertiary hover:bg-hover">
               취소
             </button>
           </p>
@@ -325,7 +325,7 @@ export function TalkCard({
                     areaRef.current?.focus();
                   }
                 }}
-                className="h-7 min-w-0 flex-1 rounded-md bg-neutral-100 px-2 text-xs outline-none focus:ring-1 focus:ring-sky-500"
+                className="h-7 min-w-0 flex-1 rounded-md bg-surface ring-1 ring-inset ring-control px-2 text-xs outline-none focus:ring-1 focus:ring-blue-600"
               />
             ) : (
               <select
@@ -341,7 +341,7 @@ export function TalkCard({
                     areaRef.current?.focus();
                   }
                 }}
-                className="h-7 min-w-0 max-w-full truncate rounded-md bg-transparent pr-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+                className="h-7 min-w-0 max-w-full truncate rounded-md bg-transparent pr-1 text-xs font-medium text-secondary hover:bg-hover"
               >
                 {[...new Set([ME, ...names, who])].map((n) => (
                   <option key={n} value={n}>
@@ -369,20 +369,20 @@ export function TalkCard({
               e.preventDefault();
               onSend();
             }}
-            className="min-h-9 min-w-0 flex-1 resize-none rounded-xl bg-neutral-100 px-3 py-2 leading-snug outline-none focus:ring-1 focus:ring-sky-500 max-sm:text-base"
+            className="min-h-9 min-w-0 flex-1 resize-none rounded-xl bg-surface ring-1 ring-inset ring-control px-3 py-2 leading-snug outline-none focus:ring-1 focus:ring-blue-600 max-sm:text-base"
           />
           <button
             type="button"
             aria-label={talking.editing ? "고친 글 저장" : "남기기"}
-            title={talking.editing ? "저장 (Enter)" : "남기기 (Enter)"}
+            title={!talking.text.trim() ? "내용을 적으면 남길 수 있어요" : talking.editing ? "저장 (Enter)" : "남기기 (Enter)"}
             disabled={!talking.text.trim()}
             onClick={onSend}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-600 text-white hover:bg-sky-700 disabled:bg-neutral-200"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700"
           >
             ↑
           </button>
         </div>
-        {talking.text.length >= REMARK_MAX && <p className="pl-1 text-xs text-neutral-500">{REMARK_MAX}자까지 쓸 수 있어요</p>}
+        {talking.text.length >= REMARK_MAX && <p className="pl-1 text-xs text-tertiary">{REMARK_MAX}자까지 쓸 수 있어요</p>}
       </div>
     </div>
   );
@@ -407,7 +407,7 @@ export function TalkBar({
   const list = [...(show === "open" ? left : show === "all" ? talks : [])].reverse(); // 새 의견부터
   return (
     <div className="flex w-72 max-w-full flex-col gap-1.5">
-      <div className="flex rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="보여 줄 말풍선">
+      <div className="flex rounded-lg bg-muted p-0.5" role="group" aria-label="보여 줄 말풍선">
         {(
           [
             ["open", `남은 것 ${left.length}`],
@@ -421,7 +421,7 @@ export function TalkBar({
             tabIndex={tabIndex}
             aria-pressed={show === s}
             onClick={() => onShow(s)}
-            className={`h-7 flex-1 whitespace-nowrap rounded-md text-xs ${show === s ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+            className={`h-7 flex-1 whitespace-nowrap rounded-md text-xs ${show === s ? "bg-white font-semibold text-primary shadow-sm" : "text-secondary"}`}
           >
             {label}
           </button>
@@ -431,16 +431,16 @@ export function TalkBar({
         <div className="flex max-h-40 flex-col overflow-y-auto" role="list" aria-label="말풍선 목록">
           {list.map((t) => (
             <div key={t.id} role="listitem">
-              <button type="button" tabIndex={tabIndex} onClick={() => onGo(t)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-neutral-100">
+              <button type="button" tabIndex={tabIndex} onClick={() => onGo(t)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-hover">
                 <Face who={t.remarks[0].who} small />
-                <span className={`min-w-0 flex-1 truncate text-xs ${t.doneAt ? "text-neutral-500 line-through" : "text-neutral-800"}`}>{t.remarks[0].text}</span>
-                {t.remarks.length > 1 && <span className="shrink-0 text-xs tabular-nums text-neutral-500">답글 {t.remarks.length - 1}</span>}
+                <span className={`min-w-0 flex-1 truncate text-xs ${t.doneAt ? "text-tertiary line-through" : "text-primary"}`}>{t.remarks[0].text}</span>
+                {t.remarks.length > 1 && <span className="shrink-0 text-xs tabular-nums text-tertiary">답글 {t.remarks.length - 1}</span>}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <p className="px-1.5 py-1 text-xs text-neutral-500">{show === "none" ? "말풍선을 숨겼어요" : "보드를 누르면 그 자리에 의견을 남겨요"}</p>
+        <p className="px-1.5 py-1 text-xs text-tertiary">{show === "none" ? "말풍선을 숨겼어요" : "보드를 누르면 그 자리에 의견을 남겨요"}</p>
       )}
     </div>
   );

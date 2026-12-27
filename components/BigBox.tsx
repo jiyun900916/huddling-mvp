@@ -35,10 +35,10 @@ export default function BigBox({
   const where = scopeName(scope, drawers) ?? "전체";
 
   return (
-    <div data-bigbox className="flex h-14 w-full max-w-2xl items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 shadow-sm transition focus-within:border-neutral-900 focus-within:shadow-md">
+    <div data-bigbox className="flex h-14 w-full max-w-2xl items-center gap-1 rounded-full border border-control bg-white px-2 shadow-sm transition focus-within:border-strong focus-within:shadow-md">
       {drawers.length > 0 && (
         <>
-          <label className="relative flex h-10 max-w-[40%] shrink-0 items-center gap-1.5 overflow-hidden rounded-full pl-3 pr-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-900">
+          <label className="relative flex h-10 max-w-[40%] shrink-0 items-center gap-1.5 overflow-hidden rounded-full pl-3 pr-2.5 text-sm font-medium text-secondary hover:bg-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-strong">
             <span aria-hidden className="truncate">
               {where}
             </span>
@@ -47,7 +47,7 @@ export default function BigBox({
               aria-label="찾을 곳"
               value={scope}
               onChange={(e) => onScope(e.target.value)}
-              className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base text-neutral-900 opacity-0"
+              className="roomy-select absolute inset-0 h-full w-full cursor-pointer appearance-none text-base text-primary opacity-0"
             >
               <option value="all">전체</option>
               {/* 상태별로 보기는 프로젝트 목록의 상태 필터가 맡아요 (사용자) */}
@@ -58,7 +58,7 @@ export default function BigBox({
               ))}
             </select>
           </label>
-          <span aria-hidden className="h-6 w-px shrink-0 bg-neutral-200" />
+          <span aria-hidden className="h-6 w-px shrink-0 bg-gray-200" />
         </>
       )}
       <input
@@ -93,7 +93,7 @@ export default function BigBox({
         }}
         aria-label={`${where}에서 찾기`}
         placeholder={`${where}에서 찾기`}
-        className="min-w-0 flex-1 text-ellipsis bg-transparent px-3 text-base outline-none placeholder:text-neutral-400"
+        className="min-w-0 flex-1 text-ellipsis bg-transparent px-3 text-base outline-none placeholder:text-tertiary"
       />
       {query && (
         <button
@@ -105,7 +105,7 @@ export default function BigBox({
             else onQuery("");
             inputRef.current?.focus();
           }}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface ring-1 ring-inset ring-default text-sm text-secondary hover:bg-hover hover:text-primary"
         >
           <Icon name="close" />
         </button>
@@ -118,7 +118,7 @@ export default function BigBox({
           if (query.trim()) onDig(query);
           inputRef.current?.focus();
         }}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-neutral-700 hover:bg-neutral-100"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-secondary hover:bg-hover"
       >
         <Icon name="search" />
       </button>

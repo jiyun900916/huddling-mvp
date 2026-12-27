@@ -20,6 +20,9 @@
 # production
 /build
 
+# 스토리북 결과물
+/storybook-static
+
 # misc
 .DS_Store
 *.pem

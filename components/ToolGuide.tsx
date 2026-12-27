@@ -52,39 +52,39 @@ export default function ToolGuide({ edit, onClose }: { edit: boolean; onClose: (
       role="dialog"
       aria-labelledby="tool-guide-title"
       data-tool-guide
-      className="fixed right-4 top-20 bottom-24 z-40 flex w-80 flex-col rounded-2xl bg-white shadow-xl ring-1 ring-neutral-200 max-sm:inset-x-2 max-sm:top-auto max-sm:bottom-2 max-sm:max-h-[62vh] max-sm:w-auto"
+      className="fixed right-4 top-20 bottom-24 z-40 flex w-80 flex-col rounded-2xl bg-white shadow-xl ring-1 ring-subtle max-sm:inset-x-2 max-sm:top-auto max-sm:bottom-2 max-sm:max-h-[62vh] max-sm:w-auto"
     >
       <header className="flex items-center gap-2 px-4 pt-3">
         <h2 id="tool-guide-title" className="text-base font-semibold">
           도구 안내
         </h2>
-        {!edit && <span className="text-xs text-neutral-500">편집하기를 누르면 다 나와요</span>}
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="도구 안내 닫기" className="-mr-2 ml-auto grid h-11 w-11 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-ink">
+        {!edit && <span className="text-xs text-tertiary">편집하기를 누르면 다 나와요</span>}
+        <button ref={closeRef} type="button" onClick={onClose} aria-label="도구 안내 닫기" className="-mr-2 ml-auto grid h-11 w-11 place-items-center rounded-lg text-tertiary hover:bg-hover hover:text-link">
           <Icon name="close" />
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
         {ROWS.map(([group, tools]) => (
           <div key={group} className="mt-3 first:mt-1">
-            <h3 className="text-xs font-semibold text-neutral-500">{group}</h3>
+            <h3 className="text-xs font-semibold text-tertiary">{group}</h3>
             <ul className="mt-1">
               {tools.map((t) => {
                 const { name, key, desc } = parse(t);
                 return (
                   <li key={t} className="flex items-start gap-3 py-1.5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-700">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-secondary">
                       <ToolGlyph name={t} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-sm font-medium text-ink">
+                      <span className="flex items-center gap-1.5 text-sm font-medium text-link">
                         {name}
                         {key && (
-                          <kbd aria-label={`단축키 ${key}`} className="rounded bg-neutral-100 px-1.5 text-[11px] font-normal text-neutral-500 [@media(hover:none)]:hidden">
+                          <kbd aria-label={`단축키 ${key}`} className="rounded bg-muted px-1.5 text-xs font-normal text-tertiary [@media(hover:none)]:hidden">
                             {key}
                           </kbd>
                         )}
                       </span>
-                      {desc && <span className="block text-xs leading-snug text-neutral-600">{desc}</span>}
+                      {desc && <span className="block text-xs leading-snug text-secondary">{desc}</span>}
                     </span>
                   </li>
                 );
@@ -93,7 +93,7 @@ export default function ToolGuide({ edit, onClose }: { edit: boolean; onClose: (
           </div>
         ))}
         <div className="mt-3">
-          <h3 className="text-xs font-semibold text-neutral-500">늘 있는 단추</h3>
+          <h3 className="text-xs font-semibold text-tertiary">늘 있는 단추</h3>
           <ul className="mt-1">
             {(
               [
@@ -103,27 +103,27 @@ export default function ToolGuide({ edit, onClose }: { edit: boolean; onClose: (
               ] as const
             ).map(([g, name, key]) => (
               <li key={g} className="flex items-center gap-3 py-1.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-700">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-secondary">
                   <ToolGlyph name={g} />
                 </span>
-                <span className="text-sm font-medium text-ink">{name}</span>
-                <kbd className="rounded bg-neutral-100 px-1.5 text-[11px] text-neutral-500 [@media(hover:none)]:hidden">{key}</kbd>
+                <span className="text-sm font-medium text-link">{name}</span>
+                <kbd className="rounded bg-muted px-1.5 text-xs text-tertiary [@media(hover:none)]:hidden">{key}</kbd>
               </li>
             ))}
           </ul>
         </div>
       </div>
-      <footer className="border-t border-neutral-100 px-2 py-1">
+      <footer className="border-t border-subtle px-2 py-1">
         <button
           type="button"
           onClick={() => {
             onClose();
             window.dispatchEvent(new Event(VIDEO_EVENT));
           }}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-sm text-neutral-700 hover:bg-neutral-100"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-sm text-secondary hover:bg-hover"
         >
           <Icon name="film" /> 활용 영상 보기
-          <span aria-hidden className="ml-auto text-neutral-400">
+          <span aria-hidden className="ml-auto text-faint">
             ›
           </span>
         </button>

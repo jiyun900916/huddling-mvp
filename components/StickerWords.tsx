@@ -72,20 +72,20 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
         ref={rootRef}
         role="dialog"
         aria-label="스티커 글 수정"
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[60dvh] flex-col gap-2 rounded-t-2xl bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[60dvh] flex-col gap-2 rounded-t-sheet bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
         onBlur={left}
       >
         <div className="flex shrink-0 items-center justify-between">
           <span className="px-1 text-sm font-medium">스티커 글</span>
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-lg bg-ink px-4 py-1.5 text-sm text-white">
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-lg bg-action px-4 py-1.5 text-sm text-on-action">
             완료
           </button>
           <CloseX keep onClose={() => end(false)} className="ml-1" />
         </div>
         <div className={`grid gap-1.5 overflow-y-auto p-0.5 ${slots.length > 6 ? "grid-cols-2" : ""}`}>
-          {slots.map((_, i) => field(i, "w-full min-w-0 rounded-lg border border-neutral-200 p-2 text-base outline-none focus:border-neutral-500"))}
+          {slots.map((_, i) => field(i, "w-full min-w-0 rounded-lg border border-default p-2 text-base outline-none focus:border-control"))}
         </div>
       </div>,
       document.body,
@@ -105,7 +105,7 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
       onPointerUp={(e) => e.stopPropagation()}
       onBlur={left}
     >
-      {field(at, "h-full w-full rounded bg-transparent p-0 leading-none outline-none ring-2 ring-sky-500", {
+      {field(at, "h-full w-full rounded bg-transparent p-0 leading-none outline-none ring-2 ring-blue-600", {
         fontSize: size,
         fontWeight: slot.weight ?? 700,
         fontFamily: '"Pretendard Variable", sans-serif',

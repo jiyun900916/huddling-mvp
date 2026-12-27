@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askIfDone } from "./DoneAsk";
 import Icon, { type IconName } from "./Icon";
+import { useDialog } from "./useDialog";
+import { NOTICE } from "./ui";
 import { Choices, ofKind, useChoiceTools, type Kind } from "./PickChoices";
 import { stateName } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
@@ -32,6 +34,7 @@ const KINDS: { key: Kind; name: string; icon: IconName }[] = [
 type Source = { id: string; name: string; color: string; picks: Pick[] };
 
 export default function BringDialog({ into, start = "all", fixed, onClose }: { into?: string; start?: Kind; fixed?: boolean; onClose: () => void }) {
+  const box = useDialog<HTMLDivElement>();
   const title = fixed ? "자료 복사·이동" : "필요한 자료 담기";
   const [move, setMove] = useState(false); // ③ 빼기: 복사하지 않고 자료가 있던 프로젝트에서 빼요 (기본은 그대로 두기 — 사용자 "남기기 기준")
   const router = useRouter();
@@ -120,7 +123,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
         type="button"
         aria-label={`${label} ${whole ? "모두 빼기" : "모두 선택"}`}
         onClick={() => set(picks, source, !whole)}
-        className={`ml-auto shrink-0 rounded-full px-3 py-1 text-xs ring-1 ring-inset ${whole ? "bg-sky-600 text-white ring-sky-600" : "text-sky-700 ring-sky-300 hover:bg-sky-50"}`}
+        className={`ml-auto shrink-0 rounded-full px-3 py-1 text-xs ring-1 ring-inset ${whole ? "bg-blue-600 text-white ring-blue-600" : "text-blue-700 ring-blue-200 hover:bg-info"}`}
       >
         {whole ? "모두 빼기" : "모두 선택"}
       </button>
@@ -254,27 +257,27 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
     const allOf = (picks: Pick[], label: string) => {
       const whole = picks.length > 0 && picks.every((p) => chosen.has(p.id));
       return (
-        <button type="button" aria-label={`${label} ${whole ? "모두 빼기" : "모두 선택"}`} onClick={() => set(picks, cur!, !whole)} className="-my-3 ml-auto min-h-11 shrink-0 rounded px-2 py-3 text-[13px] text-sky-700 hover:underline sm:my-0 sm:min-h-6 sm:px-1 sm:py-1">
+        <button type="button" aria-label={`${label} ${whole ? "모두 빼기" : "모두 선택"}`} onClick={() => set(picks, cur!, !whole)} className="-my-3 ml-auto min-h-11 shrink-0 rounded px-2 py-3 text-caption text-blue-700 hover:underline sm:my-0 sm:min-h-6 sm:px-1 sm:py-1">
           {whole ? "모두 빼기" : "모두 선택"}
         </button>
       );
     };
-    const row = (on: boolean) => `flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left sm:min-h-10 ${on ? "bg-sky-50 font-medium text-sky-900 ring-1 ring-inset ring-sky-200" : "hover:bg-neutral-100 disabled:hover:bg-transparent"}`;
+    const row = (on: boolean) => `flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left sm:min-h-10 ${on ? "bg-info font-medium text-blue-700 ring-1 ring-inset ring-blue-200" : "hover:bg-hover"}`;
     const check = (
-      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sky-600 text-[11px] text-white">
+      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-600 text-xs text-white">
         ✓
       </span>
     );
-    const BTN = "h-11 rounded-xl px-5 sm:h-10"; // 폰 44px · PC 40px
+    const BTN = "h-12 rounded-lg px-5 sm:h-11"; // 폰 48px · PC 44px (D332)
     return (
       <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 text-left sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div role="dialog" aria-modal="true" aria-label={title} className="flex h-[92dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-t-2xl bg-white text-sm text-neutral-900 shadow-xl sm:h-[85dvh] sm:rounded-2xl">
-          <div className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4 sm:px-6">
+        <div ref={box} role="dialog" aria-modal="true" aria-label={title} className="flex h-[92dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-t-sheet bg-white text-sm text-primary shadow-xl sm:h-[85dvh] sm:rounded-2xl">
+          <div className="flex items-center gap-2 border-b border-default px-5 py-4 sm:px-6">
             <div className="mr-auto min-w-0">
               <h2 className="truncate text-xl font-bold">{title}</h2>
-              <p className="text-[13px] text-neutral-500">다른 프로젝트로 자료를 복사하거나 옮겨요.</p>
+              <p className="text-caption text-tertiary">다른 프로젝트로 자료를 복사하거나 옮겨요.</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="닫기" className="grid h-11 w-11 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 sm:h-10 sm:w-10">
+            <button type="button" onClick={onClose} aria-label="닫기" className="grid h-11 w-11 place-items-center rounded-full text-tertiary hover:bg-hover sm:h-10 sm:w-10">
               ✕
             </button>
           </div>
@@ -289,7 +292,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                 {src && src.picks.length > 0 && allOf(src.picks, src.name)}
               </div>
               {!sources.length ? (
-                <p className="py-16 text-center text-neutral-500">{all ? "복사할 수 있는 자료가 없어요" : "불러오는 중…"}</p>
+                <p className="py-16 text-center text-tertiary">{all ? "복사할 수 있는 자료가 없어요" : "불러오는 중…"}</p>
               ) : (
                 <>
                   <div role="tablist" aria-label="자료가 있는 프로젝트" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
@@ -304,16 +307,16 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                           aria-selected={on}
                           aria-label={`${s.name} ${s.picks.length}개${got ? `, ${got}개 고름` : ""}`}
                           onClick={() => showSource(s.id)}
-                          className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium sm:h-9 ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-500"}`}
+                          className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium sm:h-9 ${on ? "border-strong bg-inverse text-white" : "border-default hover:border-control"}`}
                         >
                           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                           {s.name}
-                          {got > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "bg-white text-neutral-900" : "bg-sky-600 text-white"}`}>{got}</span>}
+                          {got > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-semibold ${on ? "bg-white text-primary" : "bg-blue-600 text-white"}`}>{got}</span>}
                         </button>
                       );
                     })}
                   </div>
-                  <p className="-mt-1 text-[13px] text-neutral-500">다른 프로젝트를 눌러도 고른 자료는 그대로 남아요. 여러 프로젝트에서 골라 한 번에 복사할 수 있어요.</p>
+                  <p className="-mt-1 text-caption text-tertiary">다른 프로젝트를 눌러도 고른 자료는 그대로 남아요. 여러 프로젝트에서 골라 한 번에 복사할 수 있어요.</p>
                   <div className="flex flex-wrap items-center gap-x-2">
                     <div className="-ml-2">{bar}</div>
                     <input
@@ -321,10 +324,10 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="메모 · 초성으로 찾기"
-                      className="h-11 min-w-32 flex-1 rounded-lg border border-neutral-200 px-3 text-base sm:h-10 outline-none focus:border-neutral-900 sm:text-sm"
+                      className="h-11 min-w-32 flex-1 rounded-lg border border-default px-3 text-base sm:h-10 outline-none focus:border-strong sm:text-sm"
                     />
                   </div>
-                  {!seen.length && <p className="py-10 text-center text-neutral-500">{found ? "찾는 게 없어요" : "이 종류의 자료가 없어요"}</p>}
+                  {!seen.length && <p className="py-10 text-center text-tertiary">{found ? "찾는 게 없어요" : "이 종류의 자료가 없어요"}</p>}
                   {KINDS.map((k) => {
                     const ps = sortPicks(seen.filter((p) => ofKind(p, k.key)), sort);
                     if (!ps.length) return null;
@@ -335,12 +338,12 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                         <div className="mb-2 flex items-center gap-1.5">
                           <Icon name={k.icon} />
                           <h4 className="font-semibold">{k.name}</h4>
-                          <span className="text-neutral-500">{ps.length}</span>
+                          <span className="text-tertiary">{ps.length}</span>
                           {allOf(ps, `${src?.name} ${k.name}`)}
                         </div>
                         <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], cur!, !chosen.has(id))} />
                         {ps.length > max && (
-                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-neutral-200 px-4 py-1.5 hover:border-neutral-700">
+                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-strong">
                             더 보기 ({ps.length - max}개)
                           </button>
                         )}
@@ -352,18 +355,18 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
             </section>
 
             {/* 오른쪽: 대상 프로젝트 · 작업 방식 (스크롤 따로) */}
-            <section aria-labelledby="bring-right" className="flex shrink-0 flex-col gap-3 border-t border-neutral-200 bg-neutral-50/60 px-5 py-4 sm:min-h-0 sm:shrink sm:overflow-y-auto sm:border-t-0 sm:border-l sm:p-6 [&>*]:shrink-0">
+            <section aria-labelledby="bring-right" className="flex shrink-0 flex-col gap-3 border-t border-default bg-page/60 px-5 py-4 sm:min-h-0 sm:shrink sm:overflow-y-auto sm:border-t-0 sm:border-l sm:p-6 [&>*]:shrink-0">
               <h3 id="bring-right" className="text-base font-semibold">
                 대상 프로젝트
               </h3>
-              <div role="tablist" aria-label="대상 프로젝트 선택" className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200/70 p-1">
+              <div role="tablist" aria-label="대상 프로젝트 선택" className="grid grid-cols-2 gap-1 rounded-xl bg-press p-1">
                 {(
                   [
                     ["old", "기존 프로젝트"],
                     ["new", "＋ 새 프로젝트"],
                   ] as const
                 ).map(([k, word]) => (
-                  <button key={k} type="button" role="tab" aria-selected={where === k} onClick={() => setWhere(k)} className={`h-11 rounded-lg font-medium sm:h-9 ${where === k ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}>
+                  <button key={k} type="button" role="tab" aria-selected={where === k} onClick={() => setWhere(k)} className={`h-11 rounded-lg font-medium sm:h-9 ${where === k ? "bg-white text-primary shadow-sm" : "text-secondary hover:text-primary"}`}>
                     {word}
                   </button>
                 ))}
@@ -376,10 +379,10 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     maxLength={40}
                     onChange={(e) => setNamed(e.target.value)}
                     placeholder="새 프로젝트 이름 (예: 브랜드 리뉴얼)"
-                    className="h-11 min-w-0 rounded-lg border border-neutral-300 bg-white px-3 text-base outline-none focus:border-neutral-900 sm:h-10 sm:text-sm"
+                    className="h-11 min-w-0 rounded-lg border border-control bg-white px-3 text-base outline-none focus:border-strong sm:h-10 sm:text-sm"
                   />
                   <p className="mt-1 font-medium">
-                    자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
+                    자료 추가 <span className="font-normal text-tertiary">(선택)</span>
                   </p>
                   <AddWays
                     onUrl={(url) => setUps((was) => [...was, { icon: "link", name: url, url }])}
@@ -390,12 +393,12 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     onDocs={(files) => setUps((was) => [...was, ...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc }))])}
                   />
                   {ups.length > 0 && (
-                    <ul aria-label="새로 올릴 자료" className="flex max-h-32 flex-col gap-1 overflow-y-auto text-neutral-700">
+                    <ul aria-label="새로 올릴 자료" className="flex max-h-32 flex-col gap-1 overflow-y-auto text-secondary">
                       {ups.map((it, i) => (
                         <li key={i} className="flex items-center gap-2 rounded-lg bg-white py-1 pl-3 pr-1">
                           <Icon name={it.icon} />
                           <span className="min-w-0 flex-1 truncate">{it.name}</span>
-                          <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setUps(ups.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
+                          <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setUps(ups.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-press hover:text-primary">
                             ✕
                           </button>
                         </li>
@@ -403,27 +406,27 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     </ul>
                   )}
                   {!move && wholes.length > 0 && (
-                    <label className="flex items-center gap-2 text-neutral-600">
-                      <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-sky-600" />
+                    <label className="flex items-center gap-2 text-secondary">
+                      <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-blue-600" />
                       통째로 고른 프로젝트는 보드 · 일정도 같이
                     </label>
                   )}
                 </div>
               ) : (
                 <div role="radiogroup" aria-label="대상 프로젝트" className="flex flex-col gap-1">
-                  <label className="mb-1 flex h-11 items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 has-[:focus-visible]:border-neutral-900 sm:h-10">
+                  <label className="mb-1 flex h-11 items-center gap-2 rounded-xl border border-default bg-white px-3 has-[:focus-visible]:border-strong sm:h-10">
                     <Icon name="search" />
                     <input aria-label="프로젝트 검색" value={pq} onChange={(e) => setPq(e.target.value)} placeholder="프로젝트 검색" className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
                   </label>
-                  {!list.length && <p className="py-6 text-center text-neutral-500">{words ? "찾는 프로젝트가 없어요" : "기존 프로젝트가 없어요"}</p>}
+                  {!list.length && <p className="py-6 text-center text-tertiary">{words ? "찾는 프로젝트가 없어요" : "기존 프로젝트가 없어요"}</p>}
                   {list.map((d) => {
                     const on = d.id === toId;
                     const self = usedIds.has(d.id); // 고른 자료가 있는 프로젝트는 대상이 될 수 없어요 (D236)
                     return (
-                      <button key={d.id} type="button" role="radio" aria-checked={on} aria-label={d.name} disabled={self} onClick={() => pick(d.id)} className={`${row(on)} disabled:cursor-not-allowed disabled:opacity-45`}>
+                      <button key={d.id} type="button" role="radio" aria-checked={on} aria-label={d.name} disabled={self} title={self ? "지금 보고 있는 프로젝트예요" : undefined} onClick={() => pick(d.id)} className={`${row(on)}`}>
                         <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
                         <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                        <span className="shrink-0 text-xs text-neutral-500">{self ? "고른 자료가 있는 곳" : d.status ? stateName(d.status) : ""}</span>
+                        <span className="shrink-0 text-xs text-tertiary">{self ? "고른 자료가 있는 곳" : d.status ? stateName(d.status) : ""}</span>
                         {on && check}
                       </button>
                     );
@@ -441,10 +444,10 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     [true, "이동", "원래 프로젝트에서는 빠져요."],
                   ] as const
                 ).map(([k, word, sub]) => (
-                  <label key={word} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 sm:min-h-10 ${move === k ? "bg-white ring-1 ring-inset ring-neutral-300" : "hover:bg-neutral-100"}`}>
+                  <label key={word} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 sm:min-h-10 ${move === k ? "bg-white ring-1 ring-inset ring-default" : "hover:bg-hover"}`}>
                     <input type="radio" name="bring-way" checked={move === k} onChange={() => setMove(k)} className="h-4 w-4 accent-[var(--color-ink)]" />
                     <span className="font-medium">{word}</span>
-                    <span className="text-[13px] text-neutral-500">{sub}</span>
+                    <span className="text-caption text-tertiary">{sub}</span>
                   </label>
                 ))}
               </div>
@@ -452,25 +455,25 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
           </div>
 
           {/* 아래: 고른 수 · 버튼 */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 px-5 py-3 sm:px-6 sm:py-4">
+          <div className="flex flex-wrap items-center gap-2 border-t border-default px-5 py-3 sm:px-6 sm:py-4">
             <span className="font-semibold">자료 {n}개 선택{m ? ` · 새로 올릴 ${m}개` : ""}</span>
-            <span aria-hidden className="h-4 w-px bg-neutral-300" />
-            <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="-my-3 min-h-11 rounded px-2 py-3 text-neutral-600 enabled:hover:text-neutral-900 disabled:opacity-40 sm:my-0 sm:min-h-6 sm:px-1 sm:py-1">
+            <span aria-hidden className="h-4 w-px bg-gray-300" />
+            <button type="button" disabled={!n} title={!n ? "고른 자료가 없어요" : undefined} onClick={() => setChosen(new Map())} className="-my-3 min-h-11 rounded px-2 py-3 text-secondary enabled:hover:text-primary sm:my-0 sm:min-h-6 sm:px-1 sm:py-1">
               선택 해제
             </button>
             {fail && (
-              <p role="alert" className="basis-full text-red-600 sm:basis-auto">
+              <p role="alert" className="basis-full text-error sm:basis-auto">
                 {fail}
               </p>
             )}
             <div className="ml-auto flex gap-2 max-sm:w-full">
-              <button type="button" onClick={onClose} className={`${BTN} border border-neutral-300 hover:border-neutral-500 max-sm:flex-1`}>
+              <button type="button" onClick={onClose} className={`${BTN} border border-default hover:border-control max-sm:flex-1`}>
                 취소
               </button>
               {/* 아직 못 누를 때도 누르면 해야 할 곳으로 데려가요 (폰은 아래로 한참 내려가야 해서 — D236) */}
               <button
                 type="button"
-                aria-disabled={!okay || busy}
+                aria-disabled={!okay || busy} aria-busy={busy}
                 onClick={() => {
                   if (busy) return;
                   if (okay) return void put();
@@ -479,7 +482,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                   go(document.getElementById("bring-right"));
                   if (isNew) setTimeout(() => (document.querySelector('[aria-label="새 프로젝트 이름"]') as HTMLInputElement | null)?.focus(), 300);
                 }}
-                className={`${BTN} min-w-36 font-medium max-sm:flex-[2] ${okay && !busy ? "bg-ink text-white hover:bg-ink-soft" : "bg-neutral-200 text-neutral-600"}`}
+                className={`${BTN} min-w-36 font-medium max-sm:flex-[2] ${okay ? "bg-action text-on-action hover:bg-action-hover" : ""}`}
               >
                 {busy ? (move ? "옮기는 중…" : "복사하는 중…") : label}
               </button>
@@ -492,16 +495,16 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 text-left sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white text-sm text-neutral-900 shadow-xl sm:h-[88dvh] sm:rounded-2xl">
-        <div className="flex flex-col gap-2.5 border-b border-neutral-100 px-4 pb-2 pt-4">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} className="flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-sheet bg-white text-sm text-primary shadow-xl sm:h-[88dvh] sm:rounded-2xl">
+        <div className="flex flex-col gap-2.5 border-b border-subtle px-4 pb-2 pt-4">
           <div className="flex items-center gap-2">
             <h2 className="mr-auto min-w-0 truncate text-base font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="닫기" className="h-8 w-8 rounded-full text-neutral-500 hover:bg-neutral-100">
+            <button type="button" onClick={onClose} aria-label="닫기" className="h-8 w-8 rounded-full text-tertiary hover:bg-hover">
               ✕
             </button>
           </div>
-          <p id="bring-from" className="text-neutral-600">
-            가져올 프로젝트를 선택하세요 <span className="whitespace-nowrap text-neutral-500">{opened.length ? `${opened.length}/${MAX}` : `${MAX}개까지 고를 수 있어요`}</span>
+          <p id="bring-from" className="text-secondary">
+            가져올 프로젝트를 선택하세요 <span className="whitespace-nowrap text-tertiary">{opened.length ? `${opened.length}/${MAX}` : `${MAX}개까지 고를 수 있어요`}</span>
           </p>
           <div role="group" aria-labelledby="bring-from" className="-mx-1 flex max-h-[5.5rem] flex-wrap gap-1.5 overflow-y-auto p-1">
             {sources.map((s) => {
@@ -512,13 +515,13 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                   type="button"
                   role="checkbox"
                   aria-checked={on}
-                  disabled={!on && opened.length >= MAX}
+                  disabled={!on && opened.length >= MAX} title={!on && opened.length >= MAX ? "한 번에 3개까지 펼칠 수 있어요. 하나를 접으면 고를 수 있어요" : undefined}
                   onClick={() => flipSource(s.id)}
-                  className={`flex h-9 max-w-full items-center gap-1.5 rounded-full px-3 ring-1 ring-inset disabled:opacity-40 ${on ? "bg-sky-50 font-medium text-sky-800 ring-sky-500" : "ring-neutral-300 enabled:hover:ring-neutral-700"}`}
+                  className={`flex h-9 max-w-full items-center gap-1.5 rounded-full px-3 ring-1 ring-inset ${on ? "bg-info font-medium text-blue-700 ring-blue-600" : "ring-default enabled:hover:ring-strong"}`}
                 >
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                   <span className="min-w-0 truncate">{s.name}</span>
-                  <span className="text-neutral-500">{s.picks.length}</span>
+                  <span className="text-tertiary">{s.picks.length}</span>
                   {on && <span aria-hidden>✓</span>}
                 </button>
               );
@@ -531,24 +534,24 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="메모 · 초성으로 찾기"
-              className="h-9 min-w-32 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
+              className="h-9 min-w-32 flex-1 rounded-lg border border-default px-3 text-base outline-none focus:border-strong sm:text-sm"
             />
           </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           {all && !shown.length && (
-            <p className="py-16 text-center text-neutral-500">{!sources.length ? "가져올 다른 자료가 없어요" : found ? "찾는 게 없어요" : "위에서 프로젝트를 고르면 자료가 펼쳐져요"}</p>
+            <p className="py-16 text-center text-tertiary">{!sources.length ? "가져올 다른 자료가 없어요" : found ? "찾는 게 없어요" : "위에서 프로젝트를 고르면 자료가 펼쳐져요"}</p>
           )}
           {shown.map((s) => (
             <section key={s.id} aria-label={s.name} className="pt-4">
-              <div className="flex items-center gap-2 rounded-xl bg-neutral-100 px-3 py-2">
+              <div className="flex items-center gap-2 rounded-xl bg-surface ring-1 ring-inset ring-control px-3 py-2">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                 <h3 className="min-w-0 truncate font-semibold">{s.name}</h3>
-                <span className="text-neutral-500">{s.seen.length}</span>
+                <span className="text-tertiary">{s.seen.length}</span>
                 {s.seen.length > 0 && groupButton(s.seen, s.id, s.name)}
               </div>
-              {!s.seen.length && <p className="py-5 text-center text-neutral-500">이 종류의 자료가 없어요</p>}
+              {!s.seen.length && <p className="py-5 text-center text-tertiary">이 종류의 자료가 없어요</p>}
               {KINDS.map((k) => {
                 const ps = sortPicks(s.seen.filter((p) => ofKind(p, k.key)), sort);
                 if (!ps.length) return null;
@@ -559,12 +562,12 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     <div className="mb-2 flex items-center gap-1.5">
                       <Icon name={k.icon} />
                       <h4 className="font-medium">{k.name}</h4>
-                      <span className="text-neutral-500">{ps.length}</span>
+                      <span className="text-tertiary">{ps.length}</span>
                       {groupButton(ps, s.id, `${s.name} ${k.name}`)}
                     </div>
                     <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], s.id, !chosen.has(id))} />
                     {ps.length > max && (
-                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-neutral-200 px-4 py-1.5 hover:border-neutral-700">
+                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-strong">
                         더 보기 ({ps.length - max}개)
                       </button>
                     )}
@@ -575,11 +578,11 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
           ))}
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-neutral-200 p-3 sm:p-4">
+        <div className="flex flex-col gap-2.5 border-t border-default p-3 sm:p-4">
           {fixed && (
             <>
               {/* ℹ️ 지금 무엇이 일어나는지 (D228) — 고른 수 · 넣을 곳 · 자료가 있던 프로젝트가 어떻게 되는지 */}
-              <p role="status" className="hang rounded-xl bg-sky-50 px-3 py-2 text-xs leading-relaxed text-sky-900">
+              <p role="status" className={`hang ${NOTICE.info}`}>
                 <span className="hang-i" aria-hidden>
                   <Icon name="info" />
                 </span>
@@ -588,17 +591,17 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
             </>
           )}
           {into ? (
-            <p className="truncate text-neutral-600">‘{target?.name}’에 복사해서 넣어요. 원본은 그대로예요</p>
+            <p className="truncate text-secondary">‘{target?.name}’에 복사해서 넣어요. 원본은 그대로예요</p>
           ) : (
             <div className={fixed && !move ? "grid" : "grid gap-2 sm:grid-cols-[auto_1fr]"}>
-              {(!fixed || move) && <div role="radiogroup" aria-label={move ? "어디로 옮길까요?" : "어디에 담을까요?"} className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+              {(!fixed || move) && <div role="radiogroup" aria-label={move ? "어디로 옮길까요?" : "어디에 담을까요?"} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
                 {(
                   [
                     ["new", "새 프로젝트"],
                     ["old", "기존 프로젝트"],
                   ] as const
                 ).map(([k, label]) => (
-                  <button key={k} type="button" role="radio" aria-checked={where === k} onClick={() => setWhere(k)} className={`h-9 whitespace-nowrap rounded-lg px-3 ${where === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}>
+                  <button key={k} type="button" role="radio" aria-checked={where === k} onClick={() => setWhere(k)} className={`h-9 whitespace-nowrap rounded-lg px-3 ${where === k ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`}>
                     {label}
                   </button>
                 ))}
@@ -610,12 +613,12 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                   maxLength={40}
                   onChange={(e) => setNamed(e.target.value)}
                   placeholder="새 프로젝트 이름"
-                  className="h-11 min-w-0 rounded-xl border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
+                  className="h-11 min-w-0 rounded-xl border border-control px-3 text-base outline-none focus:border-strong sm:text-sm"
                 />
               ) : (
-                <label className="relative flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-neutral-300 px-3 has-[:focus-visible]:border-neutral-900">
+                <label className="relative flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-default px-3 has-[:focus-visible]:border-strong">
                   {target && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: target.color }} />}
-                  <span aria-hidden className={`min-w-0 flex-1 truncate ${target ? "" : "text-neutral-500"}`}>
+                  <span aria-hidden className={`min-w-0 flex-1 truncate ${target ? "" : "text-tertiary"}`}>
                     {target?.name ?? "어느 프로젝트에 넣을까요?"}
                   </span>
                   <ToolArrow />
@@ -645,21 +648,21 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
             </div>
           )}
           {!move && where === "new" && wholes.length > 0 && (
-            <label className="flex items-center gap-2 text-neutral-600">
-              <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-sky-600" />
+            <label className="flex items-center gap-2 text-secondary">
+              <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} className="h-4 w-4 accent-blue-600" />
               통째로 고른 프로젝트는 보드 · 일정도 같이
             </label>
           )}
                     {fail && (
-            <p role="alert" className="text-red-600">
+            <p role="alert" className="text-error">
               {fail}
             </p>
           )}
           <div className="flex gap-2">
-            <button type="button" disabled={!n} onClick={() => setChosen(new Map())} className="h-11 shrink-0 rounded-xl px-3 text-neutral-600 enabled:hover:bg-neutral-100 disabled:opacity-40">
+            <button type="button" disabled={!n} title={!n ? "고른 자료가 없어요" : undefined} onClick={() => setChosen(new Map())} className="h-11 shrink-0 rounded-xl px-3 text-secondary enabled:hover:bg-hover">
               선택 해제
             </button>
-            <button type="button" disabled={!okay || busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-lg bg-ink font-medium text-white enabled:hover:bg-ink-soft disabled:opacity-40">
+            <button type="button" disabled={!okay || busy} aria-busy={busy} onClick={() => void put()} className="h-11 min-w-0 flex-1 rounded-lg bg-action font-medium text-on-action enabled:hover:bg-action-hover">
               {busy ? (move ? "옮기는 중…" : "담는 중…") : n ? `${where === "new" ? "만들고 " : ""}${n}개 ${move ? "이동하기" : "담기"}` : "자료를 선택하세요"}
             </button>
           </div>

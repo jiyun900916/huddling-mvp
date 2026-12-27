@@ -41,6 +41,7 @@ const SCREENS = [
   ["일정", () => drawer + "?view=plan"],
   ["홈 (예시 있음)", "/"],
   ["소개 페이지", "/about"],
+  ["디자인 시스템 가이드", "/design"], // D332
 ];
 const ENVS = [
   ["PC", "chrome"],

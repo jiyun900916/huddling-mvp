@@ -27,19 +27,19 @@ export default function SystemUpdateDialog({ edited, onPick, onClose }: { edited
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onPointerDown={onClose}>
       <div role="dialog" aria-modal aria-label="디자인 시스템 업데이트" className="relative w-full max-w-[440px] rounded-2xl bg-white p-5 shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
         <CloseX onClose={onClose} className="absolute right-3 top-3" />
-        <h2 className="pr-10 text-base font-bold text-neutral-900">디자인 시스템 업데이트</h2>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h2 className="pr-10 text-base font-bold text-primary">디자인 시스템 업데이트</h2>
+        <p className="mt-1 text-sm text-secondary">
           직접 고친 곳 {edited.length}곳 · {edited.map((k) => EDIT_NAME[k]).join(", ")}
         </p>
         <div className="mt-4 flex flex-col gap-2">
           {opts.map((o, i) => (
-            <button key={o.k} type="button" autoFocus={i === 0} onClick={() => onPick(o.k)} title={o.d} className="flex min-h-11 items-center rounded-xl border border-neutral-200 px-4 text-left text-sm font-semibold text-neutral-900 hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-ink">
+            <button key={o.k} type="button" autoFocus={i === 0} onClick={() => onPick(o.k)} title={o.d} className="flex min-h-11 items-center rounded-xl border border-default px-4 text-left text-sm font-semibold text-primary hover:border-control hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
               {o.t}
             </button>
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-neutral-500">어느 쪽이든 Ctrl+Z로 되돌릴 수 있어요</span>
+          <span className="text-xs text-tertiary">어느 쪽이든 Ctrl+Z로 되돌릴 수 있어요</span>
           <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>

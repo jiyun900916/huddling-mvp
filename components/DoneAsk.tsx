@@ -6,15 +6,16 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import CloseX from "./CloseX";
+import { BTN_DANGER, BTN_MAIN, BTN_TEXT } from "./ui";
 import { listDrawers, setDrawerStatus } from "@/lib/store";
 import { isDone } from "@/lib/types";
 
 type Answer = "no" | "yes" | "reopened"; // reopened = 완료 → 진행 중으로 바꿨어요 (되돌릴 때 완료로 돌려놔요)
-type Question = { title: string; more?: ReactNode; yes: string; no?: string; danger?: boolean }; // danger: 되돌리기 어려운 일. 버튼은 기존 색 그대로 (D240 · 사용자: 빨강은 경고 문장만) // no가 없으면 알리기만
-type Ask = Question & { answer: (yes: boolean) => void };
+type Question = { title: string; more?: ReactNode; yes: string; no?: string; danger?: boolean }; // danger: 되돌리기 어려운 일. 버튼은 옅은 빨강 (D332 · 예전 D240을 바꿈) // no가 없으면 알리기만
+type Ask = Question & { answer: (yes: boolean) => void; from?: HTMLElement | null }; // from: 연 버튼 (닫으면 초점이 돌아가요)
 let tell: ((a: Ask) => void) | null = null;
 
-export const askUser = (q: Question) => new Promise<boolean>((answer) => (tell ? tell({ ...q, answer }) : answer(false)));
+export const askUser = (q: Question) => new Promise<boolean>((answer) => (tell ? tell({ ...q, answer, from: document.activeElement as HTMLElement | null }) : answer(false)));
 export const tellUser = (title: string) => askUser({ title, yes: "확인" });
 
 /** 넣어도 될까요? 완료가 아니면 묻지 않고 바로 "yes" */
@@ -25,7 +26,7 @@ export async function askIfDone(drawerId: string): Promise<Answer> {
     title: "완료한 프로젝트인데 넣을까요?",
     more: (
       <>
-        <b className="font-medium text-neutral-900">{drawer!.name}</b> 프로젝트의 상태를 진행 중으로 바꾸고 넣어요.
+        <b className="font-medium text-primary">{drawer!.name}</b> 프로젝트의 상태를 진행 중으로 바꾸고 넣어요.
       </>
     ),
     no: "취소",
@@ -49,15 +50,22 @@ export default function DoneAskHost() {
       tell = null;
     };
   }, []);
+  const now = useRef<Ask | null>(null); // 지금 떠 있는 질문 (키를 받을 때 봐요)
   useLayoutEffect(() => {
-    if (!ask) return; // 창이 뜨는 순간부터 키를 받아요
-    const before = document.activeElement as HTMLElement | null;
-    // 뒤에 열린 창보다 먼저 받아요 (Esc로 이 질문만 닫히게)
+    now.current = ask;
+    return () => {
+      if (ask?.from?.isConnected) ask.from.focus({ preventScroll: true });
+    };
+  }, [ask]);
+  // 앱이 켜질 때 한 번만 걸어요 → 나중에 열린 어떤 창보다 먼저 받아서, Esc로 이 질문만 닫혀요 (D332)
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const q = now.current;
+      if (!q) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopImmediatePropagation();
-        ask.answer(false);
+        q.answer(false);
         setAsk(null);
       } else if (e.key === "Tab") {
         const all = [...(boxRef.current?.querySelectorAll("button") ?? [])];
@@ -67,11 +75,8 @@ export default function DoneAskHost() {
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      before?.focus?.();
-    };
-  }, [ask]);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
   if (!ask) return null;
   const say = (yes: boolean) => {
     ask.answer(yes);
@@ -82,7 +87,7 @@ export default function DoneAskHost() {
         e.stopPropagation(); // 아래에 열린 메뉴가 같이 닫히지 않게
         if (e.target === e.currentTarget) say(false);
       }}>
-      <div ref={boxRef} role="alertdialog" aria-modal="true" aria-labelledby="done-ask" aria-describedby={ask.more ? "done-ask-more" : undefined} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left text-neutral-900 shadow-xl">
+      <div ref={boxRef} role="alertdialog" aria-modal="true" aria-labelledby="done-ask" aria-describedby={ask.more ? "done-ask-more" : undefined} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left text-primary shadow-xl">
         <div className="flex items-start gap-2">
           <h2 id="done-ask" className="min-w-0 flex-1 break-keep font-semibold [overflow-wrap:anywhere]">
             {ask.title}
@@ -90,17 +95,17 @@ export default function DoneAskHost() {
           <CloseX onClose={() => say(false)} className="-mr-2 -mt-1" />
         </div>
         {ask.more && (
-          <p id="done-ask-more" className="mt-2 break-keep text-sm leading-relaxed text-neutral-600">
+          <p id="done-ask-more" className="mt-2 break-keep text-sm leading-relaxed text-secondary">
             {ask.more}
           </p>
         )}
         <div className="mt-5 flex gap-2">
           {ask.no && (
-            <button type="button" autoFocus onClick={() => say(false)} className="h-11 shrink-0 rounded-xl px-4 text-sm text-neutral-600 hover:bg-neutral-100">
+            <button type="button" autoFocus onClick={() => say(false)} className={`${BTN_TEXT} shrink-0`}>
               {ask.no}
             </button>
           )}
-          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className="h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg bg-ink px-3 text-sm font-medium text-white hover:bg-ink-soft">
+          <button type="button" autoFocus={!ask.no} onClick={() => say(true)} className={`${ask.danger ? BTN_DANGER : BTN_MAIN} min-w-0 flex-1`}>
             {ask.yes}
           </button>
         </div>

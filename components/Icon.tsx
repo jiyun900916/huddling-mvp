@@ -94,6 +94,7 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16", // ☰ 폰 맨 위 메뉴
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
+  up: "M12 19V5M5.5 11.5 12 5l6.5 6.5", // 맨 위로
   layoutSide: "M3.5 5h17v14h-17zM14.5 5v14",
   layoutBottom: "M3.5 5h17v14h-17zM3.5 14.5h17",
   retry: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15",
@@ -164,12 +165,12 @@ export default function Icon({ name, className = "" }: { name: IconName; classNa
       viewBox="0 0 24 24"
       fill={name === "starOn" ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth={1.7}
+      style={{ strokeWidth: "clamp(1.5px, 0.08em, 2px)" }} // 작아져도 1.5px보다 가늘어지지 않게 (D332)
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`inline-block h-[1.15em] w-[1.15em] shrink-0 align-[-0.2em] ${className}`}
     >
-      <path d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
+      <path vectorEffect="non-scaling-stroke" d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
     </svg>
   );
 }

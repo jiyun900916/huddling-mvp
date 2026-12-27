@@ -596,7 +596,7 @@ function SelectBox({
                 }}
                 className="pointer-events-auto absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
               >
-                <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[10px] text-neutral-500 shadow-sm ring-1 ring-neutral-300">
+                <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[10px] text-tertiary shadow-sm ring-1 ring-default">
                   <Icon name="close" />
                 </span>
               </button>
@@ -614,11 +614,11 @@ function DecorToolbar({ uid, name, decor, onMove, onDone }: { uid: string; name:
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={opts.off ? "바꾼 모양이 없어요" : label}
       aria-pressed={opts.on}
       disabled={opts.off}
       onClick={run}
-      className={`flex h-11 w-11 items-center justify-center rounded-full text-xl text-neutral-600 hover:bg-neutral-100 disabled:opacity-35 disabled:hover:bg-transparent ${opts.on ? "bg-neutral-100 text-neutral-900" : ""}`}
+      className={`flex h-11 w-11 items-center justify-center rounded-full text-xl text-secondary hover:bg-hover ${opts.on ? "bg-muted text-primary" : ""}`}
     >
       <Icon name={icon} />
     </button>
@@ -630,7 +630,7 @@ function DecorToolbar({ uid, name, decor, onMove, onDone }: { uid: string; name:
         {tool("flipV", "상하 반전 (Shift+V)", () => onMove({ ...decor, flipY: !decor.flipY }), { on: decor.flipY })}
         {tool("turn", "90° 돌리기", () => onMove({ ...decor, turn: normTurn(decor.turn + 90) }))}
         {tool("reset", "원래대로 (크기 · 회전 · 반전)", () => onMove({ ...decor, ...LOOK_RESET }), { off: !changed(decor) })}
-        <button type="button" onClick={onDone} className="ml-0.5 min-h-11 rounded-full bg-ink px-4 text-sm font-medium text-white hover:bg-ink-soft">
+        <button type="button" onClick={onDone} className="ml-0.5 min-h-11 rounded-full bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">
           완료
         </button>
       </div>
@@ -643,7 +643,7 @@ function SpotDots({ decor, uid, onMove }: { decor: Decor; uid: string; onMove: (
   // 모서리는 여러 번 연달아 눌러요 — 저장이 끝나기 전에 또 눌러도 앞의 선택이 지워지지 않게 여기서 들고 있어요
   const [corners, setCorners] = useState<Corner[]>(decor.corners);
   const now = useRef(corners);
-  const dot = (on: boolean) => `block h-4 w-4 rounded-full border-2 border-white shadow ${on ? "bg-ink" : "bg-white/85 ring-1 ring-black/25"}`;
+  const dot = (on: boolean) => `block h-4 w-4 rounded-full border-2 border-white shadow ${on ? "bg-selected-strong" : "bg-white/85 ring-1 ring-black/25"}`;
   const btn = "pointer-events-auto absolute flex h-11 w-11 items-center justify-center";
   const at: Record<Side | Corner, string> = {
     top: "left-1/2 top-0 -ml-[22px] -mt-[22px]",

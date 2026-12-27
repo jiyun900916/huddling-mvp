@@ -1,6 +1,7 @@
 // 🧪 브라우저 검사 공통 (D115): 매번 새 창 · 새 저장소로 열어서 내 자료는 건드리지 않아요
 import fs from "node:fs";
 import { BROWSERS, RESULT } from "./where.mjs";
+import { SEEN_GUIDES } from "./seen.mjs";
 process.env.PLAYWRIGHT_BROWSERS_PATH = BROWSERS;
 fs.mkdirSync(RESULT, { recursive: true });
 process.chdir(RESULT); // 화면 사진 · 임시 기록은 여기로
@@ -29,7 +30,7 @@ export async function open(name) {
 }
 export const buttons = (page) => page.evaluate(() => [...document.querySelectorAll("button,a,input,[role=button],[role=dialog],[role=tab]")].filter((e) => e.getClientRects().length).map((e) => (e.getAttribute("role") || e.tagName).toLowerCase() + ":" + (e.getAttribute("aria-label") || e.placeholder || e.textContent || "").trim().slice(0, 50)).join(" | "));
 // 🎞️ 처음 안내(담기 움직임 + 3단계) · 🧰 도구 안내 판은 이미 본 걸로 (2026-12-24) — 일반 검사는 예시를 누르면 바로 예시 화면으로 가요
-export const SEEN_GUIDES = () => { try { if (!localStorage.getItem("repick:film-intro")) localStorage.setItem("repick:film-intro", "done"); if (!localStorage.getItem("repick:tool-guide")) localStorage.setItem("repick:tool-guide", "seen"); } catch {} };
+export { SEEN_GUIDES } from "./seen.mjs";
 // 보통 창처럼: 저장 폴더가 있는 새 프로필
 export async function openKeep(name, url = URL0) {
   const [, opt] = ENV[name];
@@ -86,8 +87,8 @@ export async function openMoru(page) {
 }
 /** 첫 화면 둘러보기 칸에서 모루 커피 리뉴얼 열기 (없으면 false) */
 export async function openFromBrowse(page, name = /^모루 커피 리뉴얼/) {
-  // 🏠 새 홈 (2026-12-25): 예시 카드 [모루 커피 리뉴얼 예시 열기]
-  const label = new RegExp(name.source.replace(/^\^/, "^") + ".*예시 열기$");
+  // 🏠 새 홈 (2026-12-25): 예시 카드 [예시 모루 커피 리뉴얼 브랜딩 · 자료 27 열기]
+  const label = new RegExp("^예시 " + name.source.replace(/^\^/, "") + ".* 열기$");
   const card = page.locator("#sample-cards").getByRole("button", { name: label }).or(page.locator("#sample-cards").getByRole("link", { name: label }));
   if (await card.first().waitFor({ timeout: 8000 }).then(() => true, () => false)) {
     await card.first().scrollIntoViewIfNeeded();

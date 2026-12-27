@@ -227,7 +227,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           style={{ left: box.x, top: box.y, width: box.w, height: box.h, boxShadow: "0 0 0 9999px rgba(15,23,42,.55)" }}
         />
       ) : (
-        <div className="absolute inset-0 bg-slate-900/55" />
+        <div className="absolute inset-0 bg-gray-900/55" />
       )}
 
       <div
@@ -238,32 +238,32 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
       >
         {error ? (
           <>
-            <p className="text-sm text-neutral-700">{error}</p>
+            <p className="text-sm text-secondary">{error}</p>
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onEnd} className="rounded-lg bg-ink px-4 py-2 text-sm text-white">
+              <button type="button" onClick={onEnd} className="rounded-lg bg-action px-4 py-2 text-sm text-on-action">
                 닫기
               </button>
             </div>
           </>
         ) : finished ? (
           <>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-tertiary">
               {total} / {total} · {tour.name} 끝
             </p>
             <h2 className="mt-1 text-base font-semibold">{tour.done.title}</h2>
-            <p className="mt-0.5 text-sm text-neutral-600">{tour.done.sub}</p>
+            <p className="mt-0.5 text-sm text-secondary">{tour.done.sub}</p>
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
                 onClick={onAgain}
-                className="flex-1 rounded-lg py-2.5 text-sm text-neutral-600 hover:bg-neutral-100"
+                className="flex-1 rounded-lg py-2.5 text-sm text-secondary hover:bg-hover"
               >
                 다시 하기
               </button>
-              <button type="button" onClick={onList} className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200">
+              <button type="button" onClick={onList} className="flex-1 rounded-xl bg-surface ring-1 ring-inset ring-default py-2.5 text-sm text-secondary hover:bg-hover">
                 다른 연습 보기
               </button>
-              <button type="button" onClick={onEnd} className="flex-1 rounded-lg bg-ink py-2.5 text-sm text-white hover:bg-ink-soft">
+              <button type="button" onClick={onEnd} className="flex-1 rounded-lg bg-action py-2.5 text-sm text-on-action hover:bg-action-hover">
                 {endLabel ?? "닫기"}
               </button>
             </div>
@@ -271,33 +271,33 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-tertiary">
                 {tour.name} · {step + 1} / {total}
               </p>
-              <button type="button" onClick={onEnd} className="rounded-lg px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100">
+              <button type="button" onClick={onEnd} className="rounded-lg px-2 py-1 text-xs text-tertiary hover:bg-hover">
                 건너뛰기
               </button>
             </div>
             <div className="mt-1.5 flex gap-1" aria-hidden>
               {tour.steps.map((_, i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-ink" : "bg-neutral-200"}`} />
+                <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-selected-strong" : "bg-press"}`} />
               ))}
             </div>
             <h2 className="mt-2.5 text-base font-semibold">{s.title}</h2>
-            {s.sub && <p className="mt-0.5 text-sm text-neutral-600">{s.sub}</p>}
+            {s.sub && <p className="mt-0.5 text-sm text-secondary">{s.sub}</p>}
             {s.fill && box && !inMenu && (
-              <button type="button" onClick={() => fillIn(targets.current, s.fill!)} className="mt-2 min-h-11 rounded-lg border border-neutral-300 px-3 text-sm text-neutral-700 hover:bg-neutral-100">
+              <button type="button" onClick={() => fillIn(targets.current, s.fill!)} className="mt-2 min-h-11 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
                 예시 링크 넣기
               </button>
             )}
             {stuck && !box ? (
               <>
-                <p className="mt-2 text-xs text-neutral-500">다음에 누를 곳을 찾지 못했어요.</p>
+                <p className="mt-2 text-xs text-tertiary">다음에 누를 곳을 찾지 못했어요.</p>
                 <div className="mt-2 flex gap-2">
-                  <button type="button" onClick={onEnd} className="min-h-11 flex-1 rounded-lg text-sm text-neutral-600 hover:bg-neutral-100">
+                  <button type="button" onClick={onEnd} className="min-h-11 flex-1 rounded-lg text-sm text-secondary hover:bg-hover">
                     그만하기
                   </button>
-                  <button type="button" onClick={onAgain} className="min-h-11 flex-1 rounded-lg bg-ink text-sm text-white hover:bg-ink-soft">
+                  <button type="button" onClick={onAgain} className="min-h-11 flex-1 rounded-lg bg-action text-sm text-on-action hover:bg-action-hover">
                     다시 시도
                   </button>
                 </div>
@@ -305,7 +305,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             ) : (
               // 그냥 누르는 단계의 "밝게 표시된 곳을 눌러 주세요"는 뺐어요 (검토 · 사용자, D275). 무엇을 할지 다를 때만 한 줄
               (inMenu || !ready || !box || s.type || s.sent || s.hold) && (
-                <p className="mt-2 text-xs text-neutral-500">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : "밝게 표시된 자료를 꾹 눌러 주세요."}</p>
+                <p className="mt-2 text-xs text-tertiary">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !ready ? "연습할 예시 프로젝트를 만들고 있어요. 처음 한 번은 20초쯤 걸릴 수 있어요…" : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : "밝게 표시된 자료를 꾹 눌러 주세요."}</p>
               )
             )}
           </>

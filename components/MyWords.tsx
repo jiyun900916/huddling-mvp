@@ -99,7 +99,7 @@ export default function MyWordsLine({
       aria-label={`‘${w}’ 유사어에서 빼기`}
       title="유사어에서 빼기"
       onClick={(e) => (e.stopPropagation(), drop(w))}
-      className={`absolute -right-1.5 -top-1.5 z-10 h-4 w-4 items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white after:absolute after:-inset-[14px] hover:bg-ink ${editing ? "flex pointer-fine:hidden" : "hidden"} pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex`}
+      className={`absolute -right-1.5 -top-1.5 z-10 h-4 w-4 items-center justify-center rounded-full bg-gray-700 text-[11px] font-bold leading-none text-white after:absolute after:-inset-[14px] hover:bg-inverse ${editing ? "flex pointer-fine:hidden" : "hidden"} pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex`}
     >
       −
     </button>
@@ -125,15 +125,15 @@ export default function MyWordsLine({
   const chip = "relative inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 sm:after:hidden";
   const hit = "relative after:absolute after:inset-x-0 after:-inset-y-3 sm:after:hidden"; // 글자 버튼: 폰에서 누르는 영역만 44
   return (
-    <div className={`flex w-full flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-sm ${none ? "max-w-md text-left" : ""}`} role="group" aria-label="검색어 관리">
+    <div className={`flex w-full flex-col gap-3 rounded-xl border border-default bg-white p-4 text-sm ${none ? "max-w-md text-left" : ""}`} role="group" aria-label="검색어 관리">
       {(top || syn.length > 0) && (
         <div className="flex items-start gap-2">
           {top && (
-            <p className="min-w-0 flex-1 text-neutral-700">
+            <p className="min-w-0 flex-1 text-secondary">
               비슷한 검색어는{" "}
-              <b className="font-semibold text-ink">‘{top.word}’</b>
+              <b className="font-semibold text-link">‘{top.word}’</b>
               {ieyo(top.word)}.{" "}
-              <button type="button" onClick={() => onPick(top.word)} className={`${hit} text-neutral-600 underline underline-offset-2 hover:text-neutral-900`}>
+              <button type="button" onClick={() => onPick(top.word)} className={`${hit} text-secondary underline underline-offset-2 hover:text-primary`}>
                 ‘{top.word}’{ro(top.word)} 검색할까요?
               </button>
             </p>
@@ -145,44 +145,44 @@ export default function MyWordsLine({
             aria-pressed={editing}
             aria-label={editing ? "유사어 빼기 끝내기" : "유사어 빼기"}
             title={editing ? "완료" : "유사어 빼기"}
-            className={`ml-auto shrink-0 pointer-fine:hidden ${editing ? BTN_MAIN : "-my-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-neutral-600 hover:bg-neutral-100 active:bg-neutral-200"}`}
+            className={`ml-auto shrink-0 pointer-fine:hidden ${editing ? BTN_MAIN : "-my-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-secondary hover:bg-hover active:bg-press"}`}
           >
             {editing ? "완료" : <Icon name="minus" />}
           </button>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {picks.length > 0 && <span className="mr-0.5 text-neutral-500">추천검색어</span>}
+        {picks.length > 0 && <span className="mr-0.5 text-tertiary">추천검색어</span>}
         {picks.map((x) => (
           <span key={x.word} className="group relative inline-flex">
-            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-neutral-200 bg-white text-neutral-800 hover:border-neutral-700`}>
+            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-default bg-white text-primary hover:border-strong`}>
               {x.word}
-              <span className="text-neutral-500">{x.n}</span>
+              <span className="text-tertiary">{x.n}</span>
             </button>
             {synSet.has(x.word) && xBtn(x.word)}
           </span>
         ))}
         {!top && !picks.length && !adding && (
-          <span className="text-neutral-500">{none ? `‘${word}’${eul(word)} 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
+          <span className="text-tertiary">{none ? `‘${word}’${eul(word)} 다른 말로도 부르나요? 검색어를 등록해 두면 다음부터 같이 찾아요` : `검색어를 등록하면 ‘${word}’${ro(word)} 검색할 때 함께 찾아요`}</span>
         )}
         {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className={`${hit} inline-flex h-8 items-center rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-700 hover:bg-neutral-50`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${hit} inline-flex h-8 items-center rounded-lg border border-default bg-white px-3 text-sm text-secondary hover:bg-hover`}>
             ＋ 검색어 등록하기
           </button>
         )}
         {groups.length > 0 && (
-          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className={`${hit} ml-auto text-[13px] text-neutral-500 underline-offset-2 hover:underline`}>
+          <button type="button" aria-expanded={list} onClick={() => setList(!list)} className={`${hit} ml-auto text-caption text-tertiary underline-offset-2 hover:underline`}>
             등록한 검색어 {groups.length}개 {list ? "접기" : "보기"}
           </button>
         )}
       </div>
       {mine.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-tertiary">
           내가 등록한 유사어 ‘{word}’ =
           {mine.map((w) => (
-            <span key={w} className="inline-flex h-6 items-center gap-1 rounded-full border border-neutral-300 bg-white px-2 text-neutral-800">
+            <span key={w} className="inline-flex h-6 items-center gap-1 rounded-full border border-default bg-white px-2 text-primary">
               {w}
-              <button type="button" aria-label={`‘${w}’ 빼기`} title="유사어에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-neutral-500 hover:text-neutral-800">
+              <button type="button" aria-label={`‘${w}’ 빼기`} title="유사어에서 빼기" onClick={() => onChange(dropSame(groups, word, w))} className="text-tertiary hover:text-primary">
                 ×
               </button>
             </span>
@@ -197,7 +197,7 @@ export default function MyWordsLine({
             save();
           }}
         >
-          <span className="text-neutral-600">‘{word}’ =</span>
+          <span className="text-secondary">‘{word}’ =</span>
           <input
             autoFocus
             value={text}
@@ -205,25 +205,25 @@ export default function MyWordsLine({
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="같이 찾을 단어를 넣어 주세요"
             aria-label={`‘${word}’의 유사어`}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-base outline-none placeholder:text-neutral-400 focus:border-neutral-700 sm:h-10 sm:text-sm"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-default bg-white px-3 text-base outline-none placeholder:text-tertiary focus:border-strong sm:h-10 sm:text-sm"
           />
           <span aria-hidden className="h-0 basis-full sm:hidden" />{/* 폰: 버튼은 다음 줄로 → 입력칸 넓게 */}
-          <button type="submit" disabled={!text.trim()} className={BTN_MAIN}>
+          <button type="submit" disabled={!text.trim()} title={!text.trim() ? "단어를 적으면 등록할 수 있어요" : undefined} className={BTN_MAIN}>
             등록
           </button>
           <button type="button" onClick={() => setAdding(false)} className={BTN_TEXT}>
             취소
           </button>
           {/* 안내 한 줄 (사용자 문구): 쉼표로 여러 개 + 예) 모양 */}
-          <p className="w-full text-[13px] text-neutral-500">쉼표로 구분하면 여러 개를 한 번에 등록할 수 있어요. 예) {exampleOf(word)}</p>
+          <p className="w-full text-caption text-tertiary">쉼표로 구분하면 여러 개를 한 번에 등록할 수 있어요. 예) {exampleOf(word)}</p>
         </form>
       )}
       {list && (
-        <ul className="flex flex-col gap-1 border-t border-neutral-200 pt-2 text-xs" aria-label="검색어 관리 목록">
+        <ul className="flex flex-col gap-1 border-t border-default pt-2 text-xs" aria-label="검색어 관리 목록">
           {groups.map((g) => (
             <li key={g.join("|")} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-neutral-700">{g[0] === NOT ? `${g[1]} ≠ ${g[2]} (뺀 유사어)` : g.join(" = ")}</span>
-              <button type="button" onClick={() => onChange(groups.filter((y) => y !== g))} className="min-h-6 shrink-0 rounded-lg px-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 max-sm:min-h-11">
+              <span className="min-w-0 flex-1 truncate text-secondary">{g[0] === NOT ? `${g[1]} ≠ ${g[2]} (뺀 유사어)` : g.join(" = ")}</span>
+              <button type="button" onClick={() => onChange(groups.filter((y) => y !== g))} className="min-h-6 shrink-0 rounded-lg px-2 text-secondary hover:bg-hover hover:text-primary max-sm:min-h-11">
                 {g[0] === NOT ? "되돌리기" : "삭제"}
               </button>
             </li>

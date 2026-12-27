@@ -86,8 +86,8 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
     onClose();
   };
 
-  const field = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
-  const label = "mb-1.5 text-xs font-medium text-neutral-500";
+  const field = "w-full rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm";
+  const label = "mb-1.5 text-xs font-medium text-tertiary";
   return (
     <div
       data-over-viewer
@@ -109,7 +109,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 type="button"
                 aria-pressed={stage === k}
                 onClick={() => setStage(k)}
-                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-ink bg-ink text-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-selected bg-selected text-selected" : "border-default text-secondary hover:border-control"}`}
               >
                 <Icon name={icon} /> {name}
               </button>
@@ -135,7 +135,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-neutral-500">같은 제목끼리 자료 탭에서 한 묶음으로 보여요</p>
+            <p className="mt-1 text-xs text-tertiary">같은 제목끼리 자료 탭에서 한 묶음으로 보여요</p>
           </section>
         ) : (
           <section>
@@ -161,7 +161,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
               />
             )}
             {taskId === "__new" && <LenHint value={newTask} kind="label" max={30} />}
-            {taskId === "__new" && <p className="hang mt-1 text-xs text-neutral-500"><Lead icon="cal" />일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
+            {taskId === "__new" && <p className="hang mt-1 text-xs text-tertiary"><Lead icon="cal" />일정에도 이 일이 생겨요 (날짜는 일정에서 정해요)</p>}
           </section>
         )}
 
@@ -183,19 +183,19 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-neutral-500">같은 일 · 같은 결과물끼리 v1 · v2 버전으로 묶여요. 비워 두면 메모에서 자동으로 찾아요</p>
+            <p className="mt-1 text-xs text-tertiary">같은 일 · 같은 결과물끼리 v1 · v2 버전으로 묶여요. 비워 두면 메모에서 자동으로 찾아요</p>
           </section>
         )}
 
         <section>
           <p className={`${label} flex items-center`}>
             <Icon name="clock" /> 날짜 · 시간 {stage === "ref" ? "(모은 때)" : "(확정함)"}
-            <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-neutral-500 hover:text-neutral-900 hover:underline">
+            <button type="button" onClick={() => setStamp(toLocal(pick.createdAt))} className="ml-auto font-normal text-tertiary hover:text-primary hover:underline">
               ↺ 올린 시간으로 되돌리기
             </button>
           </p>
           <input type="datetime-local" step={1} aria-label="날짜 시간" value={stamp} onChange={(e) => setStamp(e.target.value)} className={field} />
-          <p className="mt-1 text-xs text-neutral-500">올린 시간: {stampText(pick.createdAt)}</p>
+          <p className="mt-1 text-xs text-tertiary">올린 시간: {stampText(pick.createdAt)}</p>
         </section>
         <OriginLine origin={pick.origin} />
 

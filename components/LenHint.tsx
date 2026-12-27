@@ -15,9 +15,9 @@ export default function LenHint({ value, kind, max: maxOf }: { value: string; ki
   if (n <= soft) return null;
   const near = n >= max - 5;
   return (
-    <p aria-live="polite" className="mt-1 flex justify-between gap-2 text-xs text-neutral-500">
+    <p aria-live="polite" className="mt-1 flex justify-between gap-2 text-xs text-tertiary">
       <span>{soft}자가 넘으면 카드에서 줄여 보여요</span>
-      {near && <span className={n >= max ? "font-medium text-red-600" : ""}>{n}/{max}</span>}
+      {near && <span className={n >= max ? "font-medium text-error" : ""}>{n}/{max}</span>}
     </p>
   );
 }

@@ -15,11 +15,11 @@ export default function AddHere({ drawerId, stage, what, className, onAdded, tel
     <>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
         aria-label={label}
         title={`내 컴퓨터 · 폰에 있는 파일을 ${what}(으)로 담아요`}
-        className={`${className} disabled:opacity-50`}
+        className={`${className}`}
       >
         {busy ? "담는 중…" : children}
       </button>

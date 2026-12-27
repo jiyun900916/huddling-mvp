@@ -18,33 +18,33 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   // D241: 회색 면 → 흰 바탕 + 선 (design.md 6-1 · 7번). 링크 · 이미지 · 문서는 아이콘과 한 줄 설명으로 나눠요
-  const card = `flex items-center rounded-lg border border-neutral-200 bg-white outline-none hover:border-neutral-400 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+  const card = `flex items-center rounded-lg border border-default bg-white outline-none hover:border-control hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus ${
     list ? "group min-h-14 w-full gap-3 px-3 py-2 text-left" : big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
   }`;
   const face = (icon: "link" | "image" | "camera" | "doc", name: ReactNode, sub: ReactNode, pc = "") =>
     list ? (
       <>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-lg text-neutral-700">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-lg text-secondary">
           <Icon name={icon} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-neutral-900">{name}</span>
-          <span className="mt-0.5 block truncate text-[13px] leading-snug text-neutral-600">
+          <span className="block truncate text-sm font-medium text-primary">{name}</span>
+          <span className="mt-0.5 block truncate text-caption leading-snug text-secondary">
             {sub}
             <span className="whitespace-nowrap max-sm:hidden">{pc}</span>
           </span>
         </span>
-        <span aria-hidden className="shrink-0 pr-1 text-lg leading-none text-neutral-500 group-hover:text-neutral-900 min-[1100px]:@min-[38rem]:hidden">＋</span>
+        <span aria-hidden className="shrink-0 pr-1 text-lg leading-none text-tertiary group-hover:text-primary min-[1100px]:@min-[38rem]:hidden">＋</span>
       </>
     ) : (
     <>
-      <span className={`leading-none text-neutral-500 ${big ? "text-3xl" : "text-xl"}`}>
+      <span className={`leading-none text-tertiary ${big ? "text-3xl" : "text-xl"}`}>
         <Icon name={icon} />
       </span>
-      <span className={`font-medium text-neutral-800 ${big ? "text-sm" : "text-xs"}`}>
+      <span className={`font-medium text-primary ${big ? "text-sm" : "text-xs"}`}>
         {name}
         {big && (
-          <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+          <span className="mt-0.5 block text-xs font-normal text-secondary">
             {sub}
             <span className="max-sm:hidden">{pc}</span>
           </span>
@@ -59,7 +59,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
       <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} ${list ? "" : "pointer-coarse:order-last"}`} helpClass={list ? "col-span-full" : big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
         {face("link", "링크·캡처 붙여넣기", list ? "주소나 캡처를 복사해서 그대로" : "주소를 복사해서 그대로", " · Ctrl+V")}
       </PasteItem>
-      <button type="button" aria-expanded={touch ? photoWay : undefined} onClick={() => (touch ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-neutral-900" : ""}`}>
+      <button type="button" aria-expanded={touch ? photoWay : undefined} onClick={() => (touch ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-strong" : ""}`}>
         {face(
           "image",
           <>
@@ -91,7 +91,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
               setPhotoWay(false);
               takePhoto(onImage);
             }}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-800 active:bg-neutral-100"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-default bg-white text-sm font-medium text-primary active:bg-muted"
           >
             <Icon name="camera" /> 사진 찍기
           </button>
@@ -101,14 +101,14 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
               setPhotoWay(false);
               photoRef.current?.click();
             }}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-800 active:bg-neutral-100"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-default bg-white text-sm font-medium text-primary active:bg-muted"
           >
             <Icon name="image" /> 이미지 올리기
           </button>
         </div>
       )}
       {fail && (
-        <p role="status" className="order-last col-span-full text-xs text-neutral-600">
+        <p role="status" className="order-last col-span-full text-xs text-secondary">
           {fail}
         </p>
       )}

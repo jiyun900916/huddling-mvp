@@ -27,7 +27,7 @@ function Thumb({ p, on, n, tabIndex, onPick }: { p: Pick; on: boolean; n: number
       aria-label={name}
       title={name}
       onClick={onPick}
-      className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ${on ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-black/10"}`}
+      className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-muted ${on ? "ring-2 ring-selected ring-offset-2" : "ring-1 ring-black/10"}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
@@ -71,7 +71,7 @@ function Preview({ value, pick, boxRatio, onCrop, onCropDone }: { value: ImageFi
             aria-valuemin={5}
             aria-valuemax={100}
             aria-valuetext={`가로 ${Math.round(f.x * 100)}% · 세로 ${Math.round(f.y * 100)}% · 크기 ${Math.round(f.w * 100)}%`}
-            className="absolute cursor-move touch-none outline-none ring-2 ring-white focus-visible:ring-ink"
+            className="absolute cursor-move touch-none outline-none ring-2 ring-white focus-visible:ring-focus"
             style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%`, boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)" }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -175,13 +175,13 @@ function VSlider({ label, value, tabIndex, onLive, onDone, onReset }: { label: s
       }}
       onKeyUp={onDone}
       onBlur={onDone}
-      className="group relative min-h-0 w-11 flex-1 cursor-pointer touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink"
+      className="group relative min-h-0 w-11 flex-1 cursor-pointer touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       {/* 길 · 0 표시 · 0에서 지금 값까지 채움 · 손잡이 */}
-      <span aria-hidden className="absolute inset-y-2 left-1/2 w-1 -translate-x-1/2 rounded-full bg-neutral-200" />
-      <span aria-hidden className="absolute left-1/2 top-1/2 h-px w-3 -translate-x-1/2 bg-neutral-400" />
-      <span aria-hidden className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-ink" style={{ top: `calc(0.5rem + (100% - 1rem) * ${Math.min(pos, 50) / 100})`, bottom: `calc(0.5rem + (100% - 1rem) * ${(100 - Math.max(pos, 50)) / 100})` }} />
-      <span aria-hidden className="absolute left-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink shadow ring-2 ring-white" style={{ top: `calc(0.5rem + (100% - 1rem) * ${pos / 100})` }} />
+      <span aria-hidden className="absolute inset-y-2 left-1/2 w-1 -translate-x-1/2 rounded-full bg-gray-200" />
+      <span aria-hidden className="absolute left-1/2 top-1/2 h-px w-3 -translate-x-1/2 bg-gray-400" />
+      <span aria-hidden className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-selected-strong" style={{ top: `calc(0.5rem + (100% - 1rem) * ${Math.min(pos, 50) / 100})`, bottom: `calc(0.5rem + (100% - 1rem) * ${(100 - Math.max(pos, 50)) / 100})` }} />
+      <span aria-hidden className="absolute left-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-selected-strong shadow ring-2 ring-white" style={{ top: `calc(0.5rem + (100% - 1rem) * ${pos / 100})` }} />
     </div>
   );
 }
@@ -221,7 +221,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
       onBlur={done}
       onDoubleClick={() => setTo(0)}
       title="두 번 누르면 0"
-      className={`accent-ink ${cls}`}
+      className={`accent-selected ${cls}`}
     />
   );
   // 숫자 직접 입력 · 화살표 1씩, Shift는 10씩 (사용자 2026-12-25 "짧게 하되 촘촘히")
@@ -240,7 +240,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
         e.preventDefault();
         setTo(cur + d * 10);
       }}
-      className={`${FIELD_NUM} w-12 shrink-0 text-center ${cur ? "font-semibold" : "text-neutral-400"}`}
+      className={`${FIELD_NUM} w-12 shrink-0 text-center ${cur ? "font-semibold" : "text-tertiary"}`}
     />
   );
   return (
@@ -310,7 +310,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
         <button
           type="button"
           tabIndex={tabIndex}
-          disabled={isPlain(value.adjust)}
+          disabled={isPlain(value.adjust)} title={isPlain(value.adjust) ? "바꾼 값이 없어요" : undefined}
           onClick={() => onChange({ ...value, adjust: undefined })}
           className={BTN_TEXT_SM}
         >
@@ -331,10 +331,10 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
                   aria-checked={pick === k}
                   tabIndex={tabIndex}
                   onClick={() => setPick(k)}
-                  className={`flex h-8 items-center justify-between rounded-lg px-3 text-xs pointer-coarse:h-11 ${pick === k ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+                  className={`flex h-8 items-center justify-between rounded-lg px-3 text-xs pointer-coarse:h-11 ${pick === k ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`}
                 >
                   <span>{n}</span>
-                  <span className={`tabular-nums ${pick === k ? "" : v ? "font-semibold text-neutral-900" : "text-neutral-400"}`}>{v > 0 ? `+${v}` : v}</span>
+                  <span className={`tabular-nums ${pick === k ? "" : v ? "font-semibold text-primary" : "text-tertiary"}`}>{v > 0 ? `+${v}` : v}</span>
                 </button>
               );
             })}
@@ -362,7 +362,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
                 aria-checked={pick === k}
                 tabIndex={tabIndex}
                 onClick={() => setPick(k)}
-                className={`h-8 rounded-full px-3 text-xs pointer-coarse:h-11 ${pick === k ? "bg-ink text-white" : (adj[k] ?? 0) ? "bg-neutral-100 font-semibold text-neutral-900" : "bg-neutral-100 text-neutral-600"}`}
+                className={`h-8 rounded-full px-3 text-xs pointer-coarse:h-11 ${pick === k ? "bg-selected text-selected" : (adj[k] ?? 0) ? "bg-muted font-semibold text-primary" : "bg-muted text-secondary"}`}
               >
                 {n}
               </button>

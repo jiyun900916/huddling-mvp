@@ -147,12 +147,12 @@ export function TintPad({ item, picked, many, onPick }: { item: StickerItem; pic
           <rect key={i} x={x} y={y} width={w} height={h} rx="3" fill="none" stroke="#0ea5e9" strokeWidth="2" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      {lasso && createPortal(<span data-no-shot className="pointer-events-none fixed z-50 border border-sky-500 bg-sky-500/15" style={{ left: lasso[0], top: lasso[1], width: lasso[2], height: lasso[3] }} />, document.body)}
+      {lasso && createPortal(<span data-no-shot className="pointer-events-none fixed z-50 border border-blue-600 bg-blue-600/15" style={{ left: lasso[0], top: lasso[1], width: lasso[2], height: lasso[3] }} />, document.body)}
     </div>
   );
 }
 
-const btn = "h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-40";
+const btn = "h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover";
 
 /** 위 막대: 고른 조각의 면 색 · 선 색 · 글씨 색 */
 export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEnd }: { item: StickerItem; picked: string[]; many: boolean; base: [string, string][]; onMany: (on: boolean) => void; onPick: (keys: string[]) => void; onTint: (t: Tints | undefined) => void; onEnd: () => void }) {
@@ -199,7 +199,7 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
   };
   const row = (kind: "text" | "f" | "s", label: string) => (
     <span className="flex min-w-0 flex-wrap items-center gap-1">
-      <span className="whitespace-nowrap text-xs text-neutral-500">{label}</span>
+      <span className="whitespace-nowrap text-xs text-tertiary">{label}</span>
       <NoteColors ink={kind === "s"} grid size="h-6 w-6" base={base} value={now(kind === "s" ? "s" : "f")} what={(n) => `${label} 색 ${n}`} onPick={(c) => paint(kind, c)} />
     </span>
   );
@@ -211,28 +211,28 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
 
   return (
     <div data-prop-bar className="flex min-w-0 basis-full flex-wrap items-center gap-1.5" role="toolbar" aria-label="조각마다 색">
-      <div className="flex rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="고르는 방법">
+      <div className="flex rounded-lg border border-default p-0.5" role="group" aria-label="고르는 방법">
         {([[false, "하나씩", "누른 것 하나만 골라요"], [true, "여러 개", "누르는 대로 더해져요. 또 누르면 빠져요"]] as const).map(([on, name, tip]) => (
-          <button key={name} type="button" aria-pressed={many === on} title={`${tip} · 끌면 네모 안의 것을 모두 골라요`} onClick={() => onMany(on)} className={`h-7 whitespace-nowrap rounded-md px-2 text-xs font-medium ${many === on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`}>
+          <button key={name} type="button" aria-pressed={many === on} title={`${tip} · 끌면 네모 안의 것을 모두 골라요`} onClick={() => onMany(on)} className={`h-7 whitespace-nowrap rounded-md px-2 text-xs font-medium ${many === on ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`}>
             {name}
           </button>
         ))}
       </div>
-      {picked.length > 0 && <span className="rounded-full bg-sky-50 px-2 py-1 text-xs text-sky-700">{picked.length}개</span>}
+      {picked.length > 0 && <span className="rounded-full bg-info px-2 py-1 text-xs text-blue-700">{picked.length}개</span>}
       <button type="button" onClick={() => all(true)} className={btn}>
         글씨 모두
       </button>
       <button type="button" onClick={() => all(false)} className={btn}>
         도형 모두
       </button>
-      {!picked.length && <span className="text-xs text-neutral-500">스티커에서 색을 바꿀 글씨나 도형을 누르거나, 끌어서 한꺼번에 선택하세요</span>}
+      {!picked.length && <span className="text-xs text-tertiary">스티커에서 색을 바꿀 글씨나 도형을 누르거나, 끌어서 한꺼번에 선택하세요</span>}
       {picked.length > 0 && has.words && row("text", "글씨")}
       {picked.length > 0 && has.fill && row("f", "면")}
       {picked.length > 0 && has.line && row("s", "선")}
       <button type="button" disabled={!item.tints || (picked.length > 0 && !picked.some((k) => item.tints?.[k]))} onClick={rest} className={btn}>
         {picked.length ? "고른 것 처음 색" : "모두 처음 색"}
       </button>
-      <button type="button" onClick={onEnd} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft">
+      <button type="button" onClick={onEnd} className="h-8 rounded-lg bg-action px-3 text-xs font-medium text-on-action hover:bg-action-hover">
         끝
       </button>
     </div>

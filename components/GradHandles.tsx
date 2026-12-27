@@ -72,7 +72,7 @@ export default function GradShape({ it, handles, onDone, pick }: { it: ShapeItem
           e.stopPropagation();
           onDone(put(which, x + d[0], y + d[1], it.gradient));
         }}
-        className="pointer-events-auto absolute z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 touch-none rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.35)] outline-none after:absolute after:-inset-3.5 after:rounded-full focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-5 pointer-coarse:w-5"
+        className="pointer-events-auto absolute z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 touch-none rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.35)] outline-none after:absolute after:-inset-3.5 after:rounded-full focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-5 pointer-coarse:w-5"
         style={{ left: `${x * 100}%`, top: `${y * 100}%`, background: which === 0 ? g!.stops[0]?.color : g!.stops.at(-1)?.color, cursor: "grab" }}
       />
     );
@@ -88,7 +88,7 @@ export default function GradShape({ it, handles, onDone, pick }: { it: ShapeItem
         <>
           <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
             <line x1={`${x1 * 100}%`} y1={`${y1 * 100}%`} x2={`${x2 * 100}%`} y2={`${y2 * 100}%`} stroke="#fff" strokeWidth={3} />
-            <line x1={`${x1 * 100}%`} y1={`${y1 * 100}%`} x2={`${x2 * 100}%`} y2={`${y2 * 100}%`} stroke="#1E2B45" strokeWidth={1.25} />
+            <line x1={`${x1 * 100}%`} y1={`${y1 * 100}%`} x2={`${x2 * 100}%`} y2={`${y2 * 100}%`} stroke="var(--color-blue-600)" strokeWidth={1.25} />
           </svg>
           {knob(0)}
           {knob(1)}

@@ -37,7 +37,7 @@ export function CheckDot({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden
-      className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-bold shadow ${on ? "border-sky-500 bg-sky-500 text-white" : "border-white bg-white/70 text-transparent"}`}
+      className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-bold shadow ${on ? "border-blue-600 bg-blue-600 text-white" : "border-white bg-white/70 text-transparent"}`}
     >
       ✓
     </span>
@@ -65,7 +65,7 @@ export function SelectCover({ pick }: { pick: Pick }) {
         e.preventDefault();
         e.stopPropagation();
       }}
-      className={`absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${on ? "bg-sky-500/20 ring-4 ring-inset ring-sky-500" : "hover:bg-black/10"}`}
+      className={`absolute inset-0 z-20 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-blue-600/20 ring-4 ring-inset ring-blue-600" : "hover:bg-black/10"}`}
     >
       <CheckDot on={on} />
     </button>
@@ -79,7 +79,7 @@ export function SelectButton({ className = "", label = "선택", bring = false }
       type="button"
       aria-pressed={on}
       onClick={() => (on ? stop() : start(undefined, bring))}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-sky-600 font-medium text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"} ${className}`}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-blue-600 font-medium text-white" : "text-secondary hover:bg-hover hover:text-primary"} ${className}`}
     >
       {on ? "✓ 선택 중" : <><Icon name="select" />{` ${label}`}</>}
     </button>
@@ -95,7 +95,7 @@ export function SelectGroup({ list, label = "모두 선택" }: { list: Pick[]; l
     <button
       type="button"
       onClick={() => put(all ? new Set([...ids].filter((id) => !list.some((p) => p.id === id))) : new Set([...ids, ...list.map((p) => p.id)]))}
-      className={`shrink-0 rounded-full px-3 py-1 text-sm ring-1 ring-inset ${all ? "bg-sky-600 text-white ring-sky-600" : "bg-white text-sky-700 ring-sky-300 hover:bg-sky-50"}`}
+      className={`shrink-0 rounded-full px-3 py-1 text-sm ring-1 ring-inset ${all ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-blue-700 ring-blue-200 hover:bg-info"}`}
     >
       {all ? "선택 해제" : label}
     </button>
@@ -275,8 +275,8 @@ function SelectBar() {
   });
 
   // 🎨 고른 자료 막대 바탕 (사용자 2026-12-21, D284): 검정은 딤 위에서 너무 무거워 짙은 회색으로. 흰 글자와 대비 약 10 : 1
-  const BAR = "bg-neutral-700";
-  const btn = "flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-sm hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent max-sm:h-12 max-sm:min-w-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:text-base sm:px-3 [&_svg]:text-[#D5D9DE]"; // 아이콘 색은 사용자 표 (D157)
+  const BAR = "bg-gray-700";
+  const btn = "on-dark flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-sm hover:bg-white/15 max-sm:h-12 max-sm:min-w-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:text-base sm:px-3 [&_svg]:text-[#D5D9DE]"; // 아이콘 색은 사용자 표 (D157)
 
   return (
     <div data-toast className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[calc(100%-1rem)] max-w-xl flex-col gap-2">
@@ -285,7 +285,7 @@ function SelectBar() {
         <div
           data-cancel
           aria-hidden
-          className={`fixed inset-0 -z-10 bg-neutral-950/25 ${leaving ? "dim-out" : "dim-in"}`}
+          className={`fixed inset-0 -z-10 bg-inverse/25 ${leaving ? "dim-out" : "dim-in"}`}
           onClick={() => {
             setOpen("");
             setName("");
@@ -294,25 +294,25 @@ function SelectBar() {
       )}
       {/* 📂 이동 · 복사가 같이 쓰는 프로젝트 고르기 (D145) */}
       {n > 0 && mode && (
-        <div role="group" aria-label={mode === "move" ? "이동할 프로젝트 선택" : "복사할 프로젝트 선택"} className={`rounded-2xl bg-white p-2 text-sm text-neutral-900 shadow-xl ring-1 ring-neutral-200 ${leaving ? "pointer-events-none rise-out" : "rise-in"}`}>
+        <div role="group" aria-label={mode === "move" ? "이동할 프로젝트 선택" : "복사할 프로젝트 선택"} className={`rounded-2xl bg-white p-2 text-sm text-primary shadow-xl ring-1 ring-subtle ${leaving ? "pointer-events-none rise-out" : "rise-in"}`}>
           <p className="px-2 pb-2 pt-1">
             <b className="font-medium">{mode === "move" ? "어디로 이동할까요?" : bring ? "어느 프로젝트에 담을까요?" : "어디에 복사할까요?"}</b>
-            <span className="ml-2 text-xs text-neutral-500">{mode === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
+            <span className="ml-2 text-xs text-tertiary">{mode === "move" ? (here ? "지금 프로젝트에서는 빠져요" : "원래 있던 프로젝트에서는 빠져요") : "원본은 그대로 남아요"}</span>
           </p>
           <ul className="max-h-[40vh] overflow-y-auto">
             {others.map((d) => (
               <li key={d.id}>
-                <button type="button" disabled={busy} onClick={() => sendTo({ id: d.id })} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-neutral-100">
+                <button type="button" disabled={busy} aria-busy={busy} onClick={() => sendTo({ id: d.id })} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-hover">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">{d.name}</span>
-                  {isDone(d) && <span className="ml-auto shrink-0 text-xs text-neutral-500">완료</span>}
+                  {isDone(d) && <span className="ml-auto shrink-0 text-xs text-tertiary">완료</span>}
                 </button>
               </li>
             ))}
           </ul>
           <form
             aria-label="새 프로젝트 만들기"
-            className="mt-1 flex gap-1.5 border-t border-neutral-100 pt-2"
+            className="mt-1 flex gap-1.5 border-t border-subtle pt-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (name.trim()) sendTo({ name });
@@ -324,9 +324,9 @@ function SelectBar() {
               maxLength={40}
               onChange={(e) => setName(e.target.value)}
               placeholder="＋ 새 프로젝트 이름"
-              className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base outline-none focus:border-neutral-900 sm:text-sm"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-default px-3 text-base outline-none focus:border-strong sm:text-sm"
             />
-            <button type="submit" disabled={!name.trim() || busy} className="whitespace-nowrap rounded-lg bg-ink px-3 text-sm text-white disabled:opacity-40">
+            <button type="submit" disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적어 주세요" : undefined} aria-busy={busy} className="whitespace-nowrap rounded-lg bg-action px-3 text-sm text-on-action">
               만들고 {mode === "move" ? "이동" : bring ? "담기" : "복사"}
             </button>
           </form>
@@ -339,7 +339,7 @@ function SelectBar() {
       )}
       {/* 📥 담기 (D211): 목적이 담기면 이동 · 삭제 없이 담기 하나만, 안내는 고정 */}
       {bring && !open && (
-        <p className="self-center rounded-full bg-white px-3 py-1.5 text-xs text-neutral-700 shadow ring-1 ring-neutral-200">
+        <p className="self-center rounded-full bg-white px-3 py-1.5 text-xs text-secondary shadow ring-1 ring-subtle">
           선택한 자료를 복사해서 담아요. 원본은 그대로 유지돼요.
         </p>
       )}
@@ -348,7 +348,7 @@ function SelectBar() {
           <span role="status" className="min-w-0 flex-1 truncate text-sm tabular-nums">
             {fail || (n ? `${n}개 골랐어요` : "담을 자료를 눌러 골라요")}
           </span>
-          <button type="button" disabled={!n || busy} aria-expanded={open === "copy"} onClick={() => setOpen(open === "copy" ? "" : "copy")} className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-40">
+          <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} aria-busy={busy} aria-expanded={open === "copy"} onClick={() => setOpen(open === "copy" ? "" : "copy")} className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-semibold text-primary hover:bg-hover">
             <Icon name="copy" /> {n ? `선택한 ${n}개 담기` : "담기"}
           </button>
           <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>
@@ -358,16 +358,16 @@ function SelectBar() {
       ) : (
       <div role="toolbar" aria-label="고른 자료 정리" className={`relative flex items-center gap-0.5 rounded-2xl ${BAR} p-1.5 pl-3 text-white shadow-lg`}>
         {/* 폰에서 버튼이 7개면 개수 자리가 없어요 → 막대 위 작은 이름표로 (D271) */}
-        <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums ${docs.length ? "max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[80%] max-sm:flex-none max-sm:rounded-full max-sm:bg-neutral-900 max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white" : ""}`}>
+        <span role="status" className={`min-w-0 flex-1 truncate text-sm tabular-nums ${docs.length ? "max-sm:absolute max-sm:-top-3 max-sm:left-3 max-sm:max-w-[80%] max-sm:flex-none max-sm:rounded-full max-sm:bg-inverse max-sm:px-2.5 max-sm:py-0.5 max-sm:text-xs max-sm:ring-2 max-sm:ring-white" : ""}`}>
           {fail || (n ? `${n}개` : "자료를 눌러 골라요")}
         </span>
         {docs.length > 0 && (
-          <button type="button" disabled={busy} {...hover("read")} onClick={() => openDocs(docs)} className={btn}>
+          <button type="button" disabled={busy} aria-busy={busy} {...hover("read")} onClick={() => openDocs(docs)} className={btn}>
             <Icon name="read" /> 문서 보기
           </button>
         )}
         {docFiles.length > 0 && (
-          <button type="button" disabled={busy} {...hover("down")} onClick={() => docFiles.forEach((p, i) => setTimeout(() => downloadFile(p), i * 300))} className={btn}>
+          <button type="button" disabled={busy} aria-busy={busy} {...hover("down")} onClick={() => docFiles.forEach((p, i) => setTimeout(() => downloadFile(p), i * 300))} className={btn}>
             <Icon name="down" /> 내려받기
           </button>
         )}
@@ -377,16 +377,16 @@ function SelectBar() {
             ["copy", "복사"],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} type="button" disabled={!n || busy} aria-expanded={open === k} {...hover(k)} onClick={() => setOpen(open === k ? "" : k)} className={`${btn} ${open === k ? "bg-white/20" : ""}`}>
+          <button key={k} type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} aria-busy={busy} aria-expanded={open === k} {...hover(k)} onClick={() => setOpen(open === k ? "" : k)} className={`${btn} ${open === k ? "bg-white/20" : ""}`}>
             <Icon name={k} /> {label}
           </button>
         ))}
         {here && (
-          <button type="button" disabled={!n || busy} {...hover("out")} onClick={() => void exclude()} className={btn}>
+          <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} aria-busy={busy} {...hover("out")} onClick={() => void exclude()} className={btn}>
             <Icon name="out" /> 제외
           </button>
         )}
-        <button type="button" disabled={!n || busy} {...hover("trash")} onClick={() => void remove()} className={btn}>
+        <button type="button" disabled={!n || busy} title={!n ? "자료를 먼저 골라 주세요" : undefined} aria-busy={busy} {...hover("trash")} onClick={() => void remove()} className={btn}>
           <Icon name="trash" /> 삭제
         </button>
         <button type="button" aria-label="선택 끝내기" title="선택 끝내기 (Esc)" onClick={stop} className={btn}>

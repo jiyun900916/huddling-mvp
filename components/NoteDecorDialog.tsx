@@ -31,7 +31,7 @@ import {
 function Mini({ decor, color, size = "sm" }: { decor: Decor | null; color: TapeColor; size?: "sm" | "lg" }) {
   return (
     <span className={`flex items-center justify-center rounded-lg bg-[#fbfaf6] ${size === "lg" ? "h-36 w-full" : "h-14 w-full"}`}>
-      <span className={`relative block rounded-[3px] bg-neutral-300 ${size === "lg" ? "h-20 w-28" : "h-7 w-11"}`}>
+      <span className={`relative block rounded-[3px] bg-gray-300 ${size === "lg" ? "h-20 w-28" : "h-7 w-11"}`}>
         {decor && <TapePieces decor={decor} color={color} zoom={size === "sm" ? 0.5 : 1} compact={size === "sm"} />}
       </span>
     </span>
@@ -40,8 +40,8 @@ function Mini({ decor, color, size = "sm" }: { decor: Decor | null; color: TapeC
 
 const TILE = "flex flex-col items-center gap-1 rounded-lg border p-1.5 pb-2 text-xs";
 const tileOn = (on: boolean) =>
-  on ? "border-ink bg-neutral-50 font-medium text-neutral-900" : "border-neutral-200 text-neutral-600 hover:border-neutral-400 hover:bg-neutral-50";
-const H3 = "text-xs font-medium text-neutral-500";
+  on ? "border-selected bg-page font-medium text-primary" : "border-default text-secondary hover:border-control hover:bg-hover";
+const H3 = "text-xs font-medium text-tertiary";
 /** 종류 · 모양 칸은 늘 윗변 가운데에 걸친 모습으로 보여 줘요 — 지금 위치(직접 배치 등)를 따르면 칸 밖으로 삐져나와서 (사용자 2026-12-22) */
 const TILE_SPOT: Omit<Decor, "kind" | "variant"> = { place: "center", side: "top", corners: [], at: { x: 50, y: 0 }, size: 1, turn: 0, flipX: false, flipY: false };
 
@@ -102,9 +102,9 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
     if (!next.length) setEditingMine(false);
     saveMyColors(next);
   };
-  const swatch = (on: boolean) => `block h-7 w-7 rounded-full ${on ? "outline-2 outline-offset-2 outline-ink" : ""}`;
+  const swatch = (on: boolean) => `block h-7 w-7 rounded-full ${on ? "outline-2 outline-offset-2 outline-focus" : ""}`;
   return (
-    <div className="dim-in fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/25 p-4 sm:items-center" onClick={onClose}>
+    <div className="dim-in fixed inset-0 z-50 flex items-end justify-center bg-inverse/25 p-4 sm:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -176,7 +176,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                 >
                   <Mini decor={{ ...decor, ...LOOK_RESET, place: id, side: "top", corners: ["tl", "tr", "bl", "br"], at: { x: 72, y: 28 } }} color={color} />
                   {label}
-                  <span className="break-keep text-center text-[11px] leading-tight font-normal text-neutral-500">{hint}</span>
+                  <span className="break-keep text-center text-[11px] leading-tight font-normal text-tertiary">{hint}</span>
                 </button>
               ))}
             </div>
@@ -195,7 +195,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                 aria-label={c.label}
                 title={c.label}
                 onClick={() => save(decor, none, c.id)}
-                className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100"
+                className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-hover"
               >
                 <span className={`${swatch(color === c.id)} ${c.cls}`} />
               </button>
@@ -206,7 +206,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
               aria-label="혼합색 (헥스코드로 내 색 더하기)"
               title={full ? `내 색은 ${MY_COLORS_MAX}개까지예요 — 하나를 지워야 더할 수 있어요` : "혼합색 — 헥스코드로 내 색 더하기"}
               onClick={() => setMixing((x) => !x)}
-              className={`flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100 ${full ? "opacity-40" : ""}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full hover:bg-hover`}
             >
               {/* 무지개 원 — SVG로 그려서 작아도 안 깨져요 */}
               <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden shapeRendering="geometricPrecision">
@@ -223,8 +223,8 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
 
           {mine.length > 0 && (
             <div className="flex flex-col gap-1">
-              <h4 className="text-[11px] text-neutral-500">
-                내 색 {mine.length}/{MY_COLORS_MAX} <span className="text-neutral-400">· 길게 누르거나 우클릭하면 X 표시가 떠요. 그 상태에서 끌면 순서가 바뀌어요 (Delete 키로도 지워요)</span>
+              <h4 className="text-[11px] text-tertiary">
+                내 색 {mine.length}/{MY_COLORS_MAX} <span className="text-tertiary">· 길게 누르거나 우클릭하면 X 표시가 떠요. 그 상태에서 끌면 순서가 바뀌어요 (Delete 키로도 지워요)</span>
               </h4>
               <div role="group" aria-label="내 색" className="flex flex-wrap gap-1">
                 {mine.map((c) => (
@@ -244,9 +244,9 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                     removeLabel={`내 색 ${c.toUpperCase()} 지우기`}
                     pressed={color === c}
                     bigX
-                    className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100"
+                    className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-hover"
                   >
-                    <span style={{ background: c }} className={`block h-7 w-7 rounded-full ring-1 ring-black/10 ${color === c ? "outline-2 outline-offset-2 outline-ink" : ""}`} />
+                    <span style={{ background: c }} className={`block h-7 w-7 rounded-full ring-1 ring-black/10 ${color === c ? "outline-2 outline-offset-2 outline-focus" : ""}`} />
                   </ReorderChip>
                 ))}
               </div>
@@ -254,13 +254,13 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
           )}
 
           {mixing && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 p-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-default p-2">
               <input
                 type="color"
                 aria-label="색 고르기"
                 value={isHex(typed) ? typed : "#fde68a"}
                 onChange={(e) => setHex(e.target.value)}
-                className="h-11 w-11 cursor-pointer rounded-md border border-neutral-200 bg-white p-1"
+                className="h-11 w-11 cursor-pointer rounded-md border border-default bg-white p-1"
               />
               <input
                 type="text"
@@ -270,17 +270,17 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                 placeholder="#FFB6C1"
                 onChange={(e) => setHex(e.target.value.trim())}
                 onKeyDown={(e) => e.key === "Enter" && addMine()}
-                className="h-11 w-28 rounded-md border border-neutral-300 px-2 font-mono text-sm uppercase"
+                className="h-11 w-28 rounded-md border border-default px-2 font-mono text-sm uppercase"
               />
-              <button type="button" onClick={addMine} disabled={!isHex(typed) || full} className={`${BTN_MAIN} disabled:opacity-40`}>
+              <button type="button" onClick={addMine} disabled={!isHex(typed) || full} title={!isHex(typed) || full ? "색 코드를 적으면 더할 수 있어요 (가득 찼으면 하나를 지워 주세요)" : undefined} className={`${BTN_MAIN}`}>
                 내 색에 더하기
               </button>
-              <p className="w-full text-[11px] text-neutral-500">
+              <p className="w-full text-[11px] text-tertiary">
                 {full ? `내 색은 ${MY_COLORS_MAX}개까지예요. 하나를 지우면 더할 수 있어요.` : "색판에서 고르거나 #과 6자리(예: #FFB6C1)를 적어요."}
               </p>
             </div>
           )}
-          <p className="text-xs text-neutral-500">고르면 바로 노트에 반영돼요. 사진 위 꾸밈을 길게 누르면 X 표시와 손잡이가 떠요. 옮기고 · 크기 · 회전 · 반전을 바꾸고, X나 Delete 키로 떼요.</p>
+          <p className="text-xs text-tertiary">고르면 바로 노트에 반영돼요. 사진 위 꾸밈을 길게 누르면 X 표시와 손잡이가 떠요. 옮기고 · 크기 · 회전 · 반전을 바꾸고, X나 Delete 키로 떼요.</p>
         </section>
 
         <div className="flex justify-end">

@@ -1,0 +1,28 @@
+{
+  "PC / 보드": {
+    "label-content-name-mismatch": 4
+  },
+  "PC / 찾기 결과": {
+    "label-content-name-mismatch": 4
+  },
+  "노트북 / 보드": {
+    "label-content-name-mismatch": 4,
+    "target-size": 6
+  },
+  "노트북 / 찾기 결과": {
+    "label-content-name-mismatch": 4
+  },
+  "태블릿 / 보드": {
+    "label-content-name-mismatch": 4
+  },
+  "태블릿 / 찾기 결과": {
+    "label-content-name-mismatch": 4
+  },
+  "폰 / 보드": {
+    "label-content-name-mismatch": 4,
+    "target-size": 8
+  },
+  "폰 / 찾기 결과": {
+    "label-content-name-mismatch": 4
+  }
+}

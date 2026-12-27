@@ -1,26 +1,63 @@
 /**
- * 버튼 모양 한곳 모음 (docs/design.md 6-1 · D240)
- * - 핵심 버튼: 곤색 바탕 · 모서리 8 · 높이 40 (폰 44)
- * - 보조 버튼(혼자 있을 때): 흰 바탕 + 1px 선 · 높이 40 (폰 44)
- * - 글자만 버튼: 핵심 버튼 바로 옆 [취소] · [나중에]
- * 색·크기를 바꿀 땐 여기만 고쳐요 (디자인은 아직 초안이에요).
+ * 버튼 모양 한곳 모음 (D240 → D332). 색 · 수치의 원본은 app/tokens.css, 견본은 /design
+ * - 크기: 작게 32 (막대 · 떠 있는 칸, 손가락 화면 44) · 기본 40 (손가락 화면 44) · 크게 48
+ * - 핵심: 로고 남색 + 흰 글자, 한 작업 영역에 하나 · 보조: 흰 바탕 + 선 · 글자만: 핵심 버튼 옆 [취소] · 삭제: 옅은 빨강
+ * - 비활성은 여기서 정하지 않아요: disabled만 주면 globals.css의 공통 규칙이 실버로 바꿔요
+ * - 상태: 기본 · 올림(hover) · 누름(active) · 초점(focus-visible) · 비활성(disabled)
  */
-export const BTN_MAIN =
-  "inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft disabled:opacity-40";
-export const BTN_SUB =
-  "inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-4 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-40";
-export const BTN_TEXT =
-  "inline-flex h-11 sm:h-10 items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm text-neutral-600 hover:bg-neutral-100";
+const BASE = "inline-flex items-center justify-center whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
+const MD = "h-11 sm:h-10 pointer-coarse:h-11 gap-1.5 rounded-lg text-ui font-medium";
+const LG = "h-12 gap-2 rounded-menu text-body-lg font-semibold";
+const SM = "h-8 pointer-coarse:h-11 gap-1 rounded-badge text-caption font-medium";
+const MAIN = "bg-action text-on-action enabled:hover:bg-action-hover enabled:active:bg-action-press [a&]:hover:bg-action-hover [a&]:active:bg-action-press";
+const SUB = "border border-default bg-surface text-primary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
+const PLAIN = "text-secondary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
+export const BTN_MAIN = `${BASE} ${MD} ${MAIN} px-5`;
+export const BTN_SUB = `${BASE} ${MD} ${SUB} px-4`;
+export const BTN_TEXT = `${BASE} ${MD} ${PLAIN} px-4`;
+/** 지우기처럼 되돌리기 어려운 일. 묻는 창 안에서만 */
+export const BTN_DANGER = `${BASE} ${MD} bg-danger text-error enabled:hover:bg-[color-mix(in_srgb,var(--background-color-danger)_90%,var(--text-color-error))] px-5`;
+export const BTN_MAIN_LG = `${BASE} ${LG} ${MAIN} px-6`;
+export const BTN_SUB_LG = `${BASE} ${LG} ${SUB} px-6`;
+export const BTN_MAIN_SM = `${BASE} ${SM} ${MAIN} px-3`;
+export const BTN_SUB_SM = `${BASE} ${SM} ${SUB} px-3`;
+export const BTN_TEXT_SM = `${BASE} ${SM} ${PLAIN} px-2`;
+
+/** 고르는 칩 (자료 종류 등): 고른 것은 선택 바탕 + 선택 글자. aria-pressed를 함께 줘요 */
+export const chip = (on: boolean) => `inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-full px-3 text-ui outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-selected font-semibold text-selected ring-1 ring-inset ring-selected" : "bg-surface text-secondary ring-1 ring-inset ring-default enabled:hover:bg-hover"}`;
+
+/** 상태 배지: 색은 WorkState의 statePill. 그림자 · 투명도 · 선 없이. 기본은 md */
+export const BADGE = {
+  sm: "inline-flex items-center gap-1 rounded-badge px-2 py-1 text-xs font-medium leading-[1.4]",
+  md: "inline-flex items-center gap-[5px] rounded-badge px-2.5 py-[5px] text-caption font-semibold leading-[1.4]",
+  lg: "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-ui font-semibold leading-[1.4]",
+} as const;
+
+/**
+ * 글 입력칸 (D332): 높이 44 (폰 48) · 글자 16 (폰에서 화면이 확대되지 않게) · 경계는 border-control
+ * 오류는 aria-invalid를 주면 경계가 빨강으로 바뀌어요. 아래에 원인 + 해결 방법을 글로 함께 적어요
+ */
+export const INPUT =
+  "h-12 sm:h-11 w-full rounded-lg border border-control bg-surface px-3 text-body-lg text-primary outline-none focus:border-selected focus-visible:ring-1 focus-visible:ring-focus aria-invalid:border-error [&[readonly]]:border-readonly [&[readonly]]:bg-readonly [&[readonly]]:text-readonly";
+export const TEXTAREA = `${INPUT.replace("h-12 sm:h-11 ", "")} min-h-24 resize-y py-2.5 leading-relaxed`;
+
+/** 화면 안에 머무는 안내 칸 (D332): 색 + 아이콘 + 문장으로 알려요. 방금 한 일의 결과는 토스트(showUndo) */
+export const NOTICE = {
+  info: "rounded-xl bg-info px-3 py-2.5 text-ui text-primary",
+  warn: "rounded-xl bg-warning px-3 py-2.5 text-ui text-primary",
+  error: "rounded-xl bg-danger px-3 py-2.5 text-ui text-primary",
+  done: "rounded-xl bg-success px-3 py-2.5 text-ui text-primary",
+} as const;
 
 /**
  * 화면 너비 한곳 모음 (D277 · 사용자: 넓은 화면에서 양옆이 비지 않게, 중간에 툭 바뀌지 않게)
  * - PAGE: 내용 최대 1800px. 화면마다 따로 쓰던 896 · 1024 · 1104px를 이걸로 맞춰요
- * - PAGE_PAD: 양옆 여백이 화면 너비의 4% (폰 16px ~ 큰 화면 64px)로 부드럽게
+ * - PAGE_PAD: 양옆 여백이 화면 너비의 3.3% (폰 16 · 태블릿 약 26 · 노트북 약 34 · 데스크톱 48px)로 부드럽게
  * - AUTO_GRID: 카드가 220px보다 작아지지 않게 들어가는 만큼 칸을 채워요 (폰은 늘 2칸)
  * 긴 글 · 입력 칸 · 대화상자는 읽기 편한 폭을 그대로 써요.
  */
 export const PAGE = "w-full max-w-[1800px]";
-export const PAGE_PAD = "px-[clamp(1rem,4vw,4rem)]";
+export const PAGE_PAD = "px-[clamp(1rem,3.33vw,3rem)]";
 export const AUTO_GRID = "grid-cols-[repeat(auto-fill,minmax(min(220px,calc(50%_-_0.75rem)),1fr))]";
 export const AUTO_GRID_SM = "grid-cols-[repeat(auto-fill,minmax(min(160px,calc(50%_-_0.75rem)),1fr))]";
 
@@ -33,19 +70,16 @@ export const AUTO_GRID_SM = "grid-cols-[repeat(auto-fill,minmax(min(160px,calc(5
  * - 간격: 칸끼리 8 · 아이콘과 글자 4 · 묶음 사이 12
  */
 export const FIELD =
-  "h-8 rounded-lg bg-neutral-100 px-3 text-xs text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11";
+  "h-8 rounded-lg bg-surface ring-1 ring-inset ring-control px-3 text-xs text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11";
 /** 숫자 · 짧은 코드 칸: 안쪽 여백만 8 (좁은 패널에서 글자 자리를 남겨요) */
 export const FIELD_NUM =
-  "h-8 rounded-lg bg-neutral-100 px-2 text-xs tabular-nums text-neutral-800 outline-none focus-visible:ring-2 focus-visible:ring-ink pointer-coarse:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  "h-8 rounded-lg bg-surface ring-1 ring-inset ring-control px-2 text-xs tabular-nums text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 export const ICON_BTN =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11";
-export const SEG = "flex items-center rounded-lg bg-neutral-100 p-0.5";
+  "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:h-11 pointer-coarse:w-11";
+export const SEG = "flex items-center rounded-lg bg-muted p-0.5";
 export const SEG_ITEM = "h-7 rounded-md px-2 text-xs pointer-coarse:h-10";
-export const SEG_ON = "bg-white font-semibold text-neutral-900 shadow-sm";
-export const SEG_OFF = "text-neutral-600";
-export const POPOVER = "rounded-2xl bg-white p-3 shadow-lg ring-1 ring-black/5";
-export const GROUP_TITLE = "text-xs font-semibold text-neutral-500";
-export const CAPTION = "text-xs text-neutral-500";
-export const BTN_SUB_SM =
-  "inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 pointer-coarse:h-11";
-export const BTN_TEXT_SM = "inline-flex h-8 items-center rounded-lg px-2 text-xs text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 pointer-coarse:h-11";
+export const SEG_ON = "bg-surface font-semibold text-selected shadow-sm";
+export const SEG_OFF = "text-secondary";
+export const POPOVER = "rounded-xl bg-surface p-3 shadow-lg ring-1 ring-black/5";
+export const GROUP_TITLE = "text-xs font-semibold text-tertiary";
+export const CAPTION = "text-xs text-tertiary";

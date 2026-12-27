@@ -52,7 +52,7 @@ const TABS: [Tab, string][] = [
 ];
 
 const tile =
-  "flex items-center justify-center rounded-lg hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900";
+  "flex items-center justify-center rounded-lg hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus";
 
 const isBig = (g: string) => g !== "회의용" && g !== "일상용"; // 글씨가 든 큰 스티커 (D101)
 
@@ -87,7 +87,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
           data-dock-panel
           role="dialog"
           aria-label="스티커 · 묶음 · 테이프"
-          className="flex w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-neutral-200"
+          className="flex w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-subtle"
         >
           <div className="flex gap-1 text-sm" role="tablist">
             {TABS.map(([t, label]) => (
@@ -97,7 +97,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tab === t ? "bg-ink text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`whitespace-nowrap rounded-full px-2.5 py-1 ${tab === t ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`}
               >
                 {label}
               </button>
@@ -110,9 +110,9 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
               <SavedStickers onKit={onKit} />
               {STICKER_GROUPS.map((g) => (
                 <div key={g} className="flex flex-col gap-1">
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-tertiary">
                     {g}
-                    {g === "회사 생활" && <span className="text-neutral-500"> · 붙이고 글씨를 누르면 고쳐요</span>}
+                    {g === "회사 생활" && <span className="text-tertiary"> · 붙이고 글씨를 누르면 고쳐요</span>}
                   </p>
                   <div className={`grid ${isBig(g) ? "grid-cols-3 gap-1" : "grid-cols-6 gap-0.5"}`}>
                     {STICKERS.filter((s) => s.group === g).map((s) => (
@@ -131,7 +131,7 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
             <div className="flex flex-col gap-2">
               {TAPE_PATTERNS.map(([pattern, label]) => (
                 <div key={pattern} className="flex flex-col gap-1">
-                  <p className="text-xs text-neutral-500">{label}</p>
+                  <p className="text-xs text-tertiary">{label}</p>
                   <div className="grid grid-cols-5 gap-1">
                     {TAPE_COLORS.map(([color]) => (
                       <PresetTile key={color} p={{ kind: "tape", pattern, color }} onAdd={add} />
@@ -150,16 +150,16 @@ export function DecorPanel({ onAdd: add, onKit, onFont, onClose, recent: used, s
                 ))}
               </div>
             ) : (
-              <p className="py-4 text-center text-xs text-neutral-500">붙인 스티커·테이프가 여기 모여요</p>
+              <p className="py-4 text-center text-xs text-tertiary">붙인 스티커·테이프가 여기 모여요</p>
             ))}
         </div>
   );
 }
 
 const sel =
-  "h-8 rounded-lg border border-neutral-200 bg-white px-2 text-sm text-neutral-800 focus-visible:outline-2 focus-visible:outline-neutral-900";
+  "h-8 rounded-lg border border-default bg-white px-2 text-sm text-primary focus-visible:outline-2 focus-visible:outline-focus";
 const iconBtn = (on: boolean) =>
-  `flex h-8 w-8 items-center justify-center rounded-lg text-sm ${on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
+  `flex h-8 w-8 items-center justify-center rounded-lg text-sm ${on ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`;
 
 function AlignIcon({ align }: { align: TextStyle["align"] }) {
   const x = (w: number) => (align === "left" ? 2 : align === "right" ? 18 - w : 10 - w / 2);
@@ -198,7 +198,7 @@ export function ListIcon({ act }: { act: ListAct }) {
 /** 🗒️ 종이 고르기 (D72): 일반 · 줄 메모지 */
 export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLined: (on: boolean) => void; tabIndex?: number }) {
   return (
-    <div className="flex items-center rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="포스트잇 종이">
+    <div className="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="포스트잇 종이">
       {[false, true].map((v) => (
         <button
           key={String(v)}
@@ -208,7 +208,7 @@ export function PaperPick({ lined, onLined, tabIndex }: { lined: boolean; onLine
           aria-label={v ? "줄 메모지" : "일반 메모지"}
           title={v ? "줄 메모지" : "일반 메모지"}
           onClick={() => onLined(v)}
-          className={`flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs ${lined === v ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+          className={`flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs ${lined === v ? "bg-white font-semibold text-primary shadow-sm" : "text-secondary"}`}
         >
           <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden>
             <rect x="1.5" y="1.5" width="11" height="11" rx="1.5" />
@@ -287,16 +287,16 @@ export function TextBar({
     setPop(pop?.id === id ? null : { id, left, up: r.top > 290 });
   };
   const btn = (on: boolean) =>
-    `flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm ${on ? "bg-ink text-white" : "text-neutral-800 hover:bg-neutral-100"}`;
+    `flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm ${on ? "bg-selected text-selected" : "text-primary hover:bg-hover"}`;
   const opener = (id: Pop, label: string, face: React.ReactNode, cls = "") => (
-    <button type="button" aria-label={label} title={label} aria-haspopup="true" aria-expanded={pop?.id === id} onClick={toggle(id)} className={`${btn(false)} ${pop?.id === id ? "bg-neutral-100" : ""} ${cls}`}>
+    <button type="button" aria-label={label} title={label} aria-haspopup="true" aria-expanded={pop?.id === id} onClick={toggle(id)} className={`${btn(false)} ${pop?.id === id ? "bg-muted" : ""} ${cls}`}>
       {face}
-      <span className="text-[9px] text-neutral-500" aria-hidden>
+      <span className="text-[9px] text-tertiary" aria-hidden>
         ▾
       </span>
     </button>
   );
-  const line = <span className="mx-0.5 h-5 w-px shrink-0 bg-neutral-200" aria-hidden />;
+  const line = <span className="mx-0.5 h-5 w-px shrink-0 bg-gray-200" aria-hidden />;
 
   return (
     <div
@@ -309,7 +309,7 @@ export function TextBar({
           setPop(null);
         }
       }}
-      className="relative flex flex-wrap items-center gap-0.5 rounded-xl bg-white p-1 shadow-lg ring-1 ring-neutral-200"
+      className="relative flex flex-wrap items-center gap-0.5 rounded-xl bg-white p-1 shadow-lg ring-1 ring-subtle"
     >
       {opener(
         "color",
@@ -332,7 +332,7 @@ export function TextBar({
           setPop(null);
           onStyle({ weight: nearestWeight(item.font, bold ? 400 : 700) });
         }}
-        className={`${btn(bold)} w-8 font-bold disabled:opacity-30`}
+        className={`${btn(bold)} w-8 font-bold`}
       >
         B
       </button>
@@ -341,7 +341,7 @@ export function TextBar({
       </button>
       {line}
       {LIST_ACTS.slice(0, 3).map(([act, label, hint]) => (
-        <button key={act} type="button" aria-label={label} title={hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${btn(false)} w-8 disabled:opacity-30`}>
+        <button key={act} type="button" aria-label={label} title={!!item.curve ? "휜 글자에는 목록을 쓸 수 없어요" : hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${btn(false)} w-8`}>
           <ListIcon act={act} />
         </button>
       ))}
@@ -349,7 +349,7 @@ export function TextBar({
       {opener(
         "curve",
         "휘는 글자",
-        <svg viewBox="0 0 24 24" className={`h-5 w-5 ${item.curve ? "text-sky-600" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 ${item.curve ? "text-blue-600" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M8.5 5h7M12 5v7M3 19c4-5 14-5 18 0" />
         </svg>,
       )}
@@ -358,7 +358,7 @@ export function TextBar({
         "bg",
         "배경",
         <span
-          className="flex h-5 w-5 items-center justify-center rounded border border-neutral-500 font-serif text-xs leading-none"
+          className="flex h-5 w-5 items-center justify-center rounded border border-control font-serif text-xs leading-none"
           style={item.bg && item.bg !== "none" ? { background: item.bg, color: readableOn(item.bg, "#171717") } : undefined}
           aria-hidden
         >
@@ -378,13 +378,13 @@ export function TextBar({
       {opener(
         "role",
         "글 역할",
-        <span className={`whitespace-nowrap ${item.role ? "font-medium text-sky-700" : ""}`}>{TEXT_ROLES.find(([r]) => r === item.role)?.[1] ?? "역할"}</span>,
+        <span className={`whitespace-nowrap ${item.role ? "font-medium text-blue-700" : ""}`}>{TEXT_ROLES.find(([r]) => r === item.role)?.[1] ?? "역할"}</span>,
       )}
 
       {pop && (
         <div
           data-text-pop
-          className={`absolute z-10 flex flex-col gap-2 rounded-xl bg-white p-2 text-sm shadow-lg ring-1 ring-neutral-200 ${pop.up ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}
+          className={`absolute z-10 flex flex-col gap-2 rounded-xl bg-white p-2 text-sm shadow-lg ring-1 ring-subtle ${pop.up ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}
           style={{ left: pop.left, width: POP_W[pop.id] }}
         >
           {pop.id === "color" && (
@@ -401,7 +401,7 @@ export function TextBar({
                   aria-pressed={item.linkColor === null}
                   title="글 색 그대로"
                   onClick={() => onLinkLook({ linkColor: null })}
-                  className={`h-6 rounded-md px-1.5 text-xs ring-1 pointer-coarse:h-11 ${item.linkColor === null ? "bg-ink text-white ring-ink" : "text-neutral-700 ring-neutral-200 hover:bg-neutral-100"}`}
+                  className={`h-6 rounded-md px-1.5 text-xs ring-1 pointer-coarse:h-11 ${item.linkColor === null ? "bg-selected text-selected ring-selected" : "text-secondary ring-subtle hover:bg-hover"}`}
                 >
                   글 색 그대로
                 </button>
@@ -411,10 +411,10 @@ export function TextBar({
                 type="button"
                 aria-pressed={item.linkLine !== false}
                 onClick={() => onLinkLook({ linkLine: item.linkLine === false ? undefined : false })}
-                className={`flex h-8 items-center justify-between rounded-lg px-2 text-sm pointer-coarse:h-11 ${item.linkLine !== false ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`flex h-8 items-center justify-between rounded-lg px-2 text-sm pointer-coarse:h-11 ${item.linkLine !== false ? "bg-muted text-primary" : "text-secondary hover:bg-hover"}`}
               >
                 <span className="underline underline-offset-2">밑줄</span>
-                <span className="text-xs text-neutral-500">{item.linkLine !== false ? "켜짐" : "꺼짐"}</span>
+                <span className="text-xs text-tertiary">{item.linkLine !== false ? "켜짐" : "꺼짐"}</span>
               </button>
             </>
           )}
@@ -451,7 +451,7 @@ export function TextBar({
                   )),
                 )}
               </select>
-              <select aria-label="두께" value={item.weight} onChange={(e) => onStyle({ weight: Number(e.target.value) })} disabled={font.weights.length === 1} className={`${sel} disabled:text-neutral-400`}>
+              <select aria-label="두께" value={item.weight} onChange={(e) => onStyle({ weight: Number(e.target.value) })} disabled={font.weights.length === 1} title={font.weights.length === 1 ? "이 글꼴은 두께가 하나예요" : undefined} className={`${sel}`}>
                 {font.weights.map(([w, label]) => (
                   <option key={w} value={w}>
                     {label}
@@ -462,7 +462,7 @@ export function TextBar({
                 label="＋ 내 글꼴 추가"
                 accept=".ttf,.otf,.woff,.woff2"
                 onAdded={(t) => t.kind === "font" && onStyle({ font: t.id, weight: 400 })}
-                className="h-8 rounded-lg px-2 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="h-8 rounded-lg px-2 text-left text-xs text-tertiary hover:bg-hover hover:text-primary"
               />
             </>
           )}
@@ -471,7 +471,7 @@ export function TextBar({
             <>
               <ul className="flex flex-col" aria-label="크기 선택">
                 {SIZE_PRESETS.map(([, label], i) => (
-                  <li key={label} className="flex items-center gap-1 rounded-lg hover:bg-neutral-50">
+                  <li key={label} className="flex items-center gap-1 rounded-lg hover:bg-hover">
                     <button
                       type="button"
                       aria-label={`크기 ${label}`}
@@ -501,7 +501,7 @@ export function TextBar({
                   </li>
                 ))}
               </ul>
-              <div className="flex items-center justify-between border-t border-neutral-100 pl-6 pt-2 text-xs text-neutral-500">
+              <div className="flex items-center justify-between border-t border-subtle pl-6 pt-2 text-xs text-tertiary">
                 이 글만
                 <NumberBox label="이 글 크기" value={item.size} onSet={(n) => onStyle({ size: clamp(n) })} strong />
               </div>
@@ -522,7 +522,7 @@ export function TextBar({
                 </button>
               ))}
               {LIST_ACTS.slice(3).map(([act, label, hint]) => (
-                <button key={act} type="button" aria-label={label} title={hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${iconBtn(false)} disabled:opacity-30`}>
+                <button key={act} type="button" aria-label={label} title={!!item.curve ? "휜 글자에는 목록을 쓸 수 없어요" : hint} disabled={!!item.curve} onClick={() => onList(act)} className={`${iconBtn(false)}`}>
                   <ListIcon act={act} />
                 </button>
               ))}
@@ -535,7 +535,7 @@ export function TextBar({
                 const on = (item.curve?.kind ?? null) === k;
                 return (
                   <li key={label}>
-                    <button type="button" aria-pressed={on} onClick={() => !on && onCurve(k)} className="flex h-9 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-neutral-100">
+                    <button type="button" aria-pressed={on} onClick={() => !on && onCurve(k)} className="flex h-9 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-hover">
                       <span className="w-4 text-center text-xs" aria-hidden>
                         {on ? "✓" : ""}
                       </span>
@@ -559,7 +559,7 @@ export function TextBar({
                   aria-pressed={item.bg === null}
                   title="글상자 (종이 없음)"
                   onClick={() => onBg(null)}
-                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-neutral-900" : "ring-1 ring-black/10"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-strong" : "ring-1 ring-black/10"}`}
                 >
                   T
                 </button>
@@ -575,12 +575,12 @@ export function TextBar({
               <ul className="flex flex-col" aria-label="글 역할">
                 {([[null, "역할 없음", ""], ...TEXT_ROLES] as [TextRole | null, string, string][]).map(([r, label, hint]) => (
                   <li key={label}>
-                    <button type="button" aria-pressed={(item.role ?? null) === r} onClick={() => onRole(r)} className="flex h-8 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-neutral-100">
+                    <button type="button" aria-pressed={(item.role ?? null) === r} onClick={() => onRole(r)} className="flex h-8 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-hover">
                       <span className="w-4 text-center text-xs" aria-hidden>
                         {(item.role ?? null) === r ? "✓" : ""}
                       </span>
                       <span className="whitespace-nowrap">{label}</span>
-                      <span className="truncate text-xs text-neutral-500">{hint}</span>
+                      <span className="truncate text-xs text-tertiary">{hint}</span>
                     </button>
                   </li>
                 ))}
@@ -590,7 +590,7 @@ export function TextBar({
                   type="button"
                   onClick={() => onScope(!ownDrawer)}
                   title={ownDrawer ? "이 프로젝트만 따로 쓰는 중 · 누르면 모든 프로젝트 공통으로 돌아가요" : "모든 프로젝트 공통 · 누르면 이 프로젝트만 따로 정해요"}
-                  className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-amber-300 bg-amber-50 text-amber-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-100"}`}
+                  className={`h-8 rounded-lg border px-2 text-xs ${ownDrawer ? "border-yellow-500 bg-warning text-warning" : "border-default text-secondary hover:bg-hover"}`}
                 >
                   {ownDrawer ? <><Icon name="folder" />{" 이 프로젝트만"}</> : <><Icon name="globe" />{" 공통"}</>}
                 </button>
@@ -623,7 +623,7 @@ function NumberBox({ label, value, onSet, strong = false }: { label: string; val
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setText(null);
       }}
-      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-neutral-500 max-sm:text-base ${strong ? "border-neutral-300 text-neutral-900" : "border-transparent text-neutral-500 hover:border-neutral-200"}`}
+      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-control max-sm:text-base ${strong ? "border-default text-primary" : "border-transparent text-tertiary hover:border-default"}`}
     />
   );
 }
@@ -638,7 +638,7 @@ function LineColors({ colors, value, onPick }: { colors: [string, string][]; val
 }
 
 const seg = (on: boolean) =>
-  `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`;
+  `h-8 rounded-lg px-2.5 text-sm ${on ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`;
 
 /** 화살표 · 🐷 · 밑줄을 고르면 뜨는 선 막대 (D40): 선 모양 · 색 */
 export type LinkPatch = { shape?: LinkItem["shape"]; ends?: LinkItem["ends"]; dash?: boolean; color?: string };
@@ -649,7 +649,7 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
   const ends = item.ends ?? "end";
   return (
     <div role="toolbar" aria-label="연결선 막대" className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="선 모양">
+      <div className="flex items-center rounded-lg border border-default p-0.5" role="group" aria-label="선 모양">
         {(
           [
             ["curve", "곡선"],
@@ -662,7 +662,7 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
           </button>
         ))}
       </div>
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="화살표">
+      <div className="flex items-center rounded-lg border border-default p-0.5" role="group" aria-label="화살표">
         {(
           [
             ["none", "—", "화살표 없음"],
@@ -675,14 +675,14 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
           </button>
         ))}
       </div>
-      <button type="button" aria-pressed={!!item.dash} onClick={() => onChange({ dash: !item.dash })} className={`rounded-lg border border-neutral-200 ${seg(!!item.dash)}`}>
+      <button type="button" aria-pressed={!!item.dash} onClick={() => onChange({ dash: !item.dash })} className={`rounded-lg border border-default ${seg(!!item.dash)}`}>
         점선
       </button>
       <LineColors colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} />
-      <button type="button" onClick={onLabel} className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
+      <button type="button" onClick={onLabel} className="rounded-lg border border-default px-2 py-1 text-xs hover:bg-hover">
         <Icon name="write" /> 글
       </button>
-      <button type="button" onClick={onDelete} aria-label="연결선 삭제" className="rounded-lg border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-100">
+      <button type="button" onClick={onDelete} aria-label="연결선 삭제" className="rounded-lg border border-default px-2 py-1 text-xs hover:bg-hover">
         <Icon name="trash" />
       </button>
     </div>
@@ -700,7 +700,7 @@ export function LineBar({ item, onChange }: { item: StickerItem; onChange: (patc
   ];
   return (
     <div role="toolbar" aria-label={`${stickerOf(item.name).label} 선 막대`} className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <div className="flex items-center rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="선 모양">
+      <div className="flex items-center rounded-lg border border-default p-0.5" role="group" aria-label="선 모양">
         {styles.map(([l, label]) => (
           <button key={l} type="button" aria-pressed={line === l} onClick={() => onChange({ line: l })} className={seg(line === l)}>
             {label}

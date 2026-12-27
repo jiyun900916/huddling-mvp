@@ -4,6 +4,7 @@
 
 import Icon, { IconText } from "./Icon";
 import { useState } from "react";
+import { BTN_SUB } from "./ui";
 import { useRouter } from "next/navigation";
 import AddMenu from "./AddMenu";
 import { listDrawers } from "@/lib/store";
@@ -25,24 +26,24 @@ export default function NoneYet({ stage, drawerId, into, hint, onAllTime }: { st
   if (onAllTime)
     return (
       <>
-        <span aria-hidden className="text-4xl leading-none text-neutral-500">
+        <span aria-hidden className="text-4xl leading-none text-tertiary">
           <Icon name="cal" />
         </span>
         <p>이 기간에는 없어요</p>
-        <button type="button" onClick={onAllTime} className="rounded-lg bg-neutral-500 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-neutral-600">
+        <button type="button" onClick={onAllTime} className={BTN_SUB}>
           전체 기간 보기
         </button>
       </>
     );
   return (
     <>
-      <span aria-hidden data-none-icon className="text-4xl leading-none text-neutral-500">
+      <span aria-hidden data-none-icon className="text-4xl leading-none text-tertiary">
         <Icon name={iconOf(stage)} />
       </span>
       <p>
         {/* 빈 프로젝트 (D212): 저장이 안 된 게 아니라 아직 담은 게 없다고 */}
         {drawerId && stage === "all" ? "아직 담은 자료가 없어요" : "아직 비어 있어요"}
-        {hint && <span className="block text-xs text-neutral-500"><IconText>{hintOf(stage)}</IconText></span>}
+        {hint && <span className="block text-xs text-tertiary"><IconText>{hintOf(stage)}</IconText></span>}
       </p>
       {(drawerId || !!into?.length) && <AddMenu key={stage} drawerId={drawerId} into={into} stage={stage} />}
     </>
@@ -54,14 +55,14 @@ export function NoneBox({ stage, drawerId }: { stage: Stage; drawerId?: string }
   // 🌱 막 만든 빈 프로젝트 (2026-12-24 흐름도 개선 2): 다음 할 일 = 첫 자료 담기. 방법을 펼쳐 두고, 예시 구경 길도 작게
   if (drawerId && stage === "all")
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
-        <p className="text-base font-semibold text-neutral-900">첫 자료를 담아 보세요</p>
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-default px-3 py-10 text-center text-sm text-tertiary">
+        <p className="text-base font-semibold text-primary">첫 자료를 담아 보세요</p>
         <AddMenu drawerId={drawerId} stage="all" listed />
         <SampleLink />
       </div>
     );
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-10 text-center text-sm text-neutral-500">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-default px-3 py-10 text-center text-sm text-tertiary">
       <NoneYet stage={stage} drawerId={drawerId} hint />
     </div>
   );
@@ -71,17 +72,17 @@ export function NoneBox({ stage, drawerId }: { stage: Stage; drawerId?: string }
  *  [자료 추가하기 ▾] 또는 [빈 보드 시작하기] (자료 없이 글 · 도형 · 포스트잇부터) */
 export function BoardStart({ drawerId, onBlank }: { drawerId: string; onBlank: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 px-3 py-12 text-center">
-      <span aria-hidden className="text-4xl leading-none text-neutral-500">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-default px-3 py-12 text-center">
+      <span aria-hidden className="text-4xl leading-none text-tertiary">
         <Icon name="board" />
       </span>
-      <p className="text-base font-semibold text-neutral-900">첫 번째 보드를 만들어 보세요</p>
-      <p className="text-sm text-neutral-500">이미지를 담거나 메모를 붙여 아이디어를 정리할 수 있어요.</p>
+      <p className="text-base font-semibold text-primary">첫 번째 보드를 만들어 보세요</p>
+      <p className="text-sm text-tertiary">이미지를 담거나 메모를 붙여 아이디어를 정리할 수 있어요.</p>
       <div className="mt-1 flex flex-wrap items-start justify-center gap-2">
         <div className="w-auto [&>div]:w-auto">
           <AddMenu drawerId={drawerId} stage="all" />
         </div>
-        <button type="button" onClick={onBlank} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-800 hover:border-neutral-600">
+        <button type="button" onClick={onBlank} className={BTN_SUB}>
           <Icon name="board" /> 빈 보드 시작하기
         </button>
       </div>
@@ -106,7 +107,7 @@ function SampleLink() {
     }
   };
   return (
-    <button type="button" onClick={go} disabled={busy} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm text-neutral-600 underline-offset-4 hover:text-ink hover:underline disabled:opacity-60">
+    <button type="button" onClick={go} disabled={busy} aria-busy={busy} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm text-secondary underline-offset-4 hover:text-link hover:underline">
       {busy ? "예시 여는 중…" : "예시 프로젝트 보기 ›"}
     </button>
   );

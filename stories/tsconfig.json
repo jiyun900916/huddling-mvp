@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "incremental": false, "plugins": [], "paths": { "@/*": ["../*"] } },
+  "include": ["./**/*.tsx", "../.storybook/*.ts", "../.storybook/*.tsx", "../next-env.d.ts"],
+  "exclude": []
+}

@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, BTN_TEXT, PAGE } from "./ui";
+import { BTN_MAIN, BTN_TEXT, INPUT, PAGE } from "./ui";
 import { showUndo } from "./Undo";
 
 // [＋ 새 프로젝트] → 새 프로젝트 만들기 (D128 · D232): 이름을 적고, 원하면 자료도 같이 넣어요 ("자료 추가 (선택)" · 사용자). 만들면 그 프로젝트로 가요
@@ -10,6 +10,7 @@ import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import CloseX from "./CloseX";
+import { useDialog } from "./useDialog";
 import AddWays from "./AddWays";
 import Icon, { type IconName } from "./Icon";
 import { addFiles } from "./addFiles";
@@ -23,7 +24,7 @@ export default function NewProject() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="h-9 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft max-sm:px-3">
+      <button type="button" onClick={() => setOpen(true)} className={`${BTN_MAIN} max-sm:px-4`}>
         ＋ 새 프로젝트<span className="sr-only"> 만들기</span>
       </button>
       {open && <NewProjectDialog onClose={() => setOpen(false)} />}
@@ -82,6 +83,7 @@ function useMaker(onMade?: () => void) {
 }
 
 export function NewProjectDialog({ onClose }: { onClose: () => void }) {
+  const box = useDialog<HTMLDivElement>();
   const { name, setName, items, drop, fail, busy, make, ways } = useMaker(onClose);
 
   useEffect(() => {
@@ -99,13 +101,13 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
     >
       {/* 안의 [링크·캡처 붙여넣기]가 자기 form을 가져서 바깥은 form이 아니에요 — 이름 칸 Enter로 만들어요 */}
       <div
-        role="dialog"
+        ref={box} role="dialog"
         aria-modal="true"
         aria-label="새 프로젝트 만들기"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">새 프로젝트 만들기</h2>
+          <h2 className="text-title">새 프로젝트 만들기</h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
         <label className="mt-4 block text-sm font-medium" htmlFor="new-project-name">
@@ -119,34 +121,36 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void make()}
           placeholder="예: 브랜드 리뉴얼"
-          className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-neutral-900"
+          aria-invalid={!!fail || undefined}
+          aria-describedby="new-project-fail"
+          className={`${INPUT} mt-2`}
         />
         <LenHint value={name} kind="title" />
         <p className="mb-2 mt-5 text-sm font-medium">
-          자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
+          자료 추가 <span className="font-normal text-tertiary">(선택)</span>
         </p>
         {ways()}
         {items.length > 0 && (
-          <ul aria-label="넣을 자료" className="mt-3 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm text-neutral-700">
+          <ul aria-label="넣을 자료" className="mt-3 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm text-secondary">
             {items.map((it, i) => (
-              <li key={i} className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white py-1 pl-3 pr-1">
+              <li key={i} className="flex items-center gap-2 rounded-lg border border-default bg-white py-1 pl-3 pr-1">
                 <Icon name={it.icon} />
                 <span className="min-w-0 flex-1 truncate">{it.name}</span>
-                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => drop(i)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900">
+                <button type="button" aria-label={`${it.name} 빼기`} onClick={() => drop(i)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-press hover:text-primary">
                   ✕
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <p role="alert" className="mt-2 min-h-5 text-sm text-red-600">
+        <p id="new-project-fail" role="alert" className="mt-2 min-h-5 text-sm text-error">
           {fail}
         </p>
         <div className="mt-2 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>
-          <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} className={BTN_MAIN}>
+          <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적으면 만들 수 있어요" : undefined} aria-busy={busy} className={BTN_MAIN}>
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>
@@ -161,20 +165,20 @@ const KIND: Partial<Record<IconName, string>> = { image: "이미지", link: "링
 function Preview({ it, onDrop }: { it: First; onDrop: () => void }) {
   const url = useObjectUrl("image" in it ? it.image : null);
   return (
-    <li title={it.name} className="relative aspect-square overflow-hidden rounded-lg border border-neutral-200 bg-white">
+    <li title={it.name} className="relative aspect-square overflow-hidden rounded-lg border border-default bg-white">
       <span className="sr-only">{it.name}</span>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" className="h-full w-full object-cover" />
       ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 pb-7 pt-3 text-neutral-600">
+        <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 pb-7 pt-3 text-secondary">
           <Icon name={it.icon} className="text-xl" />
-          <span className="line-clamp-2 break-all text-center text-[11px] leading-tight">{it.name.replace(/^https?:\/\/(www\.)?/, "")}</span>
+          <span className="line-clamp-2 break-all text-center text-xs leading-tight">{it.name.replace(/^https?:\/\/(www\.)?/, "")}</span>
         </div>
       )}
-      <span className="absolute bottom-1.5 left-1.5 rounded bg-white/95 px-1.5 py-px text-[11px] font-medium leading-4 text-neutral-700 ring-1 ring-neutral-200">{KIND[it.icon] ?? "자료"}</span>
-      <button type="button" aria-label={`${it.name} 빼기`} onClick={onDrop} className="absolute right-0 top-0 grid h-9 w-9 place-items-center text-neutral-700">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-white/95 text-xs shadow ring-1 ring-neutral-200">✕</span>
+      <span className="absolute bottom-1.5 left-1.5 rounded bg-white/95 px-1.5 py-px text-xs font-medium leading-4 text-secondary ring-1 ring-subtle">{KIND[it.icon] ?? "자료"}</span>
+      <button type="button" aria-label={`${it.name} 빼기`} onClick={onDrop} className="absolute right-0 top-0 grid h-9 w-9 place-items-center text-secondary">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-white/95 text-xs shadow ring-1 ring-subtle">✕</span>
       </button>
     </li>
   );
@@ -198,8 +202,8 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
       className={`flex min-w-0 flex-col gap-5 text-left ${aside ? "sm:pr-10" : ""}`}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
-        {sub && <p className="text-[13px] text-neutral-500">{sub}</p>}
+        <h2 className="text-base font-semibold text-primary">{title}</h2>
+        {sub && <p className="text-caption text-tertiary">{sub}</p>}
       </div>
       <div className="flex flex-col gap-2">
         <label className="text-sm font-medium" htmlFor="home-project-name">
@@ -212,16 +216,16 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void make()}
           placeholder="예: 브랜드 리뉴얼"
-          className="h-11 w-full rounded-lg border border-neutral-300 px-3 text-base outline-none focus:border-neutral-900 sm:h-10"
+          className={INPUT}
         />
         <LenHint value={name} kind="title" />
       </div>
       <div className="@container flex flex-col gap-2">
         <p className="text-sm font-medium">
-          자료 추가 <span className="font-normal text-neutral-500">(선택)</span>
+          자료 추가 <span className="font-normal text-tertiary">(선택)</span>
         </p>
         {items.length > 0 && (
-          <p className="text-[13px] text-neutral-500">
+          <p className="text-caption text-tertiary">
             넣은 자료: 이미지 {count("image")} · 링크 {count("link")} · 문서 {count("doc")}
           </p>
         )}
@@ -235,7 +239,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
                 <button
                   type="button"
                   onClick={() => setMore(true)}
-                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-300 text-[13px] text-neutral-600 hover:border-neutral-500 hover:text-neutral-900"
+                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:border-control hover:text-primary"
                 >
                   <span className="text-lg leading-none">＋</span>더 추가
                 </button>
@@ -246,13 +250,13 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
         {(items.length === 0 || more) && ways(true)}
       </div>
       {fail && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-error">
           {fail}
         </p>
       )}
       {/* 만들기는 칸 맨 아래 (옆 둘러보기 칸과 높이가 달라도 빈 곳이 버튼 아래에 남지 않게) */}
       <div className="flex justify-end">
-        <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} className={`${BTN_MAIN} max-sm:w-full`}>
+        <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적으면 만들 수 있어요" : undefined} aria-busy={busy} className={`${BTN_MAIN} max-sm:w-full`}>
           {busy ? "만드는 중…" : "만들기"}
         </button>
       </div>

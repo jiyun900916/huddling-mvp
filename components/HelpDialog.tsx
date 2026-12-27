@@ -3,6 +3,8 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
+import { CLARITY_ID } from "@/lib/record";
+import { RecordSetting } from "./Record";
 import Icon, { IconText, type IconName } from "./Icon";
 import RepickIcon, { type RepickIconName } from "./RepickIcon";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -104,7 +106,7 @@ const STEPS: { icon: RepickIconName; title: string; body: ReactNode }[] = [
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(BACKUP_GUIDE))}
-          className="mx-auto mt-4 flex items-center gap-1.5 rounded-lg bg-[#EEF2F7] px-4 py-2 text-sm font-semibold text-[#1E2B45] hover:bg-[#E3E9F1]"
+          className="mx-auto mt-4 flex items-center gap-1.5 rounded-lg bg-selected px-4 py-2 text-sm font-semibold text-link hover:bg-blue-200"
         >
           자료 백업 및 복원 따라 하기 <Icon name="next" />
         </button>
@@ -132,6 +134,7 @@ const FAQ_TOPICS: {
     icon: "archive",
     qs: [
       "내 자료는 어디에 저장돼요?",
+      "리픽은 어떤 이용 기록을 모아요?",
       "자료가 사라질 수도 있어요?",
       "폰과 컴퓨터에서 같이 볼 수 있어요?",
       "프로젝트 하나만 파일로 받을 수 있어요?",
@@ -267,7 +270,7 @@ const FAQ_TOP: { label: string; q: string }[] = [
 type FaqKind = "text" | "compare" | "steps" | "fix" | "where" | "caution";
 type FaqAnswer = {
   type: FaqKind;
-  /** 문제 해결형: 맨 위 곤색 굵은 해결 한 줄 */
+  /** 문제 해결형: 맨 위 파랑 굵은 해결 한 줄 */
   lead?: string;
   /** 주의사항형: 노란 안내 상자 */
   alert?: string;
@@ -279,6 +282,8 @@ type FaqAnswer = {
   paras?: string[];
   /** items를 접어 두고 이 이름으로 펼쳐 봐요 (예: 정리 방식 7가지 살펴보기) */
   fold?: string;
+  /** 이용 기록 켜고 끄기 (D333) */
+  record?: boolean;
   /** 소제목으로 나눈 묶음 (예: 확정하기 · 확정 취소하기) — 번호 없이 */
   sections?: { title: string; lines: string[] }[];
   /** 기능 위치: 메뉴 경로 (본문 아래 따로) */
@@ -299,6 +304,20 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "자료는 지금 쓰는 이 브라우저 안에만 저장돼요.",
             "사진과 문서는 밖으로 보내지 않아요. 링크를 넣을 때만 제목과 그림을 가져오려고 그 주소를 서버로 보내요.",
           ],
+        },
+      },
+      {
+        // 📊 이용 기록 안내 (D333): 모으는 것이 바뀌면 여기도 같이 고쳐요
+        q: "리픽은 어떤 이용 기록을 모아요?",
+        a: {
+          type: "text",
+          intro: "불편한 곳을 찾아 고치려고 아래 기록을 봐요. 담은 자료, 프로젝트 이름, 검색어는 모으지 않아요.",
+          items: [
+            { label: "방문자 수", text: "Vercel이 쿠키 없이 세요. 본 화면, 나라, 기기 종류가 포함돼요" },
+            { label: "버튼 횟수", text: "‘보드’, ‘자료 추가’처럼 정해 둔 버튼 이름과 누른 횟수만 세요" },
+            ...(CLARITY_ID ? [{ label: "화면 기록", text: "허용한 사람만, 내 프로젝트가 없는 홈과 소개에서 누른 곳과 움직임을 Microsoft Clarity로 봐요. 쿠키를 쓰고, 기록은 Microsoft에 최대 9개월 남아요" }] : []),
+          ],
+          record: true,
         },
       },
       {
@@ -1092,7 +1111,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           type: "steps",
           steps: [
             "PC는 왼쪽 메뉴 아래 [리픽 소개], 폰은 아래 탭 [더 보기] → [리픽 소개]를 눌러요.",
-            "오른쪽 아래 둥근 R 버튼 → [소개]로도 가요. R에는 맨 위로 · 새 프로젝트 · 의견 · 질문 · 따라 하기도 있어요.",
+            "PC와 보드 화면은 오른쪽 아래 둥근 R 버튼 → [소개]로도 가요. R에는 맨 위로 · 새 프로젝트 · 의견 · 질문 · 따라 하기도 있어요. 폰은 [더 보기]에 모여 있어요.",
           ],
           paras: [
             "소개 페이지에서 따라 해보기나 활용 예시를 누르면 리픽에서 바로 따라 해 봐요.",
@@ -1111,7 +1130,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "시작하면 걸어 둔 검색어 · 필터가 풀려요. 누를 곳이 메뉴 안에 있으면 메뉴부터 밝게 보여 줘요.",
             "그만하려면 [건너뛰기]를 누르세요.",
           ],
-          path: ["R 버튼", "따라 해보기"],
+          path: ["사용 가이드 (폰은 더 보기 안)", "따라 해보기"],
         },
       },
       {
@@ -1221,19 +1240,19 @@ const CHIP_ICON: Record<
   "★ 확정본": "starYellow",
 };
 const CHIP =
-  "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#DCE2E9] bg-white px-1.5 align-middle text-[13px] font-medium leading-none text-ink [&_svg]:h-3.5 [&_svg]:w-3.5";
+  "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[6px] border border-default bg-white px-1.5 align-middle text-caption font-medium leading-none text-link [&_svg]:h-3.5 [&_svg]:w-3.5";
 function RealChip({ label }: { label: string }) {
   const ic = CHIP_ICON[label];
   const name = label.replace(/^[☆★]\s*/, "");
   return (
     <span className={CHIP}>
       {ic === "starOff" && (
-        <span className="flex text-neutral-500">
+        <span className="flex text-tertiary">
           <Icon name="star" />
         </span>
       )}
       {ic === "starYellow" && (
-        <span className="flex text-[#E0A800]">
+        <span className="flex text-warning">
           <Icon name="starOn" />
         </span>
       )}
@@ -1263,7 +1282,7 @@ function Dots({ children }: { children: string }) {
               key={i}
               role="img"
               aria-label="더보기 버튼"
-              className="ml-2 mr-0.5 inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#DCE2E9] bg-white align-middle text-ink"
+              className="ml-2 mr-0.5 inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-default bg-white align-middle text-link"
             >
               <svg
                 aria-hidden
@@ -1298,9 +1317,9 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
     <dl className="grid grid-cols-[minmax(5.5rem,auto)_1fr] gap-x-3 gap-y-2">
       {a.items.map((x) => (
         <Fragment key={x.label}>
-          <dt className="flex items-center gap-1.5 font-semibold text-ink">
+          <dt className="flex items-center gap-1.5 font-semibold text-link">
             {x.icon && (
-              <span className="flex text-ink">
+              <span className="flex text-link">
                 <Icon name={x.icon} />
               </span>
             )}
@@ -1316,7 +1335,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
   const folded =
     items && a.fold ? (
       <details className="group/fold">
-        <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-caption font-semibold text-link [&::-webkit-details-marker]:hidden">
           {a.fold}
           <span className="flex transition-transform group-open/fold:rotate-180">
             <Icon name="down" />
@@ -1331,7 +1350,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
     <ol className="flex flex-col gap-2">
       {a.steps.map((x, i) => (
         <li key={i} className="flex gap-2.5">
-          <span className="shrink-0 font-semibold tabular-nums text-ink">
+          <span className="shrink-0 font-semibold tabular-nums text-link">
             {String(i + 1).padStart(2, "0")}
           </span>
           <span>
@@ -1343,9 +1362,9 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
   ) : null;
   const tail = a.path?.length || a.note;
   return (
-    <div className="flex flex-col gap-3 text-[14px] leading-[1.6] tracking-[-0.02em] text-[#414B59] break-keep [overflow-wrap:anywhere] [text-wrap:pretty]">
+    <div className="flex flex-col gap-3 text-[14px] leading-[1.6] tracking-[-0.02em] text-secondary break-keep [overflow-wrap:anywhere] [text-wrap:pretty]">
       {a.alert && (
-        <p className="flex items-center gap-2 rounded-lg bg-[#FFF4CC] px-3 py-2 font-semibold text-[#6B4E00]">
+        <p className="flex items-center gap-2 rounded-lg bg-yellow-100 px-3 py-2 font-semibold text-warning">
           <span className="flex shrink-0">
             <Icon name="clock" />
           </span>
@@ -1355,7 +1374,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
         </p>
       )}
       {a.lead && (
-        <p className="font-semibold text-ink">
+        <p className="font-semibold text-link">
           <Dots>{a.lead}</Dots>
         </p>
       )}
@@ -1377,7 +1396,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
       )}
       {a.sections?.map((x) => (
         <div key={x.title} className="flex flex-col gap-1">
-          <p className="text-[13px] font-semibold text-ink">{x.title}</p>
+          <p className="text-caption font-semibold text-link">{x.title}</p>
           {x.lines.map((l) => (
             <p key={l}>
               <Dots>{l}</Dots>
@@ -1390,17 +1409,18 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
           <Dots>{x}</Dots>
         </p>
       ))}
+      {a.record && <RecordSetting />}
       {tail && (
-        <div className="flex flex-col gap-2 border-t border-[#E1E6ED] pt-3">
+        <div className="flex flex-col gap-2 border-t border-default pt-3">
           {a.path?.length ? (
             <p
-              className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] font-semibold text-ink"
+              className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption font-semibold text-link"
               aria-label={`위치: ${a.path.join(" > ")}`}
             >
               {a.path.map((x, i) => (
                 <Fragment key={x}>
                   {i > 0 && (
-                    <span aria-hidden className="text-neutral-500">
+                    <span aria-hidden className="text-tertiary">
                       <Icon name="next" />
                     </span>
                   )}
@@ -1412,7 +1432,7 @@ function FaqAnswerView({ a }: { a: FaqAnswer }) {
             </p>
           ) : null}
           {a.note && (
-            <p className="text-[13px] text-neutral-500">
+            <p className="text-caption text-tertiary">
               <Dots>{a.note}</Dots>
             </p>
           )}
@@ -1445,17 +1465,17 @@ function BackupCard({
   compact?: boolean;
 }) {
   const first = TOURS.find((t) => t.id === "keep-backup");
-  const next = KEEP.find(([id]) => !done.includes(id))?.[0]; // 아직 안 해 본 첫 단계만 노랑
+  const next = KEEP.find(([id]) => !done.includes(id))?.[0]; // 아직 안 해 본 첫 단계만 연보라
   return (
     <section
       aria-label="자료는 이 브라우저에만 저장돼요"
-      className="mt-2 rounded-xl bg-[#F2F5F9] p-4 ring-1 ring-[#DCE3EC]"
+      className="mt-2 rounded-xl bg-muted p-4 ring-1 ring-default"
     >
-      <h4 className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-primary">
         <RepickIcon name="archive" accent size={20} />
         자료는 이 브라우저에만 저장돼요
       </h4>
-      <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+      <p className="mt-1 text-xs leading-relaxed text-secondary">
         기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내려받아
         보관하세요.
       </p>
@@ -1464,13 +1484,13 @@ function BackupCard({
           <button
             type="button"
             onClick={() => onTour(first)}
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1E2B45] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline"
           >
             백업 방법 따라 하기 <Icon name="next" />
           </button>
         )
       ) : (
-        <ol className="mt-3 flex flex-col divide-y divide-[#DCE3EC] rounded-lg bg-white ring-1 ring-[#DCE3EC]">
+        <ol className="mt-3 flex flex-col divide-y divide-[#DCE3EC] rounded-lg bg-white ring-1 ring-default">
           {KEEP.map(([id, name], i) => {
             const t = TOURS.find((x) => x.id === id);
             const ok = done.includes(id);
@@ -1479,12 +1499,13 @@ function BackupCard({
                 <button
                   type="button"
                   disabled={!t}
+                  data-still={!t || undefined}
                   onClick={() => t && onTour(t)}
-                  className={`group/tour flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-neutral-50 ${ok ? "text-neutral-600 hover:text-neutral-900" : ""}`}
+                  className={`group/tour flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-hover ${ok ? "text-secondary hover:text-primary" : ""}`}
                 >
                   <span
                     aria-hidden
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${ok ? "bg-emerald-600 text-white" : id === next ? "bg-[#F5B91F] text-neutral-900" : "bg-[#E6EBF2] text-neutral-600"}`}
+                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${ok ? "bg-state-done text-white" : id === next ? "bg-[var(--color-brand-500)] text-primary" : "bg-muted text-secondary"}`}
                   >
                     {ok ? "✓" : `0${i + 1}`}
                   </span>
@@ -1492,9 +1513,9 @@ function BackupCard({
                     {name}
                     {ok && <span className="sr-only"> (해 봤어요)</span>}
                   </span>
-                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-[#1E2B45]">
+                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-link">
                     {ok ? (
-                      <span className="text-neutral-500 group-hover/tour:text-[#1E2B45]">
+                      <span className="text-tertiary group-hover/tour:text-link">
                         다시 하기
                       </span>
                     ) : (
@@ -1520,7 +1541,7 @@ function FieldError({ id, text }: { id: string; text: string }) {
     <p
       id={id}
       role="alert"
-      className="mt-1.5 flex items-start gap-1 text-[13px] leading-snug text-[#C93636]"
+      className="mt-1.5 flex items-start gap-1 text-caption leading-snug text-error"
     >
       <svg
         aria-hidden
@@ -1646,16 +1667,16 @@ function Contact({
   const ready = !errs.kind && !errs.mail && !errs.body && state !== "busy";
   // 입력 칸 (D189): 높이 44 · 모서리 10 · 테두리 기본 #D9DEE5 → 쓰는 중 #294F85 → 오류 #DC4646
   const field = (bad: boolean) =>
-    `w-full rounded-[10px] border bg-white px-3.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 ${bad ? "border-[#DC4646]" : "border-[#D9DEE5] focus:border-[#294F85]"}`;
+    `w-full rounded-[10px] border bg-white px-3.5 text-sm text-primary outline-none placeholder:text-tertiary ${bad ? "border-error" : "border-default focus:border-selected"}`;
 
   if (state === "sent" || ask === "sent") {
     return (
       <div className="flex flex-col items-center px-2 pt-6 text-center">
         <RepickIcon name="complete" tile size={56} />
-        <h3 className="mt-5 text-lg font-bold text-neutral-900">
+        <h3 className="mt-5 text-lg font-bold text-primary">
           문의를 접수했어요
         </h3>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+        <p className="mt-2 text-sm leading-relaxed text-tertiary">
           남겨 주신 내용을 순서대로 확인할게요.
           <br />
           답변은 입력하신 이메일로 보내드려요.
@@ -1663,7 +1684,7 @@ function Contact({
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 h-11 w-full rounded-[10px] bg-ink text-sm font-medium text-white hover:bg-ink-soft"
+          className="mt-6 h-11 w-full rounded-[10px] bg-action text-sm font-medium text-on-action hover:bg-action-hover"
         >
           닫기
         </button>
@@ -1674,10 +1695,10 @@ function Contact({
     return (
       <div className="flex flex-col items-center px-2 pt-6 text-center">
         <RepickIcon name="contact" tile size={56} />
-        <h3 className="mt-5 text-lg font-bold text-neutral-900">
+        <h3 className="mt-5 text-lg font-bold text-primary">
           의견 보내기를 준비하고 있어요
         </h3>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+        <p className="mt-2 text-sm leading-relaxed text-tertiary">
           지금은 문의를 보낼 수 없어요.
           <br />
           궁금한 점은 자주 묻는 질문에서 먼저 확인해 보세요.
@@ -1685,7 +1706,7 @@ function Contact({
         <button
           type="button"
           onClick={onFaq}
-          className="mt-6 flex h-11 w-full items-center justify-center gap-1 rounded-[10px] bg-[#F2F5F9] text-sm font-semibold text-ink hover:bg-[#E8EDF4]"
+          className="mt-6 flex h-11 w-full items-center justify-center gap-1 rounded-[10px] bg-surface ring-1 ring-inset ring-default text-sm font-semibold text-link hover:bg-hover"
         >
           자주 묻는 질문 보기 <Icon name="next" />
         </button>
@@ -1696,8 +1717,8 @@ function Contact({
     return (
       <div className="flex flex-col items-center px-2 pt-6 text-center">
         <RepickIcon name="contact" tile size={56} />
-        <h3 className="mt-5 text-lg font-bold text-neutral-900">의견 보내기</h3>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+        <h3 className="mt-5 text-lg font-bold text-primary">의견 보내기</h3>
+        <p className="mt-2 text-sm leading-relaxed text-tertiary">
           불편한 점, 오류, 바라는 기능을 알려 주세요.
           <br />
           답장이 필요하면 이메일을 함께 남겨 주세요.
@@ -1706,7 +1727,7 @@ function Contact({
           href={CONTACT_FORM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-ink text-sm font-medium text-white hover:bg-ink-soft"
+          className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-action text-sm font-medium text-on-action hover:bg-action-hover"
         >
           의견 폼 열기 ↗
         </a>
@@ -1754,12 +1775,12 @@ function Contact({
         void send();
       }}
     >
-      <h3 className="text-xl font-bold text-neutral-900">문의 남기기</h3>
-      <p className="mt-1.5 text-sm text-neutral-500">
+      <h3 className="text-xl font-bold text-primary">문의 남기기</h3>
+      <p className="mt-1.5 text-sm text-tertiary">
         접수 순서대로 확인한 뒤 이메일로 답변드려요.
       </p>
       <label
-        className="mt-6 text-sm font-semibold text-neutral-900"
+        className="mt-6 text-sm font-semibold text-primary"
         htmlFor="ask-kind"
       >
         문의 유형
@@ -1772,24 +1793,24 @@ function Contact({
           onBlur={() => setSeen((v) => ({ ...v, kind: true }))}
           aria-invalid={!!show("kind")}
           aria-describedby="ask-kind-err"
-          className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-neutral-500"}`}
+          className={`${field(!!show("kind"))} h-11 appearance-none pr-9 ${kind ? "" : "!text-tertiary"}`}
         >
           <option value="" disabled hidden>
             문의 유형을 선택해 주세요
           </option>
           {ASK_KINDS.map((k) => (
-            <option key={k} value={k} className="text-neutral-900">
+            <option key={k} value={k} className="text-primary">
               {k}
             </option>
           ))}
         </select>
-        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500">
+        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-tertiary">
           <Icon name="down" />
         </span>
       </div>
       <FieldError id="ask-kind-err" text={show("kind")} />
       <label
-        className="mt-5 text-sm font-semibold text-neutral-900"
+        className="mt-5 text-sm font-semibold text-primary"
         htmlFor="ask-mail"
       >
         답변받을 이메일
@@ -1807,7 +1828,7 @@ function Contact({
       />
       <FieldError id="ask-mail-err" text={show("mail")} />
       <label
-        className="mt-5 text-sm font-semibold text-neutral-900"
+        className="mt-5 text-sm font-semibold text-primary"
         htmlFor="ask-body"
       >
         문의 내용
@@ -1826,19 +1847,19 @@ function Contact({
           aria-describedby="ask-body-err"
           className={`${field(!!show("body"))} h-28 resize-none py-3 pb-7`}
         />
-        <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-neutral-500">
+        <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-tertiary">
           {body.length.toLocaleString()} / {ASK_MAX.toLocaleString()}
         </span>
       </div>
       <FieldError id="ask-body-err" text={show("body")} />
       <div className="mt-5 flex items-baseline justify-between">
-        <p className="text-sm font-semibold text-neutral-900">
+        <p className="text-sm font-semibold text-primary">
           이미지 첨부{" "}
-          <span className="ml-1 text-xs font-normal text-neutral-500">
+          <span className="ml-1 text-xs font-normal text-tertiary">
             선택
           </span>
         </p>
-        <span className="text-xs font-semibold text-ink">
+        <span className="text-xs font-semibold text-link">
           {shots.length} / {SHOT_MAX}
         </span>
       </div>
@@ -1869,12 +1890,12 @@ function Contact({
         {shots.length === 0 ? (
           <label
             htmlFor="ask-shot"
-            className={`flex h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed text-center ${over ? "border-[#294F85] bg-[#E8EDF4]" : "border-[#B9C3D3] bg-[#F2F5F9] hover:bg-[#E8EDF4]"}`}
+            className={`flex h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed text-center ${over ? "border-selected bg-press" : "border-gray-400 bg-surface ring-1 ring-inset ring-default hover:bg-hover"}`}
           >
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-link">
               <Icon name="image" /> 이미지 선택
             </span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-tertiary">
               여기로 끌어오거나 Ctrl+V로 붙여넣으세요.
             </span>
           </label>
@@ -1883,7 +1904,7 @@ function Contact({
             {shots.map((x, i) => (
               <li
                 key={x.id}
-                className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-[#D9DEE5] bg-neutral-50"
+                className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-default bg-page"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -1895,7 +1916,7 @@ function Contact({
                   type="button"
                   onClick={() => dropShot(x.id)}
                   aria-label={`첨부 이미지 ${i + 1} 빼기`}
-                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-neutral-900/75 text-white hover:bg-neutral-900"
+                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-inverse/75 text-white hover:bg-inverse"
                 >
                   <svg
                     aria-hidden
@@ -1914,7 +1935,7 @@ function Contact({
               <li>
                 <label
                   htmlFor="ask-shot"
-                  className={`flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border border-dashed text-xs font-medium text-ink ${over ? "border-[#294F85] bg-[#E8EDF4]" : "border-[#B9C3D3] bg-[#F2F5F9] hover:bg-[#E8EDF4]"}`}
+                  className={`flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border border-dashed text-xs font-medium text-link ${over ? "border-selected bg-press" : "border-gray-400 bg-surface ring-1 ring-inset ring-default hover:bg-hover"}`}
                 >
                   <span className="text-xl leading-none">+</span>
                   이미지 추가
@@ -1925,24 +1946,24 @@ function Contact({
         )}
       </div>
       <FieldError id="ask-shot-err" text={shotErr} />
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-xs text-tertiary">
         JPG, PNG, WEBP · 최대 {SHOT_MAX}장 · 장당 {SHOT_MB}MB 이하
       </p>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-tertiary">
         개인정보가 보이는 부분은 가린 뒤 첨부해 주세요.
       </p>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-tertiary">
         <Icon name="lock" /> 입력한 내용과 첨부한 이미지만 전송돼요.
       </p>
       {state === "fail" && (
-        <p role="alert" className="mt-2 text-xs text-red-600">
+        <p role="alert" className="mt-2 text-xs text-error">
           보내지 못했어요. 잠시 뒤 다시 보내 주세요.
         </p>
       )}
       <button
         type="submit"
-        disabled={state === "busy"}
-        className={`mt-4 h-11 rounded-[10px] text-sm font-medium ${ready ? "bg-ink text-white hover:bg-ink-soft" : "bg-neutral-100 text-neutral-500 hover:bg-neutral-200"} disabled:opacity-60`}
+        disabled={state === "busy"} aria-busy={state === "busy"}
+        className={`mt-4 h-11 rounded-[10px] text-sm font-medium ${ready ? "bg-action text-on-action hover:bg-action-hover" : "bg-surface ring-1 ring-inset ring-default text-tertiary hover:bg-hover"}`}
       >
         {state === "busy" ? "보내는 중…" : "문의 보내기"}
       </button>
@@ -1983,13 +2004,13 @@ function FaqView({
       <details
         key={key}
         name="faq"
-        className={`group ${boxed ? "" : "open:rounded-xl open:bg-[#F2F5F9]"}`}
+        className={`group ${boxed ? "" : "open:rounded-xl open:bg-muted"}`}
       >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-sm text-neutral-800 group-open:font-semibold group-open:text-ink [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-sm text-primary group-open:font-semibold group-open:text-link [&::-webkit-details-marker]:hidden">
           {label}
           <span
             aria-hidden
-            className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180 group-open:text-ink"
+            className="shrink-0 text-tertiary transition-transform group-open:rotate-180 group-open:text-link"
           >
             <Icon name="down" />
           </span>
@@ -2000,8 +2021,8 @@ function FaqView({
   };
   return (
     <div className="flex flex-col">
-      <label className="flex h-11 items-center gap-2.5 rounded-[10px] border border-[#D9DEE5] px-3.5 focus-within:border-[#294F85]">
-        <span className="text-neutral-500">
+      <label className="flex h-11 items-center gap-2.5 rounded-[10px] border border-control bg-white px-3.5 focus-within:border-selected">
+        <span className="text-tertiary">
           <Icon name="search" />
         </span>
         <input
@@ -2010,22 +2031,22 @@ function FaqView({
           onChange={(e) => setQ(e.target.value)}
           placeholder="질문 검색   예) 백업, 삭제, 보드"
           aria-label="질문 검색"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tertiary"
         />
       </label>
 
       {term ? (
         <section aria-label="검색 결과" className="mt-6">
-          <h3 className="text-base font-bold text-neutral-900">
+          <h3 className="text-base font-bold text-primary">
             검색 결과{" "}
-            <span className="font-medium text-ink">{hits.length}</span>
+            <span className="font-medium text-link">{hits.length}</span>
           </h3>
           {hits.length ? (
             <div className="mt-3 flex flex-col divide-y divide-[#E6EAF0]">
               {hits.map((f) => qa(f.q, f.q, `s-${f.q}`))}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-neutral-500">
+            <p className="mt-3 text-sm text-tertiary">
               ‘{q.trim()}’에 맞는 질문이 없어요. 아래 의견 보내기로 남겨 주세요.
             </p>
           )}
@@ -2035,11 +2056,11 @@ function FaqView({
           <button
             type="button"
             onClick={() => setTopic(null)}
-            className="flex items-center gap-1 text-sm font-medium text-ink hover:underline"
+            className="flex items-center gap-1 text-sm font-medium text-link hover:underline"
           >
             <Icon name="prev" /> 전체 질문
           </button>
-          <h3 className="mt-4 text-lg font-bold text-neutral-900">
+          <h3 className="mt-4 text-lg font-bold text-primary">
             {cur.label}
           </h3>
           {cur.id === "keep" && (
@@ -2054,7 +2075,7 @@ function FaqView({
               type="button"
               aria-expanded={more}
               onClick={() => setMore((v) => !v)}
-              className="mt-1 flex items-center gap-1.5 px-3.5 py-3 text-sm font-medium text-ink hover:underline"
+              className="mt-1 flex items-center gap-1.5 px-3.5 py-3 text-sm font-medium text-link hover:underline"
             >
               {more ? "접기" : `${cur.more.label} ${cur.more.qs.length}`}
               <span
@@ -2068,15 +2089,15 @@ function FaqView({
       ) : (
         <>
           <section aria-label="먼저 확인해 보세요" className="mt-7">
-            <h3 className="text-base font-bold text-neutral-900">
+            <h3 className="text-base font-bold text-primary">
               먼저 확인해 보세요
             </h3>
-            <div className="mt-3 flex flex-col divide-y divide-[#E1E6ED] rounded-xl bg-[#F2F5F9] px-1">
+            <div className="mt-3 flex flex-col divide-y divide-[#E1E6ED] rounded-xl bg-muted px-1">
               {FAQ_TOP.map((t) => qa(t.label, t.q, `top-${t.label}`, true))}
             </div>
           </section>
           <section aria-label="주제별로 찾기" className="mt-7">
-            <h3 className="text-base font-bold text-neutral-900">
+            <h3 className="text-base font-bold text-primary">
               주제별로 찾기
             </h3>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -2088,13 +2109,13 @@ function FaqView({
                     setTopic(t.id);
                     setMore(false);
                   }}
-                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-[#D9DEE5] px-3 text-left text-sm text-neutral-800 hover:border-[#294F85] hover:bg-[#F7F9FC]"
+                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-default px-3 text-left text-sm text-primary hover:border-selected hover:bg-page"
                 >
-                  <span className="text-ink">
+                  <span className="text-link">
                     <RepickIcon name={t.icon} size={18} />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{t.label}</span>
-                  <span className="text-neutral-500">
+                  <span className="text-tertiary">
                     <Icon name="next" />
                   </span>
                 </button>
@@ -2104,12 +2125,12 @@ function FaqView({
         </>
       )}
 
-      <div className="mt-7 flex items-center justify-between border-t border-neutral-100 pt-4 text-sm">
-        <span className="text-neutral-500">찾는 답변이 없나요?</span>
+      <div className="mt-7 flex items-center justify-between border-t border-subtle pt-4 text-sm">
+        <span className="text-tertiary">찾는 답변이 없나요?</span>
         <button
           type="button"
           onClick={onContact}
-          className="flex items-center gap-1 font-semibold text-ink hover:underline"
+          className="flex items-center gap-1 font-semibold text-link hover:underline"
         >
           의견 보내기 <Icon name="next" />
         </button>
@@ -2120,7 +2141,7 @@ function FaqView({
 
 function PlayMark() {
   return (
-    <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-ink">
+    <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-link">
       <circle
         cx="8"
         cy="8"
@@ -2138,7 +2159,7 @@ function DoneMark() {
     <svg
       aria-hidden
       viewBox="0 0 16 16"
-      className="h-4 w-4 shrink-0 text-emerald-600"
+      className="h-4 w-4 shrink-0 text-success"
     >
       <circle
         cx="8"
@@ -2226,7 +2247,7 @@ function TourList({
         <button
           type="button"
           onClick={() => start(t)}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] transition-shadow ${flash === t.id && ok ? "ring-2 ring-emerald-500" : ""} ${ok ? "bg-emerald-50 text-neutral-800 hover:bg-emerald-100/70" : "bg-[#F2F5F9] text-neutral-800 hover:bg-[#E8EDF4]"}`}
+          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-caption transition-shadow ${flash === t.id && ok ? "ring-2 ring-state-done" : ""} ${ok ? "bg-success text-primary hover:bg-success/70" : "bg-surface ring-1 ring-inset ring-default text-primary hover:bg-hover"}`}
         >
           {ok ? <DoneMark /> : <PlayMark />}
           <span className="min-w-0 flex-1">
@@ -2234,15 +2255,15 @@ function TourList({
             {ok && <span className="sr-only"> (해 봤어요)</span>}
           </span>
           {ok ? (
-            <span className="shrink-0 text-xs font-semibold text-emerald-700">
+            <span className="shrink-0 text-xs font-semibold text-success">
               다시 하기
             </span>
           ) : (
-            <span className="shrink-0 text-xs text-neutral-500">
+            <span className="shrink-0 text-xs text-tertiary">
               {t.steps.length}단계
             </span>
           )}
-          <span className="shrink-0 text-neutral-500">
+          <span className="shrink-0 text-tertiary">
             <Icon name="next" />
           </span>
         </button>
@@ -2252,29 +2273,29 @@ function TourList({
   return (
     <section ref={box} aria-label="따라 해 보기" className="flex flex-col">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold text-neutral-900">
+        <h2 className="text-lg font-bold text-primary">
           직접 따라 해 보세요
         </h2>
         <span
-          className={`shrink-0 text-xs font-semibold ${n ? "text-emerald-700" : "text-neutral-500"}`}
+          className={`shrink-0 text-xs font-semibold ${n ? "text-success" : "text-tertiary"}`}
         >
           {n} / {ids.length} 완료
         </span>
       </div>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-tertiary">
         내 자료는 그대로 두고 예시 프로젝트에서 연습해 보세요.
       </p>
 
-      <div className="mt-4 rounded-xl bg-[#F2F5F9]">
+      <div className="mt-4 rounded-xl bg-muted">
         <button
           type="button"
           aria-expanded={first}
           onClick={() => setFirst((v) => !v)}
-          className="flex w-full items-center justify-between px-3.5 py-3 text-sm font-semibold text-ink"
+          className="flex w-full items-center justify-between px-3.5 py-3 text-sm font-semibold text-link"
         >
           처음이라면 여기부터
           <span
-            className={`text-neutral-500 transition-transform ${first ? "rotate-180" : ""}`}
+            className={`text-tertiary transition-transform ${first ? "rotate-180" : ""}`}
           >
             <Icon name="down" />
           </span>
@@ -2286,10 +2307,10 @@ function TourList({
         )}
       </div>
 
-      <h3 className="mt-6 text-sm font-bold text-neutral-900">
+      <h3 className="mt-6 text-sm font-bold text-primary">
         기능별 살펴보기
       </h3>
-      <div className="mt-1 flex flex-col divide-y divide-neutral-100">
+      <div className="mt-1 flex flex-col divide-y divide-subtle">
         {TOUR_GROUPS.map((g) => {
           const on = open === g.id;
           const k = g.ids.filter((id) => done.includes(id)).length;
@@ -2302,19 +2323,19 @@ function TourList({
                   setOpen(on ? null : g.id);
                   if (!on) setFirst(false); // 묶음을 고르면 추천은 접어요
                 }}
-                className="flex w-full items-center gap-2.5 py-3 text-left text-sm font-semibold text-neutral-900"
+                className="flex w-full items-center gap-2.5 py-3 text-left text-sm font-semibold text-primary"
               >
-                <span className="text-ink">
+                <span className="text-link">
                   <RepickIcon name={GROUP_ICON[g.id]} size={18} />
                 </span>
                 <span className="flex-1">{g.label}</span>
                 <span
-                  className={`text-xs font-medium ${k ? "text-emerald-700" : "text-neutral-500"}`}
+                  className={`text-xs font-medium ${k ? "text-success" : "text-tertiary"}`}
                 >
                   {k} / {g.ids.length}
                 </span>
                 <span
-                  className={`text-neutral-500 transition-transform ${on ? "rotate-180" : ""}`}
+                  className={`text-tertiary transition-transform ${on ? "rotate-180" : ""}`}
                 >
                   <Icon name="down" />
                 </span>
@@ -2329,26 +2350,26 @@ function TourList({
         })}
       </div>
 
-      <div className="mt-4 rounded-xl border border-[#D9DEE5]">
+      <div className="mt-4 rounded-xl border border-default">
         <button
           type="button"
           aria-expanded={backupOpen}
           onClick={() => onBackup(!backupOpen)}
           className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
         >
-          <span className="text-ink">
+          <span className="text-link">
             <RepickIcon name="archive" size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-neutral-900">
+            <span className="block text-sm font-semibold text-primary">
               자료 백업 및 복원
             </span>
-            <span className="block text-xs text-neutral-500">
+            <span className="block text-xs text-tertiary">
               이 브라우저에 저장된 자료를 백업해 보세요.
             </span>
           </span>
           <span
-            className={`text-neutral-500 transition-transform ${backupOpen ? "rotate-90" : ""}`}
+            className={`text-tertiary transition-transform ${backupOpen ? "rotate-90" : ""}`}
           >
             <Icon name="next" />
           </span>
@@ -2416,9 +2437,9 @@ export default function HelpDialog({
         aria-modal="true"
         aria-label="리픽 도움말"
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex h-[85vh] max-h-[48rem] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="flex h-[85vh] max-h-[48rem] w-full max-w-md flex-col overflow-hidden rounded-t-sheet bg-white shadow-xl sm:rounded-2xl"
       >
-        <div className="flex items-center gap-1 border-b border-neutral-100 px-3 pt-3">
+        <div className="flex items-center gap-1 border-b border-subtle px-3 pt-3">
           <div
             role="tablist"
             aria-label="도움말 종류"
@@ -2433,8 +2454,8 @@ export default function HelpDialog({
                 onClick={() => onTab(t.tab)}
                 className={`shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-1.5 pb-2 pt-1 text-sm max-sm:px-2 max-sm:[&_svg]:hidden ${
                   tab === t.tab
-                    ? "border-ink font-medium text-neutral-900"
-                    : "border-transparent text-neutral-500 hover:text-neutral-700"
+                    ? "border-selected font-medium text-primary"
+                    : "border-transparent text-tertiary hover:text-secondary"
                 }`}
               >
                 <RepickIcon name={t.icon} size={16} /> {t.label}
@@ -2445,7 +2466,7 @@ export default function HelpDialog({
             type="button"
             aria-label="도움말 닫기"
             onClick={onClose}
-            className="mb-2 grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100"
+            className="mb-2 grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-hover"
           >
             ✕
           </button>
@@ -2455,8 +2476,8 @@ export default function HelpDialog({
           {tab === "guide" && (
             <section aria-labelledby="sample-browse" className="mb-8 flex flex-col">
               {/* 🎁 예시로 둘러보기 (2026-12-24 사용자): 따라 하기 전에 예시부터 — 고르면 그 예시 화면으로 */}
-              <h2 id="sample-browse" className="text-lg font-bold text-neutral-900">예시로 둘러보기</h2>
-              <p className="mb-3 mt-1 text-xs text-neutral-500">누르면 그 예시가 열려요.</p>
+              <h2 id="sample-browse" className="text-lg font-bold text-primary">예시로 둘러보기</h2>
+              <p className="mb-3 mt-1 text-xs text-tertiary">누르면 그 예시가 열려요.</p>
               <SampleNav grid onGo={onClose} />
               <IntroAgainLink onGo={onClose} />
               <IntroSwitch />
@@ -2483,12 +2504,12 @@ export default function HelpDialog({
           {tab === "usage" && (
             <>
               <div className="flex flex-col items-center gap-3 text-center">
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-tertiary">
                   {step + 1} / {STEPS.length}
                 </p>
                 <RepickIcon name={s.icon} tile accent size={64} />
-                <h2 className="text-lg font-semibold">{s.title}</h2>
-                <p className="min-h-[4.5rem] whitespace-pre-line text-sm leading-relaxed text-neutral-600">
+                <h2 className="text-title">{s.title}</h2>
+                <p className="min-h-[4.5rem] whitespace-pre-line text-sm leading-relaxed text-secondary">
                   {typeof s.body === "string" ? (
                     <IconText>{s.body}</IconText>
                   ) : (
@@ -2499,29 +2520,29 @@ export default function HelpDialog({
                   {STEPS.map((_, i) => (
                     <span
                       key={i}
-                      className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-ink" : "w-1.5 bg-neutral-300"}`}
+                      className={`h-1.5 rounded-full transition-all ${i === step ? "w-4 bg-selected-strong" : "w-1.5 bg-gray-300"}`}
                     />
                   ))}
                 </div>
                 <div className="mt-2 flex w-full gap-2">
                   <button
                     type="button"
-                    disabled={step === 0}
+                    disabled={step === 0} title={step === 0 ? "첫 단계예요" : undefined}
                     onClick={() => setStep((v) => v - 1)}
-                    className="flex-1 rounded-xl bg-neutral-100 py-2.5 text-sm text-neutral-700 hover:bg-neutral-200 disabled:opacity-40"
+                    className="flex-1 rounded-xl bg-surface ring-1 ring-inset ring-default py-2.5 text-sm text-secondary hover:bg-hover"
                   >
                     이전
                   </button>
                   <button
                     type="button"
                     onClick={() => (last ? onClose() : setStep((v) => v + 1))}
-                    className="flex-1 rounded-lg bg-ink py-2.5 text-sm text-white hover:bg-ink-soft"
+                    className="flex-1 rounded-lg bg-action py-2.5 text-sm text-on-action hover:bg-action-hover"
                   >
                     {last ? "시작하기" : "다음"}
                   </button>
                 </div>
               </div>
-              <div className="mt-6 border-t border-neutral-100 pt-6">
+              <div className="mt-6 border-t border-subtle pt-6">
                 <UsageGuide onContact={() => onTab("contact")} />
               </div>
             </>

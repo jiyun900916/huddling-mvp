@@ -73,8 +73,9 @@ export function FilmCanister({
           type="button"
           onClick={onTap}
           disabled={!onTap}
+          data-still={!onTap || undefined}
           aria-label={onTap ? `${name} 프로젝트 정보` : name}
-          className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 sm:hidden"
+          className="flex flex-1 items-center justify-center py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:hidden"
         >
           {sideName}
         </button>
@@ -90,7 +91,7 @@ export function FilmCanister({
           href={href}
           aria-label={`${name} 프로젝트 열기`}
           title={`${name} 프로젝트 열기`}
-          className="absolute inset-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+          className="absolute inset-0 z-[1] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         />
       )}
       {/* ✏️ 연필: 마우스를 올릴 때만, 필름통 위쪽 */}
@@ -100,7 +101,7 @@ export function FilmCanister({
           onClick={onEdit}
           aria-label={editLabel ? `${name} ${editLabel}` : `${name} 프로젝트 정보 ${info || photo ? "수정" : "적기"}`}
           title={editLabel ?? (info || photo ? "정보 수정" : "정보 적기")}
-          className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-neutral-200 opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
+          className="absolute right-1.5 top-3 z-[2] hidden h-7 w-7 items-center justify-center rounded-full bg-white text-xs shadow ring-1 ring-subtle opacity-0 transition-opacity group-hover/can:opacity-100 focus-visible:opacity-100 sm:flex"
         >
           <Icon name="edit" />
         </button>
@@ -119,9 +120,9 @@ export function CanLabel({ name, photo, info, sub }: { name: string; photo?: Rea
       </div>
     );
   return (
-    <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-neutral-700">
+    <div className="relative flex max-h-full min-h-0 flex-col overflow-hidden rounded-lg bg-white p-2 text-[11px] leading-snug text-secondary">
       {photo && <div className="mb-1.5 shrink-0 overflow-hidden rounded-[4px]">{photo}</div>}
-      <p className="line-clamp-2 shrink-0 text-[13px] font-semibold leading-tight text-neutral-900">{name}</p>
+      <p className="line-clamp-2 shrink-0 text-caption font-semibold leading-tight text-primary">{name}</p>
       {info && <div className="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden">{info}</div>}
     </div>
   );
@@ -139,7 +140,7 @@ const holes =
 // attached: 통(둥근 모서리 12px) 밑으로 12px 들어가 이어져요 — 모서리 뒤에 틈이 안 보이게 (사용자 2026-12-19)
 export function FilmStrip({ children, attached }: { children: ReactNode; attached?: boolean }) {
   return (
-    <div className={`relative min-w-0 flex-1 ${attached ? "-ml-3 rounded-r-lg pl-[18px] sm:pl-5" : "rounded-lg pl-1.5 sm:pl-2"} bg-neutral-100 pr-1.5 py-3 ring-1 ring-inset ring-neutral-200 sm:pr-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]`}>
+    <div className={`relative min-w-0 flex-1 ${attached ? "-ml-3 rounded-r-lg pl-[18px] sm:pl-5" : "rounded-lg pl-1.5 sm:pl-2"} bg-muted pr-1.5 py-3 ring-1 ring-inset ring-subtle sm:pr-2 sm:py-3.5 [&_.rounded-lg]:rounded-[4px]`}>
       <span aria-hidden className={`${holes} top-1 sm:top-[5px] ${attached ? "left-4" : ""}`} />
       {children}
       <span aria-hidden className={`${holes} bottom-1 sm:bottom-[5px] ${attached ? "left-4" : ""}`} />

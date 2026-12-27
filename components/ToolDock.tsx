@@ -473,7 +473,7 @@ export default function ToolDock({
           onClick={() => onHidden(false)}
           aria-label="도구 막대 다시 보기"
           title="도구 막대 다시 보기"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-700 shadow-lg ring-1 ring-neutral-200 hover:text-neutral-900"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-secondary shadow-lg ring-1 ring-subtle hover:text-primary"
         >
           <Icon name={faceOf(current)} />
         </button>
@@ -596,7 +596,7 @@ export default function ToolDock({
           data-dock-panel
           role="menu"
           aria-label="전체 보기 · 구역 이동"
-          className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-neutral-200"
+          className="flex max-h-[50vh] w-64 flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm shadow-lg ring-1 ring-subtle"
         >
           <button
             type="button"
@@ -605,18 +605,18 @@ export default function ToolDock({
               setListOpen(false);
               onOverview();
             }}
-            className="flex items-center justify-between rounded-lg px-3 py-2 text-left font-medium hover:bg-neutral-100"
+            className="flex items-center justify-between rounded-lg px-3 py-2 text-left font-medium hover:bg-hover"
           >
             <span>
               <LineIcon name="focus" /> 전체 보기
               {here === "all" && <span className="sr-only"> (지금 보는 곳)</span>}
             </span>{" "}
-            <span className="text-xs font-normal text-neutral-500">
+            <span className="text-xs font-normal text-tertiary">
               Shift+1
             </span>
           </button>
           {regions.length > 0 && (
-            <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">
+            <p className="px-3 pb-1 pt-2 text-xs text-tertiary">
               구역 {regions.length}개
             </p>
           )}
@@ -630,18 +630,18 @@ export default function ToolDock({
                 onRegion(r);
               }}
               aria-current={here === r.id ? "location" : undefined}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100 ${here === r.id ? "bg-neutral-100 font-medium" : ""}`}
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-hover ${here === r.id ? "bg-muted font-medium" : ""}`}
             >
-              <span className="w-4 shrink-0 text-neutral-500" aria-hidden>
+              <span className="w-4 shrink-0 text-tertiary" aria-hidden>
                 {r.frame ? "⌗" : "◦"}
               </span>
               <span className="min-w-0 truncate">{r.name}</span>
               {/* 지금 보는 구역 (7-1) */}
-              {here === r.id && <span className="ml-auto shrink-0 text-xs text-neutral-500">✓ 보는 중</span>}
+              {here === r.id && <span className="ml-auto shrink-0 text-xs text-tertiary">✓ 보는 중</span>}
             </button>
           ))}
           {regions.length === 0 && (
-            <p className="px-3 py-3 text-xs text-neutral-500">
+            <p className="px-3 py-3 text-xs text-tertiary">
               보드에 아직 놓인 게 없어요
             </p>
           )}
@@ -691,7 +691,7 @@ export default function ToolDock({
       {/* 펜 · 포스트잇 · 도형 고르기 (위로 펼쳐져요) */}
       <div
         data-dock-options
-        className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-neutral-200 transition-all duration-200 ${
+        className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-subtle transition-all duration-200 ${
           panel || listOpen
             ? "hidden"
             : showOptions
@@ -734,7 +734,7 @@ export default function ToolDock({
                 onTool(t);
                 if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그을 수 있게 접어요
               }}
-              className={`h-8 whitespace-nowrap rounded-lg px-3 text-sm ${tool === t ? "bg-ink text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+              className={`h-8 whitespace-nowrap rounded-lg px-3 text-sm ${tool === t ? "bg-selected text-selected" : "text-secondary hover:bg-hover"}`}
             >
               {label}
             </button>
@@ -769,7 +769,7 @@ export default function ToolDock({
         ) : (
           <>
             <div
-              className="flex items-center rounded-lg bg-neutral-100 p-0.5"
+              className="flex items-center rounded-lg bg-muted p-0.5"
               role="group"
               aria-label="펜 종류"
             >
@@ -780,7 +780,7 @@ export default function ToolDock({
                   tabIndex={showOptions ? 0 : -1}
                   aria-pressed={pen.brush === b}
                   onClick={() => grip(b)}
-                  className={`h-7 whitespace-nowrap rounded-md px-2 text-xs ${pen.brush === b ? "bg-white font-semibold text-neutral-900 shadow-sm" : "text-neutral-600"}`}
+                  className={`h-7 whitespace-nowrap rounded-md px-2 text-xs ${pen.brush === b ? "bg-white font-semibold text-primary shadow-sm" : "text-secondary"}`}
                 >
                   {label}
                 </button>
@@ -818,7 +818,7 @@ export default function ToolDock({
           ref={barRef}
           role="toolbar"
           aria-label={edit ? "편집 도구" : "보드 도구"}
-          className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-neutral-200"
+          className="relative flex flex-wrap items-center justify-center rounded-[1.6rem] bg-white p-1 shadow-lg ring-1 ring-subtle"
         >
           {(panel === "select" || panel === "draw" || panel === "write" || panel === "insert" || panel === "shape") && (
             <div
@@ -834,7 +834,7 @@ export default function ToolDock({
                   insert: "꾸미기",
                 }[panel]
               }
-              className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-neutral-200"
+              className="absolute bottom-full z-10 mb-2 flex max-h-[60dvh] flex-col overflow-y-auto rounded-2xl bg-white p-1.5 text-sm pointer-coarse:rounded-3xl pointer-coarse:p-2 shadow-lg ring-1 ring-subtle"
               style={{ left: menuAt, width: MENU_W }}
               onKeyDown={(e) => {
                 if (e.key === "Tab") return setPanel("");
@@ -859,7 +859,7 @@ export default function ToolDock({
                   <div
                     key={g}
                     role="group"
-                    className={g ? "mt-1 border-t border-neutral-100 pt-1" : ""}
+                    className={g ? "mt-1 border-t border-subtle pt-1" : ""}
                   >
                     {list.map(([k, key]) => (
                       <button
@@ -873,14 +873,14 @@ export default function ToolDock({
                           pick("shape");
                           if (pointerType.current !== "mouse") setOpen(false); // 폰: 바로 그릴 수 있게 접어요
                         }}
-                        className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${shape.kind === k ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                        className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${shape.kind === k ? "bg-muted font-semibold" : "hover:bg-hover"}`}
                       >
                         <ShapeIcon kind={k} />
                         {SHAPE_NAMES[k]}
                         {key && (
                           <span
                             aria-hidden
-                            className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden"
+                            className="ml-auto text-xs font-normal text-tertiary max-sm:hidden"
                           >
                             {key}
                           </span>
@@ -890,18 +890,18 @@ export default function ToolDock({
                   </div>
                 ))}
               {panel === "shape" && (
-                <div role="group" className="mt-1 border-t border-neutral-100 pt-1">
+                <div role="group" className="mt-1 border-t border-subtle pt-1">
                   <button
                     type="button"
                     role="menuitemradio"
                     aria-checked={tool === "frame"}
                     title={LABEL.frame[1]}
                     onClick={() => pick("frame")}
-                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${tool === "frame" ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left ${tool === "frame" ? "bg-muted font-semibold" : "hover:bg-hover"}`}
                   >
                     <Icon name="frame" />
                     {LABEL.frame[0]}
-                    <span aria-hidden className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden">
+                    <span aria-hidden className="ml-auto text-xs font-normal text-tertiary max-sm:hidden">
                       F
                     </span>
                   </button>
@@ -922,7 +922,7 @@ export default function ToolDock({
                     }
                     title={LABEL[t][1]}
                     onClick={() => pick(t)}
-                    className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-neutral-200" : ""} ${(t === "marker" ? tool === "pen" && isMarker : t === "pen" ? tool === "pen" && !isMarker : tool === t) ? "bg-neutral-100 font-semibold" : "hover:bg-neutral-100"}`}
+                    className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left pointer-coarse:h-12 pointer-coarse:gap-4 pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:text-base ${t === "camera" ? "not-pointer-coarse:hidden" : ""} ${t === "sticker" ? "pointer-coarse:relative pointer-coarse:mt-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-4 pointer-coarse:before:-top-1.5 pointer-coarse:before:h-px pointer-coarse:before:bg-gray-200" : ""} ${(t === "marker" ? tool === "pen" && isMarker : t === "pen" ? tool === "pen" && !isMarker : tool === t) ? "bg-muted font-semibold" : "hover:bg-hover"}`}
                   >
                     <Icon name={t} />
                     {t === "image" ? (
@@ -936,7 +936,7 @@ export default function ToolDock({
                     {key && (
                       <span
                         aria-hidden
-                        className="ml-auto text-xs font-normal text-neutral-500 max-sm:hidden"
+                        className="ml-auto text-xs font-normal text-tertiary max-sm:hidden"
                       >
                         {key}
                       </span>
@@ -950,7 +950,7 @@ export default function ToolDock({
               return (
                 <span
                   key={`line-${i}`}
-                  className={`h-8 bg-neutral-200 transition-all duration-200 ${wideOpen ? "mx-0.5 w-px" : "w-0"}`}
+                  className={`h-8 bg-gray-200 transition-all duration-200 ${wideOpen ? "mx-0.5 w-px" : "w-0"}`}
                   aria-hidden
                 />
               );
@@ -1010,8 +1010,8 @@ export default function ToolDock({
                   }}
                   className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
                     on
-                      ? "bg-ink text-white"
-                      : "text-neutral-700 hover:bg-neutral-100"
+                      ? "bg-selected text-selected"
+                      : "text-secondary hover:bg-hover"
                   }`}
                 >
                   {t === "shape" && tool === "shape" ? (
@@ -1035,7 +1035,7 @@ export default function ToolDock({
                   )}
                   {t === "comment" && talkCount > 0 && (
                     <span
-                      className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] font-semibold leading-none text-white"
+                      className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold leading-none text-white"
                       aria-hidden
                     >
                       {talkCount > 99 ? "99+" : talkCount}
@@ -1075,7 +1075,7 @@ export default function ToolDock({
                     onClick={(e) =>
                       openGroup(group, e.currentTarget, e.detail === 0)
                     }
-                    className={`flex h-11 w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-100"}`}
+                    className={`flex h-11 w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-muted text-primary" : "text-secondary hover:bg-hover"}`}
                   >
                     <ToolArrow up />
                   </button>
@@ -1094,10 +1094,10 @@ export default function ToolDock({
               key={name}
               type="button"
               aria-label={label}
-              title={label}
+              title={run ? label : name === "undo" ? "되돌릴 작업이 없어요" : "다시 할 작업이 없어요"}
               disabled={!run}
               onClick={() => run?.()}
-              className="flex h-11 w-9 items-center justify-center rounded-2xl text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-300 disabled:hover:bg-transparent"
+              className="flex h-11 w-9 items-center justify-center rounded-2xl text-secondary hover:bg-hover"
             >
               <Icon name={name} />
             </button>
@@ -1108,7 +1108,7 @@ export default function ToolDock({
             title="도구 안내"
             aria-expanded={guide}
             onClick={() => setGuide(!guide)}
-            className={`flex h-11 w-9 items-center justify-center rounded-2xl hover:bg-neutral-100 ${guide ? "bg-neutral-100 text-ink" : "text-neutral-500 hover:text-neutral-700"}`}
+            className={`flex h-11 w-9 items-center justify-center rounded-2xl hover:bg-hover ${guide ? "bg-muted text-link" : "text-tertiary hover:text-secondary"}`}
           >
             <LineIcon name="help" />
           </button>
@@ -1118,7 +1118,7 @@ export default function ToolDock({
               aria-label={LABEL.hide[1]}
               title={LABEL.hide[1]}
               onClick={() => pick("hide")}
-              className="flex h-11 w-8 items-center justify-center rounded-2xl text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
+              className="flex h-11 w-8 items-center justify-center rounded-2xl text-tertiary hover:bg-hover hover:text-secondary"
             >
               <Icon name="hide" />
             </button>
@@ -1129,13 +1129,13 @@ export default function ToolDock({
           aria-label="전체 보기 · 구역 이동"
           aria-expanded={listOpen}
           onClick={() => setListOpen(!listOpen)}
-          className={`group/rg relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-neutral-200 ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-ink text-white" : "bg-white text-neutral-700 hover:text-neutral-900"}`}
+          className={`group/rg relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-subtle ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:text-primary"}`}
         >
           <Icon name="regions" />
           {/* 마우스를 올리면 무엇인지 이름표 (7-1) */}
           {!listOpen && (
             <span aria-hidden className={`pointer-events-none absolute bottom-full right-0 mb-2 hidden whitespace-nowrap ${TIP} [@media(hover:hover)]:group-hover/rg:block`}>
-              전체 보기 · 구역 이동 <span className="text-neutral-500">Shift+1</span>
+              전체 보기 · 구역 이동 <span className="text-tertiary">Shift+1</span>
             </span>
           )}
         </button>

@@ -97,7 +97,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
     }
   };
 
-  const side = "flex-1 rounded-xl bg-neutral-100 py-2.5 text-neutral-800 hover:bg-neutral-200 disabled:opacity-40";
+  const side = "flex-1 rounded-xl bg-surface ring-1 ring-inset ring-default py-2.5 text-primary hover:bg-hover";
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={onClose}>
       <div
@@ -105,16 +105,16 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
         aria-modal="true"
         aria-label="보드를 이미지로"
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl bg-white p-5 text-sm shadow-xl sm:rounded-2xl"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-sheet bg-white p-5 text-sm shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold"><Icon name="image" /> 이미지로 내보내기</h2>
-          <button type="button" aria-label="닫기" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100">
+          <h2 className="text-title"><Icon name="image" /> 이미지로 내보내기</h2>
+          <button type="button" aria-label="닫기" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-tertiary hover:bg-hover">
             ✕
           </button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex rounded-lg bg-neutral-100 p-0.5" role="group" aria-label="찍을 곳">
+          <div className="flex rounded-lg bg-muted p-0.5" role="group" aria-label="찍을 곳">
             {(
               [
                 ["all", "보드 전체"],
@@ -126,40 +126,40 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
                 type="button"
                 aria-pressed={part === k}
                 onClick={() => part !== k && again(() => setPart(k))}
-                className={`h-8 rounded-md px-3 ${part === k ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                className={`h-8 rounded-md px-3 ${part === k ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <label className="flex cursor-pointer items-center gap-1.5 text-neutral-600">
-            <input type="checkbox" checked={mark} onChange={(e) => again(() => setMark(e.target.checked))} className="h-4 w-4 accent-ink" />
+          <label className="flex cursor-pointer items-center gap-1.5 text-secondary">
+            <input type="checkbox" checked={mark} onChange={(e) => again(() => setMark(e.target.checked))} className="h-4 w-4 accent-selected" />
             repick 표시
           </label>
         </div>
-        <div className="relative flex min-h-40 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 p-2">
+        <div className="relative flex min-h-40 items-center justify-center overflow-hidden rounded-xl bg-muted p-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(Blob) */}
           {shot && <img src={shot.url} alt="보드 미리보기" className={`max-h-[50dvh] max-w-full rounded shadow-sm ${busy ? "opacity-40" : ""}`} />}
-          {busy && <span className="absolute rounded-full bg-white/90 px-3 py-1.5 text-neutral-600 shadow-sm">그리는 중…</span>}
+          {busy && <span className="absolute rounded-full bg-white/90 px-3 py-1.5 text-secondary shadow-sm">그리는 중…</span>}
           {!busy && !shot && (
             <button type="button" onClick={() => again(() => setTake(take + 1))} className="rounded-lg bg-white px-3 py-1.5">
               다시 해 보기
             </button>
           )}
         </div>
-        <p role="status" className="min-h-4 text-center text-xs text-neutral-500">
+        <p role="status" className="min-h-4 text-center text-xs text-tertiary">
           {note || (shot && !busy ? `${shot.w} × ${shot.h} · 말풍선 의견은 안 나와요` : "")}
         </p>
         <div className="flex gap-2">
           {canShare && (
-            <button type="button" disabled={busy} onClick={() => void share()} className={side}>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => void share()} className={side}>
               공유
             </button>
           )}
-          <button type="button" disabled={busy || !shot} onClick={() => void copy()} className={side}>
+          <button type="button" disabled={busy || !shot} title={!shot ? "이미지를 만드는 중이에요" : undefined} aria-busy={busy} onClick={() => void copy()} className={side}>
             복사
           </button>
-          <button type="button" disabled={busy || !shot} onClick={download} className="flex-1 rounded-lg bg-ink py-2.5 font-medium text-white hover:bg-ink-soft disabled:opacity-40">
+          <button type="button" disabled={busy || !shot} title={!shot ? "이미지를 만드는 중이에요" : undefined} aria-busy={busy} onClick={download} className="flex-1 rounded-lg bg-action py-2.5 font-medium text-on-action hover:bg-action-hover">
             이미지 저장
           </button>
         </div>

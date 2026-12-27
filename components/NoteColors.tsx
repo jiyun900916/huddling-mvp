@@ -123,12 +123,12 @@ export default function NoteColors({
       title={name}
       aria-pressed={value === c}
       onClick={() => onPick(c)}
-      className={`${size} shrink-0 ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+      className={`${size} shrink-0 ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-black/10"}`}
       style={{ background: c }}
     />
   );
   const [more, setMore] = useState(() => grid && MORE_COLORS.some(([c]) => c === value)); // 판 색을 쓰는 중이면 펼쳐서
-  const title = `mr-0.5 max-w-36 truncate whitespace-nowrap text-left text-[11px] text-neutral-500`;
+  const title = `mr-0.5 max-w-36 truncate whitespace-nowrap text-left text-[11px] text-tertiary`;
 
   return (
     <>
@@ -142,9 +142,9 @@ export default function NoteColors({
           title="색 없음"
           aria-pressed={none}
           onClick={onNone}
-          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-black/10"}`}
         >
-          <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-red-500" aria-hidden />
+          <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-state-urgent" aria-hidden />
         </button>
       )}
       {base.map((c) => chip(c))}
@@ -156,7 +156,7 @@ export default function NoteColors({
           title={more ? "많은 색 접기" : "많은 색 보기"}
           aria-expanded={more}
           onClick={() => setMore(!more)}
-          className={`${size} grid shrink-0 grid-cols-3 place-content-center gap-0.5 rounded-full ${more ? "bg-neutral-200" : "hover:bg-neutral-100"}`}
+          className={`${size} grid shrink-0 grid-cols-3 place-content-center gap-0.5 rounded-full ${more ? "bg-press" : "hover:bg-hover"}`}
         >
           {["#E5484D", "#F5B800", "#30A46C", "#4DC8F0", "#3E63DD", "#8E4EC6"].map((c) => (
             <span key={c} className="h-1 w-1 rounded-full" style={{ background: c }} />
@@ -177,7 +177,7 @@ export default function NoteColors({
               aria-label={`${nameOf(sets, on)} — 다음 팔레트로`}
               title="다음 팔레트"
               onClick={() => savePalettes(sets, (on + 1) % sets.length)}
-              className={`${title} ml-1 hover:text-neutral-900`}
+              className={`${title} ml-1 hover:text-primary`}
             >
               {nameOf(sets, on)} ›
             </button>
@@ -207,7 +207,7 @@ export default function NoteColors({
               removeLabel={`내 색 ${c} 지우기`}
               pressed={value === c}
               tabIndex={tabIndex}
-              className={`${size} ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+              className={`${size} ${ink ? "rounded-full" : "rounded-md"} ${value === c ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-black/10"}`}
               style={{ background: c }}
             />
           ))}
@@ -224,10 +224,10 @@ export default function NoteColors({
           back.current = document.activeElement as HTMLElement | null;
           setAt(e.currentTarget.getBoundingClientRect());
         }}
-        className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-neutral-900`}
+        className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-strong`}
         style={{ background: RAINBOW }}
       >
-        <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-xs leading-none text-neutral-800" aria-hidden>
+        <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-xs leading-none text-primary" aria-hidden>
           ＋
         </span>
       </button>
@@ -270,7 +270,7 @@ function AlphaBar({ hex, alpha, tabIndex, onSet }: { hex: string; alpha: number;
   };
   return (
     <span className="flex items-center gap-1.5" role="group" aria-label="불투명도">
-      <span className="whitespace-nowrap text-[11px] text-neutral-500">불투명도</span>
+      <span className="whitespace-nowrap text-[11px] text-tertiary">불투명도</span>
       <input
         type="range"
         min={0}
@@ -421,7 +421,7 @@ export function ColorMaker({
     setNameText("");
   };
   const selHex = sel ? sets[sel.set]?.colors[sel.i] : undefined;
-  const small = "h-7 rounded-full border border-neutral-300 px-2.5 text-xs hover:border-neutral-700";
+  const small = "h-7 rounded-full border border-default px-2.5 text-xs hover:border-strong";
 
   const rad = (hsv.h * Math.PI) / 180;
   const far = (hsv.s / 100) * (WHEEL / 2);
@@ -429,7 +429,7 @@ export function ColorMaker({
     ["s", "채도", `linear-gradient(to right, ${rgbToHex(hsvToRgb({ ...hsv, s: 0 }))}, ${rgbToHex(hsvToRgb({ ...hsv, s: 100 }))})`],
     ["v", "밝기", `linear-gradient(to right, #000, ${rgbToHex(hsvToRgb({ ...hsv, v: 100 }))})`],
   ];
-  const field = "h-8 w-full min-w-0 rounded-lg border text-center text-sm text-neutral-900 outline-none max-sm:text-base";
+  const field = "h-8 w-full min-w-0 rounded-lg border text-center text-sm text-primary outline-none max-sm:text-base";
 
   return createPortal(
     <div
@@ -443,7 +443,7 @@ export function ColorMaker({
         e.stopPropagation();
         if (e.key === "Escape") onClose();
       }}
-      className="fixed z-[80] flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm text-neutral-900 shadow-xl outline-none ring-1 ring-neutral-200"
+      className="fixed z-[80] flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm text-primary shadow-xl outline-none ring-1 ring-subtle"
       style={{
         width: W,
         left: Math.max(8, Math.min(at.left + at.width / 2 - W / 2, document.documentElement.clientWidth - W - 8)),
@@ -453,7 +453,7 @@ export function ColorMaker({
     >
       <div className="flex items-center gap-3">
         <span
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-medium ${ink ? "ring-1 ring-neutral-200" : "shadow-md"}`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-medium ${ink ? "ring-1 ring-subtle" : "shadow-md"}`}
           style={ink ? { color: hex } : { background: hex, color: readableOn(hex, "#171717") }}
           aria-hidden
         >
@@ -465,11 +465,11 @@ export function ColorMaker({
             "가나"
           )}
         </span>
-        <div className="min-w-0 flex-1 text-xs leading-relaxed text-neutral-500">
-          <p className="font-medium text-neutral-900">{hex}</p>
+        <div className="min-w-0 flex-1 text-xs leading-relaxed text-tertiary">
+          <p className="font-medium text-primary">{hex}</p>
           <p>RGB {rgb.join(", ")}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="닫기" className="h-8 w-8 shrink-0 self-start rounded-full text-neutral-500 hover:bg-neutral-100">
+        <button type="button" onClick={onClose} aria-label="닫기" className="h-8 w-8 shrink-0 self-start rounded-full text-tertiary hover:bg-hover">
           ✕
         </button>
       </div>
@@ -495,7 +495,7 @@ export function ColorMaker({
           setTyped(null);
           setHsv((p) => ({ ...p, h: (p.h + step + 360) % 360 }));
         }}
-        className="relative mx-auto shrink-0 cursor-crosshair touch-none rounded-full ring-1 ring-black/10 focus-visible:outline-2 focus-visible:outline-neutral-900"
+        className="relative mx-auto shrink-0 cursor-crosshair touch-none rounded-full ring-1 ring-black/10 focus-visible:outline-2 focus-visible:outline-focus"
         style={{
           width: WHEEL,
           height: WHEEL,
@@ -511,7 +511,7 @@ export function ColorMaker({
       </div>
 
       {bars.map(([k, label, bg]) => (
-        <label key={k} className="flex items-center gap-2 text-xs text-neutral-600">
+        <label key={k} className="flex items-center gap-2 text-xs text-secondary">
           <span className="w-7 shrink-0">{label}</span>
           <input
             type="range"
@@ -531,7 +531,7 @@ export function ColorMaker({
         </label>
       ))}
 
-      <div className="grid grid-cols-[1.7fr_1fr_1fr_1fr] gap-1.5 text-center text-[11px] text-neutral-500">
+      <div className="grid grid-cols-[1.7fr_1fr_1fr_1fr] gap-1.5 text-center text-[11px] text-tertiary">
         <label className="flex min-w-0 flex-col gap-1">
           <input
             aria-label="HEX 코드"
@@ -551,7 +551,7 @@ export function ColorMaker({
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
-            className={`${field} ${badHex ? "border-red-400" : "border-neutral-200 focus:border-neutral-500"}`}
+            className={`${field} ${badHex ? "border-error" : "border-default focus:border-control"}`}
           />
           HEX
         </label>
@@ -568,7 +568,7 @@ export function ColorMaker({
                 setTyped(null);
                 setRgb(next);
               }}
-              className={`${field} border-neutral-200 focus:border-neutral-500`}
+              className={`${field} border-default focus:border-control`}
             />
             {k}
           </label>
@@ -576,8 +576,8 @@ export function ColorMaker({
       </div>
 
       {/* 🎨 기본색 · 내 팔레트(있는 것만). 쓰는 팔레트만 펼치고 나머지는 한 줄로 */}
-      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3">
-        <p className="text-[11px] text-neutral-500">기본색</p>
+      <div className="flex flex-col gap-2 border-t border-subtle pt-3">
+        <p className="text-[11px] text-tertiary">기본색</p>
         <div className="flex gap-1.5" role="group" aria-label="기본색">
           {base.map(([c, name]) => (
             <button
@@ -596,7 +596,7 @@ export function ColorMaker({
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-2 border-t border-neutral-100 pt-3" role="group" aria-label="내 팔레트">
+      <div className="flex flex-col gap-2 border-t border-subtle pt-3" role="group" aria-label="내 팔레트">
         {sets.map((s, si) =>
           si !== on ? (
             <button
@@ -604,7 +604,7 @@ export function ColorMaker({
               type="button"
               aria-label={`${nameOf(sets, si)} 팔레트 쓰기`}
               onClick={() => goSet(si)}
-              className="-mx-1 flex h-7 items-center justify-between gap-2 rounded-md px-1 text-left text-xs text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+              className="-mx-1 flex h-7 items-center justify-between gap-2 rounded-md px-1 text-left text-xs text-tertiary hover:bg-hover hover:text-primary"
             >
               <span className="truncate">{nameOf(sets, si)}</span>
               <span className="flex shrink-0 overflow-hidden rounded-sm ring-1 ring-black/10" aria-hidden>
@@ -641,9 +641,9 @@ export function ColorMaker({
                           setNameText("");
                         }
                       }}
-                      className="h-7 min-w-0 flex-1 rounded-md border border-neutral-200 px-2 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-500 max-sm:text-base"
+                      className="h-7 min-w-0 flex-1 rounded-md border border-default px-2 text-xs text-primary outline-none placeholder:text-tertiary focus:border-control max-sm:text-base"
                     />
-                    <button type="button" onClick={() => setName(si, nameText)} className="h-7 shrink-0 rounded-full bg-neutral-100 px-2.5 text-xs text-neutral-900 hover:bg-neutral-200">
+                    <button type="button" onClick={() => setName(si, nameText)} className="h-7 shrink-0 rounded-full bg-surface ring-1 ring-inset ring-default px-2.5 text-xs text-primary hover:bg-hover">
                       {s.name ? "저장" : "만들기"}
                     </button>
                   </>
@@ -656,10 +656,10 @@ export function ColorMaker({
                       setNameText(s.name ?? "");
                       setNaming(true);
                     }}
-                    className="group/name flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-neutral-900"
+                    className="group/name flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-primary"
                   >
                     <span className="truncate">{s.name}</span>
-                    <span className="text-neutral-500 group-hover/name:text-neutral-900" aria-hidden>
+                    <span className="text-tertiary group-hover/name:text-primary" aria-hidden>
                       ✎
                     </span>
                   </button>
@@ -679,7 +679,7 @@ export function ColorMaker({
                     savePalettes(sets.filter((_, i) => i !== si), si);
                     showUndo(`‘${name}’ 팔레트를 삭제했어요`, () => savePalettes(putAt(nowPalettes().sets, si, s), si));
                   }}
-                  className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-ink px-2 text-white" : "w-6 text-neutral-500 hover:bg-neutral-100"}`}
+                  className={`h-6 shrink-0 rounded-full text-xs leading-none ${askSet === si ? "bg-selected px-2 text-selected" : "w-6 text-tertiary hover:bg-hover"}`}
                 >
                   {askSet === si ? "삭제" : "－"}
                 </button>
@@ -721,7 +721,7 @@ export function ColorMaker({
                       label={`내 팔레트 ${c} 선택`}
                       removeLabel={`내 팔레트 ${c} 빼기`}
                       pressed={picked}
-                      className={`h-6 w-6 rounded-md ${picked ? "ring-2 ring-neutral-900 ring-offset-1" : "ring-1 ring-black/10"}`}
+                      className={`h-6 w-6 rounded-md ${picked ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-black/10"}`}
                       style={{ background: c }}
                     />
                   );
@@ -732,7 +732,7 @@ export function ColorMaker({
                     aria-label="내 팔레트에 지금 색 담기"
                     title="지금 색 담기"
                     onClick={() => putIn(si)}
-                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-neutral-300 text-xs leading-none text-neutral-500 hover:border-neutral-900 hover:text-neutral-900"
+                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-default text-xs leading-none text-tertiary hover:border-strong hover:text-primary"
                   >
                     ＋
                   </button>
@@ -745,9 +745,9 @@ export function ColorMaker({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              disabled={sets[sel.set].colors.includes(hex)}
+              disabled={sets[sel.set].colors.includes(hex)} title={sets[sel.set].colors.includes(hex) ? "이미 담긴 색이에요" : undefined}
               onClick={() => swapTo(sel.set, sel.i, hex)}
-              className={`${small} flex items-center gap-1 disabled:text-neutral-400 disabled:hover:border-neutral-300`}
+              className={`${small} flex items-center gap-1`}
             >
               <span className="h-3 w-3 rounded-sm ring-1 ring-black/10" style={{ background: selHex }} aria-hidden />→
               <span className="h-3 w-3 rounded-sm ring-1 ring-black/10" style={{ background: hex }} aria-hidden />
@@ -774,7 +774,7 @@ export function ColorMaker({
               setNameText("");
               setNaming(true);
             }}
-            className="self-start text-xs text-neutral-500 hover:text-neutral-900"
+            className="self-start text-xs text-tertiary hover:text-primary"
           >
             ＋ {sets.length ? "새 팔레트" : "이 색으로 내 팔레트 만들기"}
           </button>
@@ -787,12 +787,12 @@ export function ColorMaker({
             type="button"
             onClick={drop}
             title="화면에서 색 찍기"
-            className="h-9 flex-1 whitespace-nowrap rounded-full border border-neutral-300 text-sm hover:border-neutral-700"
+            className="h-9 flex-1 whitespace-nowrap rounded-full border border-default text-sm hover:border-strong"
           >
             <Icon name="drop" /> 스포이드
           </button>
         )}
-        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-lg bg-ink text-sm font-medium text-white hover:bg-ink-soft">
+        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-lg bg-action text-sm font-medium text-on-action hover:bg-action-hover">
           이 색 쓰기
         </button>
       </div>

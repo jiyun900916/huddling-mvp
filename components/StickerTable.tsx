@@ -79,7 +79,7 @@ export function TableGrips({ item, scale, picked, onPick, onLive, onEnd }: { ite
       className={`group/gr absolute z-[2] flex items-center justify-center ${row >= 0 ? "cursor-row-resize" : "cursor-col-resize"}`}
       style={style}
     >
-      <span className={`pointer-events-none rounded-full bg-sky-500 opacity-0 group-hover/gr:opacity-100 group-active/gr:opacity-100 ${row >= 0 ? "h-0.5 w-full" : "h-full w-0.5"}`} />
+      <span className={`pointer-events-none rounded-full bg-blue-600 opacity-0 group-hover/gr:opacity-100 group-active/gr:opacity-100 ${row >= 0 ? "h-0.5 w-full" : "h-full w-0.5"}`} />
     </span>
   );
   const big = Math.min(...rows) * k >= 14; // 너무 작게 보이면 글씨를 누르기 어려워서 줄 잡기를 빼요 (막대의 숫자로)
@@ -105,7 +105,7 @@ export function TableGrips({ item, scale, picked, onPick, onLive, onEnd }: { ite
               onPointerUp={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
               onClick={() => onPick(on ? picked.filter((n) => n !== at) : [...picked, at])}
-              className={`absolute z-[1] rounded-sm ${on ? "bg-sky-500/25 ring-2 ring-inset ring-sky-500" : "bg-sky-500/5 ring-1 ring-inset ring-sky-400/50 hover:bg-sky-500/15"}`}
+              className={`absolute z-[1] rounded-sm ${on ? "bg-blue-600/25 ring-2 ring-inset ring-blue-600" : "bg-blue-600/5 ring-1 ring-inset ring-blue-400/50 hover:bg-blue-600/15"}`}
               style={{ left: t.xs[c] * k, top: top * k, width: cols[c] * k, height: (bottom - top) * k }}
             />
           );
@@ -123,7 +123,7 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
   const t = layoutOf(def, item);
   const rows = gaps(t.ys);
   const cols = gaps(t.xs);
-  const btn = "h-8 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-40";
+  const btn = "h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover";
   if (!picked)
     return (
       <button type="button" onClick={() => onPick([])} title="표의 칸을 골라 높이 · 너비 · 정렬을 맞춰요" className={btn}>
@@ -158,18 +158,18 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
 
   return (
     <div className="flex basis-full flex-wrap items-center gap-1.5" role="toolbar" aria-label="표 칸 맞추기">
-      <span className="rounded-full bg-sky-50 px-2 py-1 text-xs text-sky-700">{used.length ? `▦ ${used.length}칸` : "▦ 모든 칸"}</span>
+      <span className="rounded-full bg-info px-2 py-1 text-xs text-blue-700">{used.length ? `▦ ${used.length}칸` : "▦ 모든 칸"}</span>
       <button type="button" onClick={() => onPick(used.length === all.length ? [] : all)} className={btn}>
         {used.length === all.length ? "선택 해제" : "모두 선택"}
       </button>
       {inRows.length > 0 && <Num label="줄 높이" face="↕" value={same(rows, inRows)} onSet={(n) => onGrid({ rows: rows.map((v, i) => (inRows.includes(i) ? clampRow(n) : v)) })} />}
-      <button type="button" disabled={inRows.length < 2} onClick={() => onGrid({ rows: rows.map((v, i) => (inRows.includes(i) ? clampRow(mean(rows, inRows)) : v)) })} className={btn}>
+      <button type="button" disabled={inRows.length < 2} title={inRows.length < 2 ? "두 줄 이상 고르면 맞출 수 있어요" : undefined} onClick={() => onGrid({ rows: rows.map((v, i) => (inRows.includes(i) ? clampRow(mean(rows, inRows)) : v)) })} className={btn}>
         높이 똑같이
       </button>
       {cols.length > 1 && (
         <>
           <Num label="칸 너비" face="↔" value={same(cols, inCols)} onSet={setWidth} />
-          <button type="button" disabled={inCols.length < 2} onClick={() => onGrid({ cols: cols.map((v, i) => (inCols.includes(i) ? mean(cols, inCols) : v)) })} className={btn}>
+          <button type="button" disabled={inCols.length < 2} title={inCols.length < 2 ? "두 칸 이상 고르면 맞출 수 있어요" : undefined} onClick={() => onGrid({ cols: cols.map((v, i) => (inCols.includes(i) ? mean(cols, inCols) : v)) })} className={btn}>
             너비 똑같이
           </button>
         </>
@@ -177,13 +177,13 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
       {align(onAlign)}
       {!def.dated && (
         <>
-          <button type="button" disabled={rows.length >= ROWS_MAX} onClick={() => onGrid({ rows: [...rows, rows[rows.length - 1]] })} className={btn}>
+          <button type="button" disabled={rows.length >= ROWS_MAX} title={rows.length >= ROWS_MAX ? "줄을 더 늘릴 수 없어요" : undefined} onClick={() => onGrid({ rows: [...rows, rows[rows.length - 1]] })} className={btn}>
             ＋ 줄
           </button>
           <button
             type="button"
             disabled={rows.length < 2}
-            title="맨 아랫줄을 빼요"
+           title={rows.length < 2 ? "줄이 하나는 있어야 해요" : "맨 아랫줄을 빼요"}
             onClick={() => {
               const left = t.slots.length - cols.length;
               onPick(used.filter((at) => at < left));
@@ -195,7 +195,7 @@ export function TableBar({ item, picked, onPick, onGrid, align }: { item: Sticke
           </button>
         </>
       )}
-      <button type="button" onClick={() => onPick(null)} className="h-8 rounded-lg bg-ink px-3 text-xs font-medium text-white hover:bg-ink-soft">
+      <button type="button" onClick={() => onPick(null)} className="h-8 rounded-lg bg-action px-3 text-xs font-medium text-on-action hover:bg-action-hover">
         끝
       </button>
     </div>

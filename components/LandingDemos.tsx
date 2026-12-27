@@ -5,6 +5,7 @@
  * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
+import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { cropStyle } from "@/lib/crop";
 import type { PickCrop } from "@/lib/types";
@@ -17,20 +18,20 @@ const IMG = (f: string) => `/samples/moru/${f}.webp`;
 export function DemoHead({ n, tag, title, text, center }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean }) {
   return (
     <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : ""}`}>
-      <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-ink">
-        <span aria-hidden className="h-1 w-6 rounded-full bg-[#F5B91F]" />{/* 로고 노랑 (사용자 2026-12-25 "검정색 - 말고 로고 색") */}
+      <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
+        <span aria-hidden className="h-1 w-6 rounded-full bg-brand-500" />{/* 연보라 강조 (D332, 전에는 로고 노랑 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
         {n} · {tag}
       </p>
       {/* 깔끔하게 (2026-12-25 사용자 참고 대문): 큰 제목 · 좁은 자간 · 본문은 회청색 · 줄 간격 넉넉히 */}
-      <h2 className="break-keep text-[28px] font-bold leading-[1.25] tracking-[-0.05em] text-neutral-900 sm:text-[40px]">{title}</h2>
-      <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-[#536073] sm:text-[17px]">{text}</p>
+      <h2 className="break-keep text-[28px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[40px]">{title}</h2>
+      <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary sm:text-[17px]">{text}</p>
     </div>
   );
 }
 
-const TRY = "inline-flex min-h-11 items-center text-[15px] font-semibold text-ink hover:underline";
+const TRY = "inline-flex min-h-11 items-center text-body font-semibold text-link hover:underline";
 const CHIP = (on: boolean) =>
-  `min-h-11 shrink-0 rounded-full px-4 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ink sm:min-h-10 ${on ? "bg-ink font-semibold text-white" : "bg-white text-neutral-700 ring-1 ring-inset ring-neutral-200 hover:ring-neutral-400"}`;
+  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:ring-control"}`;
 
 /**
  * ▶ 스스로 한 번 보여 주기 (2026-12-25 사용자: "시안 기록 · 꾸미기 · 디자인 시스템 · 일정에 무빙을 줘서 알기 쉽게")
@@ -85,6 +86,27 @@ function useAutoPlay<T extends HTMLElement>(steps: [number, () => void][]) {
 /** a → b 사이를 n번에 나눠 부드럽게 (슬라이더 움직임) */
 const ramp = (a: number, b: number, set: (v: number) => void, n = 14, gap = 35): [number, () => void][] =>
   Array.from({ length: n }, (_, i) => [i ? gap : 0, () => set(Math.round(a + ((b - a) * (i + 1)) / n))]);
+
+/** 화면에 들어오면 true, 나가면 false (돌아올 때마다 다시 움직이게). 처음 값은 true라 움직임 줄이기 설정에서도 다 보여요 */
+function useDrawn<T extends HTMLElement>(shared?: React.RefObject<T | null>, enter = 0.35) {
+  const own = useRef<T>(null);
+  const ref = shared ?? own;
+  const [drawn, setDrawn] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) setDrawn(false);
+        else if (e.intersectionRatio >= enter) setDrawn(true);
+      },
+      { threshold: [0, enter] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, enter]);
+  return [ref, drawn] as const;
+}
 
 // ───────────────────────── 01 자동 정리 ─────────────────────────
 // 사진 6장: 0 최종 로고 · 1 매장 외관(레퍼런스) · 2 컵(레퍼런스) · 3 로고 A안 · 4 로고 B안 · 5 해 심볼(최종)
@@ -147,17 +169,17 @@ export function TidyDemo() {
         ))}
       </div>
       <div
-        className="relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200"
+        className="relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-subtle"
         style={{ aspectRatio: "8 / 5", backgroundImage: "radial-gradient(#d4d4d4 1px, transparent 1px)", backgroundSize: "18px 18px" }}
       >
         <svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden className="absolute inset-0 h-full w-full">
           {look.lines && <path d={look.lines} fill="none" stroke="#a3a3a3" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
         </svg>
         {look.dots?.map(([x, y]) => (
-          <span key={`${x}`} aria-hidden className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" style={{ left: pct(x, 160), top: pct(y, 100) }} />
+          <span key={`${x}`} aria-hidden className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-selected-strong" style={{ left: pct(x, 160), top: pct(y, 100) }} />
         ))}
         {look.labels?.map(([t, x, y]) => (
-          <span key={t} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-semibold text-neutral-500 sm:text-sm" style={{ left: pct(x, 160), top: pct(y, 100) }}>
+          <span key={t} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-semibold text-tertiary sm:text-sm" style={{ left: pct(x, 160), top: pct(y, 100) }}>
             {t}
           </span>
         ))}
@@ -166,7 +188,7 @@ export function TidyDemo() {
           return (
             <span
               key={f}
-              className="absolute overflow-hidden rounded-md bg-neutral-100 shadow-md transition-[left,top,width,height,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+              className="absolute overflow-hidden rounded-md bg-muted shadow-md transition-[left,top,width,height,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
               style={{ left: pct(x, 160), top: pct(y, 100), width: pct(w, 160), height: pct(h, 100), transform: `rotate(${r}deg)` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
@@ -175,8 +197,8 @@ export function TidyDemo() {
           );
         })}
       </div>
-      <p className="text-center text-[15px] text-neutral-600" aria-live="polite">
-        <b className="font-semibold text-neutral-900">{name}</b> · {hint}
+      <p className="text-center text-body text-secondary" aria-live="polite">
+        <b className="font-semibold text-primary">{name}</b> · {hint}
       </p>
     </div>
   );
@@ -242,7 +264,7 @@ export function EditDemo() {
     <div ref={playRef} className="flex w-full flex-col gap-4">
       <div
         ref={area}
-        className={`relative w-full overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-neutral-200 ${fx.shadow ? "shadow-[0_18px_40px_-12px_rgba(30,43,69,0.45)]" : ""}`}
+        className={`relative w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle ${fx.shadow ? "shadow-[0_18px_40px_-12px_rgba(30,43,69,0.45)]" : ""}`}
         style={{ aspectRatio: `${EDIT_ASPECT}` }}
       >
         {draft ? (
@@ -256,7 +278,7 @@ export function EditDemo() {
               aria-valuenow={Math.round(draft.w * 100)}
               aria-valuemin={25}
               aria-valuemax={100}
-              className="absolute cursor-move touch-none outline-none ring-2 ring-white focus-visible:ring-ink"
+              className="absolute cursor-move touch-none outline-none ring-2 ring-white focus-visible:ring-focus"
               style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%`, boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)" }}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -313,20 +335,20 @@ export function EditDemo() {
         {tab === "adjust" && (
           <div className="grid w-full max-w-sm gap-3">
             {([["채도", sat, setSat], ["노출", exp, setExp]] as const).map(([label, v, set]) => (
-              <label key={label} className="flex items-center gap-3 text-sm text-neutral-700">
+              <label key={label} className="flex items-center gap-3 text-sm text-secondary">
                 <span className="w-10 shrink-0">{label}</span>
-                <input type="range" min={-100} max={100} value={v} onChange={(e) => set(Number(e.target.value))} onDoubleClick={() => set(0)} className="h-11 min-w-0 flex-1 accent-ink" />
-                <span className="w-10 shrink-0 text-right tabular-nums text-neutral-500">{v}</span>
+                <input type="range" min={-100} max={100} value={v} onChange={(e) => set(Number(e.target.value))} onDoubleClick={() => set(0)} className="h-11 min-w-0 flex-1 accent-selected" />
+                <span className="w-10 shrink-0 text-right tabular-nums text-tertiary">{v}</span>
               </label>
             ))}
           </div>
         )}
         {tab === "crop" && (
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => (setCrop(null), setDraft(fit({ ...boxOf(1), x: 0, y: 0 })))} className="min-h-11 rounded-lg px-4 text-sm text-neutral-600 hover:bg-neutral-100">
+            <button type="button" onClick={() => (setCrop(null), setDraft(fit({ ...boxOf(1), x: 0, y: 0 })))} className="min-h-11 rounded-lg px-4 text-sm text-secondary hover:bg-hover">
               원래 사진
             </button>
-            <button type="button" onClick={() => (setCrop(draft && draft.w < 0.99 ? draft : null), setDraft(null), setTab("adjust"))} className="min-h-11 rounded-lg bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+            <button type="button" onClick={() => (setCrop(draft && draft.w < 0.99 ? draft : null), setDraft(null), setTab("adjust"))} className="min-h-11 rounded-lg bg-action px-5 text-sm font-medium text-on-action hover:bg-action-hover">
               완료
             </button>
           </div>
@@ -340,7 +362,7 @@ export function EditDemo() {
             ))}
           </div>
         )}
-        <p className="text-center text-sm text-neutral-500">
+        <p className="text-center text-sm text-tertiary">
           {tab === "crop" ? "상자를 끌고, 모서리로 크기를 바꿔요 · 원본은 그대로" : tab === "fx" ? "아이콘을 눌러 켜고 꺼요 · 올리면 이름" : "끌어 보세요 · 두 번 누르면 0"}
         </p>
       </div>
@@ -365,45 +387,45 @@ export function StageDemo() {
   return (
     <div ref={playRef} className="flex w-full flex-col gap-6">
       <ol aria-label="시안 흐름" className="relative flex justify-between">
-        <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-neutral-200" />
-        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-ink transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
+        <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-gray-200" />
+        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-selected-strong transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
         {STAGES.map((x, i) => (
-          <li key={x.tag} className="relative flex flex-col items-center gap-1.5">
+          <li key={x.tag} className="relative flex min-w-10 shrink flex-col items-center gap-1.5">
             <button
               type="button"
               aria-current={i === at ? "step" : undefined}
               aria-label={`${x.tag} · ${x.when}`}
               onClick={() => setAt(i)}
-              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none focus-visible:ring-4 ${i === at ? "ring-ink" : i < at ? "ring-ink/40" : "ring-neutral-200"}`}
+              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none focus-visible:ring-4 ${i === at ? "ring-selected" : i < at ? "ring-selected/40" : "ring-subtle"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
               <img src={IMG(x.f)} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
-            <span className={`text-xs sm:text-sm ${i === at ? "font-semibold text-neutral-900" : "text-neutral-500"}`}>{x.tag}</span>
+            <span className={`max-w-full text-center text-xs [overflow-wrap:anywhere] sm:text-sm ${i === at ? "font-semibold text-primary" : "text-tertiary"}`}>{x.tag}</span>
           </li>
         ))}
       </ol>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-neutral-200">
+        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle">
           {STAGES.map((x, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
             <img key={x.f} src={IMG(x.f)} alt={i === at ? `${x.tag} — ${x.memo}` : ""} loading="lazy" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none ${i === at ? "opacity-100" : "opacity-0"}`} />
           ))}
         </div>
         <div className="flex flex-col gap-3" aria-live="polite">
-          <p className="flex items-center gap-2 text-sm text-neutral-500">
-            <span className="rounded-full bg-neutral-100 px-2.5 py-1 font-semibold text-neutral-700">{s.tag}</span>
+          <p className="flex items-center gap-2 text-sm text-tertiary">
+            <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-secondary">{s.tag}</span>
             {s.when}
-            {s.ok && <span className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white">운영팀 컨펌</span>}
+            {s.ok && <span className="rounded-badge bg-state-done-bg px-2.5 py-1 font-semibold text-state-done">운영팀 컨펌</span>}
           </p>
-          <p className="text-lg font-semibold text-neutral-900">{s.memo}</p>
+          <p className="text-lg font-semibold text-primary">{s.memo}</p>
           {s.changes && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-sm font-semibold text-neutral-500">바뀐 점</p>
+              <p className="text-sm font-semibold text-tertiary">바뀐 점</p>
               <ul className="flex flex-col gap-1">
                 {s.changes.map((c) => (
-                  <li key={c} className="flex gap-2 text-[15px] text-neutral-700">
-                    <span aria-hidden className="text-ink">→</span>
+                  <li key={c} className="flex gap-2 text-body text-secondary">
+                    <span aria-hidden className="text-link">→</span>
                     {c}
                   </li>
                 ))}
@@ -411,14 +433,14 @@ export function StageDemo() {
             </div>
           )}
           {/* 이전 · 다음: 같은 모양 · 가운데 지금 위치 (2026-12-25 사용자 "이렇게 가는 게 괜찮은 거 맞아?") */}
-          <div className="mt-2 flex items-center gap-3">
-            <button type="button" disabled={at === 0} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 active:bg-neutral-200 disabled:pointer-events-none disabled:opacity-30`}>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={at === 0} title={at === 0 ? "첫 시안이에요" : undefined} onClick={() => setAt(at - 1)} aria-label="이전 시안" className={`${BTN_TEXT} px-3 active:bg-press`}>
               ‹ 이전
             </button>
-            <span className="min-w-10 text-center text-sm tabular-nums text-neutral-500" aria-hidden>
+            <span className="min-w-10 text-center text-sm tabular-nums text-tertiary" aria-hidden>
               {at + 1} / {STAGES.length}
             </span>
-            <button type="button" disabled={at === STAGES.length - 1} onClick={() => setAt(at + 1)} aria-label="다음 시안" className={`${BTN_TEXT} px-3 active:bg-neutral-200 disabled:pointer-events-none disabled:opacity-30`}>
+            <button type="button" disabled={at === STAGES.length - 1} title={at === STAGES.length - 1 ? "마지막 시안이에요" : undefined} onClick={() => setAt(at + 1)} aria-label="다음 시안" className={`${BTN_TEXT} px-3 active:bg-press`}>
               다음 ›
             </button>
           </div>
@@ -453,13 +475,13 @@ export function SystemDemo() {
             <img key={f} src={IMG(f)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
           ))}
         </div>
-        <button type="button" onClick={() => setMade(!made)} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition-transform duration-150 ${press ? "scale-95" : ""} ${made ? "text-neutral-600 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-50" : "bg-ink text-white hover:bg-ink-soft"}`}>
+        <button type="button" onClick={() => setMade(!made)} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition-transform duration-150 ${press ? "scale-95" : ""} ${made ? "text-secondary ring-1 ring-inset ring-subtle hover:bg-hover" : "bg-action text-on-action hover:bg-action-hover"}`}>
           {made ? "다시 보기" : "디자인 시스템 만들기"}
         </button>
       </div>
-      <div className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-neutral-200" aria-live="polite">
-        {!made && <p className="m-auto text-center text-sm text-neutral-500">모은 자료에서 색 · 글꼴 · 규칙을 한 장으로</p>}
-        <p className={`${fade} font-serif text-2xl text-neutral-900 ${made ? "" : "hidden"}`} style={show(0)}>
+      <div className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-subtle" aria-live="polite">
+        {!made && <p className="m-auto text-center text-sm text-tertiary">모은 자료에서 색 · 글꼴 · 규칙을 한 장으로</p>}
+        <p className={`${fade} font-serif text-2xl text-primary ${made ? "" : "hidden"}`} style={show(0)}>
           MORU
         </p>
         <div className={`${fade} grid grid-cols-4 gap-2 ${made ? "" : "hidden"}`} style={show(1)}>
@@ -472,30 +494,30 @@ export function SystemDemo() {
                 setCopied(hex);
               }}
               aria-label={`${name} ${hex} 복사`}
-              className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <span className="h-12 rounded-lg ring-1 ring-inset ring-black/10" style={{ background: hex }} />
-              <span className="text-xs font-semibold text-neutral-800">{name}</span>
-              <span className="text-[11px] tabular-nums text-neutral-500">{copied === hex ? "복사했어요" : hex}</span>
+              <span className="text-xs font-semibold text-primary">{name}</span>
+              <span className="text-[11px] tabular-nums text-tertiary">{copied === hex ? "복사했어요" : hex}</span>
             </button>
           ))}
         </div>
-        <dl className={`${fade} grid gap-2 border-t border-neutral-100 pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
+        <dl className={`${fade} grid gap-2 border-t border-subtle pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
           <div className="flex gap-3">
-            <dt className="w-10 shrink-0 text-neutral-500">글꼴</dt>
-            <dd className="text-neutral-800">제목 Playfair · 본문 Noto Sans KR</dd>
+            <dt className="w-10 shrink-0 text-tertiary">글꼴</dt>
+            <dd className="text-primary">제목 Playfair · 본문 Noto Sans KR</dd>
           </div>
           <div className="flex gap-3">
-            <dt className="w-10 shrink-0 text-neutral-500">규칙</dt>
-            <dd className="flex flex-col gap-0.5 text-neutral-800">
+            <dt className="w-10 shrink-0 text-tertiary">규칙</dt>
+            <dd className="flex flex-col gap-0.5 text-primary">
               {SYS_RULES.map((r) => (
                 <span key={r}>{r}</span>
               ))}
             </dd>
           </div>
           <div className="flex gap-3">
-            <dt className="w-10 shrink-0 text-neutral-500">말투</dt>
-            <dd className="text-neutral-800">따뜻하고 조용하게, 동네 단골에게 말하듯</dd>
+            <dt className="w-10 shrink-0 text-tertiary">말투</dt>
+            <dd className="text-primary">따뜻하고 조용하게, 동네 단골에게 말하듯</dd>
           </div>
         </dl>
       </div>
@@ -518,22 +540,38 @@ const D1 = 12;
 const TODAY = 18;
 const TICKS = [-15, -10, -5, 0, 5, 10];
 
+/**
+ * 막대가 왼쪽부터 그려져요 (사용자 2026-12-26: "일정 생성바에 움직임을, 그려지는 것처럼")
+ * - 표가 화면에 들어올 때 위에서부터 차례로, 나갔다 오면 다시. 처음 값은 다 그려진 모습이라 움직임 줄이기 설정 · 스크립트가 없을 때도 보여요
+ */
+const BEAT = 720; // 작업 하나를 그리고 짚는 박자
+const DRAW = "cubic-bezier(0.3, 0.7, 0.2, 1)";
+const drawMs = ([a, b]: [number, number]) => 380 + (b - a) * 30; // 긴 일정일수록 조금 더 오래
+/** 마우스를 올린 일정의 막대만 한 번 다시 그려요 (사용자 2026-12-26: "선택하면이 아니라 호버하면으로"). 올림이 없는 손가락 · 키보드는 누를 때 */
+const redraw = (row: HTMLElement, plan: [number, number]) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bar = row.querySelector("[data-plan-bar]");
+  if (!bar || bar.getAnimations().length) return; // 그리는 중이면 처음부터 다시 하지 않아요 (깜빡임)
+  bar.animate([{ clipPath: "inset(0 100% 0 0 round 999px)" }, { clipPath: "inset(0 0% 0 0 round 999px)" }], { duration: drawMs(plan), easing: DRAW });
+};
+
 export function ScheduleDemo() {
   const [at, setAt] = useState(2);
   const x = (d: number) => `${((d - D0) / (D1 - D0 + 1)) * 100}%`;
   const t = TASKS[at];
-  // ▶ 작업을 하나씩 눌러 그때 담은 자료가 바뀌는 걸 보여 줘요 (마지막엔 오늘 작업으로)
-  const playRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? 1300 : 300, () => setAt(i)]), [1300, () => setAt(2)]]);
+  // ▶ 막대를 그리면서 그 작업을 함께 짚어요 (사용자 2026-12-26: "자동으로 짚어 주는 거 좋은데"). 그리기와 짚기를 합쳐 5초 안에 끝나요 (WCAG 2.2.2). 마지막엔 오늘 작업으로
+  const chartRef = useAutoPlay<HTMLDivElement>([...TASKS.map((_, i): [number, () => void] => [i ? BEAT : 150, () => setAt(i)]), [BEAT, () => setAt(2)]]);
+  const [, drawn] = useDrawn(chartRef, 0.45);
   return (
-    <div ref={playRef} className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
+    <div className="grid w-full gap-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div ref={chartRef} className="flex flex-col gap-1 rounded-2xl bg-white p-4 ring-1 ring-subtle">
         <div className="flex h-9 items-center" aria-hidden>
-          <span className="w-[5.5rem] shrink-0 px-2 text-sm font-semibold text-neutral-900">12월</span>
-          <span className="relative h-full flex-1 text-xs tabular-nums text-neutral-500">
+          <span className="w-[5.5rem] shrink-0 px-2 text-sm font-semibold text-primary">12월</span>
+          <span className="relative h-full flex-1 text-xs tabular-nums text-tertiary">
             {TICKS.map((d) => (
               <span
                 key={d}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 ${d === 0 ? "bg-ink/10 font-semibold text-ink" : ""}`}
+                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 ${d === 0 ? "bg-selected font-semibold text-selected" : ""}`}
                 style={{ left: x(d + 0.5) }}
               >
                 {TODAY + d}
@@ -545,7 +583,7 @@ export function ScheduleDemo() {
           {/* 세로줄: 날짜마다 아주 옅게, 오늘만 얇은 남색 (사용자: "검정선 말고 옅게 · 얇게") */}
           <span aria-hidden className="absolute bottom-0 top-0 ml-[5.5rem] w-[calc(100%-5.5rem)]">
             {TICKS.map((d) => (
-              <span key={d} className={`absolute bottom-0 top-0 w-px ${d === 0 ? "bg-ink/35" : "bg-neutral-100"}`} style={{ left: x(d + 0.5) }} />
+              <span key={d} className={`absolute bottom-0 top-0 w-px ${d === 0 ? "bg-blue-400" : "bg-muted"}`} style={{ left: x(d + 0.5) }} />
             ))}
           </span>
           {TASKS.map((k, i) => (
@@ -553,21 +591,36 @@ export function ScheduleDemo() {
               key={k.name}
               type="button"
               aria-pressed={i === at}
-              onClick={() => setAt(i)}
-              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ink ${i === at ? "bg-ink/5" : "hover:bg-neutral-50"}`}
+              onClick={(e) => {
+                setAt(i);
+                if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") redraw(e.currentTarget, k.plan);
+              }}
+              onPointerEnter={(e) => e.pointerType === "mouse" && redraw(e.currentTarget, k.plan)}
+              className={`flex min-h-11 items-center rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-focus ${i === at ? "bg-info" : "hover:bg-hover"}`} /* 고른 줄이 계속 옮겨 다녀서 보통 선택색보다 연하게, 대신 이름을 파랑으로 (사용자 2026-12-26) */
             >
-              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-neutral-900" : "text-neutral-600"}`}>{k.name}</span>
+              <span className={`w-[5.5rem] shrink-0 truncate px-2 text-sm ${i === at ? "font-semibold text-selected" : "text-secondary"}`}>{k.name}</span>
               <span className="relative h-5 flex-1">
-                <span className="absolute inset-y-0 rounded-full" style={{ left: x(k.plan[0]), width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`, background: k.color }} />
+                {/* clip이라 그리는 동안에도 끝이 둥글어요 */}
+                <span
+                  data-plan-bar
+                  className="absolute inset-y-0 rounded-full"
+                  style={{
+                    left: x(k.plan[0]),
+                    width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`,
+                    background: k.color,
+                    clipPath: `inset(0 ${drawn ? "0%" : "100%"} 0 0 round 999px)`,
+                    transition: drawn ? `clip-path ${drawMs(k.plan)}ms ${DRAW} ${150 + i * BEAT}ms` : "none",
+                  }}
+                />
               </span>
             </button>
           ))}
         </div>
       </div>
       <div className="flex flex-col gap-3" aria-live="polite">
-        <p className="text-lg font-semibold text-neutral-900">{t.name}</p>
-        <p className="text-[15px] text-neutral-700">
-          <span className="mr-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">할 일</span>
+        <p className="text-lg font-semibold text-primary">{t.name}</p>
+        <p className="text-body text-secondary">
+          <span className="mr-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-secondary">할 일</span>
           {t.todo}
         </p>
         {t.photos.length ? (
@@ -578,9 +631,63 @@ export function ScheduleDemo() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">아직 담은 자료가 없어요</p>
+          <p className="text-sm text-tertiary">아직 담은 자료가 없어요</p>
         )}
-        <p className="text-sm text-neutral-500">일정을 누르면 그때 담은 자료가 바로 보여요</p>
+        <p className="text-sm text-tertiary">일정을 누르면 그때 담은 자료가 바로 보여요</p>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 전과 후 ─────────────────────────
+/** "후": 흩어졌던 것이 프로젝트 하나에 모인 모습. 전보다 돋보이게 강조 바탕 + 흰 카드 + 큰 사진 (사용자 2026-12-26: "돋보인다는 느낌이 있어야") */
+export function AfterCard() {
+  const [ref, on] = useDrawn<HTMLDivElement>();
+  let n = 0;
+  const tile = (f: string, cls = "aspect-square") => {
+    const i = n++;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+      <img
+        key={f}
+        src={IMG(f)}
+        alt=""
+        loading="lazy"
+        className={`w-full rounded-lg object-cover ${cls}`}
+        style={{
+          opacity: on ? 1 : 0,
+          transform: on ? "none" : "translateY(16px) scale(0.96)",
+          transition: on ? `opacity 320ms ease-out ${200 + i * 110}ms, transform 420ms ${DRAW} ${200 + i * 110}ms` : "none",
+        }}
+      />
+    );
+  };
+  const head = (icon: IconName, name: string, count: number) => (
+    <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+      <Icon name={icon} /> {name} <span className="font-normal text-tertiary">{count}</span>
+    </p>
+  );
+  return (
+    <div ref={ref} role="img" aria-label="모루 커피 리뉴얼 프로젝트. 최종본 3개, 시안 13개, 레퍼런스 6개, 문서 5개가 나뉘어 있어요" className="rounded-2xl bg-surface p-4 shadow-lg sm:p-5">
+      <p className="flex items-center gap-2 text-title text-primary">
+        <span className="h-3.5 w-3.5 rounded-[4px] bg-blue-400" /> 모루 커피 리뉴얼
+        <span className="ml-auto text-sm font-normal text-tertiary">자료 27개</span>
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-2">
+          {head("final", "최종본", 3)}
+          {tile("10", "min-h-0 flex-1")}
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {head("draft", "시안", 13)}
+            <div className="grid grid-cols-2 gap-2">{["08", "21"].map((f) => tile(f))}</div>
+          </div>
+          <div className="flex flex-col gap-2">
+            {head("ref", "레퍼런스", 6)}
+            <div className="grid grid-cols-2 gap-2">{["01", "04"].map((f) => tile(f))}</div>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -87,7 +87,7 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
     window.addEventListener("pointerup", up);
   };
   const fade = edge.l || edge.r ? `linear-gradient(to right, ${edge.l ? "transparent, #000 48px" : "#000"}, ${edge.r ? "#000 calc(100% - 48px), transparent" : "#000"})` : undefined;
-  const arrow = "absolute top-1/2 z-10 grid h-11 w-9 -translate-y-1/2 place-items-center rounded-lg bg-white/85 text-xl leading-none text-neutral-600 backdrop-blur-sm hover:text-ink pointer-coarse:hidden"; // 테두리 없이 · 반투명 흰 바탕 살짝 (사용자 2026-12-25)
+  const arrow = "absolute top-1/2 z-10 grid h-11 w-9 -translate-y-1/2 place-items-center rounded-lg bg-white/85 text-xl leading-none text-secondary backdrop-blur-sm hover:text-link pointer-coarse:hidden"; // 테두리 없이 · 반투명 흰 바탕 살짝 (사용자 2026-12-25)
   const made = (name: string) => drawers.find((d) => d.sample && d.name === name);
   const go = async (key: SampleKey, name: string) => {
     const d = made(name);
@@ -108,7 +108,7 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
     }
   };
   return (
-    <nav aria-label={grid ? "예시로 둘러보기" : "다른 예시"} className={grid ? "" : "sticky top-0 z-30 -my-2 bg-white/95 py-2 backdrop-blur"}>
+    <nav aria-label={grid ? "예시로 둘러보기" : "다른 예시"} className={grid ? "" : "sticky top-0 z-30 -my-2 bg-page/95 py-2 backdrop-blur"}>
       {!grid && edge.l && (
         <button type="button" aria-label="앞 예시 보기" onClick={() => slide(-1)} className={`${arrow} left-0`}>
           ‹
@@ -142,12 +142,12 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
                 ref={now ? (el) => { nowRef.current = el; } : undefined}
                 type="button"
                 aria-current={now ? "page" : undefined}
-                disabled={making !== null}
+                disabled={making !== null} aria-busy={making !== null}
                 onClick={() => void go(s.key, s.spec.name)}
-                className={`flex h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] ${grid ? "min-w-0 flex-1 text-left" : ""} transition-colors disabled:opacity-60 ${now ? "bg-[#E8EFFA] font-semibold text-ink" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"}`}
+                className={`flex h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-caption ${grid ? "min-w-0 flex-1 text-left" : ""} transition-colors ${now ? "bg-selected font-semibold text-link" : "text-secondary hover:bg-hover hover:text-primary"}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/samples/${s.key}/${s.spec.card ?? cover.f}`} alt="" loading="lazy" decoding="async" className="h-8 w-8 rounded-full bg-neutral-100 object-cover" />
+                <img src={`/samples/${s.key}/${s.spec.card ?? cover.f}`} alt="" loading="lazy" decoding="async" className="h-8 w-8 rounded-full bg-muted object-cover" />
                 <span className={grid ? "truncate" : "whitespace-nowrap"}>{making === s.key ? "여는 중…" : s.spec.label}</span>
               </button>
               {grid && d && (() => {
@@ -159,7 +159,7 @@ export default function SampleNav({ currentId, grid, onGo }: { currentId?: strin
                     aria-label={`${s.spec.label} 홈 목록에 보이기`}
                     title={shown ? "홈 목록에 보이는 중 · 누르면 숨기기" : "홈 목록에 보이기"}
                     onClick={() => void change({ ...hidden, band: false, ids: shown ? [...hidden.ids, d.id] : hidden.ids.filter((x) => x !== d.id) })}
-                    className={`grid h-11 w-9 shrink-0 place-items-center rounded-full text-sm hover:bg-neutral-100 hover:text-ink ${shown ? "text-[#4F7BC0]" : "text-neutral-400"}`}
+                    className={`grid h-11 w-9 shrink-0 place-items-center rounded-full text-sm hover:bg-hover hover:text-link ${shown ? "text-link" : "text-tertiary"}`}
                   >
                     <Icon name={shown ? "eye" : "eyeOff"} />
                   </button>
@@ -184,11 +184,11 @@ export function SampleLine({ drawers }: { drawers: Drawer[] }) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex min-h-11 w-full max-w-2xl items-center gap-2 self-center rounded-lg px-3 text-left text-sm text-neutral-600 hover:bg-neutral-100 hover:text-ink"
+        className="flex min-h-11 w-full max-w-2xl items-center gap-2 self-center rounded-lg px-3 text-left text-sm text-secondary hover:bg-hover hover:text-link"
       >
         <Icon name="gift" />
-        <span className="font-medium text-neutral-900">예시 둘러보기</span>
-        <span className="text-[13px] text-neutral-500">{SAMPLES.length}개{on > 0 && ` · 홈에 ${on}개`}</span>
+        <span className="font-medium text-primary">예시 둘러보기</span>
+        <span className="text-caption text-tertiary">{SAMPLES.length}개{on > 0 && ` · 홈에 ${on}개`}</span>
         <span aria-hidden className="ml-auto text-base leading-none">›</span>
       </button>
       {open && <SampleDialog onClose={() => setOpen(false)} />}
@@ -204,12 +204,12 @@ function SampleDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="sample-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="sample-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="sample-dialog-title" className="text-lg font-semibold">예시 둘러보기</h2>
+          <h2 id="sample-dialog-title" className="text-title">예시 둘러보기</h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
-        <p className="mb-3 mt-1 text-xs text-neutral-500">누르면 그 예시가 열려요 · 눈 = 홈 목록에 보이기</p>
+        <p className="mb-3 mt-1 text-xs text-tertiary">누르면 그 예시가 열려요 · 눈 = 홈 목록에 보이기</p>
         <SampleNav grid onGo={onClose} />
       </div>
     </div>

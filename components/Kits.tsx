@@ -24,7 +24,7 @@ function Minus({ label, onClick }: { label: string; onClick: () => void }) {
       aria-label={label}
       title="목록에서 빼기"
       onClick={onClick}
-      className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-neutral-500 shadow-sm ring-1 ring-neutral-300 hover:bg-ink hover:text-white hover:ring-ink"
+      className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-bold leading-none text-tertiary shadow-sm ring-1 ring-default hover:bg-inverse hover:text-white hover:ring-strong"
     >
       −
     </button>
@@ -41,7 +41,7 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
         if (it.type === "link" || it.type === "pick") return null;
         const box: React.CSSProperties = { left: it.x * s, top: it.y * s, width: it.w * s, height: it.h * s, transform: it.rotate ? `rotate(${it.rotate}deg)` : undefined };
         return (
-          <span key={it.id} className={`absolute block ${it.type === "frame" ? "rounded-sm border border-dashed border-neutral-400" : ""}`} style={box}>
+          <span key={it.id} className={`absolute block ${it.type === "frame" ? "rounded-sm border border-dashed border-control" : ""}`} style={box}>
             {it.type === "text" && (
               <span className="block h-full w-full overflow-hidden whitespace-pre-wrap rounded-[1px]" style={{ background: it.bg && it.bg !== "none" ? it.bg : undefined, color: it.color, fontSize: it.size * s, fontWeight: it.weight, lineHeight: 1.35, textAlign: it.align, padding: (it.bg ? 16 : 4) * s }}>
                 {it.text}
@@ -58,7 +58,7 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
   );
 }
 
-const tileCls = "flex w-full flex-col items-center gap-1.5 rounded-xl p-2 text-xs text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:ring-neutral-400 focus-visible:outline-2 focus-visible:outline-neutral-900";
+const tileCls = "flex w-full flex-col items-center gap-1.5 rounded-xl p-2 text-xs text-secondary ring-1 ring-subtle hover:bg-hover hover:ring-control focus-visible:outline-2 focus-visible:outline-focus";
 
 /** ＋ 고쳐서 저장한 스티커 (D103): [스티커] 칸 맨 위. 귀퉁이 −로 빼요 */
 export function SavedStickers({ onKit }: { onKit: (k: Kit) => void }) {
@@ -76,11 +76,11 @@ export function SavedStickers({ onKit }: { onKit: (k: Kit) => void }) {
   };
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-neutral-500">내가 고친 스티커</p>
+      <p className="text-xs text-tertiary">내가 고친 스티커</p>
       <ul className="grid grid-cols-3 gap-1 pr-1 pt-1">
         {mine.map((k) => (
           <li key={k.id} className="relative">
-            <button type="button" onClick={() => onKit(k)} aria-label={`${k.name} 붙이기`} title={k.name} className="flex h-20 w-full items-center justify-center rounded-lg p-1 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900">
+            <button type="button" onClick={() => onKit(k)} aria-label={`${k.name} 붙이기`} title={k.name} className="flex h-20 w-full items-center justify-center rounded-lg p-1 hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
               <KitPeek items={k.items} w={84} h={70} />
             </button>
             <Minus
@@ -129,7 +129,7 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
   );
   return (
     <div className="flex max-h-[min(22rem,48vh)] max-sm:max-h-[min(22rem,38dvh)] flex-col gap-2 overflow-y-auto p-1">
-      <p className="text-xs text-neutral-500">내 묶음</p>
+      <p className="text-xs text-tertiary">내 묶음</p>
       {mine.length > 0 ? (
         <ul className="grid grid-cols-2 gap-2">
           {mine.map((k) => (
@@ -149,12 +149,12 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
                     if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     if (e.key === "Escape") setNaming(null);
                   }}
-                  className="h-7 w-full min-w-0 rounded-md border border-neutral-300 px-2 text-xs outline-none focus:border-neutral-900 max-sm:text-base"
+                  className="h-7 w-full min-w-0 rounded-md border border-control px-2 text-xs outline-none focus:border-strong max-sm:text-base"
                 />
               ) : (
-                <button type="button" onClick={() => setNaming(k.id)} title="이름 바꾸기" aria-label={`${k.name} 이름 바꾸기`} className="flex h-7 min-w-0 items-center justify-center gap-1 text-xs text-neutral-700 hover:text-neutral-900">
+                <button type="button" onClick={() => setNaming(k.id)} title="이름 바꾸기" aria-label={`${k.name} 이름 바꾸기`} className="flex h-7 min-w-0 items-center justify-center gap-1 text-xs text-secondary hover:text-primary">
                   <span className="truncate">{k.name}</span>
-                  <span className="text-neutral-500" aria-hidden>
+                  <span className="text-tertiary" aria-hidden>
                     ✎
                   </span>
                 </button>
@@ -163,12 +163,12 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs leading-relaxed text-neutral-500">보드에서 여러 개를 고르면 위에 [⭐ 내 묶음으로]가 나와요. 자주 쓰는 조합을 저장해 두세요.</p>
+        <p className="rounded-xl border border-default bg-white px-3 py-2.5 text-xs leading-relaxed text-tertiary">보드에서 여러 개를 고르면 위에 [⭐ 내 묶음으로]가 나와요. 자주 쓰는 조합을 저장해 두세요.</p>
       )}
-      <p className="pt-1 text-xs text-neutral-500">기본 묶음</p>
+      <p className="pt-1 text-xs text-tertiary">기본 묶음</p>
       <ul className="grid grid-cols-2 gap-2">
         {BASE_KITS.map((k) => (
-          <li key={k.id} className="flex min-w-0 flex-col items-center gap-1 text-xs text-neutral-700">
+          <li key={k.id} className="flex min-w-0 flex-col items-center gap-1 text-xs text-secondary">
             {face(k)}
             {k.name}
           </li>
@@ -207,7 +207,7 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
         role="dialog"
         aria-modal="true"
         aria-label="내 묶음으로 저장"
-        className="flex w-full max-w-sm flex-col gap-3 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+        className="flex w-full max-w-sm flex-col gap-3 rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -217,7 +217,7 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
           <h2 className="font-semibold">내 묶음으로 저장</h2>
           <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
-        <span className="flex h-44 items-center justify-center rounded-xl bg-neutral-50">
+        <span className="flex h-44 items-center justify-center rounded-xl bg-page">
           <KitPeek items={items} w={280} h={156} />
         </span>
         <input
@@ -227,9 +227,9 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
           maxLength={KIT_NAME_MAX}
           onChange={(e) => setName(e.target.value)}
           placeholder="이름 (예: 주간 회의)"
-          className="h-11 rounded-xl border border-neutral-300 px-4 text-base outline-none focus:border-neutral-900 sm:text-sm"
+          className="h-11 rounded-xl border border-control px-4 text-base outline-none focus:border-strong sm:text-sm"
         />
-        <p className={`text-xs ${fail ? "text-red-600" : "text-neutral-500"}`}>{fail ? "저장하지 못했어요. 다시 눌러 주세요." : left ? `자료(사진 · 링크) ${left}개는 빼고 저장해요` : "다른 프로젝트 보드에서도 꺼내 쓸 수 있어요"}</p>
+        <p className={`text-xs ${fail ? "text-error" : "text-tertiary"}`}>{fail ? "저장하지 못했어요. 다시 눌러 주세요." : left ? `자료(사진 · 링크) ${left}개는 빼고 저장해요` : "다른 프로젝트 보드에서도 꺼내 쓸 수 있어요"}</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
@@ -266,14 +266,14 @@ export function AddMine({ label, accept = MY_FILES, onAdded, className }: { labe
     <>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
-        className={className ?? "h-9 w-full rounded-lg border border-dashed border-neutral-300 text-sm text-neutral-600 hover:border-neutral-600 hover:text-neutral-900 disabled:opacity-50"}
+        className={className ?? "h-9 w-full rounded-lg border border-dashed border-default text-sm text-secondary hover:border-control hover:text-primary"}
       >
         {busy ? "넣는 중…" : label}
       </button>
       {fail && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-error">
           {fail}
         </p>
       )}
@@ -311,11 +311,11 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
       <AddMine label="＋ 그림 · 글꼴 파일 추가" />
       {stickers.length > 0 && (
         <>
-          <p className="pt-1 text-xs text-neutral-500">내 스티커</p>
+          <p className="pt-1 text-xs text-tertiary">내 스티커</p>
           <div className="grid grid-cols-4 gap-2">
             {stickers.map((t) => (
               <span key={t.id} className="relative">
-                <button type="button" onClick={() => onSticker(t.id)} aria-label={`${t.name} 붙이기`} title={t.name} className="flex h-16 w-full items-center justify-center rounded-lg p-1.5 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:ring-neutral-400">
+                <button type="button" onClick={() => onSticker(t.id)} aria-label={`${t.name} 붙이기`} title={t.name} className="flex h-16 w-full items-center justify-center rounded-lg p-1.5 ring-1 ring-subtle hover:bg-hover hover:ring-control">
                   <StickerArt name={t.id} />
                 </button>
                 <Minus label={`${t.name} 빼기`} onClick={() => drop(t)} />
@@ -326,15 +326,15 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
       )}
       {fonts.length > 0 && (
         <>
-          <p className="pt-1 text-xs text-neutral-500">내 글꼴</p>
+          <p className="pt-1 text-xs text-tertiary">내 글꼴</p>
           <ul className="flex flex-col gap-1.5">
             {fonts.map((t) => (
               <li key={t.id} className="relative">
-                <button type="button" onClick={() => onFont(t.id)} aria-label={`${t.name} 글꼴로 글 쓰기`} title="누르면 이 글꼴로 글을 써요" className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-neutral-200 hover:bg-neutral-50 hover:ring-neutral-400">
+                <button type="button" onClick={() => onFont(t.id)} aria-label={`${t.name} 글꼴로 글 쓰기`} title="누르면 이 글꼴로 글을 써요" className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-subtle hover:bg-hover hover:ring-control">
                   <span className="truncate text-lg leading-tight" style={{ fontFamily: fontOf(t.id).family }}>
                     가나다 Abc
                   </span>
-                  <span className="max-w-32 shrink-0 truncate text-xs text-neutral-500">{t.name}</span>
+                  <span className="max-w-32 shrink-0 truncate text-xs text-tertiary">{t.name}</span>
                 </button>
                 <Minus label={`${t.name} 빼기`} onClick={() => drop(t)} />
               </li>
@@ -342,7 +342,7 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
           </ul>
         </>
       )}
-      <p className="text-xs leading-relaxed text-neutral-500">
+      <p className="text-xs leading-relaxed text-tertiary">
         {all.length ? "" : "로고 · 아이콘(PNG · SVG · JPG)은 스티커로, 글꼴 파일(TTF · OTF · WOFF2)은 글꼴로 들어가요. "}쓸 권리가 있는 파일만 넣어 주세요.
       </p>
     </div>

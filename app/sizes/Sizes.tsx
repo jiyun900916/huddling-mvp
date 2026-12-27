@@ -16,9 +16,9 @@ export default function Sizes() {
   const [key, setKey] = useState(0); // 바뀌면 세 화면을 새로 불러와요
 
   return (
-    <div id="sizes" className="fixed inset-0 z-[2147483647] flex flex-col bg-neutral-100 text-neutral-900">
+    <div id="sizes" className="fixed inset-0 z-[2147483647] flex flex-col bg-muted text-primary">
       <form
-        className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 text-sm"
+        className="flex flex-wrap items-center gap-2 border-b border-default bg-white px-4 py-2.5 text-sm"
         onSubmit={(e) => {
           e.preventDefault();
           setPath(draft.startsWith("/") ? draft : `/${draft}`);
@@ -28,13 +28,13 @@ export default function Sizes() {
         <b className="mr-2">크기 나란히 보기</b>
         <label className="flex items-center gap-1.5">
           주소
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} className="w-56 rounded-lg border border-neutral-200 px-2.5 py-1.5" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} className="w-56 rounded-lg border border-default px-2.5 py-1.5" />
         </label>
-        <button className="rounded-lg bg-neutral-900 px-3 py-1.5 text-white">열기</button>
-        <button type="button" onClick={() => setKey((k) => k + 1)} className="rounded-lg border border-neutral-200 px-3 py-1.5 hover:border-neutral-400">
+        <button className="rounded-lg bg-inverse px-3 py-1.5 text-white">열기</button>
+        <button type="button" onClick={() => setKey((k) => k + 1)} className="rounded-lg border border-default px-3 py-1.5 hover:border-control">
           모두 새로고침
         </button>
-        <label className="ml-auto flex items-center gap-2 text-neutral-600">
+        <label className="ml-auto flex items-center gap-2 text-secondary">
           크게 · 작게
           <input type="range" min={0.1} max={1} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
           <span className="w-10 tabular-nums">{Math.round(zoom * 100)}%</span>
@@ -43,10 +43,10 @@ export default function Sizes() {
       <div className="flex min-h-0 flex-1 items-start gap-6 overflow-auto p-4">
         {DEVICES.map((d) => (
           <div key={d.name} className="shrink-0">
-            <p className="mb-1.5 text-xs text-neutral-600">
+            <p className="mb-1.5 text-xs text-secondary">
               {d.name} · {d.w} × {d.h}
             </p>
-            <div className="overflow-hidden rounded-lg bg-white shadow ring-1 ring-neutral-200" style={{ width: d.w * zoom, height: d.h * zoom }}>
+            <div className="overflow-hidden rounded-lg bg-white shadow ring-1 ring-subtle" style={{ width: d.w * zoom, height: d.h * zoom }}>
               <iframe
                 key={key}
                 title={`${d.name} 화면`}

@@ -81,7 +81,7 @@ export default function PropBar({
   const rects = items.every(isRect);
   const split = rects && items.some((it) => isRect(it) && it.corners);
   const corner = (i: number) => same((it) => (isRect(it) && it.corners ? it.corners[i] : radiusOf(it)));
-  const btn = "flex h-8 w-7 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100";
+  const btn = "flex h-8 w-7 items-center justify-center rounded-md text-secondary hover:bg-hover";
   const icon = (d: string) => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
@@ -93,7 +93,7 @@ export default function PropBar({
       {align}
       {quick}
       {children}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1 rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
         <Icon name="size" /> 위치 · 크기 {open ? "▴" : "▾"}
       </button>
       <div className={`${open ? "flex" : "hidden"} min-w-0 basis-full flex-wrap items-center gap-1`}>
@@ -141,7 +141,7 @@ export default function PropBar({
           <span className="relative">
             <button
               type="button"
-              className={`${btn} ${href || linking ? "bg-neutral-100" : ""} pointer-coarse:h-11 pointer-coarse:w-11`}
+              className={`${btn} ${href || linking ? "bg-muted" : ""} pointer-coarse:h-11 pointer-coarse:w-11`}
               aria-label={href ? `링크 해제 · ${projectOf(href) ? "프로젝트 링크" : href}` : "링크 걸기"}
               aria-expanded={href ? undefined : linking}
               title={href ? `링크 해제 · ${projectOf(href) ? "프로젝트 링크" : href} (고치기: Ctrl+K)` : "링크 걸기 (Ctrl+K)"}
@@ -150,7 +150,7 @@ export default function PropBar({
               <Icon name={href ? "unlink" : "link"} />
             </button>
             {linking && (
-              <span role="dialog" aria-label="링크 걸기" className="absolute right-0 top-full z-30 mt-1 flex items-start gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-neutral-200">
+              <span role="dialog" aria-label="링크 걸기" className="absolute right-0 top-full z-30 mt-1 flex items-start gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-subtle">
                 <LinkInput
                   value={href}
                   onCancel={() => setLinking(false)}
@@ -183,7 +183,7 @@ export default function PropBar({
           ))
         ) : rounds.length > 0 && <Num label="모서리 둥글기" face="◜" value={same(radiusOf, rounds)} onSet={(n) => onSet("radius", n)} />}
         {rects && (
-          <button type="button" className={`${btn} ${split ? "bg-neutral-200" : ""}`} aria-pressed={split} aria-label="네 모서리 따로" title={split ? "네 모서리 같이" : "네 모서리 따로"} onClick={() => onSet("corners", split ? 0 : 1)}>
+          <button type="button" className={`${btn} ${split ? "bg-press" : ""}`} aria-pressed={split} aria-label="네 모서리 따로" title={split ? "네 모서리 같이" : "네 모서리 따로"} onClick={() => onSet("corners", split ? 0 : 1)}>
             {icon("M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3")}
           </button>
         )}

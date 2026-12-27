@@ -37,11 +37,11 @@ function ImageThumb({ pick }: { pick: Pick }) {
 
   const loading = !pick.previewAt;
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-neutral-100 p-3 text-center">
-      <span className="text-3xl font-semibold text-neutral-300" aria-hidden>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-muted p-3 text-center">
+      <span className="text-3xl font-semibold text-faint" aria-hidden>
         {pick.siteName.slice(0, 1).toUpperCase()}
       </span>
-      <span className="line-clamp-1 text-xs text-neutral-500">
+      <span className="line-clamp-1 text-xs text-tertiary">
         {loading ? "이미지 불러오는 중…" : pick.siteName}
       </span>
     </div>
@@ -56,7 +56,7 @@ function dateLabel(iso: string) {
 function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Drawer> }) {
   return (
     <>
-      <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+      <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
         <Thumb pick={pick} />
       </div>
       <div className="px-3 py-2">
@@ -64,14 +64,14 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
           {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? <><Icon name="doc" />{" "}{pick.fileName}</> : pick.title || pick.siteName}
         </p>
         <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs text-neutral-500">{pick.siteName}</span>
+          <span className="min-w-0 truncate text-xs text-tertiary">{pick.siteName}</span>
           <span className="flex shrink-0 gap-1">
             {pick.drawerIds.map((id) => {
               const d = drawerById.get(id);
               return d ? (
                 <span
                   key={id}
-                  className="flex max-w-24 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
+                  className="flex max-w-24 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-secondary"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">{d.name}</span>
@@ -80,7 +80,7 @@ function CardBody({ pick, drawerById }: { pick: Pick; drawerById: Map<string, Dr
             })}
           </span>
         </div>
-        {pick.memo && <p className="hang mt-1 line-clamp-2 text-xs text-neutral-700"><Lead icon="memo" />{pick.memo}</p>}
+        {pick.memo && <p className="hang mt-1 line-clamp-2 text-xs text-secondary"><Lead icon="memo" />{pick.memo}</p>}
       </div>
     </>
   );
@@ -106,7 +106,7 @@ export default function PickList({
   const openMenu = usePickMenu();
 
   const cardClass =
-    "block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 rounded-xl";
+    "block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 rounded-xl";
 
   return (
     <>
@@ -116,8 +116,8 @@ export default function PickList({
             key={p.id}
             data-pick-id={p.id}
             {...menuHandlers(openMenu, p)}
-            className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white transition hover:border-neutral-400 hover:shadow-sm ${
-              p.id === highlightId ? "border-neutral-900 ring-4 ring-amber-300" : "border-neutral-200"
+            className={`group relative min-w-0 overflow-hidden rounded-xl border bg-white transition hover:border-control hover:shadow-sm ${
+              p.id === highlightId ? "border-strong ring-4 ring-yellow-500" : "border-default"
             }`}
           >
             {/* 한 번 누르면 열기 (D26): 링크는 새 탭, 캡처는 크게 보기. 키보드는 Tab → Enter */}
@@ -154,20 +154,20 @@ export default function PickList({
             )}
 
             {found?.get(p.id) && (
-              <p className="border-t border-neutral-100 px-2.5 py-1.5 text-xs leading-snug text-neutral-500">
+              <p className="border-t border-subtle px-2.5 py-1.5 text-xs leading-snug text-tertiary">
                 {p.hideLook ? (
                   <><Icon name="eyeOff" />{" 문서 안에서 찾았어요"}</>
                 ) : (
                   <>
                     <Icon name="search" /> {found.get(p.id)!.pre}
-                    <mark className="rounded-sm bg-amber-100 px-0.5 text-neutral-900">{found.get(p.id)!.hit}</mark>
+                    <mark className="rounded-sm bg-yellow-100 px-0.5 text-primary">{found.get(p.id)!.hit}</mark>
                     {found.get(p.id)!.post}
                   </>
                 )}
               </p>
             )}
             {!found?.get(p.id) && why?.get(p.id) && (
-              <p className="flex items-center gap-1 border-t border-neutral-100 px-2.5 py-1.5 text-xs leading-snug text-neutral-500">
+              <p className="flex items-center gap-1 border-t border-subtle px-2.5 py-1.5 text-xs leading-snug text-tertiary">
                 <Icon name="search" />
                 <span className="truncate">{why.get(p.id)}</span>
               </p>

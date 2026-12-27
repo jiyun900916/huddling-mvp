@@ -53,19 +53,19 @@ export default function WholeDialog({
   ];
   const current = unit && range && today >= range.from && today <= range.to;
   const nowWord = { week: "이번 주", month: "이번 달", year: "올해" };
-  const arrow = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg text-neutral-600 hover:bg-neutral-100";
-  const field = "h-11 min-w-0 flex-1 rounded-xl border border-neutral-300 px-2 text-base outline-none focus:border-neutral-900 sm:text-sm";
+  const arrow = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg text-secondary hover:bg-hover";
+  const field = "h-11 min-w-0 flex-1 rounded-xl border border-control px-2 text-base outline-none focus:border-strong sm:text-sm";
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="전체 수정" className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-2xl bg-white text-sm shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-5 py-3">
-          <h2 className="text-lg font-semibold">전체 수정</h2>
+      <div role="dialog" aria-modal="true" aria-label="전체 수정" className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-sheet bg-white text-sm shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 border-b border-subtle px-5 py-3">
+          <h2 className="text-title">전체 수정</h2>
           <CloseX onClose={onClose} className="-mr-2" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
           <h3 className="font-medium">볼 기간</h3>
-          <div role="radiogroup" aria-label="기간 단위" className="grid grid-cols-5 gap-1 rounded-xl bg-neutral-100 p-1">
+          <div role="radiogroup" aria-label="기간 단위" className="grid grid-cols-5 gap-1 rounded-xl bg-muted p-1">
             {tabs.map(([key, label, make]) => (
               <button
                 key={key}
@@ -76,7 +76,7 @@ export default function WholeDialog({
                   setFree(key === "free");
                   setRange(make());
                 }}
-                className={`h-9 rounded-lg ${tab === key ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-neutral-900"}`}
+                className={`h-9 rounded-lg ${tab === key ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`}
               >
                 {label}
               </button>
@@ -90,9 +90,9 @@ export default function WholeDialog({
               <div aria-live="polite" className="text-center">
                 <p className="text-base font-semibold">{periodName(range)}</p>
                 {current ? (
-                  <p className="text-xs text-neutral-500">{nowWord[unit]}</p>
+                  <p className="text-xs text-tertiary">{nowWord[unit]}</p>
                 ) : (
-                  <button type="button" onClick={() => setRange(unitAt(unit, today))} className="text-xs text-sky-700 hover:underline">
+                  <button type="button" onClick={() => setRange(unitAt(unit, today))} className="text-xs text-blue-700 hover:underline">
                     {nowWord[unit]}로 가기
                   </button>
                 )}
@@ -105,32 +105,32 @@ export default function WholeDialog({
           {range && tab === "free" && (
             <div className="flex items-center gap-2">
               <input type="date" aria-label="시작일" value={range.from} onChange={(e) => e.target.value && setRange({ from: e.target.value, to: range.to > e.target.value ? range.to : e.target.value })} className={field} />
-              <span className="text-neutral-500">–</span>
+              <span className="text-tertiary">–</span>
               <input type="date" aria-label="마지막 날" value={range.to} onChange={(e) => e.target.value && setRange({ from: range.from < e.target.value ? range.from : e.target.value, to: e.target.value })} className={field} />
             </div>
           )}
           {range && (
             <div>
-              <p className="mb-1 text-neutral-500">
-                자료 {inside.length}개 <span className="text-neutral-500">· 하루라도 걸치면 함께 보여요</span>
+              <p className="mb-1 text-tertiary">
+                자료 {inside.length}개 <span className="text-tertiary">· 하루라도 걸치면 함께 보여요</span>
               </p>
               <ul aria-label="이 기간의 프로젝트" className="-mx-2">
                 {rows.map(({ d, n }) => (
                   <li key={d.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} />
                     <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                    <span className="shrink-0 text-xs text-neutral-500">{drawerIn(d, range) === null ? "기간 없음 · 담은 날로" : periodLabel(d)}</span>
-                    <span className="w-7 shrink-0 text-right text-neutral-600">{n}</span>
+                    <span className="shrink-0 text-xs text-tertiary">{drawerIn(d, range) === null ? "기간 없음 · 담은 날로" : periodLabel(d)}</span>
+                    <span className="w-7 shrink-0 text-right text-secondary">{n}</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          <div className="mt-2 flex items-center border-t border-neutral-100 pt-4">
+          <div className="mt-2 flex items-center border-t border-subtle pt-4">
             <h3 className="font-medium">필름통 색</h3>
             {color && (
-              <button type="button" onClick={() => setColor(null)} className="ml-auto text-neutral-500 hover:text-neutral-900 hover:underline">
+              <button type="button" onClick={() => setColor(null)} className="ml-auto text-tertiary hover:text-primary hover:underline">
                 기본 회색으로
               </button>
             )}
@@ -140,8 +140,8 @@ export default function WholeDialog({
             전체
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-          <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-neutral-600 hover:bg-neutral-100">
+        <div className="flex justify-end gap-2 border-t border-subtle px-5 py-3">
+          <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-secondary hover:bg-hover">
             취소
           </button>
           <button
@@ -150,7 +150,7 @@ export default function WholeDialog({
               onSave(range, color);
               onClose();
             }}
-            className="h-11 rounded-lg bg-ink px-6 font-medium text-white hover:bg-ink-soft"
+            className="h-11 rounded-lg bg-action px-6 font-medium text-on-action hover:bg-action-hover"
           >
             저장
           </button>
@@ -164,16 +164,16 @@ export default function WholeDialog({
 export function PeriodTool({ period, onEdit, onClear, pencil = "" }: { period: Period | null; onEdit: () => void; onClear: () => void; pencil?: string }) {
   if (!period)
     return (
-      <button type="button" onClick={onEdit} aria-label="전체 기간 · 색 수정" title="기간 · 색 수정" className={`-ml-1 h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 ${pencil}`}>
+      <button type="button" onClick={onEdit} aria-label="전체 기간 · 색 수정" title="기간 · 색 수정" className={`-ml-1 h-8 w-8 shrink-0 place-items-center rounded-full text-sm text-tertiary hover:bg-hover hover:text-primary ${pencil}`}>
         <Icon name="edit" />
       </button>
     );
   return (
-    <span className="flex h-8 shrink-0 items-center rounded-full bg-ink text-xs text-white">
+    <span className="flex h-8 shrink-0 items-center rounded-full bg-inverse text-xs text-white">
       <button type="button" onClick={onEdit} aria-label={`${periodName(period)}만 보는 중 · 기간 바꾸기`} className="h-full rounded-l-full pl-3 pr-1 hover:underline">
         <Icon name="cal" /> {periodName(period, true)}
       </button>
-      <button type="button" onClick={onClear} aria-label="전체 기간 보기" title="전체 기간 보기" className="h-full rounded-r-full pl-1.5 pr-3 text-neutral-300 hover:text-white">
+      <button type="button" onClick={onClear} aria-label="전체 기간 보기" title="전체 기간 보기" className="h-full rounded-r-full pl-1.5 pr-3 text-faint hover:text-white">
         ✕
       </button>
     </span>
