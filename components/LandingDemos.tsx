@@ -563,7 +563,7 @@ export function SystemDemo() {
           ))}
         </div>
         <p className={`${fade} -mt-2 text-xs ${spot < 0 ? "text-tertiary" : "text-primary"} ${made ? "" : "hidden"}`} style={show(1)}>
-          {spot < 0 ? "색을 누르면 사진에서 나온 자리가 보여요" : `${SYS_COLORS[spot][1]} · 사진 ${Object.values(SPOTS).filter((p) => p[spot]).length}장에서 찾은 색이에요`}
+          {spot < 0 ? "색을 누르면 나온 자리가 보이고, 색상 코드를 누르면 복사돼요" : `${SYS_COLORS[spot][1]} · 사진 ${Object.values(SPOTS).filter((p) => p[spot]).length}장에서 찾은 색이에요`}
         </p>
         <dl className={`${fade} grid gap-2 border-t border-subtle pt-3 text-sm ${made ? "" : "hidden"}`} style={show(2)}>
           <div className="flex gap-3">
