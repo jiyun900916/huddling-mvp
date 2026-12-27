@@ -456,7 +456,16 @@ const SYS_RULES = ["해 폭은 900px 기준 120px", "로고 · 컵은 딥그린,
 
 export function SystemDemo() {
   const [made, setMade] = useState(false);
-  const [copied, setCopied] = useState("");
+  const [copied, setCopied] = useState<{ hex: string; ok: boolean } | null>(null);
+  // "복사했어요"는 잠깐만 — 1.5초 뒤 색상 코드로 돌아와요 (사용자 2026-12-27)
+  const backTimer = useRef(0);
+  useEffect(() => () => clearTimeout(backTimer.current), []);
+  const copyColor = async (hex: string) => {
+    const ok = await (navigator.clipboard?.writeText(hex) ?? Promise.reject()).then(() => true, () => false);
+    setCopied({ hex, ok });
+    clearTimeout(backTimer.current);
+    backTimer.current = window.setTimeout(() => setCopied(null), 1500);
+  };
   const show = (i: number) => (made ? { transitionDelay: `${i * 90}ms` } : undefined);
   const fade = `transition-[opacity,transform] duration-500 motion-reduce:transition-none ${made ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`;
   // ▶ [디자인 시스템 만들기]를 스스로 눌러 색 · 글꼴 · 규칙이 차례로 나와요
@@ -489,16 +498,13 @@ export function SystemDemo() {
             <button
               key={hex}
               type="button"
-              onClick={() => {
-                void navigator.clipboard?.writeText(hex).catch(() => {});
-                setCopied(hex);
-              }}
+              onClick={() => void copyColor(hex)}
               aria-label={`${name} ${hex} 복사`}
               className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <span className="h-12 rounded-lg ring-1 ring-inset ring-black/10" style={{ background: hex }} />
               <span className="text-xs font-semibold text-primary">{name}</span>
-              <span className="text-[11px] tabular-nums text-tertiary">{copied === hex ? "복사했어요" : hex}</span>
+              <span className="text-[11px] tabular-nums text-tertiary">{copied?.hex !== hex ? hex : copied.ok ? "복사했어요" : "복사 안 됨"}</span>
             </button>
           ))}
         </div>
