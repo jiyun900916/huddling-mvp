@@ -108,7 +108,7 @@ export function LandingMore() {
         </div>
       </section>
       <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
-        <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요. 색을 누르면 코드가 복사돼요." />
+        <DemoHead n="04" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
         <SystemDemo />
       </section>
       <section className="flex flex-col gap-8">
