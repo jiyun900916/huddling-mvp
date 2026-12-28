@@ -1,13 +1,15 @@
-// 🧭 따라 해보기를 모두 끝까지 해 봐요 (D239): node tests/browser/tours.mjs chrome|iphone [id,id]
+// 🧭 따라 해보기를 모두 끝까지 해 봐요 (D239): node tests/browser/tours.mjs chrome|iphone [id,id] [fill|join]  (fill = 글은 [대신 써 주기]로 · join = 띄어쓰기 없이 써요)
 import { openKeep, URL0 } from "./lib.mjs";
 import fs from "node:fs";
 const dev = process.argv[2] || "chrome";
-const only = process.argv[3];
+const only = process.argv[3], how = process.argv[4];
 const src = fs.readFileSync(new URL("../../components/tours.ts", import.meta.url), "utf8");
 const ids = [...src.matchAll(/^    id: "([a-z-]+)",/gm)].map((m) => m[1]).filter((id) => !["sort", "project", "board"].includes(id) && (!only || only.split(",").includes(id)) && !(id === "board-panels" && ["iphone", "android"].includes(dev)));
 const { ctx, page, errs } = await openKeep(dev);
 page.on("filechooser", () => {});
-const out = [];
+const hideDev = () => page.addStyleTag({ content: "nextjs-portal{display:none!important}" }).catch(() => {}); // 개발 중에만 뜨는 Next 표시가 폰에서 버튼을 가려요
+page.on("load", hideDev); await hideDev();
+const out = []; let fills = 0;
 const touchy = ["iphone", "android"].includes(dev);
 // 꾹 누르기: 손가락을 대고 0.8초 기다렸다 떼요
 const hold = (x, y) => page.evaluate(async ([x, y]) => {
@@ -42,7 +44,9 @@ for (const id of process.env.TWICE ? ids.flatMap((i) => [i, i]) : ids) { // TWIC
     else if (touchy) await page.touchscreen.tap(hole.x, hole.y);
     else await page.mouse.click(hole.x, hole.y);
     const said = title.match(/‘(.+)’(?:이)?라고 써/);
-    if (said) await page.keyboard.type(said[1], { delay: 40 });
+    const helper = how === "fill" ? page.getByRole("button", { name: "대신 써 주기" }) : null;
+    if (helper && (await helper.isVisible().catch(() => false))) { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${dev}-${id}.png` }).catch(() => {}); await helper.click(); fills++; continue; }
+    if (said) await page.keyboard.type(how === "join" ? said[1].replaceAll(" ", "") : said[1], { delay: 40 });
     else if (/메모.*써|써 보세요/.test(title)) await page.keyboard.type("좋아요", { delay: 40 });
     else if (/할 일을 쓰고/.test(title)) { await page.keyboard.type("시안 정리", { delay: 40 }); await page.keyboard.press("Enter"); }
     else if (/붙여 넣어요/.test(title)) await page.keyboard.type("https://www.behance.net", { delay: 10 });

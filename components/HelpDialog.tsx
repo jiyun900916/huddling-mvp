@@ -30,6 +30,7 @@ import BoardVideos from "./BoardVideos";
 
 import SampleNav from "./SampleNav";
 import { IntroAgainLink, IntroSwitch } from "./FilmIntro";
+import { NewsSwitch } from "./NewsCard";
 
 export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저작권 및 이용 안내 (D174)
 
@@ -1221,9 +1222,19 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           paras: [
             "화면이 어두워지고 누를 곳만 밝게 보여요. 예시 프로젝트에서 하니 내 자료는 그대로예요.",
             "시작하면 걸어 둔 검색어 · 필터가 풀려요. 누를 곳이 메뉴 안에 있으면 메뉴부터 밝게 보여 줘요.",
-            "그만하려면 [건너뛰기]를 누르세요.",
+            "글을 쓰는 단계에서는 [대신 써 주기]를 누르면 예시 글이 써져요.",
+            "그만하려면 [그만하기]를 누르세요.",
           ],
           path: ["사용 가이드 (폰은 더 보기 안)", "따라 해보기"],
+        },
+      },
+      {
+        q: "새 기능 소식을 안 보고 싶어요",
+        a: {
+          type: "where",
+          intro: "소식 카드의 [소식 그만 보기]를 누르면 더 뜨지 않아요.",
+          paras: ["다시 보려면 [따라 해보기]에서 [새 기능 소식 꺼짐]을 눌러 켜요. 꺼 둔 동안의 소식은 몰아서 뜨지 않아요."],
+          path: ["사용 가이드 (폰은 더 보기 안)", "따라 해보기", "새 기능 소식"],
         },
       },
       {
@@ -2576,6 +2587,7 @@ export default function HelpDialog({
               <SampleNav grid onGo={onClose} />
               <IntroAgainLink onGo={onClose} />
               <IntroSwitch />
+              <NewsSwitch />
             </section>
           )}
           {tab === "guide" && <BoardVideos />}

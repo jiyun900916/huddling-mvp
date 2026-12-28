@@ -38,7 +38,7 @@ export { SEEN_GUIDES } from "./seen.mjs";
 export async function openKeep(name, url = URL0) {
   const [, opt] = ENV[name];
   const type = { safari: webkit, iphone: webkit, firefox, chrome: chromium, edge: chromium, android: chromium }[name];
-  const dir = "prof-" + name + "-" + Date.now(); fs.rmSync(dir, { recursive: true, force: true });
+  const dir = "prof-" + name + "-" + Date.now() + "-" + process.pid; fs.rmSync(dir, { recursive: true, force: true });
   const o = { ...opt, locale: "ko-KR", acceptDownloads: true, ...(type === chromium ? { channel: name === "edge" ? "msedge" : "chrome" } : {}) };
   if (type === firefox) delete o.isMobile;
   const ctx = await type.launchPersistentContext(dir, o);

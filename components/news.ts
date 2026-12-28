@@ -5,9 +5,11 @@ export type News = {
   id: string;
   title: string;
   text: string;
-  /** 전 · 후 그림 */
-  pics?: [string, string];
-  /** 써 보기로 시작할 따라 하기 (tours.ts) */
+  /** 누를 곳에 노란 테두리를 두른 진짜 화면 420×220 (D356 · tests/browser/newsshots.mjs) */
+  pic: string;
+  /** 그림을 못 보는 사람에게: 누를 곳이 어디인지 */
+  alt: string;
+  /** [따라 해보기]로 시작할 따라 하기 (tours.ts) */
   tour: string;
   /** 폭 640px 이상에서만 되는 기능: 폰 세로에는 알리지 않아요 */
   wide?: boolean;
@@ -16,23 +18,26 @@ export const NEWS: News[] = [
   {
     id: "2026-12-panels",
     title: "칸을 창으로 떼기",
-    text: "도구를 떼어 나란히 놓고 써요.",
-    pics: ["/news/panels-1.webp", "/news/panels-2.webp"],
+    text: "칸 위쪽 창 단추를 누르면 떨어져서 옮길 수 있어요.",
+    pic: "/news/panels.webp",
+    alt: "보드 오른쪽 레이어 칸, 제목 옆 창으로 떼기 단추",
     tour: "board-panels",
     wide: true,
   },
   {
     id: "2026-12-boards",
     title: "보드 여러 개",
-    text: "한 프로젝트에 보드를 5개까지 나눠 만들어요.",
-    pics: ["/news/boards-1.webp", "/news/boards-2.webp"],
+    text: "＋를 누르면 새 보드가 생겨요. 5개까지 만들어요.",
+    pic: "/news/boards.webp",
+    alt: "보드 위쪽 탭 줄, 맨 끝 새 보드 단추",
     tour: "board-more",
   },
   {
     id: "2026-12-mood",
     title: "분위기 바꾸기",
     text: "사진 속 색 하나를 골라 다른 색으로 바꿔 봐요.",
-    pics: ["/samples/moru/06.webp", "/samples/moru/mood/06-chestnut.webp"],
+    pic: "/samples/moru/mood/06-chestnut.webp", // 지난 소식: 새것 둘까지만 떠서 이제 안 보여요
+    alt: "갈색으로 바꾼 커피 봉투",
     tour: "board-mood",
   },
 ];

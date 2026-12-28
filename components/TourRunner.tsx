@@ -1,7 +1,7 @@
 "use client";
 
 // 🧭 따라 하기 화면 (D168): 화면을 어둡게 하고 지금 누를 버튼만 밝게 비춰요.
-// 진짜로 누르면 다음 단계로 넘어가요. 다른 곳은 눌리지 않아요. [건너뛰기]는 늘 있어요.
+// 진짜로 누르면 다음 단계로 넘어가요. 다른 곳은 눌리지 않아요. [그만하기]는 늘 있어요.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTouch } from "./camera";
@@ -142,13 +142,17 @@ function wordSpot(b: Box): Way {
   return { x: best.x, y: best.y, line: `M${sx} ${sy}L${ex} ${ey}`, gap, start: turnOf(b, roundOf(b), [x2, y2]) };
 }
 
-/** [예시 링크 넣기] (1-5): 비춘 글 칸에 대신 써 줘요. React가 알아채게 값 바꾸기 + input 이벤트 */
-function fillIn(els: HTMLElement[], text: string) {
+/** [예시 링크 넣기] (1-5) · [대신 써 주기] (D355): 비춘 글 칸에 대신 써 줘요. React가 알아채게 값 바꾸기 + input 이벤트. send = Enter까지 */
+function fillIn(els: HTMLElement[], text: string, send?: boolean) {
   const box = els.find((e): e is HTMLInputElement => e instanceof HTMLInputElement);
   if (!box) return;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, text);
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.focus();
+  // 화면이 쓴 글을 알아챈 다음에 Enter (너무 빨리 누르면 빈 칸으로 보내요)
+  if (send) setTimeout(() => {
+    if (box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))) box.form?.requestSubmit();
+  }, 400);
 }
 
 /** 열려 있던 창 · 메뉴를 모두 닫아요. 창이 겹쳐 있으면 Esc 한 번에 맨 위 하나만 닫혀서, 남은 창이 없을 때까지 (2026-12-27 사용자: 다시 하기가 막힘) */
@@ -465,7 +469,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
                 {tour.name} · {step + 1} / {total}
               </p>
               <button type="button" onClick={onEnd} className="rounded-lg px-2 py-1 text-xs text-tertiary hover:bg-hover">
-                건너뛰기
+                그만하기
               </button>
             </div>
             <div className="mt-1.5 flex gap-1" aria-hidden>
@@ -478,13 +482,13 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             <h2 className="mt-2.5 text-base font-semibold">{ready ? s.title : "연습을 준비하고 있어요"}</h2>
             {ready ? s.sub && <p className="mt-0.5 text-sm text-secondary">{s.sub}</p> : <p className="mt-0.5 text-sm text-secondary">예시 프로젝트를 만들어요. 처음 한 번만 20초쯤 걸려요.</p>}
             {s.fill && box && !inMenu && (
-              <button type="button" onClick={() => fillIn(targets.current, s.fill!)} className="relative mt-2 min-h-11 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
+              <button type="button" onMouseDown={(e) => e.preventDefault() /* 글 칸이 초점을 잃으면 닫혀 버려요 (보드 이름) */} onClick={() => fillIn(targets.current, s.fill!, s.sent)} className="relative mt-2 min-h-11 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
                 {asked === step && !filled && (
                   <svg aria-hidden data-fill-ring className="pointer-events-none absolute -left-1 -top-1 h-[calc(100%+8px)] w-[calc(100%+8px)] overflow-visible text-yellow-500" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
                     <rect className="tour-ring tour-ring-now" pathLength={1} width="100%" height="100%" rx="12" />
                   </svg>
                 )}
-                예시 링크 넣기
+                {s.fill.startsWith("http") ? "예시 링크 넣기" : "대신 써 주기"}
               </button>
             )}
             {stuck && !box ? (
@@ -502,7 +506,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             ) : (
               // 그냥 누르는 단계의 "밝게 표시된 곳을 눌러 주세요"는 뺐어요 (검토 · 사용자, D275). 무엇을 할지 다를 때만 한 줄
               ready && (inMenu || !box || s.type || s.sent || s.hold) && (
-                <p className="mt-2 text-xs text-tertiary">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? "밝게 표시된 칸에 써 주세요." : "밝게 표시된 자료를 꾹 눌러 주세요."}</p>
+                <p className="mt-2 text-xs text-tertiary">{inMenu ? "메뉴 안에 있어요. 밝게 표시된 메뉴를 먼저 눌러 주세요." : !box ? "다음 단계를 불러오고 있어요…" : s.type || s.sent ? (s.fill ? "직접 써도 돼요." : "밝게 표시된 칸에 써 주세요.") : "밝게 표시된 자료를 꾹 눌러 주세요."}</p>
               )
             )}
           </>

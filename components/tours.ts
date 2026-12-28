@@ -138,6 +138,7 @@ export const TOURS: Tour[] = [
       {
         t: /^전체에서 찾기$/,
         type: /로고/,
+        fill: "로고",
         title: "‘로고’라고 써 보세요",
         sub: "메모와 문서 속 글자까지 찾아요.",
       },
@@ -168,6 +169,7 @@ export const TOURS: Tour[] = [
       {
         t: /^전체에서 찾기$/,
         type: /ㄹㄱ/,
+        fill: "ㄹㄱ",
         title: "‘ㄹㄱ’이라고 써 보세요",
         sub: "‘로고’의 첫 자음이에요.",
       },
@@ -268,6 +270,7 @@ export const TOURS: Tour[] = [
       {
         t: /^한 줄 메모$/,
         type: /\S{2,}/,
+        fill: "따뜻한 색",
         title: "기억할 말을 한 줄 써요",
         sub: "‘따뜻한 색’처럼 나중에 찾을 말이 좋아요.",
       },
@@ -554,7 +557,7 @@ export const TOURS: Tour[] = [
       { t: /^새 보드$/, title: "＋를 눌러요", sub: "새 보드가 생겨요. 5개까지 만들 수 있어요.", skip: { t: /^새 보드$/, sel: "button[data-full]" } }, // 불러오는 중에도 잠깐 꺼져 있어서 disabled로 보면 안 돼요
       { t: /^(?!전체 보드).+ 관리$/, sel: "[data-board-tabs] button", title: "탭의 ⋯를 눌러요", sub: "이름 · 복제 · 순서 · 지우기가 있어요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
       { t: /^이름 바꾸기$/, sel: "[role=menuitem]", title: "이름 바꾸기를 눌러요", sub: "무엇을 모은 보드인지 적어 둬요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
-      { t: /^보드 이름$/, type: /시안 모음/, title: "‘시안 모음’이라고 써 보세요", sub: "20자까지 쓸 수 있어요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
+      { t: /^보드 이름$/, type: /시안\s*모음/, fill: "시안 모음", title: "‘시안 모음’이라고 써 보세요", sub: "20자까지 쓸 수 있어요.", skip: { t: /^전체 보드 관리$/, sel: "[data-board-tabs]:has([data-full]) button" } },
       { t: /^전체 보드$/, sel: "[role=tab]", title: "전체 보드로 돌아가요", sub: "탭을 누르면 보드가 바뀌어요." },
     ],
     done: { title: "보드를 나눴어요!", sub: "자료를 골라 [보드로 보내기]를 누르면 새 보드로 옮겨요." },
@@ -687,6 +690,7 @@ export const TOURS: Tour[] = [
       {
         t: /^할 일 더하기$/,
         sent: true,
+        fill: "시안 정리",
         title: "할 일을 쓰고 Enter를 눌러요",
         sub: "고른 날짜에 할 일이 생겨요.",
       },
