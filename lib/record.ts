@@ -1,6 +1,8 @@
 // 📊 이용 기록 설정 (D333): 허용 = 홈 · 소개 화면 기록(Clarity)까지, 안 함 = 방문 · 버튼 횟수도 안 세요. 안 골랐으면 숫자만 세요.
 // 소개 페이지(public/about/script.js)도 같은 이름을 써요.
 
+import { STEPS_KEY } from "./steps";
+
 export const RECORD_KEY = "repick:record";
 export const RECORD_EVENT = "repick:record";
 export type RecordChoice = "yes" | "no" | null;
@@ -22,6 +24,7 @@ export function recordChoice(): RecordChoice {
 export function setRecordChoice(v: "yes" | "no") {
   try {
     localStorage.setItem(RECORD_KEY, v);
+    if (v === "no") localStorage.removeItem(STEPS_KEY); // 끄면 적어 둔 단계도 지워요 (D358)
   } catch {}
   window.dispatchEvent(new Event(RECORD_EVENT));
 }

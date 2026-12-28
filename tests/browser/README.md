@@ -13,6 +13,7 @@
 | `node tests/browser/run.mjs all` | 여섯 가지 + 스티커 모두 | 크게 바꿨을 때 |
 | `node tests/browser/run.mjs live` | 배포된 사이트 | 배포한 뒤 |
 | `node tests/browser/run.mjs safari` | 하나만 | 고치는 중에 |
+| `node tests/browser/steps.mjs` | 이용 통계가 무엇을 보내는지 (진짜 통계에는 안 더해져요) | `lib/steps.ts` · `Record.tsx`를 고쳤을 때 |
 
 ✅면 통과, ❌면 어디서 안 됐는지 아래에 나와요. 화면 사진은 내 사용자 폴더의 `repick-check/result`에 있어요.
 

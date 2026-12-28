@@ -27,6 +27,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
   const [total, setTotal] = useState(0);
   const [on, setOn] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false); // 📦 프로젝트 내보내기 (ZIP)
+  const [moving, setMoving] = useState(false); // 📱 다른 기기로 옮기기 안내 (D357)
   const [resetting, setResetting] = useState(false); // 🧨 처음 상태로 초기화 (D237)
   const [space, setSpace] = useState<{ used: number; quota: number } | null>(null); // 💾 저장 공간 (D205)
   const box = useRef<HTMLDivElement>(null);
@@ -61,6 +62,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
   const toggle = () => {
     if (open) return setOpen(false);
     setChoosing(false);
+    setMoving(false);
     setOn([]);
     setOpen(true);
     void Promise.all([listDrawers(), listPicks()])
@@ -76,7 +78,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
     onDownload(ids);
   };
 
-  const line = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-hover";
+  const line = "flex w-full pointer-coarse:min-h-11 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-hover";
   return (
     <div ref={box} className="shrink-0 sm:relative">
       <button
@@ -146,6 +148,22 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
               <Icon name="inbox" />
               <span className="flex-1">백업 불러오기</span>
             </button>
+          )}
+          {/* 📱 저절로 이어지지 않으니 옮기는 순서를 여기서 바로 (D357) */}
+          <button type="button" aria-expanded={moving} aria-controls="move-how" onClick={() => setMoving(!moving)} className={line}>
+            <Icon name="move" />
+            <span className="flex-1">다른 기기로 옮기기</span>
+            <ToolArrow up={moving} />
+          </button>
+          {moving && (
+            <div id="move-how" className="mx-1.5 mb-1.5 mt-1 rounded-xl bg-info px-3 py-3 text-secondary">
+              <ol className="flex list-decimal flex-col gap-1.5 break-keep pl-4">
+                <li>위에서 백업 파일 받기</li>
+                <li>카톡 ‘나와의 채팅’이나 메일로 보내기</li>
+                <li>옮길 기기에서 [백업 불러오기]</li>
+              </ol>
+              <p className="mt-2 break-keep text-xs">저절로 이어지지 않아요. 고치면 다시 옮겨요.</p>
+            </div>
           )}
           {/* 🧨 맨 아래 빨간 글씨: 실수로 누르지 않게 메뉴 안에만 (D237) */}
           <button type="button" disabled={!rows} title={!rows ? "프로젝트를 불러오는 중이에요" : undefined} onClick={() => { setOpen(false); setResetting(true); }} className={`${line} mt-1 border-t border-subtle`}>
