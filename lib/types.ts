@@ -66,6 +66,7 @@ export interface Pick {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  emptied?: true; // 🧹 지운 뒤 사진 · 글까지 비웠어요 (D367)
 }
 
 /** 🏷️ 자료 종류 (D53): [값, 아이콘 이름(components/Icon.tsx), 이름] */

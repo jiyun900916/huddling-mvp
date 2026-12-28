@@ -7,7 +7,7 @@ import { fillRoles } from "./fonts";
 import { BOARD_MAX, FIRST_NAME, boardKey, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
 import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, Profile, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
-import { asideBackup, copyBackup, copyName, findSame, mergeBackup, readBackup, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import { asideBackup, copyBackup, copyName, findSame, mergeBackup, packBackup, readBackup, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 import { cleanContacts, cleanShares } from "./contacts";
@@ -1160,14 +1160,74 @@ async function setDeletedAt(ids: string[], value: string | null) {
   emitChange();
 }
 
-/** 픽 지우기: 바로 없애지 않고 지운 시간(deletedAt)을 적어요. 목록·디그·백업에서 빠져요 (D7) */
-export function deletePicks(ids: string[]): Promise<void> {
-  return setDeletedAt(ids, now());
+const UNDO_KEEP = 60_000; // 지운 지 1분이 지나면 비워요. [되돌리기]는 5초라 넉넉해요 (다른 탭에서 지운 것도 이 시간만큼 기다려요)
+/** 지운 자료의 껍데기: 언제 지웠는지만 남기고 사진 · 파일 · 글은 모두 비워요 */
+const shell = (p: Pick): Pick => ({ id: p.id, kind: p.kind, url: "", urlKey: "", siteName: "", memo: "", drawerIds: [], chips: [], createdAt: p.createdAt, updatedAt: p.updatedAt, deletedAt: p.deletedAt ?? now(), emptied: true });
+
+/** 🧹 지운 지 1분 넘은 자료를 정말로 비워요 (D367): 그래야 저장 공간이 늘어나요. 비운 뒤에는 되돌릴 수 없어요 */
+export async function emptyDeleted(): Promise<number> {
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const end = finished(tx);
+  const store = tx.objectStore("picks");
+  const before = new Date(Date.now() - UNDO_KEEP).toISOString();
+  let n = 0;
+  for (const p of await done(store.getAll() as IDBRequest<Pick[]>)) {
+    if (!p.deletedAt || p.emptied || p.deletedAt > before) continue;
+    store.put(shell(p));
+    n++;
+  }
+  await end;
+  return n;
+}
+let emptyLater: ReturnType<typeof setTimeout> | undefined;
+const held1min = new Map<string, Pick>(); // 공간이 꽉 차서 바로 비운 자료: [되돌리기]를 위해 이 화면이 잠깐 들고 있어요
+
+/** 픽 지우기: 바로 없애지 않고 지운 시간(deletedAt)을 적어요. 목록·디그·백업에서 빠져요 (D7). 1분 뒤 정말로 비워요 (D367) */
+export async function deletePicks(ids: string[]): Promise<void> {
+  try {
+    await setDeletedAt(ids, now());
+  } catch (e) {
+    if (!isQuotaError(e)) throw e;
+    await deleteWhenFull(ids);
+  }
+  clearTimeout(emptyLater);
+  emptyLater = setTimeout(() => {
+    held1min.clear();
+    void emptyDeleted().catch(() => {}); // 못 비우면 다음에 열 때 다시 해요
+  }, UNDO_KEEP + 1000);
+}
+
+/** 꽉 차서 '지움' 표시도 못 적을 때 (D367): 자료를 바로 빼요. 새로 적는 것이 없어서 꽉 찬 때도 돼요 */
+async function deleteWhenFull(ids: string[]) {
+  const safe = await holdFiles("picks", ids);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const end = finished(tx);
+  const store = tx.objectStore("picks");
+  const rows: Pick[] = [];
+  for (const id of ids) {
+    const p = (await done(store.get(id))) as Pick | undefined;
+    if (!p) continue;
+    rows.push(safe(p));
+    store.delete(id);
+  }
+  await end;
+  for (const p of rows) held1min.set(p.id, p);
+  emitChange();
 }
 
 /** [되돌리기] (D30) */
-export function restorePicks(ids: string[]): Promise<void> {
-  return setDeletedAt(ids, null);
+export async function restorePicks(ids: string[]): Promise<void> {
+  const mine = ids.flatMap((id) => held1min.get(id) ?? []);
+  if (mine.length) {
+    const db = await openDb();
+    const tx = db.transaction("picks", "readwrite");
+    for (const p of mine) tx.objectStore("picks").put({ ...p, deletedAt: null } satisfies Pick);
+    await finished(tx);
+    for (const p of mine) held1min.delete(p.id);
+  }
+  await setDeletedAt(ids, null);
 }
 
 // ---------- 최근 디그 (S4 · D31-3) ----------
@@ -1227,6 +1287,8 @@ export async function setShelfOpen(id: string, open: boolean): Promise<void> {
 
 // ---------- 백업 (slices S10 · decisions D14) ----------
 
+/** 끝까지 읽어 본 복사본 (못 읽는 파일은 여기서 오류가 나서 백업에서 빼요) */
+const copyOf = async (b: Blob) => new Blob([await b.arrayBuffer()], { type: b.type });
 const blobToDataUrl = (b: Blob) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
@@ -1260,7 +1322,7 @@ export async function backupSummary(only?: string[]): Promise<BackupSummary> {
     boards: boards.filter((b) => ds.some((d) => d.id === b.drawerId)).reduce((n, b) => n + ((b.items?.length ?? 0) > 0 ? 1 : 0) + (b.more?.length ?? 0), 0),
     schedules: scheds.filter((x) => x && ((x.tasks?.length ?? 0) > 0 || Object.keys(x.days ?? {}).length > 0)).length,
     samples: ps.filter((p) => p.origin).length,
-    bytes: Math.round(bytes * 1.37), // 파일 안에서는 글자로 바꿔 담아서 조금 커져요
+    bytes, // 원본 그대로 담아서 거의 같아요 (D366)
     lastAt: lastAt ?? null,
     changed: ps.filter((p) => !p.origin && (!lastAt || (p.updatedAt ?? p.createdAt) > lastAt)).length, // 예시 자료는 빼고 (D240)
   };
@@ -1285,7 +1347,7 @@ export async function countPicks(): Promise<number> {
 /**
  * 📦 리픽 파일(.repick) 하나 만들기: 픽·드로어·설정·이미지를 JSON 하나로 (D14, version 1)
  * only = 고른 프로젝트만 (D142). 그때는 내 팔레트 · 도장 같은 전체 설정은 빼고 그 프로젝트 것만 담아요.
- * 이미지(원본·썸네일)는 글자(data URL)로 바꿔 넣어요. 불러오기는 아래 restoreBackup (D94).
+ * 이미지(원본·썸네일)는 원본 그대로 뒤에 붙여요 (D366 · packBackup). 불러오기는 아래 restoreBackup (D94).
  */
 export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number; failed: { name: string; why: string }[] }> {
   const db = await openDb();
@@ -1306,27 +1368,27 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
     drawers
       .filter((d) => !d.deletedAt && mine(d.id))
       .sort((a, b) => a.order - b.order)
-      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await blobToDataUrl(d.labelPhoto) : null, cardPhoto: d.cardPhoto ? await blobToDataUrl(d.cardPhoto) : null })),
+      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await copyOf(d.labelPhoto) : null, cardPhoto: d.cardPhoto ? await copyOf(d.cardPhoto) : null })),
   );
   // ⚠️ 못 읽은 파일 (D215): 하나 때문에 백업 전체가 멈추지 않게, 그 파일만 빼고 이름을 모아 알려요
   const failed: { name: string; why: string }[] = [];
   const read = async (b: Blob | null | undefined, p: Pick, what: string) => {
     if (!b) return null;
     try {
-      return await blobToDataUrl(b);
+      return await copyOf(b);
     } catch {
       failed.push({ name: p.fileName || p.title || p.memo || (p.kind === "image" ? "사진" : "파일"), why: `${what}을 읽지 못함` });
       return null;
     }
   };
-  const outPicks = await Promise.all(
-    livePicks.map(async (p) => ({
+  const outPicks: Pick[] = [];
+  for (const p of livePicks) // 하나씩: 사진이 수백 장이어도 메모리를 한꺼번에 쓰지 않게 (D366)
+    outPicks.push({
       ...p,
       thumb: await read(p.thumb, p, "미리보기"),
       image: await read(p.image, p, "원본 사진"),
       file: await read(p.file, p, "파일"), // 📄 서류 (D60)
-    })),
-  );
+    });
   const d = new Date();
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const liveBoards = boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)); // 🗺️ (D38)
@@ -1338,7 +1400,7 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
   const settingsOut = Object.fromEntries(only ? settings.flatMap(ofOnly) : settings.map((s) => [s.key, s.value]));
   // 내 스티커 · 글꼴 (D100): 목록에 있는 것 + 뺐지만 보드나 묶음이 아직 쓰는 것
   const inUse = JSON.stringify([liveBoards, settingsOut]);
-  const liveAssets = await Promise.all(assets.filter((a) => (!only && !a.deletedAt) || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) })));
+  const liveAssets = await Promise.all(assets.filter((a) => (!only && !a.deletedAt) || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await copyOf(a.blob) })));
   const data = {
     app: "repick",
     version: SCHEMA_VERSION,
@@ -1354,7 +1416,7 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
   const [first] = liveDrawers;
   const name = only && first ? first.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+|[. ]+$/g, "") || "프로젝트" : `리픽 전체 ${ymd}`;
   return {
-    blob: new Blob([JSON.stringify(data, null, 1)], { type: "application/octet-stream" }), // json이라고 하면 사파리가 이름 뒤에 .json을 붙일 수 있어요 [가정]
+    blob: packBackup(data),
     fileName: `${name}${only && liveDrawers.length > 1 ? ` 외 ${liveDrawers.length - 1}개` : ""}.repick`,
     picks: outPicks.length,
     drawers: liveDrawers.length,
@@ -1381,7 +1443,15 @@ export async function previewRestore(b: BackupFile): Promise<RestoreCount & { sa
 }
 
 /** 📥 백업 파일 열어 보기 (D94). 아직 아무것도 안 바꿔요. 틀린 파일이면 BackupError */
-export const openBackup = (file: Blob): Promise<BackupFile> => readBackup(file, SCHEMA_VERSION);
+export async function openBackup(file: Blob): Promise<BackupFile> {
+  const b = await readBackup(file, SCHEMA_VERSION);
+  if (!isSafari()) return b;
+  // 사파리는 고른 파일의 조각을 그대로 저장하면 그림이 비는 일이 있을 수 있어요 [가정] → 먼저 읽어 둬요
+  for (const p of b.picks) for (const f of ["thumb", "image", "file"] as const) if (p[f]) p[f] = await copyOf(p[f]);
+  for (const d of b.drawers) for (const f of ["labelPhoto", "cardPhoto"] as const) if (d[f]) d[f] = await copyOf(d[f]);
+  for (const a of b.assets) a.blob = await copyOf(a.blob);
+  return b;
+}
 
 /**
  * 📥 백업 되살리기 (D22 · D94): merge = 합치기 · replace = 전부 바꾸기 · aside = 새 프로젝트에 따로 · copy = 복사본으로 (D142)

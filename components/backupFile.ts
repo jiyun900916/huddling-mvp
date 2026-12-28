@@ -21,7 +21,7 @@ export async function downloadBackup(ids?: string[], check = true): Promise<{ pi
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   if (!ids) void markBackedUp(); // 전체 백업만 '마지막 백업'으로
   // ⚠️ 못 넣은 파일 목록 (D215): 백업은 만들고, 빠진 것만 이름으로 알려요
   if (failed.length && check)

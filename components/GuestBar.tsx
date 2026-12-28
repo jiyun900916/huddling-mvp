@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { backupLaterAt, backupSummary, canKeepFiles, countOwnPicks, markBackupLater, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
+import { backupLaterAt, backupSummary, canKeepFiles, countOwnPicks, emptyDeleted, markBackupLater, markBackupPromptShown, onStoreChange, wasBackupPromptShown } from "@/lib/store";
 import StorageNote, { agoText } from "./StorageNote";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
@@ -30,6 +30,11 @@ export default function GuestBar() {
   const [prompt, setPrompt] = useState<false | { lastAt: string | null; changed: number }>(false);
   const [file, setFile] = useState<File | null>(null); // 📥 되살릴 백업 (D94)
   const fileRef = useRef<HTMLInputElement>(null);
+  // 🧹 전에 지운 자료 비우기 (D367): 화면이 다 뜬 뒤에 조용히
+  useEffect(() => {
+    const t = setTimeout(() => void emptyDeleted().catch(() => {}), 8000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => onRepickFile(setFile), []); // 홈에 끌어다 놓은 리픽 파일 (D142)
 
   // 💾 백업 권유 (D31-5 → D240): 내 자료 20개부터. 처음 한 번 + 마지막 백업 뒤 20개가 더 바뀌었거나 14일이 지나고 바뀐 게 있으면 다시.
@@ -71,7 +76,7 @@ export default function GuestBar() {
       if (!ids) setPrompt(false);
       setTimeout(() => setNote(""), 4000);
     } catch {
-      setNote("백업 파일을 만들지 못했어요. 다시 눌러 주세요.");
+      setNote("백업 파일을 만들지 못했어요. [프로젝트 선택해서 백업]으로 나눠 받아 주세요.");
     } finally {
       setBusy(false);
     }

@@ -9,7 +9,7 @@ import { BTN_MAIN, BTN_TEXT } from "./ui";
 // 화면마다 따로 만들지 않고, 맨 바깥(layout)에 하나 두고 usePickMenu()로 불러요.
 
 import { failNote } from "./failNote";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { deletePicks, listDrawers, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
@@ -160,6 +160,23 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     setTimeout(() => backTo.current?.focus?.(), 0);
   }, []);
 
+  // 메뉴가 아래로 넘치면 넘친 만큼 위로 (2026-12-29: 노트북에서 맨 아래 [삭제]가 화면 밖에 있었어요). 화면보다 길면 메뉴 안에서 스크롤
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!menu || !el) return;
+    const fit = () => {
+      el.style.top = `${Math.max(8, Math.min(menu.y, window.innerHeight - el.offsetHeight - 8))}px`;
+    };
+    fit();
+    const size = new ResizeObserver(fit); // 프로젝트 목록이 늦게 와서 길어져도
+    size.observe(el);
+    window.addEventListener("resize", fit);
+    return () => {
+      size.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [menu]);
+
   // 메뉴: 첫 항목에 포커스, 바깥을 누르거나 Esc면 닫기
   useEffect(() => {
     if (!menu) return;
@@ -227,11 +244,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
   const menuStyle = menu
     ? {
         left: Math.max(8, Math.min(menu.x - 240, (typeof window !== "undefined" ? window.innerWidth : 400) - 248)),
-        // 메모 전문이 있으면 메뉴가 길어져요
-        top: Math.max(
-          8,
-          Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - (menu.pick.memo ? 340 : 240)),
-        ),
+        top: menu.y, // 실제 키를 재서 아래 useLayoutEffect가 올려요
       }
     : undefined;
 
@@ -253,7 +266,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           aria-label="자료 메뉴"
           style={menuStyle}
           aria-describedby={menu.pick.memo ? "pick-menu-memo" : undefined}
-          className="fixed z-[70] w-60 rounded-menu border border-default bg-surface p-1 shadow-md"
+          className="fixed z-[70] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-contain rounded-menu border border-default bg-surface p-1 shadow-md"
         >
           {/* 📝 메모 전문 (D32): 폰에서 꾹 누르거나 [⋮]로 메모를 읽어요 */}
           {menu.pick.memo && (

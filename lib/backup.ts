@@ -31,8 +31,52 @@ const isObj = (v: unknown): v is Loose => typeof v === "object" && v !== null &&
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-/** 글자로 담긴 그림 · 파일을 되돌려요 */
+// ---------- 📦 백업 파일 모양 (D366) ----------
+// 전에는 사진까지 모두 글자 하나로 이어 붙였어요. 크롬은 글자 하나가 약 5억 자를 넘지 못해서 사진이 많으면 백업이 안 됐어요.
+// 이제는 [표시 줄][목록 길이 12자리][목록(JSON)][사진 · 파일 원본 …] 순서로 담아요. 옛 파일(글자 하나)도 그대로 열려요.
+const MARK = "REPICK-FILES-2\n";
+const LEN = 12;
+type Slot = { $file: number };
+
+/** data 속 그림 · 파일(Blob)은 번호로 바꾸고, 원본은 목록 뒤에 차례로 붙여요 */
+export function packBackup(data: Record<string, unknown>): Blob {
+  const files: Blob[] = [];
+  const text = JSON.stringify({ ...data, files: undefined }, (_k, v: unknown) => (v instanceof Blob ? ({ $file: files.push(v) - 1 } satisfies Slot) : v));
+  const list = new Blob([text.slice(0, -1), `,"files":${JSON.stringify(files.map((f) => [f.size, f.type]))}}`]);
+  return new Blob([MARK, String(list.size).padStart(LEN, "0"), list, ...files], { type: "application/octet-stream" }); // json이라고 하면 사파리가 이름 뒤에 .json을 붙일 수 있어요 [가정]
+}
+const isPacked = async (file: Blob) => (await file.slice(0, MARK.length).text()) === MARK;
+
+/** 새 모양 백업의 목록을 읽고, 번호 자리에 그림 · 파일을 되돌려 놔요 */
+async function unpack(file: Blob): Promise<unknown> {
+  const from = MARK.length + LEN;
+  const size = Number(await file.slice(MARK.length, from).text());
+  const cut = new BackupError("백업 파일이 끝까지 받아지지 않았어요. 파일을 다시 옮기거나 다시 받아 주세요.");
+  if (!Number.isInteger(size) || size <= 0) throw new BackupError(NOT_OURS);
+  if (from + size > file.size) throw cut;
+  const data = JSON.parse(await file.slice(from, from + size).text()) as Loose;
+  let at = from + size;
+  const files = (Array.isArray(data.files) ? data.files : []).map((f: unknown) => {
+    const [n, type] = Array.isArray(f) ? f : [];
+    if (typeof n !== "number" || n < 0) throw new BackupError(NOT_OURS);
+    const b = file.slice(at, at + n, str(type));
+    at += n;
+    return b;
+  });
+  if (at > file.size) throw cut;
+  const fill = (rows: unknown, fields: string[]) => {
+    for (const row of Array.isArray(rows) ? rows : []) if (isObj(row)) for (const f of fields) if (isObj(row[f])) row[f] = files[(row[f] as Slot).$file] ?? null;
+  };
+  fill(data.drawers, ["labelPhoto", "cardPhoto"]);
+  fill(data.picks, ["thumb", "image", "file"]);
+  fill(data.assets, ["blob"]);
+  return data;
+}
+const NOT_OURS = "리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.";
+
+/** 백업에 담긴 그림 · 파일을 되돌려요 (옛 파일은 글자로 담겨 있어요) */
 async function toBlob(v: unknown): Promise<Blob | null> {
+  if (v instanceof Blob) return v;
   if (typeof v !== "string" || !v.startsWith("data:")) return null;
   try {
     return await (await fetch(v)).blob();
@@ -45,13 +89,13 @@ async function toBlob(v: unknown): Promise<Blob | null> {
 export async function readBackup(file: Blob, newest: number): Promise<BackupFile> {
   let data: unknown;
   try {
-    data = JSON.parse(await file.text());
-  } catch {
-    throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
+    data = (await isPacked(file)) ? await unpack(file) : JSON.parse(await file.text());
+  } catch (e) {
+    throw e instanceof BackupError ? e : new BackupError(NOT_OURS);
   }
   if (isObj(data) && data.app === "repick" && data.scope === "board") throw new BackupError("보드 파일이에요. 프로젝트를 열고 보드 탭의 [가져오기]에서 골라 주세요.");
   if (!isObj(data) || data.app !== "repick" || !Array.isArray(data.picks) || !Array.isArray(data.drawers)) {
-    throw new BackupError("리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.");
+    throw new BackupError(NOT_OURS);
   }
   if (typeof data.version !== "number" || data.version > newest) {
     throw new BackupError("더 새로운 리픽에서 만든 백업이에요. 화면을 새로고침한 뒤 다시 해 주세요.");
@@ -113,7 +157,7 @@ export async function readBoardFile(file: Blob, newest: number): Promise<BoardFi
   const wrong = "리픽 보드 파일이 아니에요. 보드 메뉴의 [보드 파일로 저장]으로 만든 .repick 파일을 골라 주세요.";
   let data: unknown;
   try {
-    data = JSON.parse(await file.text());
+    data = (await isPacked(file)) ? { app: "repick" } : JSON.parse(await file.text()); // 새 모양은 프로젝트 백업뿐이에요
   } catch {
     throw new BackupError(wrong);
   }

@@ -170,24 +170,13 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
             <Icon name="trash" />
             <span className="flex-1">처음 상태로 초기화</span>
           </button>
-          {space && (() => {
-            const pct = Math.min(100, (space.used / space.quota) * 100);
-            const tight = pct >= 80;
-            return (
-              <div aria-label="저장 공간" className="mt-1 border-t border-subtle px-3 pb-1.5 pt-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-tertiary">브라우저 저장 공간</span>
-                  <span className={tight ? "font-medium text-error" : "text-tertiary"}>
-                    {size(space.used)} 사용 · {size(Math.max(0, space.quota - space.used))} 남음
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className={`h-full rounded-full ${tight ? "bg-state-urgent" : "bg-gray-400"}`} style={{ width: `${Math.max(pct, 1)}%` }} />
-                </div>
-                {tight && <p className="mt-1.5 text-xs text-error">거의 찼어요. 백업 후 안 쓰는 자료를 지워 주세요.</p>}
-              </div>
-            );
-          })()}
+          {/* 💾 쓴 양만 (D368): 크롬은 남은 양을 실제와 상관없이 늘 10GB로 알려 줘서 '남음'은 안 보여요 */}
+          {space && (
+            <p className="mt-1 flex items-center justify-between border-t border-subtle px-3 pb-1.5 pt-2.5 text-xs text-tertiary">
+              <span>브라우저 저장 공간</span>
+              <span>{size(space.used)} 사용</span>
+            </p>
+          )}
         </div>
       )}
       {exporting && <ExportProject onClose={() => setExporting(false)} />}

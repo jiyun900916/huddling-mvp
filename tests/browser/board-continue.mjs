@@ -44,7 +44,7 @@ try {
   // 글 고치기
   const txt = loose.find((i) => i.type === "text" && i.text.startsWith("따뜻하고")); q = await at(txt.id);
   await page.mouse.dblclick(q.x + Math.min(20, q.width / 2), q.y + q.height / 2); await wait(600);
-  await shot("3b"); ok("두 번 누르면 글상자가 열림", (await page.locator("[data-board-item] textarea:visible").count()) === 1, JSON.stringify(q)); await page.keyboard.press("End"); await page.keyboard.type(" 고침"); await page.keyboard.press("Escape"); await wait(1200);
+  await shot("3b"); ok("두 번 누르면 글상자가 열림", (await page.getByLabel("글상자 글").filter({ visible: true }).count()) === 1, JSON.stringify(q)); await page.keyboard.press("End"); await page.keyboard.type(" 고침"); await page.keyboard.press("Escape"); await wait(1200);
   ok("글 고치기", (await board()).items.find((x) => x.id === txt.id)?.text.includes("고침"), (await board()).items.find((x) => x.id === txt.id)?.text);
   await page.keyboard.press("Escape"); await wait(300);
   // 새로 더하기

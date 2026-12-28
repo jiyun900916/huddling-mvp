@@ -14,6 +14,11 @@
 | `node tests/browser/run.mjs live` | 배포된 사이트 | 배포한 뒤 |
 | `node tests/browser/run.mjs safari` | 하나만 | 고치는 중에 |
 | `node tests/browser/steps.mjs` | 이용 통계가 무엇을 보내는지 (진짜 통계에는 안 더해져요) | `lib/steps.ts` · `Record.tsx`를 고쳤을 때 |
+| `node tests/browser/backup-device.mjs chrome:iphone` | 다른 기기에서 되살리기 (사진 내용까지 견줘요) | 백업 · 저장을 고쳤을 때 |
+| `node tests/browser/backup-big.mjs` | 사진 600MB 백업 | 백업을 고쳤을 때 |
+| `node tests/browser/backup-old.mjs <옛 파일>` | 옛 백업 · 덜 받아진 파일 | 백업 모양을 바꿨을 때 |
+| `node tests/browser/pick-delete.mjs iphone` | 지우기 · 되돌리기 · 1분 뒤 비우기 | 지우기를 고쳤을 때 |
+| `node tests/browser/storage-full.mjs <사진 폴더>` · `storage-delete.mjs` · `many-photos.mjs` | 꽉 찬 공간 · 사진 수백 장 (몇 분 걸려요) | 저장을 크게 바꿨을 때 |
 
 ✅면 통과, ❌면 어디서 안 됐는지 아래에 나와요. 화면 사진은 내 사용자 폴더의 `repick-check/result`에 있어요.
 
