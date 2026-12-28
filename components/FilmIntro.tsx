@@ -11,6 +11,7 @@
 // - 보기 싫으면 R → 따라 해보기에서 [처음 안내] 끄기 (사용자 "보기 싫으면 끌 수는 있었으면") — 꺼도 ? 를 누르면 보여요
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BTN_TEXT_SM } from "./ui";
 import Switch from "./Switch";
 import { useRouter } from "next/navigation";
 import type { Drawer } from "@/lib/types";
@@ -255,9 +256,12 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
         </div>
       )}
       <div role="dialog" aria-modal="true" aria-labelledby="film-intro-title" className={`absolute inset-x-3 mx-auto max-w-md rounded-2xl bg-white p-4 shadow-xl ${top ? "top-3" : "bottom-3"}`}>
-        <p className="text-xs text-tertiary">
-          처음 안내 · {run.step + 1} / {STEPS.length}
-        </p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-tertiary">
+            처음 안내 · {run.step + 1} / {STEPS.length}
+          </p>
+          {!last && <button type="button" onClick={end} className={`${BTN_TEXT_SM} -my-2 -mr-2`}>그만 보기</button>}
+        </div>
         <div className="mt-0.5 flex gap-1" aria-hidden>
           {STEPS.map((_, i) => (
             <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-press">

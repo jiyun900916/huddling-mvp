@@ -71,7 +71,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
     if (taskId === "__new" && newTask.trim()) {
       // 새로 적은 일은 📅 일정에도 생겨요 (날짜 없이)
       const s = await getSchedule(drawerId);
-      const t: PlanTask = { id: crypto.randomUUID(), name: newTask.trim().slice(0, 30), color: TASK_COLORS[s.tasks.length % TASK_COLORS.length], plan: null, actual: null };
+      const t: PlanTask = { id: crypto.randomUUID(), name: newTask.trim().slice(0, 30), color: TASK_COLORS[s.tasks.length % TASK_COLORS.length], plan: null, actual: null, noSteps: true };
       await saveSchedule(drawerId, { ...s, tasks: [...s.tasks, t] });
       tid = t.id;
     }

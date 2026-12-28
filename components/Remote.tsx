@@ -25,7 +25,7 @@ import { SAMPLE_SPECS } from "./sampleProjects";
 import { onUsageGuide } from "./UsageGuide";
 import { VIDEO_EVENT } from "./BoardVideos";
 import RepickMark from "./RepickMark";
-import { homeDrawerOrder, listDrawers, markTutorialShown, onStoreChange, wasTutorialShown } from "@/lib/store";
+import { homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 
 // ---------- 줄 보기 → 리모컨으로 드로어 알려 주기 ----------
@@ -160,7 +160,6 @@ export default function Remote() {
 
   // 🔗 소개 페이지(/about)에서 왔어요: /?sample=moru → 그 예시 열기, /?tour=add-link → 그 따라 하기 시작
   // 예시는 있으면 그것을, 없으면 새로 만들어요 (내 프로젝트는 그대로)
-  const linked = useRef(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const t = TOURS.find((x) => x.id === q.get("tour"));
@@ -170,7 +169,6 @@ export default function Remote() {
     // 소개 페이지 R 버튼에서 왔어요: /?help=faq&from=top → 그 도움말 탭 열기 (D192)
     const want = q.get("help");
     if (!t && !key && want && ["usage", "guide", "faq", "contact"].includes(want)) {
-      linked.current = true;
       const from = q.get("from");
       if (from && window.location.pathname !== "/help-embed" && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
       window.history.replaceState(null, "", window.location.pathname);
@@ -178,7 +176,6 @@ export default function Remote() {
       return;
     }
     if (!t && !key) return;
-    linked.current = true;
     if (t) setTourRunning(true); // 기본 예시 만들기는 연습 뒤로 (1-6)
     const from = q.get("from");
     if (from && /^(s\d{1,2}|slide-[a-z]+|top)$/.test(from)) writeBack(from);
@@ -203,21 +200,7 @@ export default function Remote() {
     hadTour.current = !!tour;
   }, [tour]);
 
-  // 처음 온 사람에게 📖 사용 방법 한 번 (소개 페이지 링크로 왔으면 그건 건너뛰어요)
-  useEffect(() => {
-    let alive = true;
-    wasTutorialShown()
-      .then((shown) => {
-        if (!alive || shown || ["/design", "/login", "/profile"].includes(window.location.pathname)) return; // 가이드 페이지(D332)는 가리지 않아요 · 본 걸로 치지도 않아요
-        if (linked.current) return markTutorialShown();
-        setHelp("usage"); // 첫 방문: 안내 슬라이드 6장은 이용 안내 탭에 있어요 (참고 M4)
-        return markTutorialShown();
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
+  // 처음 온 사람에게 이용 안내 창을 저절로 띄우던 것은 뺐어요: 대문이 이미 설명해요 (D360). [사용 가이드] · R에서 언제든 봐요
 
   // 전에 만든 카페 예시에 문서 채우기 (D138) — 어느 화면을 열어도
   useEffect(() => {

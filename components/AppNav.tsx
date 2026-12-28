@@ -17,6 +17,7 @@ import Icon, { type IconName } from "./Icon";
 import { NewProjectDialog } from "./NewProject";
 import AddDialog from "./AddDialog";
 import GoPick from "./GoPick";
+import { openNews, useNewsDot } from "./NewsPanel";
 import { createSampleDrawer, isMine, SAMPLES, type SampleKey } from "./sampleDrawer";
 import { useHiddenSamples } from "./useHiddenSamples";
 import { isImageFile } from "@/lib/image";
@@ -111,6 +112,7 @@ export default function AppNav() {
   const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기 (예전 메뉴 · 지금은 창으로)
   const [dialog, setDialog] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
   const [note, setNote] = useState("");
+  const fresh = useNewsDot(); // 📣 못 본 새 소식 → 작은 점
 
   // ?new=1 → 새 프로젝트 창
   useEffect(() => {
@@ -235,6 +237,10 @@ export default function AppNav() {
           </>
         )}
         <div className="mt-auto flex flex-col gap-0.5 pt-4">
+          <button type="button" data-news-open aria-haspopup="dialog" onClick={openNews} className={sideOn(false)}>
+            <Icon name="news" /> 새 소식
+            {fresh && <><span aria-hidden data-news-dot className="ml-auto h-2 w-2 rounded-full bg-selected-strong" /><span className="sr-only">못 본 것 있음</span></>}
+          </button>
           <button type="button" onClick={() => window.dispatchEvent(new Event(NAV_EVENT.help))} className={sideOn(false)}>
             <Icon name="help" /> 사용 가이드
           </button>
@@ -284,7 +290,12 @@ export default function AppNav() {
           </button>
         )}
         <button type="button" onClick={() => (setMore((v) => !v), setAdding(false))} aria-expanded={more} className={tabOn(more)}>
-          <Icon name="dots" className="text-2xl" /> 더 보기
+          <span className="relative flex">
+            <Icon name="dots" className="text-2xl" />
+            {fresh && <span aria-hidden data-news-dot className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full bg-selected-strong" />}
+          </span>
+          더 보기
+          {fresh && <span className="sr-only">새 소식 있음</span>}
         </button>
       </nav>
 
@@ -310,6 +321,7 @@ export default function AppNav() {
                   ["up", "맨 위로", () => (setMore(false), window.scrollTo({ top: 0, behavior: "smooth" }))],
                   ...(mine.length ? ([["grid", "프로젝트 자료", () => (setMore(false), goAll())]] as [IconName, string, () => void][]) : []),
                   ...(boardHref ? ([["board", "보드", () => (choose ? ask("board") : (setMore(false), router.push(boardHref)))]] as [IconName, string, () => void][]) : []),
+                  ["news", "새 소식", () => (setMore(false), openNews())],
                   ["help", "사용 가이드", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.help)))],
                   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 소개 페이지는 public/about 정적 파일이에요
                   ["info", "리픽 소개", () => (setMore(false), (window.location.href = "/about"))],
@@ -319,6 +331,7 @@ export default function AppNav() {
               <button key={label} type="button" role="menuitem" onClick={run} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-body text-primary hover:bg-hover">
                 <Icon name={icon} className="text-tertiary" />
                 <span className="min-w-0 truncate">{label}</span>
+                {icon === "news" && fresh && <><span aria-hidden className="ml-auto h-2 w-2 rounded-full bg-selected-strong" /><span className="sr-only">못 본 것 있음</span></>}
               </button>
             ))}
             {/* 🗂 만든 프로젝트는 메뉴에서도 바로 (PC 왼쪽 메뉴와 같게 · 2026-12-27 사용자: "생성하면 목록으로") */}

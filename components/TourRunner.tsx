@@ -1,7 +1,7 @@
 "use client";
 
 // 🧭 따라 하기 화면 (D168): 화면을 어둡게 하고 지금 누를 버튼만 밝게 비춰요.
-// 진짜로 누르면 다음 단계로 넘어가요. 다른 곳은 눌리지 않아요. [그만하기]는 늘 있어요.
+// 진짜로 누르면 다음 단계로 넘어가요. 다른 곳을 누르면 누를 곳을 먼저 보여 준 뒤 대신 눌러 줘요 (D359). [그만하기]는 늘 있어요.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTouch } from "./camera";
@@ -155,6 +155,30 @@ function fillIn(els: HTMLElement[], text: string, send?: boolean) {
   }, 400);
 }
 
+/** 대신 누르기 (D359): 글 칸은 예시 글을 써 주고, 꾹 누르기는 손가락을 0.8초 댄 것처럼 */
+function pressFor(els: HTMLElement[], s: TourStep, via: boolean) {
+  const el = els[0];
+  if (!via && (s.type || s.sent)) return s.fill ? fillIn(els, s.fill, s.sent) : el.focus();
+  if (!via && s.hold) {
+    const r = el.getBoundingClientRect();
+    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+    const at = [{ identifier: 1, target: el, clientX: x, clientY: y }];
+    // 카드의 꾹 누르기(hold.ts)는 손가락 신호를 들어요. 사파리에는 TouchEvent를 만드는 법이 달라서 값만 얹어요
+    const touch = (kind: string, now: typeof at) => {
+      const e = new Event(kind, { bubbles: true, cancelable: true });
+      for (const [k, v] of Object.entries({ touches: now, targetTouches: now, changedTouches: at })) Object.defineProperty(e, k, { value: v });
+      el.dispatchEvent(e);
+    };
+    touch("touchstart", at);
+    setTimeout(() => touch("touchend", []), 800);
+    return;
+  }
+  el.focus({ preventScroll: true });
+  el.click();
+}
+const SHOW = 1700; // 점선 → 실선 한 바퀴가 끝날 때까지 (globals.css tour-*)
+const TAP = 350; // 누르는 모습
+
 /** 열려 있던 창 · 메뉴를 모두 닫아요. 창이 겹쳐 있으면 Esc 한 번에 맨 위 하나만 닫혀서, 남은 창이 없을 때까지 (2026-12-27 사용자: 다시 하기가 막힘) */
 async function closeAll() {
   for (let i = 0; i < 8; i++) {
@@ -191,6 +215,8 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
   const [filled, setFilled] = useState(false); // 글 칸에 이미 글이 있어요
   const [stuck, setStuck] = useState(false); // 누를 곳을 몇 초 동안 못 찾았어요 (1-3)
   const [asked, setAsked] = useState(-1); // 빈 글 칸을 누른 단계: [예시 링크 넣기]에도 실선이 한 바퀴 돌아요 (2026-12-27 사용자)
+  const [auto, setAuto] = useState<"show" | "tap" | null>(null); // 대신 눌러 주는 중: 보여 주기 → 누르는 모습
+  const autoOn = useRef(false);
   const fired = useRef(false); // 한 번 누르면 한 단계만 (글자 칸을 감싼 이름표는 두 번 눌려요)
 
   // 1. 모루 커피 예시를 열고 시작해요
@@ -272,6 +298,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
         els = findAll({ t: s.via, title: "" });
         viaOn.current = els.length > 0;
       }
+      if (autoOn.current) els = els.slice(0, 1); // 여럿 중 고르기도 대신 누를 하나만 비춰요
       // 마우스를 올려야 보이는 ⋮(hover-dots)도 비추는 동안은 늘 보이게 (1-4)
       for (const el of targets.current) if (!els.includes(el)) el.removeAttribute("data-tour-on");
       for (const el of els) el.setAttribute("data-tour-on", "");
@@ -328,6 +355,17 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
     };
   }, [ready, finished, s, step, tour]);
 
+  // 누른 신호는 연습 내내 한 번만 등록해서, 나중에 열리는 메뉴보다 늘 먼저 들어요 (D359)
+  const heard = useRef<((e: Event) => void) | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => heard.current?.(e);
+    const kinds = ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "dblclick", "contextmenu", "click"];
+    for (const k of kinds) window.addEventListener(k, on, { capture: true, passive: false });
+    return () => {
+      for (const k of kinds) window.removeEventListener(k, on, { capture: true });
+    };
+  }, []);
+
   // 3. 비춘 곳만 눌려요. 누르면 다음으로
   useEffect(() => {
     if (finished) return;
@@ -341,12 +379,54 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
       if (r.top < 0 || r.bottom > floorOf(el)) el.scrollIntoView({ block: "center" });
       aimRef.current(boxOf(targets.current)!, { x, y });
     };
+    // 👉 다른 곳을 눌렀을 때 (D359): 누를 곳을 보여 주고 → 누르는 모습 → 진짜로 대신 눌러요. 그 사이 직접 눌러도 돼요
+    let timer = 0;
+    const wait = (f: () => void, ms: number) => {
+      timer = window.setTimeout(f, ms);
+    };
+    const quit = () => {
+      clearTimeout(timer);
+      autoOn.current = false;
+      setAuto(null);
+    };
+    const tap = (tries = 0) => {
+      const el = targets.current[0];
+      if (fired.current) return quit();
+      if (!el || el.matches(":disabled")) return tries < 60 ? wait(() => tap(tries + 1), 250) : quit(); // 아직 준비 중
+      setAuto("tap");
+      wait(() => {
+        const via = viaOn.current;
+        if (!fired.current && targets.current[0]) pressFor(targets.current, s, via);
+        if (!via) return wait(quit, 1500); // 넘어가면 이 단계와 함께 지워져요
+        setAuto("show"); // 메뉴를 열었으면 그 안의 것까지 이어서
+        wait(tap, SHOW + 400);
+      }, TAP);
+    };
+    const help = (x: number, y: number) => {
+      if (!ready || autoOn.current || fired.current || !targets.current[0]) return;
+      autoOn.current = true;
+      targets.current = targets.current.slice(0, 1);
+      setAuto("show");
+      point(x, y);
+      wait(tap, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : SHOW);
+    };
+    let down: { x: number; y: number } | null = null; // 끌거나 굴리려던 것은 누른 게 아니에요
+    const lift = (e: PointerEvent) => {
+      const from = down;
+      down = null;
+      const button = inUi(e) && (e.target as Element).closest("button");
+      if (e.isTrusted && from && !button && !inTarget(e) && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 10) help(e.clientX, e.clientY);
+    };
+    const press = (e: PointerEvent) => {
+      down = e.isTrusted && !inTarget(e) ? { x: e.clientX, y: e.clientY } : null;
+    };
     const block = (e: Event) => {
       if (ready && e.type === "pointerdown" && inTarget(e)) setAsked(step);
-      if (inUi(e) || (ready && inTarget(e))) return;
+      if (ready && inTarget(e)) return;
+      // 열려 있는 메뉴 · 창이 "바깥을 눌렀다"고 닫히지 않게 (같은 window에서 듣는 것까지 멈춰요). 안내 창의 버튼은 그대로 눌려요
+      if (inUi(e)) return void (e.type === "pointerdown" && e.stopImmediatePropagation());
       e.preventDefault();
-      e.stopPropagation();
-      if (e.type === "pointerdown") point((e as PointerEvent).clientX, (e as PointerEvent).clientY);
+      e.stopImmediatePropagation();
     };
     // 글 칸에서 Enter를 누르면 브라우저가 그 양식의 보내기 버튼을 대신 눌러요. 이건 막지 않아요
     const submit = (e: Event) => {
@@ -369,21 +449,24 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
         return;
       }
       e.preventDefault();
-      e.stopPropagation();
-      if ((e as MouseEvent).detail === 0) point(innerWidth / 2, innerHeight / 2); // 키보드로 다른 곳을 눌렀을 때
+      e.stopImmediatePropagation();
+      if ((e as MouseEvent).detail === 0 && e.isTrusted) help(innerWidth / 2, innerHeight / 2); // 키보드로 다른 곳을 눌렀을 때
     };
-    const kinds = ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "dblclick", "contextmenu"] as const;
-    for (const k of kinds) window.addEventListener(k, block, { capture: true, passive: false });
-    window.addEventListener("click", click, true);
+    heard.current = (e) => {
+      if (e.type === "click") return click(e);
+      if (e.type === "pointerdown") press(e as PointerEvent);
+      if (e.type === "pointerup") lift(e as PointerEvent);
+      block(e);
+    };
     return () => {
-      for (const k of kinds) window.removeEventListener(k, block, { capture: true });
-      window.removeEventListener("click", click, true);
+      quit();
+      heard.current = null;
     };
   }, [finished, ready, s, step]);
 
   const here = guide && guide.step === step && box && !finished ? guide : null;
   const hole = here ? here.b : finished ? null : box; // 짚어 주는 동안은 제자리에
-  const hereWord = busy ? "잠깐만 기다려요" : inMenu ? "여기를 눌러보세요" : (s.word ?? (s.hold ? "여기를 꾹 눌러보세요" : s.type || s.sent ? "여기에 써보세요" : s.all ? "여기서 골라보세요" : "여기를 눌러보세요"));
+  const hereWord = busy ? "잠깐만 기다려요" : auto ? (s.type || s.sent ? "여기에 쓰면 돼요" : s.hold ? "여기를 꾹 눌러요" : "여기를 누르면 돼요") : inMenu ? "여기를 눌러보세요" : (s.word ?? (s.hold ? "여기를 꾹 눌러보세요" : s.type || s.sent ? "여기에 써보세요" : s.all ? "여기서 골라보세요" : "여기를 눌러보세요"));
 
   // 아래가 가려지면 말풍선은 위로
   const top = !!box && box.y + box.h > innerHeight - 220;
@@ -420,6 +503,9 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           >
             {hereWord}
           </span>
+          {auto === "tap" && (
+            <span data-tour-tap className="tour-tap absolute -ml-5 -mt-5 h-10 w-10 rounded-full bg-yellow-500" style={{ left: here.b.x + here.b.w / 2, top: here.b.y + here.b.h / 2 }} />
+          )}
         </div>
       )}
       <p role="status" className="sr-only">{here?.from ? `${hereWord}. ${s.title}` : ""}</p>
@@ -481,6 +567,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             {step === 0 && <p className="mt-2.5 rounded-lg bg-info px-3 py-2 text-sm text-primary">{tour.why}</p>}
             <h2 className="mt-2.5 text-base font-semibold">{ready ? s.title : "연습을 준비하고 있어요"}</h2>
             {ready ? s.sub && <p className="mt-0.5 text-sm text-secondary">{s.sub}</p> : <p className="mt-0.5 text-sm text-secondary">예시 프로젝트를 만들어요. 처음 한 번만 20초쯤 걸려요.</p>}
+            {ready && step === 0 && !inMenu && <p className="mt-2 text-xs text-tertiary">다른 곳을 눌러도 대신 눌러 줘요.</p>}
             {s.fill && box && !inMenu && (
               <button type="button" onMouseDown={(e) => e.preventDefault() /* 글 칸이 초점을 잃으면 닫혀 버려요 (보드 이름) */} onClick={() => fillIn(targets.current, s.fill!, s.sent)} className="relative mt-2 min-h-11 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
                 {asked === step && !filled && (

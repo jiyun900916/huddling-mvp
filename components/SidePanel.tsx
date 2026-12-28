@@ -5,6 +5,7 @@
 // - 엣지 패널: 폰 세로 · 접은 폴더폰 → 움직이지 않는 창만. 오른쪽 끝 손잡이를 누르거나 왼쪽으로 끌면 나와서 보드를 덮어요
 //   여는 순간 고른 것이 왼쪽 보이는 곳으로 옮겨 와요 (Board의 onOpen)
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { NewsTag, newsUsed } from "./NewsPanel";
 import { createPortal } from "react-dom";
 import CloseX from "./CloseX";
 import Icon, { type IconName } from "./Icon";
@@ -126,6 +127,7 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
     const r = root.current?.parentElement?.getBoundingClientRect(); // 보드 왼쪽 위에서 시작해요. 가운데 사진을 가리지 않게
     put({ ...spotsRef.current, [key]: inside(at ?? { x: (r?.left ?? 0) + 12, y: (r?.top ?? 80) + 56 }) });
     setLast(key);
+    newsUsed("2026-12-panels");
     if (onRef.current === key) setOpen(false);
   };
   const attach = (key: string, show = true) => {
@@ -175,6 +177,7 @@ export function DockPanel({ tabs }: { tabs: PanelTab[] }) {
   const head = (t: PanelTab, float: boolean) => (
     <div onPointerDown={(e) => (float || e.pointerType !== "touch") && drag(t.key, e)} title={float ? "끌어서 옮기기" : "끌면 창으로 떼어져요"} className={`-mt-1.5 mb-2 flex shrink-0 cursor-grab select-none items-center gap-1 active:cursor-grabbing ${float ? "touch-none" : ""}`}>
       <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">{t.title ?? t.label}</h2>
+      {!float && <NewsTag id="2026-12-panels" />}
       <button
         type="button"
         aria-label={`${t.label} ${float ? "오른쪽에 붙이기" : "창으로 떼기"}`}

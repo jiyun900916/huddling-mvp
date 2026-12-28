@@ -261,11 +261,10 @@ label:has(> select:disabled) {
   body[data-nav="on"] [data-guestbar] > a[aria-label="리픽 홈으로"] { display: none; }
 }
 @media (max-width: 63.99rem) {
-  body[data-nav="on"] { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  /* 탭 막대 + R 동그라미(D361: 늘 보여요) 자리: 끝까지 내리면 맨 아래 내용이 가려지지 않게 */
+  body[data-nav="on"] { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
   /* 아래에 뜨는 알림 · 리모컨은 탭 막대 위로 */
   body[data-nav="on"] [data-lift] { translate: 0 calc(-4.5rem - env(safe-area-inset-bottom)); }
-  /* R 동그라미는 아래 탭이 있는 화면에서 숨겨요: [추가하기] · 달력을 가려서 (사용자 2026-12-26). 하던 일은 모두 [더 보기]와 [담기]에 있어요. 탭이 없는 보드에서는 그대로 */
-  body[data-nav="on"] [data-remote] { display: none; }
 }
 
 /* 📱 손가락으로 쓰는 화면: 막대의 버튼 · 칸을 44칸으로 (2026-12-27 폴더폰 의견). 막대에서 여는 창 속은 건드리지 않아요 */
@@ -282,10 +281,13 @@ label:has(> select:disabled) {
 .tour-draw { stroke-dasharray: 1; animation: tour-draw 500ms ease-out 500ms both; }
 .tour-ring { animation: tour-ring 700ms ease-in-out 1000ms backwards; }
 .tour-ring-now { animation-delay: 0ms; }
+@keyframes tour-tap { 0% { transform: scale(1.3); opacity: 0; } 50% { transform: scale(0.7); opacity: 0.75; } 100% { transform: scale(1.4); opacity: 0; } } /* 대신 눌러 주는 모습 (D359) */
+.tour-tap { animation: tour-tap 350ms ease-out both; }
 .tour-word { animation: tour-word 200ms ease-out 420ms backwards; }
 @media (prefers-reduced-motion: reduce) {
   .tour-fly { display: none; }
   .tour-draw, .tour-ring, .tour-word { animation: none; }
+  .tour-tap { animation: none; opacity: 0.6; }
 }
 
 /* ▫ 보드 크기 손잡이: 손가락 화면은 누르는 칸(44px)을 바깥쪽으로 밀어서 작은 사진도 끌 수 있게 */
@@ -295,6 +297,15 @@ label:has(> select:disabled) {
 
 /* 따라 하기 중에는 다른 권유 창이 끼어들지 않아요 (끝나면 다시 보여요) */
 body:has([data-tour-ui]) [data-hush] { display: none; }
+
+/* 🗺️ PC의 보드는 한 화면에 딱 맞게 (D364 · 2026-12-29 사용자: 노트북에서도 스크롤 없이). 보드 창이 화면 끝에서 16px 위까지라서 아래 여백도 16px */
+@media (min-width: 1024px) { main:has([data-board-tabs]) { padding-bottom: 16px; } }
+
+/* 💬 묻는 칸은 한 번에 하나만 (D362): 저장 · 되돌리기 알림이 먼저, 그다음 1 백업 → 2 화면 기록 → 3 예시 정리. 앞의 것을 닫으면 다음 것이 보여요 */
+body:has([data-toast]:not([data-ask])) [data-ask],
+body:has([data-news]) [data-ask],
+body:has([data-ask="1"]) [data-ask]:not([data-ask="1"]),
+body:has([data-ask="2"]) [data-ask="3"] { display: none; }
 
 /* 자료를 고르는 동안 폰 아래 탭은 숨겨요: 고르기 막대와 겹쳐 비쳐 보였어요 (2026-12-27) */
 body:has([data-select-bar]) [data-app-tabs] {

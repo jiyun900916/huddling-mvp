@@ -120,6 +120,8 @@ export default function GuestBar() {
         <div
           role="dialog"
           aria-label="백업 권유"
+          data-ask="1"
+          data-hush
           data-lift
           className="fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-col gap-3 rounded-2xl border border-default bg-white p-4 text-sm shadow-lg"
         >

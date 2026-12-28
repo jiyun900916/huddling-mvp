@@ -506,7 +506,64 @@ function underSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number)
   return out;
 }
 
-function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number, fill = true): BoardItem[] {
+/**
+ * 넓은 화면 (D365): 디자인 시스템 칸 옆에 두 줄, 나머지는 그 아래 전체 폭으로. 세로로 쌓지 않아서 한 화면에서 크게 보여요
+ * 줄마다 높이를 맞춰 양 끝이 딱 떨어져요. 가로 ÷ 세로가 WIDE에 가깝고 줄 높이가 고른 나눔을 골라요. 자료가 적으면 null (아래로 한두 줄이면 충분해요)
+ */
+const WIDE = 2.6;
+function besideSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] | null {
+  if (rest.length < 8) return null;
+  const all = rest.map((p) => ({ p, r: Math.min(3, Math.max(0.4, ratioOf(p))) }));
+  type Cell = (typeof all)[number];
+  const sum = (l: Cell[]) => l.reduce((a, b) => a + b.r, 0);
+  const gaps = (l: Cell[]) => SYS_GAP * (l.length - 1);
+  /** 순서는 그대로, 줄마다 폭의 합이 비슷하게 k줄로 */
+  const split = (l: Cell[], k: number) => {
+    const rows: Cell[][] = Array.from({ length: k }, () => []);
+    const total = sum(l);
+    let run = 0;
+    for (const c of l) {
+      rows[Math.min(k - 1, Math.floor(((run + c.r / 2) / total) * k))].push(c);
+      run += c.r;
+    }
+    return rows;
+  };
+  let best: { score: number; side: Cell[][]; sideW: number; low: Cell[][]; w: number } | null = null;
+  for (let n = 4; n <= rest.length; n++) {
+    const side = split(all.slice(0, n), 2);
+    if (side.some((l) => !l.length)) continue;
+    // 두 줄 높이 + 사이 = 칸 높이가 되는 폭
+    const sideW = (sys.h - SYS_GAP + side.reduce((a, l) => a + gaps(l) / sum(l), 0)) / side.reduce((a, l) => a + 1 / sum(l), 0);
+    const w = sys.w + SYS_GAP + sideW;
+    for (let k = n === rest.length ? 0 : 1; k <= 12; k++) {
+      if ((n === rest.length) !== (k === 0)) break;
+      const low = k ? split(all.slice(n), k) : [];
+      if (low.some((l) => !l.length)) break;
+      const hs = [...side.map((l) => (sideW - gaps(l)) / sum(l)), ...low.map((l) => (w - gaps(l)) / sum(l))];
+      const h = sys.h + low.reduce((a, l) => a + SYS_GAP + (w - gaps(l)) / sum(l), 0);
+      const score = Math.abs(Math.log(w / h / WIDE)) * 2 + Math.log(Math.max(...hs) / Math.min(...hs));
+      if (!best || score < best.score) best = { score, side, sideW, low, w };
+    }
+  }
+  if (!best) return null;
+  const out: BoardItem[] = [];
+  const put = (l: Cell[], x0: number, y: number, w: number) => {
+    const h = (w - gaps(l)) / sum(l);
+    let x = x0;
+    for (const { p, r } of l) {
+      out.push({ id: p.id, type: "pick", pickId: p.id, x: Math.round(x), y: Math.round(y), w: Math.round(x + r * h) - Math.round(x), h: Math.round(y + h) - Math.round(y), rotate: 0, z: 0 });
+      x += r * h + SYS_GAP;
+    }
+    return y + h + SYS_GAP;
+  };
+  let y = sys.y;
+  for (const l of best.side) y = put(l, sys.x + sys.w + SYS_GAP, y, best.sideW);
+  y = sys.y + sys.h + SYS_GAP;
+  for (const l of best.low) y = put(l, sys.x, y, best.w);
+  return out;
+}
+
+function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number, fill = true, wide = false): BoardItem[] {
   const ids = new Set(picks.map((p) => p.id));
   const kept = saved.filter((it) => it.type !== "pick" || ids.has(it.pickId));
   if (!fill) return kept; // 🗂 더한 보드: 보낸 것만 (자료가 저절로 놓이는 건 첫 보드뿐)
@@ -521,14 +578,17 @@ function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number
   //    줄마다 높이 같게 · 줄 양 끝 = 칸 안쪽 여백 선(D285의 48) · 그림 사이 · 줄 사이 · 칸과 첫 줄 사이 모두 24.
   //    묶기(작업물별)는 하지 않아요 — 묶는 방식은 [정리하기]에서 사용자가 골라요
   const sys = kept.find((it): it is FrameItem => it.type === "frame" && it.name === "디자인 시스템");
-  if (sys) return [...kept, ...underSystem(sys, rest, ratioOf)];
+  const only = !!sys && kept.every((it) => it.type === "link" || (it.x >= sys.x && it.y >= sys.y && it.x + it.w <= sys.x + sys.w && it.y + it.h <= sys.y + sys.h)); // 칸 밖에 놓아 둔 것이 없는 보드만 옆으로 펼쳐요 (옮겨 둔 것과 겹치지 않게)
+  if (sys) return [...kept, ...((wide && only && besideSystem(sys, rest, ratioOf)) || underSystem(sys, rest, ratioOf))];
+  const cols = wide && !kept.length ? Math.ceil(Math.sqrt(rest.length * WIDE)) : 0; // 빈 보드에 처음 놓일 때: 옆으로 넓게 (D365)
+  const room = Math.max(BOARD_W - PAD * 2, cols * (AUTO_W + GAP) - GAP);
   let x = left;
   let rowH = 0;
   const out = [...kept];
   for (const p of rest) {
     const w = AUTO_W;
     const h = Math.round(Math.min(Math.max(w / ratioOf(p), 110), 320));
-    if (x + w > left + BOARD_W - PAD * 2) {
+    if (x + w > left + room) {
       x = left;
       y += rowH + GAP;
       rowH = 0;
@@ -822,7 +882,8 @@ export default function Board({
     return () => ro.disconnect();
   }, [saved === null, toolSlot]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf, first) : []), [saved, picks, ratioOf, first]);
+  const roomy = width >= 700; // 자료를 옆으로 넓게 놓을 만한 화면 (D365)
+  const items = useMemo(() => (saved ? arrange(saved, picks, ratioOf, first, roomy) : []), [saved, picks, ratioOf, first, roomy]);
   const pickOf = useMemo(() => new Map(picks.map((p) => [p.id, p])), [picks]);
   // 🖼 이미지 채우기에 고를 사진: 이 보드의 그림 자료 (2026-12-25)
   const fillPhotos = useMemo(() => picks.filter((p) => p.thumb || p.image), [picks]);
@@ -852,7 +913,7 @@ export default function Board({
   }, [shown]);
   const clampX = (x: number) => Math.min(width / 2 - (spread.x - ROAM) * scale, Math.max(x, width / 2 - (spread.x + spread.w + ROAM) * scale));
   const clampY = (y: number) => Math.min(viewH / 2 - (spread.y - ROAM) * scale, Math.max(y, viewH / 2 - (spread.y + spread.h + ROAM) * scale));
-  // 처음 열면 놓인 것이 보이게 (D143): 옆으로는 다 들어오게, 아래로 아주 길면 글씨가 읽히는 크기에서 위부터
+  // 처음 열면 놓인 것이 보이게 (D143): PC는 위아래 · 옆이 모두 들어오게, 폰은 옆만 맞추고 위부터
   const [placed, setPlaced] = useState(false);
   useEffect(() => {
     if (placed || saved === null || !fit || !boxH) return;
@@ -860,8 +921,9 @@ export default function Board({
       const phone = width < 700;
       const pad = phone ? 12 : 48;
       const top = phone ? 80 : 72; // 위의 [레이어] · 확대 버튼 자리 (구역 이름표까지. 폰은 이름표가 버튼에 가려서 더 내려요)
-      const room = boxH - top - 84; // 아래 도구 막대 자리
-      const z = Math.max(ZOOM_MIN, Math.min(1, (width - pad * 2) / (spread.w * fit), Math.max(room / (spread.h * fit), phone ? 1 : 0.6)));
+      const room = boxH - top - (phone ? 84 : 100); // 아래 도구 막대 자리
+      const full = room / (spread.h * fit); // 위아래가 다 보이는 크기. PC는 늘 다 보이게, 폰은 읽히는 크기로 위부터 (D364 · 2026-12-29 사용자: 노트북에서도 스크롤 없이)
+      const z = Math.max(ZOOM_MIN, Math.min(1, (width - pad * 2) / (spread.w * fit), phone ? 1 : full));
       const tall = spread.h * fit * z;
       setZoom(z);
       setOff({ x: width / 2 - (spread.x + spread.w / 2) * fit * z, y: top + Math.max(0, (room - tall) / 2) - spread.y * fit * z + barMore });
@@ -6021,6 +6083,8 @@ function ItemFrame({
   const turned = (item.rotate * Math.PI) / 180;
   const low = (Math.abs(W * Math.sin(turned)) + Math.abs(H * Math.cos(turned))) / 2; // 가운데에서 맨 아래까지
   const straight = item.type === "shape" && isLine(item.kind); // 선은 양 끝만
+  // 🖱 작은 자료는 [⋮]가 안쪽을 덮어서 글 고치기 · 끌기를 가로막아요 → 고른 뒤에만 왼쪽 바깥에 (2026-12-29, 사파리 검사에서 찾음)
+  const tiny = item.type !== "text" && (W < 100 || H < 64);
   const quiet = grip ? "opacity-0" : ""; // 끄는 동안 다른 손잡이는 숨겨요
   // 📱 보드 맨 위 가까이에서는 위로 띄운 ×가 [레이어] · 확대 막대 밑에 깔려요 → 오른쪽 옆으로 (2026-12-28). 오른쪽 자리가 없으면 그대로
   const xRef = useRef<HTMLButtonElement>(null);
@@ -6121,7 +6185,7 @@ function ItemFrame({
           const r = e.currentTarget.getBoundingClientRect();
           onMenu(r.left, r.bottom + 4);
         }}
-        className={`absolute ${item.type === "text" && (!item.bg || item.w * scale < 140 || item.h * scale < 64) ? "-right-2 -top-9 pointer-coarse:right-10 pointer-coarse:-top-16" : onRemove ? "right-3 top-3" : "right-1 top-1"} flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-sm shadow ring-1 ring-subtle focus-visible:opacity-100 ${show} ${hit}`}
+        className={`absolute ${item.type === "text" && (!item.bg || item.w * scale < 140 || item.h * scale < 64) ? "-right-2 -top-9 pointer-coarse:right-10 pointer-coarse:-top-16" : onRemove ? "right-3 top-3" : "right-1 top-1"} ${tiny ? `[@media(pointer:fine)]:-left-10 [@media(pointer:fine)]:right-auto [@media(pointer:fine)]:top-0 ${active ? "" : "[@media(pointer:fine)]:hidden"}` : ""} flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-sm shadow ring-1 ring-subtle focus-visible:opacity-100 ${show} ${hit}`}
       >
         ⋮
       </button>

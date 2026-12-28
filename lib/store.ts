@@ -1791,11 +1791,6 @@ export async function markBackupPromptShown(): Promise<void> {
   await setSetting("backupPromptShown", true);
 }
 
-/** 📖 사용 방법을 처음 한 번 자동으로 띄웠나요? (D37) */
-export async function wasTutorialShown(): Promise<boolean> {
-  return (await getSetting<boolean>("tutorialShown")) === true;
-}
-
 /** 이 예시에 문서를 이미 채웠나요 (D138) */
 export async function wereSampleDocsAdded(drawerId: string): Promise<boolean> {
   return (await getSetting<boolean>(`sampleDocs:${drawerId}`)) === true;
@@ -1804,10 +1799,6 @@ export async function wereSampleDocsAdded(drawerId: string): Promise<boolean> {
 export async function markSampleDocsAdded(drawerId: string, last?: string): Promise<void> {
   await setSetting(`sampleDocs:${drawerId}`, true);
   if (last) await setSetting("lastDrawerId", last);
-}
-
-export async function markTutorialShown(): Promise<void> {
-  await setSetting("tutorialShown", true);
 }
 
 /** 따라 하기 연습 (D168): 끝낸 연습 이름들 */

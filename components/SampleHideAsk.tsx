@@ -42,10 +42,12 @@ export default function SampleHideAsk({ drawers, picks }: { drawers: Drawer[]; p
       role="dialog"
       aria-label="예시 숨기기"
       data-toast
+      data-ask="3"
+      data-hush
       data-lift className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-md flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-inverse px-4 py-3 text-sm text-white shadow-lg"
     >
       <span className="min-w-0">
-        첫 프로젝트를 만들었어요. <b className="font-semibold">예시는 이제 정리할까요?</b>
+        내 프로젝트가 있어요. <b className="font-semibold">예시는 이제 정리할까요?</b>
       </span>
       <span className="flex shrink-0 gap-1.5">
         <button type="button" onClick={() => answer(false)} className="rounded-lg px-3 py-1.5 font-medium text-white/80 hover:bg-white/10 hover:text-white">

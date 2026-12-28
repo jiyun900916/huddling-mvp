@@ -130,6 +130,7 @@ export interface DateRange {
   end: string; // 마지막 날 (그날 포함)
 }
 export interface PlanTask {
+  noSteps?: boolean; // 기본 할 일(시안 → 컨펌 → 최종본)을 안 넣어요 (D363). 예전에 만든 일정은 값이 없어서 그대로예요
   id: string;
   name: string;
   color: string;

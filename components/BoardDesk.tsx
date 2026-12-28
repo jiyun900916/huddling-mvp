@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentProps } from "r
 import Board from "./Board";
 import { boardsChanged, desks, memory, onBoardsChange } from "./boardMove";
 import { askIfDone, tellUser } from "./DoneAsk";
+import { NewsTag, newsUsed } from "./NewsPanel";
 import Icon from "./Icon";
 import { inkOn } from "./OfficeStickers";
 import { TIP } from "./look";
@@ -107,6 +108,7 @@ export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<t
     run("보드를 만들지 못했어요.", async () => {
       const key = await addBoard(drawerId, want, items, look);
       if (!key) return void tellUser("보드는 5개까지예요");
+      newsUsed("2026-12-boards");
       setTabs(await listBoards(drawerId));
       open(key);
     });
@@ -235,6 +237,7 @@ export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<t
       <button type="button" aria-label="새 보드" data-full={full || undefined} disabled={full || busy || !tabs} onClick={() => void make(nextName(list.map((t) => t.name)))} title={full ? "하나를 지우면 만들 수 있어요" : `새 보드 (${BOARD_MAX}개까지)`} className={`${STRIP_BTN} w-9 pointer-coarse:w-11`}>
         <Icon name="plus" />
       </button>
+      <span className="mb-1 ml-1 flex h-9 shrink-0 items-center pointer-coarse:mb-0 pointer-coarse:h-11"><NewsTag id="2026-12-boards" more=" · 보드 생성 5개까지" /></span>
       <button type="button" aria-label="가져오기" disabled={busy || !tabs} onClick={() => fileRef.current?.click()} title="저장해 둔 보드 파일(.repick)을 새 보드로 열어요" className={`${STRIP_BTN} ml-auto gap-1.5 px-2.5 max-sm:w-11 max-sm:px-0`}>
         <Icon name="folder" /> <span className="max-sm:hidden">가져오기</span>
       </button>

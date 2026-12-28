@@ -180,13 +180,14 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
   };
   // 방금 만든 일정만 막대가 한 번 그려져요 (사용자 2026-12-26). 열 때마다 움직이면 일하는 데 방해라 만들 때만
   const [fresh, setFresh] = useState<string | null>(null);
+  const [steps, setSteps] = useState(false); // 새 일정에 기본 할 일도 넣을까요 (D363)
   const freshOff = useRef(0);
   const drawNew = (id: string) => {
     setFresh(id);
     window.clearTimeout(freshOff.current);
     freshOff.current = window.setTimeout(() => setFresh(null), 3000);
   };
-  const addTask = (name: string, which: Which | null, range: DateRange | null) => {
+  const addTask = (name: string, which: Which | null, range: DateRange | null, steps = false) => {
     if (!sched) return;
     const t: PlanTask = {
       id: crypto.randomUUID(),
@@ -194,6 +195,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
       color: TASK_COLORS[tasks.length % TASK_COLORS.length],
       plan: which === "plan" ? range : null,
       actual: which === "actual" ? range : null,
+      ...(steps ? {} : { noSteps: true }),
     };
     save({ ...sched, tasks: [...tasks, t] });
     drawNew(t.id);
@@ -500,7 +502,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         {/* 옆 칸: 고른 일 고치기 또는 하루 체크리스트 */}
         <aside id="plan-side" className="w-full shrink-0 scroll-mt-4 rounded-2xl border border-default bg-white p-4 lg:sticky lg:top-4 lg:w-72">
           {sel ? (
-            <TaskEditor task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} picks={picks} drawerId={drawer.id} />
+            <TaskEditor canSteps={!sched.noAuto} task={sel} today={today} rows={rows.filter((r) => r.item.taskId === sel.id)} ideas={ideasOf(today, sel.id)} onTodo={patchCheck} onAdd={addCheck} onPatch={(p) => (p.plan !== undefined ? moveDates(sel.id, "plan", p.plan) : p.actual !== undefined ? moveDates(sel.id, "actual", p.actual) : patchTask(sel.id, p))} onRemove={() => removeTask(sel.id)} onClose={() => setSelTask(null)} picks={picks} drawerId={drawer.id} />
           ) : (
             <DayPanel key={selDay} day={selDay} tasks={tasks} rows={rows.filter((r) => r.day === selDay && !isNoDue(r))} ideas={ideasOf(selDay)} onAdd={(c) => addCheck(selDay, c)} onPatch={(c) => patchCheck(selDay, c)} onRemove={(c) => removeCheck(selDay, c)} onPickTask={setSelTask} picks={picks} drawerId={drawer.id} />
           )}
@@ -528,7 +530,8 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              addTask(newName, pending.which, pending.range);
+              addTask(newName, pending.which, pending.range, steps);
+              setSteps(false);
               setPending(null);
             }}
           >
@@ -545,6 +548,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               ＋ 일정 추가
             </button>
           </form>
+          {!sched.noAuto && <StepsCheck on={steps} onFlip={setSteps} />}
           {tasks.length > 0 && (
             <div className="mt-3">
               <p className="mb-1 text-xs text-tertiary">또는 있는 일의 {pending.which === "plan" ? "계획" : "실제"}으로:</p>
@@ -575,6 +579,17 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
         </div>
       )}
     </div>
+  );
+}
+
+/** ☑ 기본 할 일은 고른 일정에만 (D363). 빼도 완료 표시는 남아 있어서, 다시 넣으면 그대로 돌아와요 */
+function StepsCheck({ on, onFlip }: { on: boolean; onFlip: (on: boolean) => void }) {
+  return (
+    <label className="mt-1 flex min-h-9 cursor-pointer flex-wrap items-center gap-x-2 text-sm text-secondary pointer-coarse:min-h-11">
+      <input type="checkbox" checked={on} onChange={(e) => onFlip(e.target.checked)} className="h-4 w-4 accent-selected" />
+      기본 할 일 3개 넣기
+      <span className="text-xs text-tertiary">시안 · 컨펌 · 최종본</span>
+    </label>
   );
 }
 
@@ -952,6 +967,7 @@ function DateRow({
 }
 
 function TaskEditor({
+  canSteps,
   task,
   today,
   rows,
@@ -966,6 +982,7 @@ function TaskEditor({
 }: {
   picks: Pick[];
   drawerId: string;
+  canSteps: boolean; // [자동으로 채우기]를 꺼 두면 고를 것이 없어요
   task: PlanTask;
   today: string;
   rows: Row[]; // 이 일(카테고리)의 할 일
@@ -1037,6 +1054,7 @@ function TaskEditor({
             );
           })}
         </ul>
+        {canSteps && <StepsCheck on={!task.noSteps} onFlip={(on) => onPatch({ noSteps: !on })} />}
         <QuickAdd key={task.id} ideas={ideas} tasks={[]} taskId={task.id} onAdd={(c) => onAdd(addOn, c)} />
       </div>
       {/* 🖼 이 일의 자료 (2026-12-25 사용자 "막대에 시안 사진 더하기"): 이 일에 담은 사진 · 레퍼런스 → 시안 → 최종본 순 */}

@@ -82,7 +82,7 @@ export function autoDoneItems(s: Schedule, drawer: Drawer, today: string): [stri
   const decider = deciderAt(drawer) >= 0;
   return s.noAuto
     ? []
-    : s.tasks.flatMap((t) =>
+    : s.tasks.filter((t) => !t.noSteps).flatMap((t) =>
         STEPS.filter(([step]) => !(step === "check" && decider)).flatMap(([step, text]): [string, DayCheck][] => {
           const auto = `${t.id}:${step}`;
           if (have.has(auto) || skip.has(auto)) return [];
@@ -93,7 +93,7 @@ export function autoDoneItems(s: Schedule, drawer: Drawer, today: string): [stri
 
 /** 일마다 세 단계. 이미 담은 시안 · 최종본을 보고 진행 상황과 날짜를 정해요 */
 function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: string): Row[] {
-  return tasks.flatMap((t) => {
+  return tasks.filter((t) => !t.noSteps).flatMap((t) => {
     const mine = picks.filter((p) => p.taskId === t.id);
     const dayOf = (p: Pick) => iso(new Date(p.stampAt ?? p.createdAt));
     const drafts = mine.filter((p) => p.stage === "confirm").map(dayOf).sort();

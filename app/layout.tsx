@@ -10,7 +10,7 @@ import Remote from "@/components/Remote";
 import AppNav from "@/components/AppNav";
 import SelectingProvider from "@/components/Selecting";
 import DoneAskHost from "@/components/DoneAsk";
-import NewsCard from "@/components/NewsCard";
+import NewsPanel from "@/components/NewsPanel";
 import Record from "@/components/Record";
 import UndoHost from "@/components/Undo";
 import UploadProgress from "@/components/UploadProgress";
@@ -71,10 +71,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <Record />
           </Suspense>
-          {/* 📣 쓰던 사람에게 새 기능 소식 — 주소를 읽어서 Suspense로 감싸요 */}
-          <Suspense fallback={null}>
-            <NewsCard />
-          </Suspense>
+          {/* 📣 메뉴의 [새 소식]을 누르면 열리는 목록 (D362) */}
+          <NewsPanel />
           <UndoHost />
           <UploadProgress />
           <DoneAskHost />

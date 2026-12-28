@@ -14,7 +14,6 @@ import { CLARITY_ID, counting, onRecordChange, recordChoice, setRecordChoice } f
 import { firstToday, openToday, reach, reached, usedDays, type Step } from "@/lib/steps";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
 import { tapName, tapScreen } from "@/lib/tapNames";
-import { useNews } from "./NewsCard";
 import { MADE_KEY } from "./ResetDialog";
 import { isMine } from "./sampleDrawer";
 import { BTN_MAIN_SM, BTN_SUB_SM, BTN_TEXT_SM } from "./ui";
@@ -53,7 +52,6 @@ export default function Record() {
   const choice = useSyncExternalStore(onRecordChange, recordChoice, () => null);
 
   // 내 프로젝트가 없는 홈인지. 확인하기 전에는 아니라고 봐요
-  const news = useNews(); // 📣 새 기능 소식이 떠 있으면 닫은 뒤에 물어요
   const [noMine, setNoMine] = useState(false);
   useEffect(() => {
     if (!CLARITY_ID) return;
@@ -151,7 +149,7 @@ export default function Record() {
   return (
     <>
       <Analytics beforeSend={hideId} />
-      {open && choice === null && !news && <RecordAsk />}
+      {open && choice === null && <RecordAsk />}
     </>
   );
 }
@@ -161,6 +159,8 @@ export function RecordAsk() {
   return (
     <section
       aria-label="화면 기록 허용"
+      data-ask="2"
+      data-hush
       className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-default bg-surface p-4 shadow-lg lg:bottom-6"
     >
       <p className="text-ui text-primary break-keep">
