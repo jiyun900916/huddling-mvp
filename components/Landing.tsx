@@ -83,6 +83,9 @@ const BEFORE: [string, string][] = [
 ];
 
 
+/** 앞 칸과 바탕색이 같은 칸: 색 바탕 안쪽 여백만큼 더 띄워서, 앞 내용 → 제목이 어디서나 같아요 (폰 128 · 넓은 화면 192, D353) */
+const SAME_BG = "mt-16 sm:mt-24";
+
 /** 대문 아래쪽 (체험형). 순서는 사용자가 정했어요 (2026-12-27): 전과 후 → 01 찾기 · 필터 → 02 줄 보기 · 묶음 보기 → 03 자동 정리 → 04 시안 기록 → 05 보드 꾸미기 → 06 디자인 시스템 → 07 분위기 바꾸기 → 08 일정 → 예시 프로젝트 → 시작
  *  사용자: "직접 체험되는 부분이 좋았어" · "우리 특장점을 보여 줄 수 있는 한 최대한". 체험은 LandingDemos.tsx */
 export function LandingMore({ samples }: { samples?: ReactNode }) {
@@ -137,15 +140,15 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
         <a href="/?tour=board-tidy&from=landing" className={TRY}>내 보드에서 해 보기 ›</a>
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
         <div className="flex flex-col gap-4">
           <DemoHead n="04" tag="시안 기록" title={<>무엇이 언제 왜<br />바뀌었는지 남아요</>} text="레퍼런스에서 최종본까지, 시안마다 메모와 바뀐 점이 붙어요." />
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
-          <a href="/?tour=stage-kind&from=landing" className={TRY}>따라 해 보기 ›</a>
+          <a href="/?tour=stage-kind&from=landing" className={`${TRY} self-center lg:self-start`}>따라 해 보기 ›</a>
         </div>
         <StageDemo />
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+      <section className={`grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14 ${SAME_BG}`}>
         <div className="order-2 lg:order-1">
           <EditDemo />
         </div>
@@ -153,11 +156,11 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <DemoHead n="05" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead n="06" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
         <SystemDemo />
       </section>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
         <div className="order-2 lg:order-1">
           <MoodDemo />
         </div>
@@ -165,14 +168,14 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <DemoHead n="07" tag="분위기 바꾸기" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
         </div>
       </section>
-      <section className="flex flex-col gap-8">
-        <DemoHead n="08" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
+      <section className={`flex flex-col gap-10 ${SAME_BG}`}>
+        <DemoHead center n="08" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
         <ScheduleDemo />
       </section>
       {/* 🎁 예시 프로젝트: 쓰는 방법을 모두 본 뒤에 둘러보게 · 일정이 예시보다 앞 (2026-12-27 사용자) */}
-      {samples && <div className="flex w-full flex-col items-center text-center">{samples}</div>}
+      {samples && <div className={`flex w-full flex-col items-center text-center ${SAME_BG}`}>{samples}</div>}
       {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
-      <section data-start className="flex scroll-mt-6 flex-col items-center gap-4 text-center">
+      <section data-start className={`flex scroll-mt-6 flex-col items-center gap-4 text-center ${SAME_BG}`}>
         <h2 className="text-[24px] font-bold tracking-tight text-primary sm:text-[30px]">내 프로젝트 담기 시작</h2>
         <p className="text-body text-secondary">아직 담은 내 자료가 없어요. 프로젝트를 만들면 여기 모여요.</p>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- ?new=1 → 새 프로젝트 창 (AppNav) */}

@@ -55,6 +55,20 @@
   --color-state-wrap-bg: #DDF7FF;
   --color-state-review: #C41C7C;
   --color-state-review-bg: #FFE9F5;
+  --color-avatar-sky: var(--color-blue-100);
+  --color-avatar-sky-ink: var(--color-blue-700);
+  --color-avatar-violet: var(--color-state-part-bg);
+  --color-avatar-violet-ink: var(--color-brand-700);
+  --color-avatar-peach: var(--color-state-fix-bg);
+  --color-avatar-peach-ink: var(--color-state-fix);
+  --color-avatar-lemon: var(--color-yellow-100);
+  --color-avatar-lemon-ink: var(--color-state-hold);
+  --color-avatar-mint: var(--color-state-done-bg);
+  --color-avatar-mint-ink: var(--color-state-done);
+  --color-avatar-pink: var(--color-state-review-bg);
+  --color-avatar-pink-ink: var(--color-state-review);
+  --color-avatar-gray: var(--color-gray-100);
+  --color-avatar-gray-ink: var(--color-gray-700);
   --text-color-primary: var(--color-gray-900);
   --text-color-secondary: var(--color-gray-700);
   --text-color-tertiary: var(--color-gray-600);
@@ -67,6 +81,7 @@
   --text-color-selected: var(--color-blue-700);
   --text-color-brand: var(--color-blue-800);
   --text-color-on-action: #FFFFFF;
+  --text-color-on-kakao: #191919;
   --text-color-error: var(--color-state-urgent);
   --text-color-warning: var(--color-state-hold);
   --text-color-success: var(--color-state-done);
@@ -84,6 +99,8 @@
   --background-color-action: var(--color-navy-900);
   --background-color-action-hover: var(--color-navy-700);
   --background-color-action-press: var(--color-navy-950);
+  --background-color-kakao: #FEE500;
+  --background-color-kakao-hover: #F5DC00;
   --background-color-inverse: var(--color-gray-900);
   --background-color-info: var(--color-blue-50);
   --background-color-off-period: var(--color-gray-100);

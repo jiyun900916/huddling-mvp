@@ -3,6 +3,7 @@
 // 🎞️ 도움말 창 (decisions D37): 📖 사용 방법 · ❓ 자주 묻는 질문 · 💬 1:1 문의
 // 폰은 아래에서 올라오는 카드, PC는 가운데 창. 위쪽 탭으로 서로 옮겨 다녀요.
 
+import { CONTACT_FORM_URL } from "@/lib/links";
 import { useDocked } from "./SidePanel";
 import { CLARITY_ID } from "@/lib/record";
 import { RecordSetting } from "./Record";
@@ -32,8 +33,7 @@ import { IntroAgainLink, IntroSwitch } from "./FilmIntro";
 
 export type HelpTab = "guide" | "faq" | "contact" | "usage"; // usage = 🎁 저작권 및 이용 안내 (D174)
 
-/** 💬 의견 보내기 Tally 폼 주소 (D238) — 바꾸면 여기만. 비어 있으면 "준비 중" */
-export const CONTACT_FORM_URL = "https://tally.so/r/ArJRLk";
+export { CONTACT_FORM_URL };
 /** 💬 1:1 문의를 리픽 안에서 바로 보내는 곳 (D189). 받는 곳(로그인 · 서버)이 생기면 여기만 채워요. 비어 있으면 J1 '준비하고 있어요' */
 const CONTACT_SEND_URL = "";
 const ASK_KINDS = [

@@ -1,0 +1,92 @@
+"use client";
+
+// 🎞️ 가입 · 로그인 화면 왼쪽 (PC에서만): 리픽 주요 기능 넷이 차례로 넘어가요 (D352)
+// 영상 파일 대신 실제 예시 사진으로 그려서 가벼워요. 찾기 예시는 대문(LandingFind)과 같이 실제로 찾아지는 것만
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { SEG, SEG_ITEM, SEG_OFF, SEG_ON } from "./ui";
+
+const HOLD = 4800; // 한 장면을 보여 주는 시간
+const Img = ({ f, className = "" }: { f: string; className?: string }) => (
+  // eslint-disable-next-line @next/next/no-img-element -- 예시 사진. 폰에서는 숨겨져 있어서 lazy면 받지 않아요
+  <img src={`/samples/moru/${f}.webp`} alt="" loading="lazy" draggable={false} className={`object-cover ${className}`} />
+);
+/** 순서대로 나타나는 조각: 장면이 켜질 때 ms만큼 기다렸다 나와요 */
+const late = (ms: number) => ({ "--i": ms / 90 }) as CSSProperties;
+const IN = "soft-in";
+
+const SCENES: { name: string; text: string; view: ReactNode }[] = [
+  {
+    name: "담기", text: "사진과 문서를 프로젝트별로 모아요",
+    view: (
+      <div className="grid size-full grid-cols-3 grid-rows-2 gap-3 p-6">
+        {["01", "03", "06", "04", "20"].map((f, i) => <span key={f} className={`min-h-0 overflow-hidden rounded-xl ${IN}`} style={late(i * 220)}><Img f={f} className="size-full" /></span>)}
+        <span className={`grid min-h-0 content-center justify-items-center gap-1 rounded-xl bg-muted text-center ${IN}`} style={late(1100)}><b className="text-title">PDF</b><span className="text-caption text-secondary">수정본검수표</span></span>
+      </div>
+    ),
+  },
+  {
+    name: "찾기", text: "첫소리만 쳐도, 오타가 나도 찾아요",
+    view: (
+      <div className="flex size-full flex-col justify-center gap-4 p-6">
+        <div className={`flex h-14 shrink-0 items-center justify-between gap-3 rounded-xl border-2 border-selected bg-surface px-4 text-body-lg font-semibold ${IN}`}>ㅇㄹㅈ<span className={`text-ui font-normal text-secondary ${IN}`} style={late(700)}>오렌지로 찾았어요</span></div>
+        {[["05", "크라프트 + 딥그린 + 오렌지 조합"], ["10", "로고 확정"]].map(([f, t], i) => (
+          <div key={f} className={`flex items-center gap-4 rounded-xl bg-muted p-3 ${IN}`} style={late(1100 + i * 260)}><Img f={f} className="size-16 shrink-0 rounded-lg" /><span className="text-body font-semibold">{t}</span></div>
+        ))}
+      </div>
+    ),
+  },
+  {
+    name: "보드", text: "골라 붙이고 메모해서 한 장으로 보여 줘요",
+    view: (
+      <div className="relative size-full bg-[radial-gradient(var(--color-gray-300)_1px,transparent_1px)] bg-size-[20px_20px]">
+        <span className={`absolute top-[10%] left-[7%] h-[58%] w-[44%] ${IN}`}><Img f="06" className="size-full -rotate-2 rounded-lg shadow-md" /></span>
+        <span className={`absolute top-[16%] right-[8%] h-[42%] w-[34%] ${IN}`} style={late(300)}><Img f="03" className="size-full rotate-3 rounded-lg shadow-md" /></span>
+        <span className={`absolute right-[14%] bottom-[8%] h-[26%] w-[38%] ${IN}`} style={late(600)}><Img f="10" className="size-full rounded-lg shadow-md" /></span>
+        <span className={`absolute bottom-[9%] left-[10%] rounded-md bg-yellow-100 px-4 py-3 text-body font-semibold shadow-sm ${IN}`} style={late(1000)}>이 초록으로 갈까요?</span>
+      </div>
+    ),
+  },
+  {
+    name: "분위기", text: "사진 속 색만 바꿔 미리 봐요",
+    view: (
+      <div className="relative size-full">
+        <Img f="06" className="absolute inset-0 size-full" />
+        {["chestnut", "cream", "sunset"].map((m, i) => <span key={m} className={`absolute inset-0 ${IN}`} style={late(900 + i * 1150)}><Img f={`mood/06-${m}`} className="size-full" /></span>)}
+      </div>
+    ),
+  },
+];
+
+export default function LoginShow() {
+  const [at, setAt] = useState(0);
+  const [run, setRun] = useState(false);
+  const [typing, setTyping] = useState(false); // 적는 동안에는 옆에서 움직이지 않게
+  useEffect(() => {
+    const t = setTimeout(() => setRun(!matchMedia("(prefers-reduced-motion: reduce)").matches), 0);
+    const look = () => setTyping(!!document.activeElement?.matches("main input:not([type=checkbox])"));
+    const later = () => setTimeout(look, 0);
+    document.addEventListener("focusin", look);
+    document.addEventListener("focusout", later);
+    return () => { clearTimeout(t); document.removeEventListener("focusin", look); document.removeEventListener("focusout", later); };
+  }, []);
+  useEffect(() => {
+    if (!run || typing) return;
+    const t = setTimeout(() => setAt((n) => (n + 1) % SCENES.length), HOLD);
+    return () => clearTimeout(t);
+  }, [run, typing, at]);
+
+  return (
+    <section aria-label="리픽 주요 기능" data-show={at} className="flex min-h-0 flex-1 flex-col">
+      <div key={at} aria-hidden="true" className="h-[min(44vh,440px)] min-h-[260px] overflow-hidden rounded-2xl bg-surface shadow-md">{SCENES[at].view}</div>
+      <p className="mt-5 text-center text-body-lg font-semibold break-keep">{SCENES[at].text}</p>
+      <div className="mt-4 flex items-center gap-2">
+        <div className={`${SEG} flex-1`}>
+          {SCENES.map((s, i) => <button key={s.name} type="button" aria-pressed={at === i} onClick={() => { setAt(i); setRun(false); }} className={`${SEG_ITEM} h-9! flex-1 text-ui! pointer-coarse:h-11! ${at === i ? SEG_ON : SEG_OFF}`}>{s.name}</button>)}
+        </div>
+        <button type="button" aria-label={run ? "넘김 멈추기" : "넘김 다시 하기"} title={run ? "멈추기" : "다시 하기"} onClick={() => setRun(!run)} className="grid size-9 shrink-0 place-items-center rounded-lg text-secondary hover:bg-hover pointer-coarse:size-11">
+          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">{run ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5l11 7-11 7z" />}</svg>
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -121,7 +121,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
   // 첫 방문: 회색 띠에 펼쳐서 · 프로젝트가 있으면: 한 줄로 접어 두고 [펼치기] (피그마 시안 B 참고)
   if (band)
     return (
-      <section id="samples" aria-label="예시 프로젝트" className="-mx-4 -mb-10 mt-6 flex w-[calc(100%+2rem)] scroll-mt-4 justify-center bg-page px-4 pb-16 pt-12 sm:-mb-16 sm:pt-14">
+      <section id="samples" aria-label="예시 프로젝트" className="-mx-5 -mb-10 mt-6 flex w-[calc(100%+2.5rem)] scroll-mt-4 justify-center bg-page px-5 pb-16 pt-12 sm:-mb-16 sm:pt-14">
         {body}
       </section>
     );

@@ -5,7 +5,7 @@
 import { cleanWords } from "./projectWords";
 import { fillRoles } from "./fonts";
 import { BOARD_MAX, FIRST_NAME, boardKey, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
-import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
+import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, Profile, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, findSame, mergeBackup, readBackup, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
@@ -176,6 +176,16 @@ export async function getMyWords(): Promise<string[][]> {
 }
 export async function saveMyWords(groups: string[][]) {
   await setSetting("myWords", groups.filter((g) => g.length > 1));
+}
+
+/** 🙂 내 프로필: 이름 · 그림 (D351). 서버를 연결하면 계정으로 옮겨요 */
+export async function getProfile(): Promise<Profile> {
+  return (await getSetting<Profile>("profile")) ?? {};
+}
+export async function saveProfile(part: Profile): Promise<Profile> {
+  const next = { ...(await getProfile()), ...part };
+  await setSetting("profile", next);
+  return next;
 }
 
 async function setSetting(key: string, value: unknown) {

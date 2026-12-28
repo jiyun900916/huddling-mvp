@@ -38,7 +38,7 @@ export default function GuestBar() {
   useEffect(() => {
     let alive = true;
     const check = () => {
-      if (asked.current) return;
+      if (asked.current || ["/login", "/profile"].includes(window.location.pathname)) return; // 가입 칸을 가리지 않게 (D350)
       Promise.all([countOwnPicks(), wasBackupPromptShown(), backupLaterAt(), backupSummary()])
         .then(([n, shown, later, sum]) => {
           if (!alive || asked.current || n < PROMPT_AT) return;

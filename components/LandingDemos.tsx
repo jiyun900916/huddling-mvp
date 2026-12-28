@@ -14,10 +14,11 @@ import { FX_ICON, FxToggle } from "./EffectsPanel";
 
 const IMG = (f: string) => `/samples/moru/${f}.webp`;
 
-/** 체험 칸 제목: 남색 짧은 줄 + 번호 · 이름, 큰 제목, 한 줄 설명 */
+/** 체험 칸 제목: 짧은 줄 + 번호 · 이름, 큰 제목, 한 줄 설명.
+ *  그림과 위아래로 쌓이면 가운데, 넓은 화면(lg)에서 나란히 놓이면 왼쪽. center = 넓어도 쌓이는 칸이라 늘 가운데 */
 export function DemoHead({ n, tag, title, text, center }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean }) {
   return (
-    <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : ""}`}>
+    <div className={`flex flex-col gap-3 items-center text-center ${center ? "" : "lg:items-start lg:text-left"}`}>
       <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
         <span aria-hidden className="h-1 w-6 rounded-full bg-yellow-500" />{/* 로고 노랑 (2026-12-27 시안 · D332의 연보라에서 되돌림, 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
         {n} · {tag}

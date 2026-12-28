@@ -716,7 +716,7 @@ export default function DrawerShelves({
         {chipDrawers.length >= 2 && !preview && ( // 덜어내기 (V4): 미리보기일 땐 위 둘러보기 카드가 같은 일을 해요
           <nav
             aria-label="프로젝트 바로가기"
-            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {chipDrawers.map((d) => (
               <button

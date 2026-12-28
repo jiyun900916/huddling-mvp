@@ -208,7 +208,7 @@ export default function Remote() {
     let alive = true;
     wasTutorialShown()
       .then((shown) => {
-        if (!alive || shown || window.location.pathname === "/design") return; // 가이드 페이지(D332)는 가리지 않아요 · 본 걸로 치지도 않아요
+        if (!alive || shown || ["/design", "/login", "/profile"].includes(window.location.pathname)) return; // 가이드 페이지(D332)는 가리지 않아요 · 본 걸로 치지도 않아요
         if (linked.current) return markTutorialShown();
         setHelp("usage"); // 첫 방문: 안내 슬라이드 6장은 이용 안내 탭에 있어요 (참고 M4)
         return markTutorialShown();

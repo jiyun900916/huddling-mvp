@@ -16,6 +16,11 @@
 html {
   scrollbar-gutter: stable;
 }
+/* 좁은 창(768 미만)은 폰처럼 스크롤바를 숨겨요: 자리(15)가 여백만큼 커서 오른쪽만 넓어 보였어요 (D353). 휠 · 터치 · 키보드로는 그대로 내려가요 */
+@media (max-width: 767.98px) {
+  html { scrollbar-gutter: auto; scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+}
 
 body {
   background: var(--background-color-page);
@@ -36,9 +41,9 @@ body {
 .full-bleed-info { border-image: linear-gradient(var(--background-color-info), var(--background-color-info)) fill 0 / 0 / 0 100vw; }
 
 /* 화면 양옆 여백 (ui.ts PAGE_PAD): 스크롤바까지 넣어서 양쪽이 똑같이 보여요 (2026-12-27 사용자). --scrollbar는 AppNav가 재요 */
-.page-pad { --pad: 16px; padding-left: var(--pad); padding-right: max(8px, calc(var(--pad) - var(--scrollbar, 0px))); }
-@media (min-width: 640px) { .page-pad { --pad: 20px; } }
-@media (min-width: 768px) { .page-pad { --pad: 30px; } }
+/* 768px 미만은 스크롤바를 숨겨서 뺄 것이 없어요 → 양쪽 같은 값 (D353) */
+.page-pad { --pad: 20px; padding-inline: var(--pad); } /* 폰 16 → 20 (2026-12-28 사용자: 둥근 모서리 · 접힌 폰). 끝까지 미는 줄은 -mx-5 px-5로 짝을 맞춰요 */
+@media (min-width: 768px) { .page-pad { --pad: 30px; padding-right: calc(var(--pad) - var(--scrollbar, 0px)); } }
 @media (min-width: 1024px) { .page-pad { --pad: 40px; } }
 @media (min-width: 1280px) { .page-pad { --pad: 50px; } }
 

@@ -118,6 +118,25 @@
 | `--color-state-review` | `#C41C7C` | [파생] 검토 중 |
 | `--color-state-review-bg` | `#FFE9F5` |  |
 
+### 프로필 그림 바탕
+
+| 토큰 | 값 | 쓰임 |
+| --- | --- | --- |
+| `--color-avatar-sky` | `color-blue-100` #DFEEFF | 프로필 그림 바탕: 하늘 |
+| `--color-avatar-sky-ink` | `color-blue-700` #245DB5 | 그 위 아이콘 |
+| `--color-avatar-violet` | `color-state-part-bg` #F4EBFF | 프로필 그림 바탕: 보라 |
+| `--color-avatar-violet-ink` | `color-brand-700` #6841B7 | 그 위 아이콘 |
+| `--color-avatar-peach` | `color-state-fix-bg` #FFEDE1 | 프로필 그림 바탕: 살구 |
+| `--color-avatar-peach-ink` | `color-state-fix` #BE3F0A | 그 위 아이콘 |
+| `--color-avatar-lemon` | `color-yellow-100` #FFF4C7 | 프로필 그림 바탕: 노랑 |
+| `--color-avatar-lemon-ink` | `color-state-hold` #9A5B00 | 그 위 아이콘 |
+| `--color-avatar-mint` | `color-state-done-bg` #DCFFF1 | 프로필 그림 바탕: 민트 |
+| `--color-avatar-mint-ink` | `color-state-done` #007A55 | 그 위 아이콘 |
+| `--color-avatar-pink` | `color-state-review-bg` #FFE9F5 | 프로필 그림 바탕: 분홍 |
+| `--color-avatar-pink-ink` | `color-state-review` #C41C7C | 그 위 아이콘 |
+| `--color-avatar-gray` | `color-gray-100` #F0F3F7 | 프로필 그림 바탕: 회색 |
+| `--color-avatar-gray-ink` | `color-gray-700` #4B5563 | 그 위 아이콘 |
+
 ### 의미 색 · 글자
 
 | 토큰 | 값 | 쓰임 |
@@ -134,6 +153,7 @@
 | `--text-color-selected` | `color-blue-700` #245DB5 | 고른 것 |
 | `--text-color-brand` | `color-blue-800` #1E3A9E | 소개 화면 이름표처럼 짧은 강조 문구. 링크에는 쓰지 않아요 |
 | `--text-color-on-action` | `#FFFFFF` | 핵심 버튼 위 글자 |
+| `--text-color-on-kakao` | `#191919` | 카카오 버튼 위 글자 |
 | `--text-color-error` | `color-state-urgent` #CC1148 | 오류, 삭제 |
 | `--text-color-warning` | `color-state-hold` #9A5B00 | 주의, 켜진 표시 |
 | `--text-color-success` | `color-state-done` #007A55 | 잘 됨 |
@@ -156,6 +176,8 @@
 | `--background-color-action` | `color-navy-900` #19212D | 핵심 버튼 |
 | `--background-color-action-hover` | `color-navy-700` #303A4D | 핵심 버튼 올림 |
 | `--background-color-action-press` | `color-navy-950` #121925 | 핵심 버튼 누름 |
+| `--background-color-kakao` | `#FEE500` | 카카오 로그인 버튼 전용 (카카오가 정한 색). 다른 곳에는 쓰지 않아요 |
+| `--background-color-kakao-hover` | `#F5DC00` | [파생] 카카오 버튼 올림 |
 | `--background-color-inverse` | `color-gray-900` #20242C | 결과 알림, 말풍선 |
 | `--background-color-info` | `color-blue-50` #F2F8FF | 정보 안내, 소개 구역 바탕 |
 | `--background-color-off-period` | `color-gray-100` #F0F3F7 | 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 |
@@ -345,7 +367,7 @@
 | 노트북 | 1024~1439 | 12 | 약 34~48 |
 | 데스크톱 | 1440 이상 | 12 | 48 |
 
-양옆 여백은 폰 16 · 큰 폰 20 · 태블릿 30 · 노트북 40 · 1280px부터 50px이에요 (`PAGE_PAD`). 보드는 최대 너비 없이 화면을 다 써요.
+양옆 여백은 폰 20 · 태블릿 30 · 노트북 40 · 1280px부터 50px이에요 (`PAGE_PAD`). 보드는 최대 너비 없이 화면을 다 써요.
 
 ## 7. 규격과 다르게 한 것
 

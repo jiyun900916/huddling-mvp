@@ -18,7 +18,7 @@ const H2 = "text-h3 tracking-tight text-primary";
 const MORE = "inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline";
 /** 폰: 옆으로 넘기는 한 줄 (오른쪽 끝을 흐리게 → 옆에 더 있는 게 보여요) · sm 이상: 칸 나누기 */
 const CARDS =
-  "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[mask-image:linear-gradient(90deg,#000_85%,transparent)] max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
+  "max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-5 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-1 max-sm:[mask-image:linear-gradient(90deg,#000_85%,transparent)] max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
 const CARD = "group flex flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 max-sm:w-[42%] max-sm:shrink-0 max-sm:snap-start";
 const PHOTO = "relative aspect-[4/3] overflow-hidden rounded-xl bg-muted lg:aspect-[16/10]";
 

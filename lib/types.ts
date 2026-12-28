@@ -645,3 +645,8 @@ export interface MoreBoard {
   noDots?: boolean;
   paper?: string;
 }
+
+/** 🙂 내 프로필 (D351). 사진은 320px로 줄인 글자(data:)라 백업 파일에도 그대로 들어가요 */
+export type ProfileTone = "sky" | "violet" | "peach" | "lemon" | "mint" | "pink" | "gray";
+export type ProfilePicture = { kind: "face" | "icon"; id: string; tone: ProfileTone } | { kind: "photo"; src: string };
+export interface Profile { name?: string; pic?: ProfilePicture }
