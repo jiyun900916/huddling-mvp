@@ -8,6 +8,7 @@
 import { softBar } from "@/lib/softColor";
 import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
+import { LOGIN_OPEN } from "@/lib/login";
 import { cropStyle } from "@/lib/crop";
 import type { PickCrop } from "@/lib/types";
 import { BTN_TEXT } from "./ui";
@@ -17,12 +18,18 @@ const IMG = (f: string) => `/samples/moru/${f}.webp`;
 
 /** 체험 칸 제목: 짧은 줄 + 번호 · 이름, 큰 제목, 한 줄 설명.
  *  그림과 위아래로 쌓이면 가운데, 넓은 화면(lg)에서 나란히 놓이면 왼쪽. center = 넓어도 쌓이는 칸이라 늘 가운데 */
-export function DemoHead({ n, tag, title, text, center }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean }) {
+export function DemoHead({ n, tag, title, text, center, member }: { n: string; tag: string; title: React.ReactNode; text: string; center?: boolean; member?: string }) {
   return (
     <div className={`flex flex-col gap-3 items-center text-center ${center ? "" : "lg:items-start lg:text-left"}`}>
-      <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
+      <p className="flex flex-wrap items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand">
         <span aria-hidden className="h-1 w-6 rounded-full bg-yellow-500" />{/* 로고 노랑 (2026-12-27 시안 · D332의 연보라에서 되돌림, 사용자 2026-12-25 "검정색 - 말고 로고 색") */}
         {n} · {tag}
+        {/* 로그인하면 열리는 기능 (D387). 로그인을 닫아 둔 사이트에는 없는 기능이라 안 보여요 */}
+        {member && LOGIN_OPEN && (
+          <span data-member className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium tracking-normal text-secondary">
+            <Icon name="lock" /> {member}
+          </span>
+        )}
       </p>
       {/* 깔끔하게 (2026-12-25 사용자 참고 대문): 큰 제목 · 좁은 자간 · 본문은 회청색 · 줄 간격 넉넉히 */}
       <h2 className="break-keep text-[28px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[40px]">{title}</h2>

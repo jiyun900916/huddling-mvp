@@ -160,7 +160,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <EditDemo />
         </div>
         <div className="order-1 flex flex-col gap-4 lg:order-2">
-          <DemoHead n="05" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
+          <DemoHead n="05" tag="보드 꾸미기" member="일부 로그인 후 사용" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
         {/* 배경 지우기 (D370, 2026-12-29 사용자: "5번 밑에 배경 지우기도"). 위 칸과 엇갈리게 글이 왼쪽 */}
         <div className="order-3 grid gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
@@ -174,7 +174,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         </div>
       </section>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
-        <DemoHead n="06" tag="디자인 시스템" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
+        <DemoHead n="06" tag="디자인 시스템" member="로그인 후 사용" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
         <SystemDemo />
       </section>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
@@ -182,7 +182,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <MoodDemo />
         </div>
         <div className="order-1 lg:order-2">
-          <DemoHead n="07" tag="분위기 바꾸기" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
+          <DemoHead n="07" tag="분위기 바꾸기" member="로그인 후 사용" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
         </div>
       </section>
       <section className={`flex flex-col gap-10 ${SAME_BG}`}>
