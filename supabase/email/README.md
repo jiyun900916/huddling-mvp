@@ -6,15 +6,15 @@
 
 | Supabase 이름 | 제목 | 본문 파일 |
 |---|---|---|
-| Reset password | 리픽 비밀번호 재설정 안내 | `reset-password.html` |
-| Confirm sign up | 리픽 이메일 확인 안내 | `confirm-signup.html` |
-| Change email address | 리픽 이메일 변경 안내 | `change-email.html` (리픽에 이메일 바꾸기 기능은 아직 없어요) |
-| Password changed (보안 알림, 따로 켜야 해요) | 리픽 비밀번호 변경 완료 안내 | `password-changed.html` |
+| Reset password | [리픽] 비밀번호 재설정 안내 | `reset-password.html` |
+| Confirm sign up | [리픽] 이메일 확인 안내 | `confirm-signup.html` |
+| Change email address | [리픽] 이메일 변경 안내 | `change-email.html` (리픽에 이메일 바꾸기 기능은 아직 없어요) |
+| Password changed (보안 알림, 따로 켜야 해요) | [리픽] 비밀번호 변경 완료 안내 | `password-changed.html` |
 
 ## 먼저 필요한 설정
 
 1. **Custom SMTP** — 메일 보내는 계정 연결. 2026-06-03 뒤에 만든 무료 프로젝트는 이것이 없으면 양식을 고칠 수 없어요.
-2. **Sender name** — `리픽`. SMTP 설정에 있어요.
+2. **Sender name** — `리픽(Repick)`. SMTP 설정에 있어요.
 3. **Sender email** — 리픽 전용 주소. 자체 도메인이 있으면 가장 좋아요.
 4. **Redirect URLs** — Authentication → URL Configuration에 로그인 주소 `/api/auth/callback`을 등록.
 5. **링크 추적 끄기** — 메일 서비스가 링크를 바꾸면 버튼이 동작하지 않아요.
