@@ -46,7 +46,7 @@ const COVERS: Way[] = [
   { name: <>{LAST}1장</>, when: "새 자료를 자주 담을 때", how: "가장 최근 사진이 저절로 표지가 돼요." },
   { name: <>{LAST}4장<span className="max-sm:hidden"> 모음</span></>, when: "여러 분위기를 한눈에 볼 때", how: "담은 사진 수에 맞춰 칸이 나뉘어요." },
   { name: "사진 고르기", when: "대표 사진을 정해 둘 때", how: "프로젝트에 담은 사진 중에서 골라요." },
-  { name: "새로 만들기", when: "표지를 따로 꾸미고 싶을 때", how: "썸네일 이미지를 새로 만들어 넣어요. 자료에는 안 들어가요." },
+  { name: "새로 만들기", when: "표지를 따로 꾸미고 싶을 때", how: "새 썸네일을 넣어요. 자료에는 안 들어가요." },
 ];
 /** 모음 표지: 담은 사진 수에 따라 나뉘는 모양 */
 const COUNTS = [2, 3, 4];
@@ -665,7 +665,7 @@ export function CardsDemo() {
           {/* 고른 표지에 따라 더 고르는 것 — 자리는 늘 남겨 둬서 카드가 움직이지 않아요 */}
           <div className="flex min-h-32 flex-wrap content-start items-center justify-between gap-x-4 gap-y-1 sm:min-h-12">
             {cover === CHOOSE && (
-              <div role="group" aria-label="프로젝트에 담은 사진" className="flex flex-wrap items-center gap-1.5">
+              <div role="group" aria-label="프로젝트에 담은 사진" className="flex flex-wrap items-center gap-1.5 max-sm:gap-1 max-[339px]:[&>button:nth-last-child(2)]:hidden max-[389px]:[&>button:last-child]:hidden">
                 <span aria-hidden className="mr-1 text-sm text-secondary max-sm:w-full">프로젝트에 담은 사진</span>
                 {CARDS[0].photos.slice(0, 6).map((f, i) => (
                   <button key={f} type="button" aria-label={`사진 ${i + 1}`} aria-pressed={chosen === f} onClick={() => { setChosen(f); setY(50); }} className={`size-11 overflow-hidden rounded-lg border-2 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ${chosen === f ? "border-selected" : "border-transparent hover:border-hover"}`}>
