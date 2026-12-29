@@ -8,6 +8,7 @@
  */
 import { useState, type ReactNode } from "react";
 import Icon from "./Icon";
+import LandingPeek from "./LandingPeek";
 import { useAutoPlay } from "./LandingDemos";
 import { Cans, LAYER, Radios, type Can } from "./LandingFilm";
 import { StateIcon, stateName, stateTextColor } from "./WorkState";
@@ -203,7 +204,7 @@ export function FilterDemo() {
             <ul key={`${scope}-${area}-${found}-${strict}`} className="grid grid-cols-3 content-start gap-3 sm:grid-cols-5 sm:gap-4">
               {hits.map((h, i) => (
                 <li key={h.area + h.text} style={{ "--i": i } as React.CSSProperties} className="soft-in min-w-0 text-xs text-secondary sm:text-sm">
-                  {h.f ? <Thumb k={h.key} f={h.f} className="aspect-[4/3] w-full rounded-lg" /> : <span className="grid aspect-[4/3] w-full place-items-center rounded-lg bg-page text-2xl"><Icon name={h.area === "board" ? "board" : h.area === "plan" ? "cal" : "doc"} /></span>}
+                  {h.f ? <Thumb k={h.key} f={h.f} className="aspect-[4/3] w-full rounded-lg" /> : <LandingPeek of={h.area === "board" ? { board: h.text } : h.area === "plan" ? { todo: h.text } : { pdf: "" }} lit="로고" className="aspect-[4/3] w-full rounded-lg" />}
                   <span className="mt-1.5 block truncate">{h.text}</span>
                 </li>
               ))}

@@ -6,32 +6,33 @@
  */
 import { useEffect, useState } from "react";
 import PencilMark from "./PencilMark";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
+import LandingPeek, { type Peek } from "./LandingPeek";
 import { useAutoPlay } from "./LandingDemos";
 import { FilterDemo } from "./LandingFilter";
 import Lit from "./Lit";
 import { chip } from "./ui";
 
-type Found = { f?: string; icon?: IconName; text: string };
+type Found = { f?: string; peek?: Peek; text: string };
 type Way = { name: string; typed: string; as?: string; lit: string; text: string; found: Found[] };
 export const WAYS: Way[] = [
-  { name: "초성", typed: "ㅇㄹㅈ", as: "오렌지", lit: "오렌지", text: "첫소리만 쳐도 돼요.", found: [{ f: "05", text: "크라프트 + 딥그린 + 오렌지 조합" }, { f: "10", text: "로고 확정 — 딥그린 바탕 · 크림 글자 · 오렌지 해" }, { icon: "cal", text: "오렌지 해 폭 120으로 줄인 수정본 공유" }] },
-  { name: "오타", typed: "롷고", as: "로고", lit: "로고", text: "비슷한 말로 고쳐 찾고, 맞는지 물어봐요.", found: [{ f: "08", text: "B안 해 + 세리프 로고. 운영팀 픽" }, { f: "04", text: "컵에도 같은 영문 로고 쓰기로" }, { icon: "board", text: "딥그린 · 로고 · 컵" }] },
-  { name: "한/영 실수", typed: "vhtmxj", as: "포스터", lit: "포스터", text: "한/영 키를 안 바꾸고 쳐도 알아들어요.", found: [{ f: "18", text: "재오픈 포스터 — 2027.01.04 09:00" }, { icon: "cal", text: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기" }] },
-  { name: "영어", typed: "quote", as: "견적서", lit: "견적서 견적", text: "같은 뜻이면 영어로 쳐도 찾아요.", found: [{ icon: "doc", text: "MORU_일정과견적.xlsx" }, { icon: "cal", text: "견적서 확인하고 일정 맞추기" }] },
+  { name: "초성", typed: "ㅇㄹㅈ", as: "오렌지", lit: "오렌지", text: "첫소리만 쳐도 돼요.", found: [{ f: "05", text: "크라프트 + 딥그린 + 오렌지 조합" }, { f: "10", text: "로고 확정 — 딥그린 바탕 · 크림 글자 · 오렌지 해" }, { peek: { todo: "오렌지 해 폭 120으로 줄인 수정본 공유" }, text: "오렌지 해 폭 120으로 줄인 수정본 공유" }] },
+  { name: "오타", typed: "롷고", as: "로고", lit: "로고", text: "비슷한 말로 고쳐 찾고, 맞는지 물어봐요.", found: [{ f: "08", text: "B안 해 + 세리프 로고. 운영팀 픽" }, { f: "04", text: "컵에도 같은 영문 로고 쓰기로" }, { peek: { board: "딥그린 · 로고 · 컵" }, text: "딥그린 · 로고 · 컵" }] },
+  { name: "한/영 실수", typed: "vhtmxj", as: "포스터", lit: "포스터", text: "한/영 키를 안 바꾸고 쳐도 알아들어요.", found: [{ f: "18", text: "재오픈 포스터 — 2027.01.04 09:00" }, { peek: { todo: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기" }, text: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기" }] },
+  { name: "영어", typed: "quote", as: "견적서", lit: "견적서 견적", text: "같은 뜻이면 영어로 쳐도 찾아요.", found: [{ peek: { sheet: "일정" }, text: "MORU_일정과견적.xlsx" }, { peek: { todo: "견적서 확인하고 일정 맞추기" }, text: "견적서 확인하고 일정 맞추기" }] },
   { name: "비슷한 말 · 색", typed: "주황", as: "오렌지, 주황색 사진", lit: "오렌지", text: "뜻이 비슷한 말과 사진에 쓰인 색까지 찾아요.", found: [{ f: "05", text: "크라프트 + 딥그린 + 오렌지 조합" }, { f: "12", text: "브랜드 4색 — 밤색은 파우치에만" }] },
   { name: "띄어쓰기", typed: "밤색파우치", as: "밤색 파우치", lit: "밤색 파우치", text: "붙여 치든 띄워 치든 같아요.", found: [{ f: "21", text: "밤색 파우치 + 블렌드 라벨" }, { f: "22", text: "밤색 파우치 + 디카페인 라벨" }] },
-  { name: "문서 속 글자", typed: "아몬드", lit: "아몬드", text: "파일을 열지 않아도 안에 적힌 말을 찾아요.", found: [{ icon: "doc", text: "MORU_디자인제안.pptx · 카카오와 아몬드가 떠오르는" }] },
-  { name: "바뀐 점", typed: "크라프트", lit: "크라프트", text: "메모와 바뀐 점, 받은 수정 요청도 찾아요.", found: [{ f: "20", text: "파우치 크라프트 → 밤색" }, { f: "05", text: "크라프트 + 딥그린 + 오렌지 조합" }, { icon: "cal", text: "크라프트 파우치를 밤색으로 바꿔 보기" }] },
+  { name: "문서 속 글자", typed: "아몬드", lit: "아몬드", text: "파일을 열지 않아도 안에 적힌 말을 찾아요.", found: [{ peek: { slide: "디카페인은 카카오와 아몬드가 떠오르는 맛입니다." }, text: "MORU_디자인제안.pptx · 카카오와 아몬드가 떠오르는" }] },
+  { name: "바뀐 점", typed: "크라프트", lit: "크라프트", text: "메모와 바뀐 점, 받은 수정 요청도 찾아요.", found: [{ f: "20", text: "파우치 크라프트 → 밤색" }, { f: "05", text: "크라프트 + 딥그린 + 오렌지 조합" }, { peek: { todo: "크라프트 파우치를 밤색으로 바꿔 보기" }, text: "크라프트 파우치를 밤색으로 바꿔 보기" }] },
 ];
 
 /** 🔎 무엇을 보고 찾는지 (2026-12-27 사용자: "내 자료 기반 · 자료에 쓰인 글씨 · 이미지 기반이라는 설명을 정리해서")
  *  예시 말은 실제로 찾아지는 것만 (landing-find.mjs가 견줘요). 사진 안에 적힌 글씨는 아직 못 읽어서 그대로 적어 둬요 */
-export const PLACES: { name: string; text: string; word: string; found: string; f?: string; icon?: IconName }[] = [
+export const PLACES: { name: string; text: string; word: string; found: string; f?: string; peek?: Peek }[] = [
   { name: "내가 적은 말", text: "메모 · 파일 이름 · 프로젝트 이름, 바뀐 점과 수정 요청까지 봐요.", word: "간판", found: "매장 외관 — 간판의 해 모양에서 출발", f: "01" },
-  { name: "문서 속 글씨", text: "PDF · 한글 · 워드 · 엑셀 · PPT를 열지 않아도 안에 쓰인 글을 찾아요.", word: "접착선", found: "MORU_수정본검수표.pdf", icon: "doc" },
+  { name: "문서 속 글씨", text: "PDF · 한글 · 워드 · 엑셀 · PPT를 열지 않아도 안에 쓰인 글을 찾아요.", word: "접착선", found: "MORU_수정본검수표.pdf", peek: { pdf: "접착선" } },
   { name: "사진 속 모습", text: "메모가 없어도 사진에 보이는 물건과 많이 쓰인 색으로 찾아요.", word: "초록", found: "재오픈 포스터", f: "18" },
-  { name: "보드와 일정", text: "보드에 쓴 글과 할 일도 자료와 함께 나와요.", word: "쿠폰", found: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기", icon: "cal" },
+  { name: "보드와 일정", text: "보드에 쓴 글과 할 일도 자료와 함께 나와요.", word: "쿠폰", found: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기", peek: { todo: "쿠폰 · 재오픈 포스터 · 영업 안내 시안 보내기" } },
 ];
 
 export function FindPlaces() {
@@ -45,7 +46,7 @@ export function FindPlaces() {
               // eslint-disable-next-line @next/next/no-img-element -- 예시 사진
               <img src={`/samples/moru/${p.f}.webp`} alt="" loading="lazy" draggable={false} className="aspect-square w-full rounded-xl object-cover sm:aspect-[4/3]" />
             ) : (
-              <span aria-hidden className="grid aspect-square w-full place-items-center rounded-xl bg-page text-[32px] text-secondary sm:aspect-[4/3]"><Icon name={p.icon!} /></span>
+              <LandingPeek of={p.peek!} lit={p.word} className="aspect-square w-full rounded-xl ring-1 ring-inset ring-subtle sm:aspect-[4/3]" />
             )}
             <div className="min-w-0 sm:mt-4">
               <h4 className="pl-2.5 text-body font-bold text-primary"><PencilMark>{p.name}</PencilMark></h4>
@@ -105,7 +106,7 @@ export function FindDemo() {
                 // eslint-disable-next-line @next/next/no-img-element -- 예시 사진
                 <img src={`/samples/moru/${h.f}.webp`} alt="" loading="lazy" draggable={false} className="aspect-square w-[68px] shrink-0 rounded-lg object-cover sm:aspect-[4/3] sm:w-full" />
               ) : (
-                <span aria-hidden className="grid aspect-square w-[68px] shrink-0 place-items-center rounded-lg bg-surface text-2xl text-secondary sm:aspect-[4/3] sm:w-full"><Icon name={h.icon!} /></span>
+                <LandingPeek of={h.peek!} lit={way.lit} className="aspect-square w-[68px] shrink-0 rounded-lg !bg-hover sm:aspect-[4/3] sm:w-full" />
               )}
               <span className="min-w-0 break-keep text-sm leading-relaxed text-primary sm:line-clamp-2 sm:min-h-[46px]"><Lit text={h.text} query={way.lit} /></span>
             </li>
