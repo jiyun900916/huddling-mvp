@@ -21,6 +21,9 @@ html {
   html { scrollbar-gutter: auto; scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
 }
+/* 대문은 어느 크기에서도 스크롤바를 숨겨요 (D386 · 사용자: "없으니 오히려 깔끔한데 큰pc에서도 없앨까?"). 휠 · 터치 · 키보드로는 그대로 내려가요. data-landing은 Landing.tsx가 붙여요 */
+html[data-landing] { scrollbar-gutter: auto; scrollbar-width: none; }
+html[data-landing]::-webkit-scrollbar { display: none; }
 
 body {
   background: var(--background-color-page);

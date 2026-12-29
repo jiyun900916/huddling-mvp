@@ -6,7 +6,7 @@
  * - 아래: 체험 7가지(필름통 · 자동 정리 · 시안 기록 · 꾸미기 · 디자인 시스템 · 분위기 · 일정) → 전 · 후 → 내 프로젝트 만들기
  * 디자인은 초안이에요. 색 · 크기는 ui.ts · design.md 값만 써요.
  */
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
 import { AfterCard, CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
@@ -19,6 +19,13 @@ export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "
 
 /** samples = 예시가 담겨 있어요 (다 지운 빈 화면이면 false → 아랫줄만 바꿔요 · 2026-12-24 대문 하나로) */
 export function LandingHero({ samples = true }: { samples?: boolean }) {
+  // 대문이 보이는 동안만 표시해요: 스크롤바를 숨겨요 (globals.css). 다른 화면으로 가도 대문이 숨은 채 남아서 :has로는 못 가려요 (D386)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.landing = "";
+    return () => {
+      delete document.documentElement.dataset.landing;
+    };
+  }, []);
   return (
     <section data-clarity-unmask="true" className="flex w-full flex-col items-center gap-3 pt-2 text-center sm:pt-6">
       <h2 className="text-display tracking-tight text-primary">

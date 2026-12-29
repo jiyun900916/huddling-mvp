@@ -141,7 +141,7 @@ export default function PicDialog({ now = DEFAULT_PIC, onSave, onClose }: { now?
               </fieldset>
               <fieldset className="mt-4 min-w-0"><legend className="mb-1 text-ui font-semibold">바탕색</legend>
                 <div className="flex justify-between">
-                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`size-8 rounded-full border border-default ${TONES[t].cls} ${cur.tone === t ? "outline-2 outline-offset-2 outline-blue-600" : ""}`} /></Radio>)}
+                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`size-8 rounded-full border border-default ${TONES[t].cls} ${cur.tone === t ? "outline-[1.5px] outline-offset-2 outline-current/50" : ""}`} /></Radio>)}
                 </div>
               </fieldset>
             </>

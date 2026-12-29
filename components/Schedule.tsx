@@ -13,7 +13,7 @@ import CloseX from "./CloseX";
 import FieldError from "./FieldError";
 import { BADGE, BTN_SUB_SM, BTN_TEXT_SM, FIELD, NOTICE, SEG, SEG_ITEM, SEG_OFF, SEG_ON } from "./ui";
 import { END_FIRST, isFlipped, isTyping } from "@/lib/dateRange";
-import { softDash, softEdge, softFill, softPlan } from "@/lib/softColor";
+import { FILL, fillVars, pickRing, softDash, softEdge, softPlan } from "@/lib/softColor";
 import Icon from "./Icon";
 import { ColorMaker, RAINBOW, usePalettes } from "./NoteColors";
 import Loading from "./Loading";
@@ -862,7 +862,7 @@ function Bar({
       aria-label={`${task.name} ${plan ? "계획" : "실제"} ${rangeText(range)}`}
       title={`${task.name} · ${plan ? "◻ 계획" : "■ 실제"} ${rangeText(range)}`}
       onPointerDown={(e) => onDown(e, "move")}
-      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[13px] leading-none text-primary select-none ${selected ? "font-semibold" : "font-medium"} active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
+      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[13px] leading-none text-primary select-none ${selected ? "font-semibold" : "font-medium"} ${plan ? "" : FILL} active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
         openL ? "" : "rounded-l-md"
       } ${openR ? "" : "rounded-r-md"}`}
       style={{
@@ -872,7 +872,7 @@ function Bar({
         height,
         animationDelay: draw ? `${draw * 420}ms` : undefined,
         // 형광펜처럼 연하게 (D384). 고른 막대도 검정 대신 같은 색을 조금만 짙게
-        background: plan ? softPlan(color) : softFill(color),
+        ...(plan ? { background: softPlan(color) } : fillVars(color)),
         border: plan ? `1.5px dashed ${softDash(color)}` : undefined,
         outline: selected ? `2px solid ${softEdge(color)}` : undefined,
         outlineOffset: selected ? -1 : undefined,
@@ -1227,7 +1227,7 @@ function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => v
   const plus = useRef<HTMLButtonElement>(null);
   const mine = !TASK_COLORS.includes(value.toLowerCase()); // 직접 고른 색을 쓰는 중
   const dot = "focus-visible:!outline-focus relative h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"; // 손가락은 44px까지 눌려요
-  const picked = (c: string) => ({ background: softFill(c), outline: `2px solid ${softEdge(c)}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
+  const picked = (c: string) => ({ ...fillVars(c), outline: `1.5px solid ${pickRing(c)}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
   const close = () => {
     setAt(null);
     requestAnimationFrame(() => plus.current?.focus());
@@ -1235,9 +1235,9 @@ function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => v
   return (
     <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-5" role="group" aria-label="색">
       {PALETTE.map(([c, name]) => (
-        <button key={c} type="button" title={name} aria-label={`${name} 색`} aria-pressed={value === c} onClick={() => onPick(c)} className={dot} style={value === c ? picked(c) : { background: softFill(c) }} />
+        <button key={c} type="button" title={name} aria-label={`${name} 색`} aria-pressed={value === c} onClick={() => onPick(c)} className={`${dot} ${FILL}`} style={value === c ? picked(c) : fillVars(c)} />
       ))}
-      {mine && <button type="button" title={`내가 고른 색 ${value.toUpperCase()}`} aria-label={`내가 고른 색 ${value.toUpperCase()}`} aria-pressed onClick={() => plus.current?.click()} className={dot} style={picked(value)} />}
+      {mine && <button type="button" title={`내가 고른 색 ${value.toUpperCase()}`} aria-label={`내가 고른 색 ${value.toUpperCase()}`} aria-pressed onClick={() => plus.current?.click()} className={`${dot} ${FILL}`} style={picked(value)} />}
       <button ref={plus} type="button" title="색 직접 고르기" aria-label="색 직접 고르기" aria-haspopup="dialog" aria-expanded={!!at} onClick={() => plus.current && setAt(plus.current.getBoundingClientRect())} className={`${dot} grid place-items-center p-1 ring-1 ring-black/10`} style={{ background: RAINBOW }}>
         <span aria-hidden className="grid h-full w-full place-items-center rounded-full bg-surface text-xs leading-none text-primary">
           ＋

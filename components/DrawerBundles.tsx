@@ -27,6 +27,7 @@ import { isImageFile, prepareImage } from "@/lib/image";
 import { PickThumb, ProjectInfoEditor, ProjectInfoLines, canLineOf, ownerLabel, periodLabel } from "./ProjectInfo";
 import CloseX from "./CloseX";
 import type { Drawer, Pick } from "@/lib/types";
+import { placesOf, useCoverFit } from "@/lib/coverFit";
 import { SampleBadge, shownName } from "./UsageGuide";
 
 /** "방금" · "5분 전" · "3시간 전" · "3일 전" · "2달 전" */
@@ -75,11 +76,6 @@ function Preview({ drawer, picks, dark }: { drawer: Drawer; picks: Pick[]; dark:
 
 type CoverPos = { x: number; y: number };
 /** 위 · 가운데 · 아래 (D172) */
-const POS_PRESETS = [
-  ["위", { x: 50, y: 0 }],
-  ["가운데", { x: 50, y: 50 }],
-  ["아래", { x: 50, y: 100 }],
-] as const;
 
 /** 표지로 보여 줄 픽들 (picks는 최근 것부터). 4장 모음은 픽이 2개 이상일 때만 */
 function coverOf(drawer: Drawer | undefined, picks: Pick[]): { picks: Pick[]; chosen: boolean } {
@@ -273,7 +269,10 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
   const chosen = picked || card;
   const single = card || (one.length === 1 && !!one[0].thumb); // 사진 한 장 표지일 때만 위치를 맞춰요
   const at = drawer.coverPos ?? null;
-  const preset = POS_PRESETS.find(([, p]) => (at ? at.x === p.x && at.y === p.y : p.y === 50));
+  const face = useObjectUrl(drawer.cardPhoto ?? one[0]?.thumb ?? null);
+  const fit = useCoverFit(face); // 가로로 넓은 사진은 왼쪽 · 가운데 · 오른쪽
+  const places = placesOf(fit);
+  const preset = places.find(([, p]) => p.x === (at?.x ?? 50) && p.y === (at?.y ?? 50));
   const style = drawer.coverStyle === "grid" ? "grid" : "single";
   const shows = drawer.hoverShows === "note" ? "note" : "memos";
   const itemCls = "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-hover focus:bg-muted";
@@ -393,12 +392,12 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
           <span>🖼 썸네일 바꾸기</span>
         </button>
       </div>
-      {/* ↕ 보이는 위치 (D172): 사진 한 장 표지일 때 */}
-      {single && (
+      {/* ↕ 보이는 위치 (D172 · D386): 사진 한 장 표지이고 움직일 곳이 있을 때 */}
+      {single && fit && (
         <>
           <p className="mt-1 border-t border-subtle px-3 pb-1 pt-2 text-xs text-tertiary">보이는 위치</p>
           <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
-            {POS_PRESETS.map(([label, p]) => {
+            {places.map(([label, p]) => {
               const on = preset?.[0] === label;
               return (
                 <button
@@ -408,7 +407,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
                   aria-checked={on}
                   onClick={() => {
                     onClose();
-                    void setDrawerCoverPos(drawer.id, p.y === 50 ? null : p);
+                    void setDrawerCoverPos(drawer.id, p.x === 50 && p.y === 50 ? null : p);
                   }}
                   className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "border-selected bg-selected text-selected" : "border-default text-primary hover:bg-hover"}`}
                 >

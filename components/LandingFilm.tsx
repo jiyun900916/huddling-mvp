@@ -13,6 +13,8 @@ import Icon, { type IconName } from "./Icon";
 import { useAutoPlay } from "./LandingDemos";
 import { InfoList, InfoRow, StatusText } from "./ProjectInfo";
 import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip } from "./ui";
+import { FIT_NONE, placesOf, useCoverFit } from "@/lib/coverFit";
+import { pickRing } from "@/lib/softColor";
 import { holdHandlers } from "./hold";
 
 type Demo = { key: string; name: string; color: string; photos: string[] };
@@ -54,7 +56,6 @@ const PEEKS: { name: string; show: ReactNode; light: ReactNode }[] = [
   { name: "내 설명", show: <InfoList dark><InfoRow name="상태"><StatusText status="wrap" dark /></InfoRow><InfoRow name="기간">8.06 – 8.08</InfoRow><InfoRow name="담당">민지, 준호</InfoRow><InfoRow name="설명">여름 해변 축제 홍보물</InfoRow></InfoList>, light: <InfoList><InfoRow name="상태"><StatusText status="wrap" /></InfoRow><InfoRow name="기간">8.06 – 8.08</InfoRow><InfoRow name="담당">민지, 준호</InfoRow><InfoRow name="설명">여름 해변 축제 홍보물</InfoRow></InfoList> },
 ];
 const FOUR = 1, CHOOSE = 2, UPLOAD = 3;
-const PLACES = ["위", "가운데", "아래"] as const;
 /** 새로 들어온 것이 접혀 있다가 펼쳐져요 */
 const GROW = "film-grow shrink-0 overflow-hidden";
 /** 묶음 보기의 프로젝트: 따로 만든 썸네일이 있는 바닷빛 문화축제를 맨 앞에 (2026-12-27 사용자) */
@@ -105,7 +106,7 @@ export function Radios({ label, name, items, at, onPick, className = "" }: { lab
 }
 
 /** 묶음 카드: 뒷종이 두 장 + 표지 + 색 띠 */
-function Card({ p, color, own, four, face, y = 50, peek, stay, onOpen, onHold }: { p: Demo; color: string; own: boolean; four: number; face?: string; y?: number; peek?: ReactNode; stay?: boolean; onOpen: (at: HTMLElement) => void; onHold?: () => void }) {
+function Card({ p, color, own, four, face, y = 50, side, peek, stay, onOpen, onHold }: { p: Demo; color: string; own: boolean; four: number; face?: string; y?: number; side?: boolean; peek?: ReactNode; stay?: boolean; onOpen: (at: HTMLElement) => void; onHold?: () => void }) {
   const paper = "absolute inset-0 rounded-xl border border-default";
   return (
     <button type="button" {...(onHold && holdHandlers(onHold))} onContextMenu={onHold && ((e) => { e.preventDefault(); onHold(); })} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${p.name} 열기`} className="group block w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4">
@@ -114,7 +115,7 @@ function Card({ p, color, own, four, face, y = 50, peek, stay, onOpen, onHold }:
         <span aria-hidden className={`${paper} bg-white -translate-x-1 translate-y-1 -rotate-[3deg]`} />
         <span className="absolute inset-0 overflow-hidden rounded-xl border border-default bg-muted transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none">
           {/* eslint-disable-next-line @next/next/no-img-element -- 예시 사진 */}
-          <img src={face ?? src(p, p.photos[0])} alt="" draggable={false} style={{ objectPosition: `50% ${y}%` }} className="absolute inset-0 size-full object-cover transition-[object-position] duration-500 motion-reduce:transition-none" />
+          <img src={face ?? src(p, p.photos[0])} alt="" draggable={false} style={{ objectPosition: side ? `${y}% 50%` : `50% ${y}%` }} className="absolute inset-0 size-full object-cover transition-[object-position] duration-500 motion-reduce:transition-none" />
           <span aria-hidden className={`absolute inset-0 grid grid-cols-2 grid-rows-2 gap-0.5 bg-white transition-opacity duration-500 motion-reduce:transition-none ${four ? "" : "opacity-0"}`}>
             {p.photos.slice(0, four || 4).map((f, i) => <Photo key={f} p={p} f={f} className={`size-full min-h-0 ${four === 2 || (four === 3 && i === 0) ? "row-span-2" : ""}`} />)}
           </span>
@@ -164,7 +165,7 @@ const CARD_CANS: Can[] = [
   { name: "자동 표지", text: "최근 1장이나 최근 4장 모음. 새 자료를 담으면 표지도 따라 바뀌어요.", where: DOTS("표지") },
   { name: "썸네일: 사진 고르기", text: "프로젝트에 담은 사진 중에서 한 장을 골라요.", where: DOTS("썸네일 바꾸기") },
   { name: "썸네일: 새로 만들기", text: "표지용 이미지를 새로 만들어 넣어요. 홈 카드에만 보이고 자료에는 안 들어가요.", where: DOTS("썸네일 바꾸기") },
-  { name: "보이는 위치", text: "위 · 가운데 · 아래로 맞추거나 사진을 직접 끌어서 맞춰요.", where: DOTS("보이는 위치") },
+  { name: "보이는 위치", text: "사진 모양에 따라 위아래나 좌우로 맞추거나, 직접 끌어서 맞춰요.", where: DOTS("보이는 위치") },
   { name: "미리보기", text: "카드에 마우스를 올리면 사진 메모나 내 설명이 보여요. 폰은 메뉴 맨 위에 나와요.", where: DOTS("미리보기에 보일 것") },
   { name: "프로젝트 정보", text: "이름과 색, 진행 상태, 기간, 담당자, 설명을 고쳐요.", where: DOTS("프로젝트 정보") },
   { name: "종류 고르기", text: "레퍼런스 · 시안 · 최종본 · 문서에서 볼 것만 남겨요.", where: "이름 줄 오른쪽 필터" },
@@ -225,7 +226,7 @@ function Swatches({ label, base, at, onPick }: { label: string; base: string; at
           {/* 색과 고른 표시를 SVG 한 장에: 겹쳐 그리면(바탕 + 그림자 선 + 흰 띠) 가장자리가 자글거리고 가운데도 어긋나요 (2026-12-28 사용자) */}
           <svg aria-hidden viewBox="0 0 40 40" className="size-10">
             <circle cx="20" cy="20" r="13" style={{ fill: fill(hex) }} />
-            {at === i ? <circle cx="20" cy="20" r="17.5" fill="none" strokeWidth="1" style={{ stroke: "var(--color-gray-500)" }} /> : light(hex) && <circle cx="20" cy="20" r="12.25" fill="none" stroke="#000" strokeOpacity="0.16" strokeWidth="1.5" />}
+            {at === i ? <circle cx="20" cy="20" r="17.5" fill="none" strokeWidth="1.5" style={{ stroke: pickRing(hex ?? base) }} /> : light(hex) && <circle cx="20" cy="20" r="12.25" fill="none" stroke="#000" strokeOpacity="0.16" strokeWidth="1.5" />}
           </svg>
         </button>
       ))}
@@ -541,7 +542,12 @@ export function CardsDemo() {
   const [name, setName] = useState(CARDS[0].name);
   const [tint, setTint] = useState(0);
   const list = CARDS.map((p, i) => (i ? p : { ...p, name: name.trim() || "이름" }));
-  const grab = useRef<{ y: number; from: number } | null>(null);
+  const grab = useRef<{ at: number; from: number } | null>(null);
+  const face = cover < CHOOSE ? undefined : cover === CHOOSE ? src(CARDS[0], chosen) : MADE;
+  const fit = useCoverFit(face ?? src(CARDS[0], CARDS[0].photos[0])); // 사진 모양에 따라 위아래 또는 좌우로
+  const side = fit === "x";
+  const places = placesOf(fit);
+  const along = (e: { clientX: number; clientY: number }) => (side ? e.clientX : e.clientY);
   const pickCover = (i: number) => {
     setPeekOn(false);
     setMoving(false);
@@ -583,11 +589,11 @@ export function CardsDemo() {
               <button key={x} type="button" role="menuitemradio" aria-checked={cover === i} onClick={() => { pickCover(i); setSheet(null); }} className={MENU_ITEM}>{x}{cover === i && <span aria-hidden>✓</span>}</button>
             ))}
             <button type="button" role="menuitem" onClick={() => { pickCover(CHOOSE); setSheet(null); }} className={MENU_ITEM}><span><Icon name="image" /> 썸네일 바꾸기</span></button>
-            {cover !== FOUR && (
+            {cover !== FOUR && fit && (
               <>
                 <p className={`${MENU_TITLE} mt-1 border-t border-subtle`}>보이는 위치</p>
                 <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
-                  {PLACES.map((x, i) => (
+                  {places.map(([x], i) => (
                     <button key={x} type="button" role="menuitemradio" aria-checked={y === i * 50} onClick={() => { setY(i * 50); setSheet(null); }} className={`min-h-9 flex-1 rounded-lg border text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 ${y === i * 50 ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-primary hover:bg-hover"}`}>{x}</button>
                   ))}
                 </div>
@@ -622,7 +628,7 @@ export function CardsDemo() {
           <div className="grid grid-cols-2 gap-x-8 px-2 pt-3 sm:grid-cols-3 sm:gap-x-12 sm:px-3">
             {list.map((p, i) => (
               <div key={p.key} className={`relative ${i === 2 ? "max-sm:hidden" : ""}`}>
-                <Card p={p} {...lookOf(i)} four={i === 0 && cover === FOUR ? count : 0} peek={i || moving ? null : PEEKS[peek].show} stay={peekOn} face={i || cover < CHOOSE ? undefined : cover === CHOOSE ? src(p, chosen) : MADE} y={i ? 50 : y} onOpen={(at) => open(i, at)} onHold={i ? undefined : () => setSheet("menu")} />
+                <Card p={p} {...lookOf(i)} four={i === 0 && cover === FOUR ? count : 0} peek={i || moving ? null : PEEKS[peek].show} stay={peekOn} face={i ? undefined : face} y={i ? 50 : y} side={!i && side} onOpen={(at) => open(i, at)} onHold={i ? undefined : () => setSheet("menu")} />
                 {i === 0 && !moving && (
                   <button type="button" data-sheet-open aria-haspopup="menu" aria-expanded={sheet === "menu"} onClick={() => setSheet(sheet ? null : "menu")} aria-label={`${p.name} 메뉴`} title="카드 메뉴" className="absolute right-0 top-0 z-[2] grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus pointer-coarse:sr-only">
                     <span aria-hidden className="grid size-7 place-items-center rounded-full bg-white text-sm text-primary shadow ring-1 ring-subtle">⋮</span>
@@ -635,16 +641,16 @@ export function CardsDemo() {
                       tabIndex={0}
                       ref={(el) => el?.focus({ preventScroll: true })}
                       aria-label="보이는 위치 맞추기"
-                      aria-orientation="vertical"
+                      aria-orientation={side ? "horizontal" : "vertical"}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={Math.round(y)}
-                      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); grab.current = { y: e.clientY, from: y }; }}
-                      onPointerMove={(e) => { if (grab.current) setY(Math.min(100, Math.max(0, grab.current.from - (e.clientY - grab.current.y)))); }}
+                      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); grab.current = { at: along(e), from: y }; }}
+                      onPointerMove={(e) => { if (grab.current) setY(Math.min(100, Math.max(0, grab.current.from - (along(e) - grab.current.at)))); }}
                       onPointerUp={() => { grab.current = null; }}
                       onPointerCancel={() => { grab.current = null; }}
                       onKeyDown={(e) => {
-                        const by = { ArrowUp: -10, ArrowDown: 10 }[e.key];
+                        const by = { ArrowUp: -10, ArrowDown: 10, ArrowLeft: -10, ArrowRight: 10 }[e.key];
                         if (by) { e.preventDefault(); setY(Math.min(100, Math.max(0, y + by))); }
                         if (e.key === "Enter" || e.key === "Escape") setMoving(false);
                       }}
@@ -684,8 +690,8 @@ export function CardsDemo() {
             )}
             {cover !== FOUR && (
               <div role="group" aria-label="보이는 위치" className="flex items-center gap-1 sm:ml-auto">
-                <span aria-hidden className="mr-1 text-sm text-secondary">보이는 위치</span>
-                {PLACES.map((name, i) => (
+                <span aria-hidden={!!fit} className="mr-1 text-sm text-secondary">{fit ? "보이는 위치" : FIT_NONE}</span>
+                {fit && places.map(([name], i) => (
                   <button key={name} type="button" aria-pressed={y === i * 50} onClick={() => setY(i * 50)} className={`${TAB(y === i * 50)} max-sm:px-3`}>{name}</button>
                 ))}
               </div>

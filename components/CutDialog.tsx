@@ -12,6 +12,7 @@ import Switch from "./Switch";
 import { BTN_MAIN_SM, BTN_SUB, BTN_MAIN, BTN_TEXT, BTN_SUB_SM, CAPTION, NOTICE, SEG } from "./ui";
 import { openCut, pngSize, type CutDesk } from "./useCut";
 import { useDialog } from "./useDialog";
+import { pickVar } from "@/lib/softColor";
 import { NEW_CUT, type CutEdge, type CutPlan, type CutSeen, type CutShade, type PickCut } from "@/lib/cut";
 
 type Mode = "area" | "edge" | "shade";
@@ -477,7 +478,7 @@ export default function CutDialog({ image, name, size, cut, onApply, onClose }: 
           <div className="flex min-h-9 items-center justify-between gap-2">
             <div role="group" aria-label="깔아 볼 색" className={`flex items-center gap-2 ${fix ? "max-md:hidden" : ""}`}>
               {BACKS.map(([v, n]) => (
-                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative h-7 w-7 rounded-full outline-none ring-offset-2 before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:ring-2 focus-visible:ring-focus ${back === v ? "ring-2 ring-selected" : "ring-1 ring-control"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px` }} />
+                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative h-7 w-7 rounded-full outline-none ring-offset-2 before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:ring-2 focus-visible:ring-focus ${back === v ? "ring-[1.5px] ring-[color:var(--pick)]" : "ring-1 ring-control"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px`, ...pickVar(v) }} />
               ))}
             </div>
             <div role="group" aria-label="확대" className={`ml-auto flex items-center gap-1 ${fix ? "" : "max-md:hidden"}`}>

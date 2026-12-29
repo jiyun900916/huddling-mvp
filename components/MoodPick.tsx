@@ -15,6 +15,7 @@ import { colorName, shownName } from "@/lib/colorNames";
 import { canPaint, moodKey, moodOf, type Mood, type Touch, type Wide } from "@/lib/mood";
 import MoodTouch from "./MoodTouch";
 import { colorIn, shotOf, type Photo } from "@/lib/spotColor";
+import { pickVar } from "@/lib/softColor";
 import type { StyleItem } from "@/lib/types";
 
 /** 사진 칸 id → 바꿀 색 (undefined = 원래 사진) */
@@ -154,7 +155,7 @@ export default function MoodPick({ item, photos: all, nameOf, area, slot, onLive
   const seg = (on: boolean) => `h-9 min-w-0 flex-1 rounded-md px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 ${on ? "bg-surface font-semibold text-selected shadow-sm" : "text-secondary"}`;
   const chip = (c: string, on: boolean, pick: () => void, label: string) => (
     <button key={c} type="button" aria-pressed={on} aria-label={label} title={name(c)} onClick={pick} className="flex min-w-0 flex-col items-center gap-1 rounded-lg p-1 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus">
-      <span className={`h-9 w-full rounded-lg ${on ? "ring-2 ring-focus ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: c }} />
+      <span className={`h-9 w-full rounded-lg ${on ? "ring-[1.5px] ring-[color:var(--pick)] ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: c, ...pickVar(c) }} />
       <span className={`w-full truncate text-center text-xs ${on ? "font-semibold text-selected" : "text-secondary"}`}>{c === picked && label.endsWith("바꾸기") ? "누른 색" : name(c)}</span>
     </button>
   );

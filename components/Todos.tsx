@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
 import { colorOf } from "./Schedule";
-import { softFill } from "@/lib/softColor";
+import { fillVars, FILL } from "@/lib/softColor";
 import { ToolArrow } from "./ToolSelect";
 import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
 import { holdRow, PickBar, PickMark, pickRow, PickStart, useTodoPick } from "./TodoPick";
@@ -53,7 +53,7 @@ const PILL = "h-7 max-w-full cursor-pointer appearance-none truncate rounded-bad
 /** 할 일 하나의 [진행 상황] [우선순위] [카테고리] */
 export function TodoPills({ item, tasks, onPatch, noTask, only }: { item: DayCheck; tasks: PlanTask[]; onPatch: (c: DayCheck) => void; noTask?: boolean; only?: "state" | "rank" | "task" }) {
   const task = tasks.find((t) => t.id === item.taskId);
-  const tint = task ? { background: softFill(colorOf(task.color)) } : undefined;
+  const tint = task ? fillVars(colorOf(task.color)) : undefined;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1">
       {(!only || only === "state") && <StateMenu
@@ -70,14 +70,14 @@ export function TodoPills({ item, tasks, onPatch, noTask, only }: { item: DayChe
       </span>}
       {only && only !== "task" ? null : noTask ? null : item.auto ? (
         // 자동으로 채운 것은 그 일의 단계라서 카테고리를 바꾸지 않아요
-        <span className="inline-block h-7 max-w-32 truncate rounded-full px-2.5 text-xs leading-7 text-primary" style={tint}>{task?.name}</span>
+        <span className={`inline-block h-7 max-w-32 truncate rounded-full px-2.5 text-xs leading-7 text-primary ${FILL}`} style={tint}>{task?.name}</span>
       ) : (
         <select
           aria-label={`${item.text} 카테고리`}
           title="카테고리"
           value={task?.id ?? ""}
           onChange={(e) => onPatch({ ...item, taskId: e.target.value || undefined })}
-          className={`${PILL} w-auto ${task ? "text-primary" : "bg-white text-tertiary ring-1 ring-inset ring-subtle"}`}
+          className={`${PILL} w-auto ${task ? `text-primary ${FILL}` : "bg-white text-tertiary ring-1 ring-inset ring-subtle"}`}
           style={tint}
         >
           <option value="">카테고리</option>

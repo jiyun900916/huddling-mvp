@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { askUser } from "./DoneAsk";
 import { putAt, showUndo } from "./Undo";
 import { COLOR_MAX, ColorMaker, SET_MAX, nameOf, nowPalettes, savePalettes, usePalettes } from "./NoteColors";
+import { PICK_RING, pickVar } from "@/lib/softColor";
 import { DEFAULT_USE_PALETTES, getUsePalettes, setUsePalettes, type Palette } from "@/lib/store";
 
 const SLOTS = 5; // 한 줄에 보이는 칸 [가정]
@@ -232,8 +233,8 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                     move({ r, i }, { r, i: to });
                     (e.currentTarget.parentElement?.parentElement?.children[to]?.firstElementChild as HTMLElement | null)?.focus();
                   }}
-                  className={`${size} block cursor-grab touch-none active:cursor-grabbing ${drag?.r === r && drag.i === i ? "opacity-30" : ""} ${over || mine || (!sel && value === c) ? "ring-2 ring-strong ring-offset-1" : "ring-1 ring-inset ring-black/10"}`}
-                  style={{ background: c }}
+                  className={`${size} block cursor-grab touch-none active:cursor-grabbing ${drag?.r === r && drag.i === i ? "opacity-30" : ""} ${over || mine || (!sel && value === c) ? PICK_RING : "ring-1 ring-inset ring-black/10"}`}
+                  style={{ background: c, ...pickVar(c) }}
                 />
                 {mine && !drag && (
                   <button

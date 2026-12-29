@@ -559,7 +559,7 @@ export function TextBar({
                   aria-pressed={item.bg === null}
                   title="글상자 (종이 없음)"
                   onClick={() => onBg(null)}
-                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-strong" : "ring-1 ring-black/10"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-control" : "ring-1 ring-black/10"}`}
                 >
                   T
                 </button>

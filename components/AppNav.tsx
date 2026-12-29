@@ -98,7 +98,12 @@ export default function AppNav() {
     const look = () => root.style.setProperty("--scrollbar", `${Math.max(0, window.innerWidth - root.getBoundingClientRect().width)}px`);
     look();
     window.addEventListener("resize", look);
-    return () => window.removeEventListener("resize", look);
+    const seen = new ResizeObserver(look); // 대문을 드나들며 스크롤바가 숨었다 나타날 때도 (D386)
+    seen.observe(root);
+    return () => {
+      window.removeEventListener("resize", look);
+      seen.disconnect();
+    };
   }, []);
   useEffect(() => {
     if (shown) document.body.dataset.nav = "on";
