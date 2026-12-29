@@ -4,7 +4,7 @@ import { open, URL0 } from "./lib.mjs";
 import { startMock } from "./auth-mock.mjs";
 const who = process.argv[2] || "chrome", mock = await startMock();
 const { b, page, errs } = await open(who);
-let bad = 0;
+let bad = 0; const size0 = page.viewportSize();
 const ok = (n, v, more = "") => { if (!v) bad++; console.log(`${v ? "✅" : "❌"} ${n} ${v ? "" : more}`); };
 const h1 = (t) => page.getByRole("heading", { level: 1, name: t }).waitFor({ timeout: 9000 }).then(() => true, () => false);
 const seen = (t) => page.getByText(t).first().waitFor({ timeout: 9000 }).then(() => true, () => false);
@@ -37,7 +37,25 @@ await page.goto(mock.mail().link); ok("링크 → 새 비밀번호", await h1("�
 await pw("새 비밀번호").fill("moru2026coffee"); await btn("비밀번호 바꾸기").click(); ok("전과 같으면 알려 줌", await seen("지금 쓰는 비밀번호와 같아요"));
 await pw("새 비밀번호").fill("moru2027coffee"); await btn("비밀번호 바꾸기").click(); ok("바뀜", (await h1("비밀번호를 바꿨어요")) && mock.users.get("minji@example.com").pw === "moru2027coffee");
 await btn("내 프로필 보기").click(); await h1("내 프로필"); await btn("로그아웃").click(); await seen("로그인하지 않았어요");
-await go("forgot"); await email().fill("minji@example.com"); await btn("메일 받기").click(); await seen("이 주소로 가입했다면"); await page.context().clearCookies(); await page.goto(mock.mail().link); ok("다른 브라우저에서 연 링크", (await seen("메일을 부탁한 브라우저가 아니에요")) && !(await cookies()).some((c) => c.name === "rp-at"));
+await go("forgot"); await email().fill("minji@example.com"); await btn("메일 받기").click(); await seen("이 주소로 가입했다면"); await page.context().clearCookies(); await page.goto(mock.mail().old); ok("예전 방식 링크는 다른 브라우저에서 막음", (await seen("메일을 부탁한 브라우저가 아니에요")) && !(await cookies()).some((c) => c.name === "rp-at"));
+// 📱 신청한 곳과 다른 기기 (D389): 쿠키가 하나도 없어도 열려요
+await go("forgot"); await email().fill("minji@example.com"); await btn("메일 받기").click(); await seen("이 주소로 가입했다면"); await page.context().clearCookies(); const once = mock.mail().link; await fetch(once, { method: "HEAD", redirect: "manual" }); await page.goto(once); ok("다른 기기에서 연 비밀번호 링크 → 새 비밀번호", await h1("새 비밀번호 정하기"));
+ok("주소창에 확인 번호가 안 남음", !/token_hash/.test(page.url())); await page.context().clearCookies(); await page.goto(once); ok("쓴 링크는 다시 못 씀", (await h1("링크를 쓸 수 없어요")) && !(await cookies()).some((c) => c.name === "rp-at"));
+await seen("minji@example.com"); await shot("expired"); await btn("메일 새로 받기").click(); ok("다시 적지 않고 새 메일 받기", (await h1("메일을 확인해 주세요")) && mock.mail().to === "minji@example.com" && mock.mail().link !== once);
+await go("forgot"); ok("적었던 주소가 채워져 있음", (await email().inputValue()) === "minji@example.com");
+await signup("jun@example.com"); await h1("메일을 확인해 주세요"); await page.context().clearCookies(); const join = mock.mail().link; await page.goto(join); ok("다른 기기에서 연 가입 링크 → 로그인됨", (await h1("내 프로필")) && (await seen("jun@example.com"))); ok("끝나면 적어 둔 주소를 지움", !(await page.evaluate(() => localStorage.getItem("repick-mail-to")))); await page.context().clearCookies(); await page.goto(join); ok("가입 링크를 두 번 누름", await seen("이미 확인했거나 오래된 링크예요"));
+// 🔐 내 프로필: 비밀번호 바꾸기 · 회원 탈퇴 (D390)
+const dlg = page.locator("form[aria-modal]"), fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+await signup("leave@example.com"); await h1("메일을 확인해 주세요"); await page.goto(mock.mail().link); await h1("내 프로필"); await seen("leave@example.com"); await shot("account");
+await btn("비밀번호 바꾸기").click(); await dlg.waitFor(); await pw("지금 비밀번호").fill("wrong1234pass"); await pw("새 비밀번호").fill("moru2028coffee"); await shot("change"); await btn("바꾸기").click(); ok("지금 비밀번호가 틀리면 안 바뀜", (await seen("비밀번호가 맞지 않아요.")) && mock.users.get("leave@example.com").pw === "moru2026coffee");
+await pw("지금 비밀번호").fill("moru2026coffee"); await btn("바꾸기").click(); ok("비밀번호 바꾸기", (await seen("비밀번호를 바꿨어요.")) && mock.users.get("leave@example.com").pw === "moru2028coffee"); await page.reload(); ok("바꾼 뒤에도 로그인 그대로", await seen("leave@example.com"));
+await btn("회원 탈퇴").click(); await dlg.waitFor(); ok("처음에는 탈퇴 못 누름", (await btn("탈퇴하기").isDisabled()) && !(await dlg.getByRole("checkbox").isChecked())); await shot("leave");
+await dlg.getByRole("checkbox").check(); ok("비밀번호가 없으면 못 누름", await btn("탈퇴하기").isDisabled()); await pw().fill("wrong1234pass"); await btn("탈퇴하기").click(); ok("비밀번호가 틀리면 계정 그대로", (await seen("비밀번호가 맞지 않아요.")) && mock.users.has("leave@example.com")); await shot("leave-on");
+await page.keyboard.press("Escape"); await dlg.waitFor({ state: "detached" }); ok("Esc로 닫으면 그대로", mock.users.has("leave@example.com"));
+await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(300); const okPage = await fits(); await btn("회원 탈퇴").click(); await dlg.waitFor(); ok("320px 프로필 · 탈퇴 창", okPage && (await fits()) && (await dlg.evaluate((e) => e.getBoundingClientRect().right <= innerWidth && e.scrollWidth <= e.clientWidth))); await shot("leave-320");
+const others = [...mock.users.keys()].filter((k) => k !== "leave@example.com").join(); await dlg.getByRole("checkbox").check(); await pw().fill("moru2028coffee"); await btn("탈퇴하기").click(); ok("탈퇴: 본인 계정만 지워짐 · 로그아웃", (await seen("탈퇴했어요.")) && !mock.users.has("leave@example.com") && [...mock.users.keys()].join() === others && !(await cookies()).some((c) => /rp-(at|rt)/.test(c.name)));
+await page.reload(); ok("다시 열어도 로그인 안 됨", await seen("로그인하지 않았어요")); const no401 = await page.evaluate(() => fetch("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ act: "leave" }) }).then((r) => r.status)); ok("로그인하지 않으면 탈퇴 부탁도 막음", no401 === 401);
+await page.setViewportSize(size0);
 await page.goto(URL0 + "/api/auth/callback?error=access_denied&error_code=otp_expired"); ok("오래된 링크", await h1("링크를 쓸 수 없어요"));
 mock.users.clear(); await go("login"); await page.getByRole("button", { name: /Google로 로그인/ }).click(); ok("Google 처음 → 동의", await h1("동의하면 가입돼요")); await shot("agree");
 await page.getByLabel("모두 동의해요").check(); await btn("동의하고 가입하기").click(); ok("동의하면 끝", (await seen("Google로 로그인")) && !!mock.users.get("minji@example.com").meta.agreed_at);

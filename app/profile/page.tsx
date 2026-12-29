@@ -1,4 +1,4 @@
-// 🙂 내 프로필 (D351) — 개발 중에만 열려요. 실제 사이트는 LOGIN_OPEN을 켤 때까지 404 (D375)
+// 🙂 내 프로필 (D351) — LOGIN_OPEN을 끄면 404 (D392)
 import { notFound } from "next/navigation";
 import { LOGIN_OPEN } from "@/lib/login";
 import Profile from "./Profile";

@@ -28,7 +28,7 @@ await email().fill("minji@gmial.com"); await pw().fill("moru2026coffee");
 await page.getByRole("button", { name: "비밀번호 보기" }).click(); ok("비밀번호 보기", (await pw().getAttribute("type")) === "text");
 await page.getByLabel("모두 동의해요").check(); ok("모두 동의 → 넷 다", (await page.getByRole("checkbox", { checked: true }).count()) === 5);
 await page.getByLabel(/새 기능 소식/).uncheck(); ok("선택을 끄면 모두 동의도 꺼짐", !(await page.getByLabel("모두 동의해요").isChecked()));
-await page.getByRole("button", { name: "이용약관 보기" }).click(); ok("약관 펼치기", await page.getByText("무료 시험 서비스라").isVisible());
+await page.getByRole("button", { name: "이용약관 보기" }).click(); ok("약관 펼치기", await page.getByText("무료 서비스라 바뀌거나").isVisible());
 await btn("가입하기").click(); ok("오타가 있으면 먼저 물어봄", (await h1("이메일로 가입하기")) && (await btn("네, 고칠게요").evaluate((e) => e === document.activeElement)));
 await shot("3");
 await btn("네, 고칠게요").click(); ok("오타 고침", (await email().inputValue()) === "minji@gmail.com");
@@ -44,9 +44,9 @@ await shot("5"); await btn("동의하고 가입하기").click(); ok("담은 게 
 await openLogin("?step=login"); ok("지난번에 쓴 방법 = Google", await page.getByRole("button", { name: /Google로 로그인.*지난번에 쓴 방법/ }).waitFor({ timeout: 5000 }).then(() => true, () => false)); await shot("6");
 // 비밀번호 찾기
 await btn("이메일로 로그인").click(); await email().fill("a@b.com"); await btn("비밀번호를 잊었어요").click();
-ok("적은 주소를 이어받음", (await h1("새 비밀번호 정하기")) && (await email().inputValue()) === "a@b.com", page.url() + " " + (await email().inputValue())); await shot("7");
+ok("적은 주소를 이어받음", (await h1("비밀번호 찾기")) && (await email().inputValue()) === "a@b.com", page.url() + " " + (await email().inputValue())); await shot("7");
 await btn("메일 받기").click(); ok("보낸 뒤: 가입 여부를 말하지 않음", (await seen("이 주소로 가입했다면 곧 메일이 도착해요."))); await shot("8");
-await page.goBack(); ok("뒤로 가기", await h1("새 비밀번호 정하기"));
+await page.goBack(); ok("뒤로 가기", await h1("비밀번호 찾기"));
 const scene = page.getByLabel("장면");
 await scene.selectOption("wrong"); ok("틀렸을 때", await page.getByText("이메일이나 비밀번호가 맞지 않아요").waitFor({ timeout: 4000 }).then(() => true, () => false));
 await scene.selectOption("reset"); await h1("새 비밀번호 정하기"); await pw("새 비밀번호").fill("short1"); await btn("비밀번호 바꾸기").click(); ok("짧은 비밀번호", await seen("10자 이상, 영문과 숫자를 함께 써 주세요."));
@@ -70,7 +70,7 @@ if (who !== "iphone" && who !== "safari") { // 검사용 사파리 창은 사진
 await openLogin(); ok("나중에 하기는 홈으로 · 가입을 말리는 말 없음", (await page.getByRole("link", { name: "나중에 하기" }).getAttribute("href")) === "/" && !(await page.getByText("가입하지 않아도").count()));
 // 맨 아래 약관 · 문의. 개발용 표시(nextjs-portal)가 왼쪽 아래를 가려서 숨기고 눌러요
 await page.addStyleTag({ content: "nextjs-portal{display:none}" });
-for (const [n, t] of [["이용약관", "무료 시험 서비스라"], ["개인정보 처리방침", "보관: 탈퇴할 때까지"]]) { await btn(n).click(); const d = page.getByRole("dialog", { name: n }); ok(`맨 아래 ${n}`, await d.getByText(t).waitFor({ timeout: 4000 }).then(() => true, () => false)); await page.keyboard.press("Escape"); await d.waitFor({ state: "detached" }); }
+for (const [n, to] of [["이용약관", "/terms"], ["개인정보 처리방침", "/privacy"]]) { const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("footer a", { hasText: n }).click()]); ok(`맨 아래 ${n} → 새 창`, tab.url().endsWith(to) && (await tab.getByRole("heading", { level: 1, name: n }).waitFor({ timeout: 20000 }).then(() => true, () => false))); const folds = () => tab.locator("details").evaluateAll((l) => [l.length, l.filter((d) => d.open).length]); const [n0, o0] = await folds(); await tab.getByRole("button", { name: "전체 펼치기" }).click(); await tab.getByRole("button", { name: "전체 접기" }).waitFor({ timeout: 4000 }).catch(() => {}); ok(`${n} 접힌 글 모두 펼치기`, n0 > 5 && o0 === 0 && (await folds())[1] === n0); for (const w of [1280, 320]) { await tab.setViewportSize({ width: w, height: 800 }); ok(`${n} ${w}px 넘치지 않음`, await tab.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)); } await tab.close(); }
 ok("문의하기는 새 창", (await page.getByRole("link", { name: /문의하기/ }).getAttribute("target")) === "_blank");
 // 왼쪽 주요 기능 (PC에서만)
 await openLogin(); await h1("회원가입");

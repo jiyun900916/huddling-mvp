@@ -47,6 +47,7 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 - docs/design-system.md 디자인 시스템 전체 명세 (토큰 표 · 대비 · 배지 · 부품 · 규격과 다르게 한 것). **화면을 만들거나 고치기 전에 먼저 읽어요**
 - docs/design.md 화면별 세부 결정과 까닭 · 처음 본 사람 테스트 (design-system.md와 다르면 그쪽을 따라요)
 - docs/16_manual-check.md 사람이 직접 봐야 하는 것 (자동 검사가 못 보는 것)
+- docs/17_policy-draft.md 이용약관 · 개인정보 초안과 확인 목록 (지금 쓰는 글은 lib/policy.ts)
 - 자동 검사 · 스토리북 명령: tests/browser/README.md
 - docs/decisions.md 구현 전 결정 (D1~)
 - docs/slices.md 버티컬 슬라이스 목록 (주차별 · 만드는 순서)

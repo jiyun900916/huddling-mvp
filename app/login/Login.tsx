@@ -21,6 +21,19 @@ const STEPS = {
 } as const;
 type Step = keyof typeof STEPS;
 const LAST = "repick-last-login"; // 이 기기에서 지난번에 쓴 방법 (방법 이름만, 주소는 적지 않아요)
+const MAIL_TO = "repick-mail-to"; // 메일을 신청한 주소 (D389): 메일에서 돌아왔을 때 다시 적지 않게 하루만 두고, 끝나면 지워요
+const mailTo = {
+  keep: (e: string) => { try { localStorage.setItem(MAIL_TO, JSON.stringify({ e, t: Date.now() })); } catch {} },
+  drop: () => { try { localStorage.removeItem(MAIL_TO); } catch {} },
+  read: () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(MAIL_TO) ?? "null") as { e?: unknown; t?: unknown } | null;
+      if (v && typeof v.e === "string" && typeof v.t === "number" && Date.now() - v.t < 864e5 && isEmail(v.e)) return v.e;
+    } catch {}
+    mailTo.drop();
+    return "";
+  },
+};
 const WRONG = "이메일이나 비밀번호가 맞지 않아요. 다시 적거나 새 비밀번호를 정해 주세요.";
 
 const WHY: Record<AuthFail, string> = {
@@ -83,6 +96,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
   const [ways, setWays] = useState<Way[] | "off" | null>(look ? ["google", "kakao", "email"] : null); // null = 물어보는 중
+  const social = Array.isArray(ways) && ways.some((w) => w !== "email"); // Google · 카카오를 켰을 때만 그 안내를 보여요
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -90,6 +104,13 @@ export default function Login() {
     try { v = localStorage.getItem(LAST); } catch {}
     void Promise.resolve().then(() => setLast(v && v in WAY_NAME ? (v as Way) : null));
   }, [step]);
+
+  useEffect(() => {
+    if (look) return;
+    if (step === "done" || step === "end") return mailTo.drop();
+    const v = mailTo.read();
+    if (v) void Promise.resolve().then(() => setEmail((now) => now || v)); // 벌써 적기 시작했으면 그대로
+  }, [look, step]);
 
   // 단계가 바뀌면 오류와 비밀번호를 바로 비워요 (그린 뒤에 비우면 새로 적은 글이 지워질 수 있어요)
   const [seen, setSeen] = useState(step);
@@ -125,6 +146,7 @@ export default function Login() {
     if (look) return then();
     if (busy) return;
     setBusy(true); setFail("");
+    if (act === "forgot" || act === "signup" || act === "resend") mailTo.keep(email.trim());
     const why = await auth(act, { email, password: pw, news: agree.news });
     setBusy(false);
     if (!why) return then();
@@ -175,9 +197,9 @@ export default function Login() {
   const help = (rows: [string, string, Step][]) => (
     <section className="mt-7 border-t border-default pt-5">
       <h2 className="text-body-lg font-bold">메일이 안 오나요?</h2>
+      <p className="mt-3 rounded-xl bg-info px-3.5 py-3 text-ui text-secondary"><b className="font-semibold text-primary">스팸함을 먼저 확인해 주세요.</b> 거기 있다면 [스팸 아님]을 눌러 주세요.</p>
       <ul className="mt-1 divide-y divide-subtle text-ui text-secondary">
         {rows.map(([t, l, to]) => <li key={t} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3">{t}<button type="button" onClick={() => go(to)} className={LINK}>{l}</button></li>)}
-        <li className="flex min-h-12 items-center">스팸함에 들어갔을 수도 있어요</li>
       </ul>
     </section>
   );
@@ -269,7 +291,7 @@ export default function Login() {
     login: () => (
       <>
         <H sub="가입할 때 쓴 방법을 골라 주세요.">로그인</H>
-        {oops && <p role="alert" className="mt-5 rounded-xl bg-warning px-3.5 py-3 text-body text-primary">{oops === "other" ? "메일을 부탁한 브라우저가 아니에요. 가입 확인은 끝났으니 여기서 로그인해 주세요. 비밀번호를 바꾸던 중이면 메일을 새로 받아 주세요." : "로그인하지 못했어요. 다시 해 주세요."}</p>}
+        {oops && <p role="alert" className="mt-5 rounded-xl bg-warning px-3.5 py-3 text-body text-primary">{oops === "used" ? "이미 확인했거나 오래된 링크예요. 로그인해 보세요." : oops === "other" ? "메일을 부탁한 브라우저가 아니에요. 가입 확인은 끝났으니 여기서 로그인해 주세요. 비밀번호를 바꾸던 중이면 메일을 새로 받아 주세요." : "로그인하지 못했어요. 다시 해 주세요."}</p>}
         <div className="mt-8">{wayList("로그인", "signin", last)}</div>
         <div className="mt-2">{ask("처음인가요?", "가입하기", "start")}</div>
       </>
@@ -287,10 +309,10 @@ export default function Login() {
     forgot: () => (
       <form noValidate method="post" onSubmit={submit(["email"], () => void send("forgot", () => go("sent")))}>
         {back("로그인으로", "signin")}
-        <H sub="가입한 이메일로 링크를 보내 드려요.">새 비밀번호 정하기</H>
+        <H sub={<><span className="inline-block">비밀번호를 새로 정할 수 있는</span> <span className="inline-block">링크를 이메일로 보내 드려요.</span></>}>비밀번호 찾기</H>
         <div className="mt-6">{emailBox()}</div>
         {main("메일 받기", "보내는 중")}
-        <p className="mt-5 rounded-xl bg-info px-3.5 pt-3 text-ui text-secondary">Google이나 카카오로 가입했다면 비밀번호가 없어요.<br /><button type="button" onClick={() => go("login")} className={LINK}>로그인 방법 고르기</button></p>
+        {social && <p className="mt-5 rounded-xl bg-info px-3.5 pt-3 text-ui text-secondary">Google이나 카카오로 가입했다면 비밀번호가 없어요.<br /><button type="button" onClick={() => go("login")} className={LINK}>로그인 방법 고르기</button></p>}
       </form>
     ),
     sent: () => (
@@ -298,7 +320,7 @@ export default function Login() {
         {mark("mail")}
         <H sub={<>{address}<span className="mt-1 block">이 주소로 가입했다면 곧 메일이 도착해요.</span></>}>메일을 확인해 주세요</H>
         {again("forgot")}
-        {help([["주소를 잘못 적었다면", "이메일 주소 고치기", "forgot"], ["Google · 카카오로 가입했다면", "로그인 방법 고르기", "login"], ["아직 가입하지 않았다면", "가입하기", "start"]])}
+        {help([["주소를 잘못 적었다면", "이메일 주소 고치기", "forgot"], ...(social ? ([["Google · 카카오로 가입했다면", "로그인 방법 고르기", "login"]] as [string, string, Step][]) : []), ["아직 가입하지 않았다면", "가입하기", "start"]])}
       </>
     ),
     reset: () => (
@@ -313,9 +335,10 @@ export default function Login() {
     expired: () => (
       <>
         {mark("mail")}
-        <H sub={<>시간이 지났거나 이미 쓴 링크예요.<br />새로 받으면 바로 바꿀 수 있어요.</>}>링크를 쓸 수 없어요</H>
-        <button type="button" onClick={() => go("forgot")} className={`${BTN_MAIN_LG} mt-7 w-full`}>메일 새로 받기</button>
-        <p className="mt-2 text-center text-ui"><button type="button" onClick={() => go("login")} className={LINK}>로그인으로</button></p>
+        <H sub={<>시간이 지났거나 이미 쓴 링크예요.{email && address}</>}>링크를 쓸 수 없어요</H>
+        {/* 주소를 알면 다시 적지 않고 바로 보내요 */}
+        <form noValidate method="post" onSubmit={(e) => { e.preventDefault(); if (email) void send("forgot", () => go("sent")); else go("forgot"); }}>{main("메일 새로 받기", "보내는 중", "mt-7")}</form>
+        <p className="mt-2 flex flex-wrap justify-center gap-x-5 text-ui">{email && <button type="button" onClick={() => go("forgot")} className={LINK}>다른 주소로 받기</button>}<button type="button" onClick={() => go("login")} className={LINK}>로그인으로</button></p>
       </>
     ),
     end: () => !look ? <><H sub="잠깐만 기다려 주세요.">여는 중</H></> : <>{mark("ok")}<H sub="실제로는 여기서 내 프로필로 가요.">미리 보기는 여기까지예요</H><button type="button" onClick={() => go("start")} className={`${BTN_SUB_LG} mt-7 w-full`}>처음부터 보기</button><p className="mt-2 text-center text-ui"><Link href="/profile" className={LINK}>내 프로필 보기</Link></p></>,

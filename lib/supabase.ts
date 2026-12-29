@@ -32,10 +32,20 @@ export async function flowClient(): Promise<SupabaseClient> {
   });
 }
 
+/** 메일 버튼의 확인 번호를 로그인 열쇠로 (D389) */
+export const confirmMail = (token_hash: string, type: "signup" | "recovery") => plain().auth.verifyOtp({ token_hash, type });
+
 export async function keepSession(s: Session): Promise<void> {
   const jar = await cookies();
   jar.set(AT, s.access_token, jarOpts(Math.max(60, s.expires_in ?? 3600)));
   jar.set(RT, s.refresh_token, jarOpts(60 * 60 * 24 * 30));
+}
+
+/** 지금 비밀번호가 맞는지 다시 로그인해 봐요 (D390). 맞으면 새 열쇠를 가진 창구를 돌려줘요 */
+export async function proveIt(email: string, password: string) {
+  const db = plain();
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  return { db, session: data.session, error };
 }
 
 /** 로그아웃: 쿠키를 지우고 Supabase에도 "이 열쇠는 끝"이라고 알려요. 다른 기기의 로그인은 그대로예요 */

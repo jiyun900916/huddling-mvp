@@ -3,7 +3,7 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { isGoodPassword } from "@/lib/email";
 import { LOGIN_OPEN, type AuthFail } from "@/lib/login";
-import { dropSession, flowClient, fromUs, keepSession, meOf, openWays, whoAsks } from "@/lib/supabase";
+import { dropSession, flowClient, fromUs, keepSession, meOf, openWays, proveIt, whoAsks } from "@/lib/supabase";
 import { isEmail } from "@/lib/types";
 
 const no = (why: AuthFail, status = 400) => Response.json({ why }, { status });
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   if (!fromUs(req)) return no("fail", 403);
   const text = await req.text();
   if (text.length > 2000) return no("fail", 413);
-  let body: { act?: unknown; email?: unknown; password?: unknown; news?: unknown };
+  let body: { act?: unknown; email?: unknown; password?: unknown; next?: unknown; news?: unknown };
   try { body = JSON.parse(text) ?? {}; } catch { return no("fail"); }
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
@@ -90,6 +90,32 @@ export async function POST(req: Request) {
         if (!who) return no("out", 401);
         const { error } = await who.db.auth.updateUser({ data: news() });
         return error ? no(reason(error)) : yes();
+      }
+      case "change": { // 지금 비밀번호를 확인하고 바꿔요 (D390)
+        const next = typeof body.next === "string" ? body.next : "";
+        if (!isGoodPassword(next)) return no("weak");
+        const who = await whoAsks();
+        if (!who?.user.email) return no("out", 401);
+        const me = await proveIt(who.user.email, password);
+        if (me.error || !me.session) return no(me.error ? reason(me.error) : "fail", me.error?.status === 429 ? 429 : 400);
+        const { error } = await me.db.auth.updateUser({ password: next });
+        if (error) { await me.db.auth.signOut({ scope: "local" }).catch(() => {}); return no(reason(error)); }
+        await dropSession(); // 예전 열쇠는 끝내고 새 열쇠로
+        await keepSession(me.session);
+        return yes();
+      }
+      case "leave": { // 회원 탈퇴 (D390): 본인 계정만 지우는 delete_me()를 불러요
+        const who = await whoAsks();
+        if (!who) return no("out", 401);
+        if (meOf(who.user).ways.includes("email")) {
+          const me = await proveIt(who.user.email ?? "", password);
+          if (me.error || !me.session) return no(me.error ? reason(me.error) : "fail", me.error?.status === 429 ? 429 : 400);
+          await me.db.auth.signOut({ scope: "local" }).catch(() => {});
+        }
+        const { error } = await who.db.rpc("delete_me");
+        if (error) return no("fail", 502);
+        await dropSession();
+        return yes();
       }
       case "logout":
         await dropSession();

@@ -90,18 +90,14 @@ export type Agree = { age: boolean; terms: boolean; privacy: boolean; news: bool
 export const NO_AGREE: Agree = { age: false, terms: false, privacy: false, news: false };
 export const agreedAll = (a: Agree) => a.age && a.terms && a.privacy;
 
-// 약관 요약 초안 [가정: 법률 확인 전]. 공개 전에 전체 글과 함께 확인해요 (D16)
-export const POLICY = {
-  terms: { title: "이용약관", rows: ["리픽은 자료 저장, 검색, 기기 연동, 링크 공유를 제공해요.", "담은 사진과 글의 저작권은 원래 주인에게 있어요.", "무료 시험 서비스라 바뀌거나 멈출 수 있어요. 중요한 자료는 백업해 두세요."] },
-  privacy: { title: "개인정보 처리방침", rows: ["받는 것: 이메일, 보이는 이름. Google · 카카오로 가입하면 프로필 이름과 사진도 받아요.", "쓰는 곳: 로그인, 계정 안내.", "보관: 탈퇴할 때까지. 탈퇴하면 지워요."] },
-};
-const ROWS: { key: keyof Agree; name: string; need: boolean; hint?: string; more?: string[] }[] = [
+// 가입 화면의 짧은 글. 전체 글은 lib/policy.ts (D391)
+const ROWS: { key: keyof Agree; name: string; need: boolean; hint?: string; more?: string[]; full?: string }[] = [
   { key: "age", name: "만 14세 이상이에요", need: true },
-  { key: "terms", name: "이용약관", need: true, more: POLICY.terms.rows },
-  { key: "privacy", name: "개인정보 수집 · 이용", need: true, hint: "이메일을 로그인과 계정 안내에만 써요.", more: POLICY.privacy.rows },
+  { key: "terms", name: "이용약관", need: true, full: "/terms", more: ["담은 자료는 이 브라우저에만 저장돼요. 중요한 자료는 백업해 주세요.", "담은 사진과 글의 권리는 원래 주인에게 있어요.", "무료 서비스라 바뀌거나 멈출 수 있어요."] },
+  { key: "privacy", name: "개인정보 수집 · 이용", need: true, hint: "이메일을 로그인과 계정 안내에만 써요.", full: "/privacy", more: ["수집 항목: 이메일, 비밀번호, 만 14세 이상 확인, 약관 동의 일시, IP 주소, 브라우저 정보", "이용 목적: 로그인, 이메일 인증, 비밀번호 재설정, 주요 안내", "보유기간: 회원 탈퇴 시까지", "동의하지 않으면 가입할 수 없지만, 로그인 없이 쓸 수 있어요."] },
   { key: "news", name: "새 기능 소식 받기", need: false, hint: "가끔 이메일로 보내요. 내 프로필에서 언제든 꺼요." },
 ];
-const BOX = "size-[22px] shrink-0 cursor-pointer accent-selected";
+export const BOX = "size-[22px] shrink-0 cursor-pointer accent-selected";
 
 /** 동의 목록: 모두 동의 + 하나씩. 선택은 안 눌러도 가입돼요 */
 export function AgreeList({ value, onChange, error }: { value: Agree; onChange: (a: Agree) => void; error?: string }) {
@@ -132,6 +128,7 @@ export function AgreeList({ value, onChange, error }: { value: Agree; onChange: 
           {r.more && (
             <div id={`${id}-${r.key}-more`} hidden={open !== r.key} className="mb-2 rounded-xl bg-info p-3.5 text-ui text-secondary">
               <ul className="grid list-disc gap-1 pl-4">{r.more.map((t) => <li key={t}>{t}</li>)}</ul>
+              {r.full && <a href={r.full} target="_blank" rel="noopener noreferrer" className={LINK}>전체 보기<span className="sr-only"> ({r.name}, 새 창)</span></a>}
             </div>
           )}
         </div>
