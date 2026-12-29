@@ -5,6 +5,7 @@
  * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
+import { softBar } from "@/lib/softColor";
 import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { cropStyle } from "@/lib/crop";
@@ -684,12 +685,12 @@ export function MoodDemo() {
 
 // ───────────────────────── 06 일정 ─────────────────────────
 const TASKS: { name: string; color: string; plan: [number, number]; photos: string[]; todo: string }[] = [
-  { name: "매장 조사", color: "#d9cbb8", plan: [-15, -12], photos: ["01", "06", "05"], todo: "매장 사진 · 소재 정리해서 공유" },
-  { name: "로고", color: "#a8d8c5", plan: [-11, -1], photos: ["07", "08", "10"], todo: "해 폭 120으로 줄인 수정본 공유" },
-  { name: "라벨 · 파우치", color: "#f4b98f", plan: [-3, 1], photos: ["20", "21", "22"], todo: "실물 봉투 접착선 · 300 g 표기 확인" },
-  { name: "메뉴판", color: "#c9b8ef", plan: [-2, 3], photos: ["02", "15"], todo: "운영팀 메뉴판 검토 의견 받기" },
-  { name: "홍보물", color: "#f4a68f", plan: [-2, 5], photos: ["16", "18"], todo: "쿠폰 · 재오픈 포스터 시안 보내기" },
-  { name: "인쇄 교정", color: "#b8c9e8", plan: [7, 12], photos: [], todo: "출력 색상 · 재단 여백 확인" },
+  { name: "매장 조사", color: "#a3d67c", plan: [-15, -12], photos: ["01", "06", "05"], todo: "매장 사진 · 소재 정리해서 공유" },
+  { name: "로고", color: "#4ccea6", plan: [-11, -1], photos: ["07", "08", "10"], todo: "해 폭 120으로 줄인 수정본 공유" },
+  { name: "라벨 · 파우치", color: "#e3d35f", plan: [-3, 1], photos: ["20", "21", "22"], todo: "실물 봉투 접착선 · 300 g 표기 확인" },
+  { name: "메뉴판", color: "#c597ed", plan: [-2, 3], photos: ["02", "15"], todo: "운영팀 메뉴판 검토 의견 받기" },
+  { name: "홍보물", color: "#fba86b", plan: [-2, 5], photos: ["16", "18"], todo: "쿠폰 · 재오픈 포스터 시안 보내기" },
+  { name: "인쇄 교정", color: "#8b9aef", plan: [7, 12], photos: [], todo: "출력 색상 · 재단 여백 확인" },
 ];
 const D0 = -15;
 const D1 = 12;
@@ -768,7 +769,7 @@ export function ScheduleDemo() {
                   style={{
                     left: x(k.plan[0]),
                     width: `calc(${x(k.plan[1] + 1)} - ${x(k.plan[0])})`,
-                    background: k.color,
+                    background: softBar(k.color),
                     clipPath: `inset(0 ${drawn ? "0%" : "100%"} 0 0 round 999px)`,
                     transition: drawn ? `clip-path ${drawMs(k.plan)}ms ${DRAW} ${150 + i * BEAT}ms` : "none",
                   }}

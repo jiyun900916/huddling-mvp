@@ -35,7 +35,7 @@ function Face({ s, busy }: { s: Spec; busy?: boolean }) {
       />
       <span className="mt-2 block truncate pr-7 text-caption font-medium text-primary">{/* 오른쪽은 눈 자리 */}{busy ? "불러오는 중…" : s.spec.label}</span>
       <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-tertiary">
-        <StateIcon state={s.spec.status} size={11} />
+        <StateIcon state={s.spec.status} size={11} bright />
         <span className="shrink-0">{stateName(s.spec.status)}</span>
         <span className="truncate">· 자료 {s.spec.items.length + s.spec.docs.length}개</span>
       </span>

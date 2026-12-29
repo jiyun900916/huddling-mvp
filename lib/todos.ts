@@ -2,7 +2,7 @@
 // 화면 없이 계산만 해요. 그리는 곳은 components/Todos.tsx · Schedule.tsx
 
 import { confirmRounds } from "./rounds";
-import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, StepKind, TodoRank, TodoState } from "./types";
+import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, StepKind, TodoRank, TodoState, WorkKind } from "./types";
 
 // 🔗 프로젝트 정보 ↔ 일정 (D246 · 사용자: "시간대별로 … 최근걸로 반영해주는거지 그래야 여기 고치고 저기 고치고 하지 않지")
 /** 결정권자(최종 컨펌하는 사람) 자리. 없으면 -1 */
@@ -41,6 +41,9 @@ const daysIn = (r: DateRange) => Math.round((parse(r.end).getTime() - parse(r.st
 export const stateOf = (c: DayCheck): TodoState => (c.done ? "done" : c.state && c.state !== "done" ? c.state : "todo");
 /** 진행 상황을 바꿔요. ✓와 늘 같이 움직여요 */
 export const withState = (c: DayCheck, state: TodoState): DayCheck => ({ ...c, state, done: state === "done" });
+/** 완료로 바뀌면 처리한 사람 · 때를 붙이고, 다시 풀면 떼요 (D186) */
+export const stamped = (was: DayCheck, next: DayCheck): DayCheck =>
+  !isOver(was) && isOver(next) ? { ...next, doneBy: next.doneBy ?? "나", doneAt: new Date().toISOString() } : isOver(was) && !isOver(next) ? { ...next, doneBy: undefined, doneAt: undefined } : next;
 /** 끝난 할 일: 완료 또는 미완성 마무리 (날짜가 지나도 빨갛지 않고 아래로 가요) */
 export const isOver = (c: DayCheck) => c.done || c.state === "closed";
 export const RANK_ORDER: TodoRank[] = ["urgent", "high", "mid", "low"];
@@ -88,7 +91,8 @@ const OTHER: Record<Exclude<StepKind, "design">, [string, string][]> = {
   dev: [["dev-1", "기능 만들기"], ["dev-2", "테스트하기"], ["dev-3", "배포 확인하기"]],
   any: [["any-1", "작업 준비하기"], ["any-2", "검토하기"], ["any-3", "마무리하기"]],
 };
-export const stepsOf = (t: { steps?: StepKind }): [string, string][] => (t.steps && t.steps !== "design" ? OTHER[t.steps] : STEPS);
+/** 직접 만든 업무(w:이름)는 정해진 기본 할 일이 없어요 (D385) */
+export const stepsOf = (t: { steps?: WorkKind }): [string, string][] => (t.steps && t.steps !== "design" ? (OTHER[t.steps as keyof typeof OTHER] ?? []) : STEPS);
 
 /** 🔗 프로젝트를 완료했을 때 자동 단계도 '완료'로 저장해 둘 것 (D246). 나중에 상태를 바꿔도 다시 '시작 전'으로 돌아가지 않게.
  *  이미 저장된 단계 · 결정권자가 있는 "컨펌 받기"(컨펌 상태를 따라가요)는 빼요 */
@@ -210,6 +214,27 @@ function askRows(picks: Pick[], drawer: Drawer): Row[] {
         },
       }));
     });
+}
+
+/** 🗂 업무 탭 (D385): 그 업무로 정한 일정 · 할 일만. null = 전체 */
+export const workTasks = (tasks: PlanTask[], work: WorkKind | null) => (work ? tasks.filter((t) => t.steps === work) : tasks);
+export function workRows(rows: Row[], tasks: PlanTask[], work: WorkKind | null): Row[] {
+  if (!work) return rows;
+  const of = new Map(tasks.map((t) => [t.id, t.steps]));
+  return rows.filter(({ item }) => (item.taskId && of.has(item.taskId) ? of.get(item.taskId) : item.work) === work);
+}
+export const workName = (k: WorkKind) => (k.startsWith("w:") ? k.slice(2) : (STEP_KINDS.find(([x]) => x === k)?.[1] ?? ""));
+export const worksOf = (s: Schedule): [WorkKind, string][] => [...STEP_KINDS, ...(s.works ?? []).map((n): [WorkKind, string] => [`w:${n}`, n])];
+/** 직접 만든 업무의 이름을 바꾸거나(to) 지워요(null). 지우면 일정 · 할 일은 남고 업무만 비워요 */
+export function changeWork(s: Schedule, from: string, to: string | null): Schedule {
+  const was: WorkKind = `w:${from}`;
+  const now: WorkKind | undefined = to === null ? undefined : `w:${to}`;
+  return {
+    ...s,
+    works: (s.works ?? []).flatMap((n) => (n !== from ? [n] : to === null ? [] : [to])),
+    tasks: s.tasks.map((t) => (t.steps === was ? { ...t, steps: now, ...(now ? {} : { noSteps: true }) } : t)),
+    days: Object.fromEntries(Object.entries(s.days).map(([d, l]) => [d, l.map((c) => (c.work === was ? { ...c, work: now } : c))])),
+  };
 }
 
 // ---------- 추천 문구 (D156) [가정: 디자인 일에서 흔한 할 일] ----------

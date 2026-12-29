@@ -64,7 +64,7 @@ export const TOUR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   {
     id: "project",
     label: "프로젝트 관리",
-    ids: ["sort-pin", "sort-card", "sort-cover-pos", "plan-todo", "plan-state"],
+    ids: ["sort-pin", "sort-card", "sort-cover-pos", "plan-todo", "plan-pick", "plan-state"],
   },
   {
     id: "board",
@@ -734,6 +734,22 @@ export const TOURS: Tour[] = [
       title: "할 일을 챙겼어요!",
       sub: "시안과 최종본을 담으면 할 일이 저절로 채워지기도 해요.",
     },
+  },
+  {
+    id: "plan-pick",
+    cat: "plan",
+    name: "할 일 여러 개 한 번에 바꾸기",
+    why: "하나씩 누르지 않고 골라서 한 번에 상태를 바꿔요.",
+    start: "drawer",
+    steps: [
+      { t: /^일정$/, title: "일정으로 가 보세요", sub: "프로젝트마다 일정과 할 일이 따로 있어요." },
+      { t: /^할 일$/, title: "할 일을 눌러 모아 봐요", sub: "모든 할 일이 한 화면에 나와요." },
+      { t: /^여러 개 선택$/, title: "여러 개 선택을 눌러요", sub: "할 일을 길게 눌러도 돼요." },
+      { t: / 선택$/, sel: '[role="checkbox"]', all: true, title: "바꿀 할 일을 골라요", sub: "더 골라도 되고, [모두]도 있어요." },
+      { t: /^고른 할 일 상태 바꾸기$/, title: "상태 바꾸기를 눌러요", sub: "고른 것에만 적용돼요." },
+      { t: /^진행 중$/, sel: RADIO, title: "진행 중을 골라요", sub: "잘못 바꿨으면 되돌리기 한 번이면 돼요." },
+    ],
+    done: { title: "한 번에 바꿨어요!", sub: "[일정 수정]의 할 일도 똑같이 골라요." },
   },
   {
     id: "plan-state",

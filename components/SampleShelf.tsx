@@ -96,7 +96,7 @@ export default function SampleShelf({ drawers, making, onMake, band }: { drawers
                       <span aria-hidden className="flex items-center text-tertiary transition group-hover:translate-x-0.5 group-hover:text-primary"><Icon name="next" /></span>
                     </span>
                     <span className="flex items-center gap-1 text-xs text-tertiary">
-                      <StateIcon state={spec.status} size={12} />
+                      <StateIcon state={spec.status} size={12} bright />
                       <span>{stateName(spec.status)}</span> · {spec.field}
                     </span>
                     <span className="text-xs text-tertiary">

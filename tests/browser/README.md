@@ -26,6 +26,8 @@
 | `SITE=http://localhost:3001 node tests/browser/save-safe.mjs chrome` (safari · android · iphone) | 모든 내려받기가 끊기거나 깨지지 않는지 (D381) |
 | `SITE=http://localhost:3001 node tests/browser/dates-steps.mjs chrome` (safari · android · iphone) | 날짜 앞뒤 · 업무별 기본 할 일 · 무드보드 개수 · 자동 정리 크기 (D384) |
 | `SITE=http://localhost:3001 node tests/browser/task-color.mjs chrome` (safari · android · iphone) | 일정 색 직접 고르기 · 연한 톤 (D384) |
+| `SITE=http://localhost:3001 node tests/browser/work-tabs.mjs chrome` (safari · android · iphone) | 업무 탭 · 직접 추가 · 예시 표시 · 달력 개수 · 색 구분 (D385) |
+| `SITE=http://localhost:3001 node tests/browser/todo-pick.mjs chrome` (safari · android · iphone) | 아이콘으로 상태 고르기 · 길게 눌러 여러 개 바꾸기 (D385) |
 | `SITE=http://localhost:3002 node tests/browser/auth.mjs chrome` · `member.mjs chrome` (android) | 로그인 · 로그인하면 열리는 기능. 흉내 서버를 써서 `SUPABASE_URL=http://localhost:3399`로 켠 개발 서버가 필요하고, 한 번에 하나씩 | 로그인을 고쳤을 때 |
 | `SITE=http://localhost:3001 node tests/browser/member-tone.mjs` | 로그인 전 보정 막대가 값을 지우지 않는지 | 보정 · 잠금을 고쳤을 때 |
 | `node tests/browser/shape-hold.mjs` | 폰에서 작은 도형 길게 눌러 고르기 (진짜 손가락 신호) | 보드의 누르기를 고쳤을 때 |

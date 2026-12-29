@@ -141,6 +141,7 @@
   --ring-color-subtle: var(--color-gray-200);
   --ring-color-default: var(--color-gray-300);
   --ring-color-hover: var(--color-blue-200);
+  --ring-color-today: var(--color-blue-200);
   --ring-color-control: var(--color-gray-500);
   --ring-color-strong: var(--color-gray-900);
   --ring-color-selected: var(--color-blue-600);

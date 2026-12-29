@@ -147,7 +147,7 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
           <div className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h3 className="text-xl font-bold text-primary max-sm:text-lg">{s.spec.label}</h3>
             <span className="flex items-center gap-1 text-caption text-secondary">
-              <StateIcon state={s.spec.status} size={12} /> {stateName(s.spec.status)} · 자료 {countOf(s)}개
+              <StateIcon state={s.spec.status} size={12} bright /> {stateName(s.spec.status)} · 자료 {countOf(s)}개
             </span>
             {open ? (
               <Link href={open} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">

@@ -427,6 +427,7 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
       for (const [day, list] of Object.entries(s?.days ?? {})) plan.days[day] = [...(plan.days[day] ?? []), ...list.map((c) => ({ ...c, id: crypto.randomUUID(), ...(c.taskId ? { taskId: to.get(c.taskId) } : {}), ...(c.auto ? { auto: newAuto(c.auto) } : {}) }))];
       if (s?.skip) plan.skip = [...(plan.skip ?? []), ...s.skip.map(newAuto)];
       if (s?.noAuto) plan.noAuto = true;
+      if (s?.works?.length) plan.works = [...new Set([...(plan.works ?? []), ...s.works])]; // 직접 만든 업무 (D385)
     }
 
     const copies: Pick[] = [];
@@ -474,7 +475,7 @@ export async function bringPicks(items: Bring[], dest: BringTo): Promise<Brought
         if (saved) roles ??= await setting(`textRoles:${d.id}`);
       }
     if (parts.length) tx.objectStore("boards").put(stackBoards(parts, id, mine));
-    if (plan.tasks.length || Object.keys(plan.days).length) tx.objectStore("settings").put({ key: `schedule:${id}`, value: plan } satisfies SettingRow);
+    if (plan.tasks.length || Object.keys(plan.days).length || plan.works) tx.objectStore("settings").put({ key: `schedule:${id}`, value: plan } satisfies SettingRow);
     if (roles) tx.objectStore("settings").put({ key: `textRoles:${id}`, value: roles } satisfies SettingRow);
     await end;
     emitChange();

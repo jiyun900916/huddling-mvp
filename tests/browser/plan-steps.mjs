@@ -6,15 +6,15 @@ const hush = () => page.addStyleTag({ content: "nextjs-portal{display:none!impor
 await openMoru(page); const base = page.url().split("?")[0], id = base.split("/drawer/")[1];
 const tasks = () => page.evaluate((id) => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const q = r.result.transaction("settings").objectStore("settings").get(`schedule:${id}`); q.onsuccess = () => { r.result.close(); done(q.result?.value?.tasks ?? []); }; }; }), id);
 await page.goto(base + "?view=plan"); await page.getByRole("button", { name: "일정 추가" }).first().waitFor(); await page.waitForTimeout(1500); await hush();
-const old = await tasks(); ok(`예전 일정 ${old.length}개는 그대로`, old.length > 0 && old.every((t) => !t.noSteps));
+const old = await tasks(); ok(`예전 일정 ${old.length}개는 그대로`, old.length > 0 && old.filter((t) => !t.noSteps).length >= 5 /* 매장 조사는 기획이라 기본 할 일이 없어요 (D385) */);
 const add = async (name, steps) => { await page.getByRole("button", { name: /일정 추가/ }).first().click(); const box = page.getByLabel("새 일정 이름"); await box.fill(name); const c = page.getByRole("checkbox", { name: /기본 할 일 3개/ }).last(); ok(`${name}: 처음엔 꺼져 있음`, !(await c.isChecked())); if (steps) { await c.check(); await page.getByRole("group", { name: "업무" }).last().getByRole("button", { name: "디자인" }).click(); } if (P && !steps) await page.screenshot({ path: `${P}/p-${env}-add.png` }); await box.press("Enter"); await page.locator("#plan-side").getByText("일정 수정").waitFor(); await page.waitForTimeout(500); };
 const side = page.locator("#plan-side"), rows = () => side.locator("li").filter({ hasText: /시안 만들기|컨펌 받기|최종본 확정하기/ }).count();
 await add("포스터 교정", false); ok("안 고르면 할 일 0개", (await rows()) === 0);
 const c = side.getByRole("checkbox", { name: /기본 할 일/ }); if (P) { await side.scrollIntoViewIfNeeded(); await side.screenshot({ path: `${P}/p-${env}-side.png` }); }
 const design = (box) => box.getByRole("group", { name: "업무" }).getByRole("button", { name: "디자인" }).click(); // 처음은 일반 (D384)
 await c.check(); await design(side); await page.waitForTimeout(400); ok("나중에 넣으면 3개", (await rows()) === 3);
-await side.getByRole("button", { name: "시안 만들기 완료로" }).click(); await page.waitForTimeout(400); await c.uncheck(); await page.waitForTimeout(400); ok("빼면 0개", (await rows()) === 0);
-await c.check(); await page.waitForTimeout(400); ok("다시 넣으면 완료 표시도 그대로", (await rows()) === 3 && (await side.getByRole("button", { name: "시안 만들기 시작 전으로" }).count()) === 1); await c.uncheck();
+{ const b = side.getByRole("button", { name: /^시안 만들기 진행/ }); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await b.click(); } /* 스크롤하면 목록이 닫혀요 */ await page.getByRole("menuitemradio", { name: "완료", exact: true }).click(); await page.waitForTimeout(400); await c.uncheck(); await page.waitForTimeout(400); ok("빼면 0개", (await rows()) === 0);
+await c.check(); await page.waitForTimeout(400); ok("다시 넣으면 완료 표시도 그대로", (await rows()) === 3 && (await side.getByRole("button", { name: "시안 만들기 진행 상황: 완료" }).count()) === 1); await c.uncheck();
 await add("라벨 시안", true); ok("고르면 3개", (await rows()) === 3);
 await page.reload(); await page.waitForTimeout(2500); const now = await tasks(); ok("새로고침해도 그대로", now.length === old.length + 2 && now.find((t) => t.name === "포스터 교정")?.noSteps === true && !now.find((t) => t.name === "라벨 시안")?.noSteps);
 // 🔭 보드: 작은 화면 · 큰 화면에서 처음 열기

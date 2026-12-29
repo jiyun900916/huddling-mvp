@@ -6,7 +6,7 @@
 
 import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
-import { GROUPS, StateIcon, stateName, stateTextColor } from "./WorkState";
+import { GROUPS, StateIcon, stateName } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import type { Drawer, WorkState } from "@/lib/types";
 
@@ -54,8 +54,8 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           onChange={(e) => onChange(e.target.checked ? [...on, k] : on.filter((x) => x !== k))}
           className="h-4 w-4 shrink-0 accent-selected"
         />
-        <StateIcon state={k} size={16} />
-        <span className="flex-1" style={{ color: stateTextColor(k) }}>{k === "none" ? "상태 없음" : stateName(k)}</span>
+        <StateIcon state={k} size={16} bright />
+        <span className="flex-1 text-primary">{k === "none" ? "상태 없음" : stateName(k)}</span>
         <span className={`text-xs text-tertiary`}>{n}</span>
       </label>
     );
@@ -78,8 +78,8 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           open || on.length ? "border-selected bg-selected text-selected" : "border-default bg-white text-secondary hover:border-hover hover:text-selected"
         }`}
       >
-        {on.length === 1 && <StateIcon state={on[0]} size={14} />}
-        <span className="max-w-32 truncate" style={on.length === 1 ? { color: stateTextColor(on[0]) } : undefined}>{on.length ? label : "상태"}</span>
+        {on.length === 1 && <StateIcon state={on[0]} size={14} bright />}
+        <span className="max-w-32 truncate">{on.length ? label : "상태"}</span>
         {on.length > 0 && <span className="sr-only"> 필터 적용 중</span>}
         <ToolArrow up={open} />
       </button>

@@ -6,7 +6,7 @@
 // - 색만으로 알리지 않아요 (접근성): 말도 함께, 좁은 곳에선 말은 화면 읽기 프로그램만
 import { useEffect, useRef, useState } from "react";
 import { CONFIRM_STATES, type ConfirmState } from "@/lib/types";
-import { StateIcon, stateTextColor } from "./WorkState";
+import { StateIcon } from "./WorkState";
 import { HL } from "./look";
 
 const AS = { wait: "todo", doing: "reply", done: "done" } as const;
@@ -38,8 +38,8 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
   }, [open]);
   const face = (
     <>
-      <StateIcon state={AS[state]} size={12} />
-      <span style={{ color: stateTextColor(AS[state]) }}>{confirmName(state)}</span>
+      <StateIcon state={AS[state]} size={12} bright />
+      <span className="text-primary">{confirmName(state)}</span>
     </>
   );
   return (
@@ -76,8 +76,8 @@ export function ConfirmChip({ state = "wait", who, onPick }: { state?: ConfirmSt
               }}
               className={`flex min-h-8 items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-hover ${k === state ? "bg-muted font-medium" : ""}`}
             >
-              <StateIcon state={AS[k]} size={14} />
-              <span style={{ color: stateTextColor(AS[k]) }}>{name}</span>
+              <StateIcon state={AS[k]} size={14} bright />
+              <span className="text-primary">{name}</span>
             </button>
           ))}
         </span>
@@ -102,8 +102,8 @@ export function ConfirmPick({ state = "wait", off, onPick, who }: { state?: Conf
             onClick={() => onPick(k)}
             className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${on ? "bg-muted font-medium" : "text-secondary hover:text-primary"}`}
           >
-            <StateIcon state={AS[k]} size={12} />
-            <span style={on ? { color: stateTextColor(AS[k]) } : undefined}>{name}</span>
+            <StateIcon state={AS[k]} size={12} bright />
+            <span className={on ? "text-primary" : ""}>{name}</span>
           </button>
         );
       })}

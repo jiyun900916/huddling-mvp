@@ -223,6 +223,7 @@
 | `--ring-color-subtle` | `color-gray-200` #E8EBF0 |  |
 | `--ring-color-default` | `color-gray-300` #DCE1E8 |  |
 | `--ring-color-hover` | `color-blue-200` #C2DCFB | 위와 같은 옅은 선 |
+| `--ring-color-today` | `color-blue-200` #C2DCFB | 달력의 오늘: 튀지 않는 옅은 선 |
 | `--ring-color-control` | `color-gray-500` #758090 |  |
 | `--ring-color-strong` | `color-gray-900` #20242C |  |
 | `--ring-color-selected` | `color-blue-600` #2563C5 |  |

@@ -353,7 +353,7 @@ export function stackBoards(parts: { name: string; board: Board; rest: Pick[] }[
   return { drawerId, ...(first ? { name: first } : {}), ...(more.length ? { more } : {}), items, comments, updatedAt: new Date().toISOString(), ...(paper ? { paper } : {}), ...(noDots ? { noDots } : {}) };
 }
 
-const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {}, ...(isObj(v) && Array.isArray(v.skip) ? { skip: v.skip as string[] } : {}), ...(isObj(v) && v.noAuto === true ? { noAuto: true } : {}) });
+const schedOf = (v: unknown): Schedule => ({ tasks: isObj(v) && Array.isArray(v.tasks) ? (v.tasks as Schedule["tasks"]) : [], days: isObj(v) && isObj(v.days) ? (v.days as Schedule["days"]) : {}, ...(isObj(v) && Array.isArray(v.skip) ? { skip: v.skip as string[] } : {}), ...(isObj(v) && v.noAuto === true ? { noAuto: true } : {}), ...(isObj(v) && Array.isArray(v.works) ? { works: v.works.filter((x) => typeof x === "string") } : {}) });
 
 function mergeSchedule(mine: Schedule, theirs: Schedule): Schedule {
   const ids = new Set(mine.tasks.map((t) => t.id));
@@ -362,7 +362,7 @@ function mergeSchedule(mine: Schedule, theirs: Schedule): Schedule {
     const now = days[d] ?? [];
     days[d] = [...now, ...list.filter((c) => !now.some((x) => x.id === c.id || (x.text === c.text && x.taskId === c.taskId)))];
   }
-  return { tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !ids.has(t.id))], days, ...(mine.skip || theirs.skip ? { skip: [...new Set([...(mine.skip ?? []), ...(theirs.skip ?? [])])] } : {}), ...(mine.noAuto ? { noAuto: true } : {}) };
+  return { tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !ids.has(t.id))], days, ...(mine.skip || theirs.skip ? { skip: [...new Set([...(mine.skip ?? []), ...(theirs.skip ?? [])])] } : {}), ...(mine.noAuto ? { noAuto: true } : {}), ...(mine.works || theirs.works ? { works: [...new Set([...(mine.works ?? []), ...(theirs.works ?? [])])] } : {}) };
 }
 
 const NOT_BROUGHT = new Set(["schemaVersion", "persistAsked"]);

@@ -238,8 +238,8 @@ export function InfoRow({ name, children }: { name: string; children: ReactNode 
 }
 export function StatusText({ status, dark }: { status: WorkState; dark?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: stateTextColor(status, dark) }}>
-      <StateIcon state={status} dark={dark} /> {stateName(status)}
+    <span className={`inline-flex items-center gap-1.5 font-medium ${dark ? "" : "text-primary"}`} style={dark ? { color: stateTextColor(status, dark) } : undefined}>
+      <StateIcon state={status} dark={dark} bright={!dark} /> {stateName(status)}
     </span>
   );
 }
@@ -595,8 +595,8 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"
                   }`}
                 >
-                  <StateIcon state={k} />
-                  <span style={status === k ? undefined : { color: stateTextColor(k) }}>{name}</span>
+                  <StateIcon state={k} bright />
+                  <span>{name}</span>
                 </button>
               ))}
             </div>

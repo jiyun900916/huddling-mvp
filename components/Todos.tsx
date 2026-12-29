@@ -8,11 +8,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "./Icon";
 import { colorOf } from "./Schedule";
+import { softFill } from "@/lib/softColor";
 import { ToolArrow } from "./ToolSelect";
 import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
-import { StateIcon, StateMenu, stateBar, stateName, statePill, stateTextColor } from "./WorkState";
+import { holdRow, PickBar, PickMark, pickRow, PickStart, useTodoPick } from "./TodoPick";
+import { StateIcon, StateMenu, stateBar, stateIcon, stateName, statePill } from "./WorkState";
 import { BTN_TEXT_SM, chip } from "./ui";
-import { RANK_ORDER, dueLabel, isNoDue, isOver, rankAt, rankOf, spanName, spanOf, stateOf, stepSpan, withState, type Idea, type Row, type RowSource, type Span } from "@/lib/todos";
+import { RANK_ORDER, dueLabel, isNoDue, isOver, rankAt, rankOf, spanName, spanOf, stamped, stateOf, stepSpan, withState, type Idea, type Row, type RowSource, type Span } from "@/lib/todos";
 import { WORK_STATES, type DayCheck, type Pick, type PlanTask, type TodoRank, type TodoState } from "@/lib/types";
 
 /** 🔗 연결할 자료 이름: 제목 → 파일 이름 → 사이트 → "이름 없는 자료" */
@@ -27,18 +29,21 @@ const RANKS: Record<TodoRank, [string, string]> = {
   low: ["낮음", "bg-page text-tertiary"],
 };
 
-/** 달력 칸 아래: 할 일마다 진행 상황 아이콘 하나 */
+/** 달력 칸 아래: 상태마다 아이콘 + 개수. 하나뿐이면 숫자는 안 적어요 (D385) */
 export function StateDots({ list }: { list: DayCheck[] }) {
-  const at = (c: DayCheck) => WORK_STATES.findIndex(([k]) => k === stateOf(c));
-  const sorted = [...list].sort((a, b) => at(a) - at(b));
-  const said = WORK_STATES.flatMap(([k, name]) => {
+  const have = WORK_STATES.flatMap(([k, name]) => {
     const n = list.filter((c) => stateOf(c) === k).length;
-    return n ? `${name} ${n}` : [];
-  }).join(" · ");
+    return n ? [{ k, name, n }] : [];
+  });
+  const said = have.map(({ name, n }) => `${name} ${n}`).join(" · ");
   return (
-    <span role="img" aria-label={`할 일: ${said}`} title={said} className="flex items-center gap-px">
-      {sorted.slice(0, 3).map((c) => <StateIcon key={c.id} state={stateOf(c)} size={12} bright />)}
-      {list.length > 3 && <span className="text-xs leading-none text-secondary">+{list.length - 3}</span>}
+    <span role="img" aria-label={`할 일: ${said}`} title={said} className="flex flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
+      {have.map(({ k, n }) => (
+        <span key={k} className="inline-flex items-center gap-px">
+          <StateIcon state={k} size={12} bright />
+          {n > 1 && <span className="text-xs font-semibold leading-none tabular-nums" style={{ color: stateIcon(k) }}>{n}</span>}
+        </span>
+      ))}
     </span>
   );
 }
@@ -48,7 +53,7 @@ const PILL = "h-7 max-w-full cursor-pointer appearance-none truncate rounded-bad
 /** 할 일 하나의 [진행 상황] [우선순위] [카테고리] */
 export function TodoPills({ item, tasks, onPatch, noTask, only }: { item: DayCheck; tasks: PlanTask[]; onPatch: (c: DayCheck) => void; noTask?: boolean; only?: "state" | "rank" | "task" }) {
   const task = tasks.find((t) => t.id === item.taskId);
-  const tint = task ? { background: `${colorOf(task.color)}40` } : undefined;
+  const tint = task ? { background: softFill(colorOf(task.color)) } : undefined;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1">
       {(!only || only === "state") && <StateMenu
@@ -291,6 +296,7 @@ export function TodoBoard({
   onPatch,
   onMove,
   onRemove,
+  onStates,
   picks = [],
   drawerId,
   focus,
@@ -310,6 +316,7 @@ export function TodoBoard({
   onAddTask: (name: string) => string | undefined; // 새 카테고리의 id
   onPatch: (day: string, item: DayCheck) => void;
   onMove: (from: string, to: string, item: DayCheck) => void;
+  onStates: (rows: Row[], state: TodoState) => void; // 여러 개를 한 번에 (D385)
   onRemove: (day: string, item: DayCheck) => void;
 }) {
   const [fresh] = useState(() => !!focus && !focusSeen.has(focus));
@@ -410,12 +417,10 @@ export function TodoBoard({
   const ideas = ideasOf(day || today, taskId || undefined);
   const { names, doers } = usePeople(all.flatMap((r) => [r.item.by ?? "", r.item.doneBy ?? ""]), who);
   const owners = ["", ...doers]; // 👤 담당자: 선택 안 함 · 나 · 클라이언트 … (D210)
-  /** 완료로 바뀌면 처리한 사람 · 때를 붙이고, 다시 풀면 떼요 (D186) */
-  const patch = (d: string, was: DayCheck, next: DayCheck) => {
-    if (!isOver(was) && isOver(next)) next = { ...next, doneBy: next.doneBy ?? "나", doneAt: new Date().toISOString() };
-    else if (isOver(was) && !isOver(next)) next = { ...next, doneBy: undefined, doneAt: undefined };
-    onPatch(d, next);
-  };
+  const patch = (d: string, was: DayCheck, next: DayCheck) => onPatch(d, stamped(was, next));
+  // ☑ 여러 개 고르기 (D385): 지금 펼쳐져 보이는 줄만
+  const doneOpen = (key: string) => openDone.includes(key) || (focusGroup === key && !openDone.includes(`-${key}`));
+  const pick = useTodoPick(groups.flatMap((g) => (by === "state" || doneOpen(g.key) ? g.rows : g.rows.filter((r) => !isOver(r.item)))), onStates);
   const add = () => {
     const v = text.trim();
     if (!v) return;
@@ -457,7 +462,7 @@ export function TodoBoard({
           <button type="button" aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>모두 {countOf(null, quick)}</button>
           {WORK_STATES.filter(([k]) => BASE.includes(k) || only === k || inSpan.some((r) => stateOf(r.item) === k)).map(([k, name]) => (
             <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)} className={chip(only === k)}>
-              <StateIcon state={k} /> <span style={only === k ? undefined : { color: stateTextColor(k) }}>{name}</span> {countOf(k, quick)}
+              <StateIcon state={k} bright /> <span>{name}</span> {countOf(k, quick)}
             </button>
           ))}
         </div>
@@ -608,7 +613,8 @@ export function TodoBoard({
         <label title="담아 둔 시안 · 최종본을 보고 할 일과 진행 상황을 채워요" className="flex cursor-pointer items-center gap-1.5 text-xs text-secondary">
           <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="h-4 w-4 accent-selected" /> 프로젝트 자료에서 자동으로 채우기
         </label>
-        <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="ml-auto rounded px-1.5 py-1 text-xs text-tertiary hover:bg-hover hover:text-secondary">
+        <PickStart pick={pick} className="ml-auto" />
+        <button type="button" aria-pressed={hide} onClick={() => setHide(!hide)} className="rounded px-1.5 py-1 text-xs text-tertiary hover:bg-hover hover:text-secondary">
           {hide ? "태그 보이기" : "태그 숨기기"}
         </button>
       </div>
@@ -618,15 +624,16 @@ export function TodoBoard({
         const split = by !== "state"; // 상태별로 묶으면 완료 묶음이 따로 있어요
         const openRows = split ? g.rows.filter((r) => !isOver(r.item)) : g.rows;
         const doneRows = split ? g.rows.filter((r) => isOver(r.item)) : [];
-        const showDone = openDone.includes(g.key) || (focusGroup === g.key && !openDone.includes(`-${g.key}`));
+        const showDone = doneOpen(g.key);
         const row = (r: Row) => {
           const { day: d, item, hint, src } = r;
           const due = dueLabel(r, today);
           return (
-          <li key={item.id} data-todo-id={item.id} className="group/row flex flex-col py-1.5">
+          <li key={item.id} data-todo-id={item.id} {...holdRow(pick, item.id)} className={`group/row flex flex-col py-1.5 ${pickRow(pick, item.id)}`}>
+            <div inert={pick.on} className="flex flex-col">
             <div className={GRID}>
               <span className="flex min-w-0 items-center gap-2.5 max-sm:basis-full">
-                <input type="checkbox" checked={item.done} aria-label={`${item.text} 완료`} onChange={() => patch(d, item, withState(item, item.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-state-done" />
+                {!pick.on && <input type="checkbox" checked={item.done} aria-label={`${item.text} 완료`} onChange={() => patch(d, item, withState(item, item.done ? "todo" : "done"))} className="h-4 w-4 shrink-0 accent-state-done" />}
                 <TodoText item={item} hint={hint} src={src} onPatch={(c) => onPatch(d, c)} onRemove={() => onRemove(d, item)} />
                 {by !== "task" && <TodoPills only="task" item={item} tasks={tasks} onPatch={(c) => patch(d, item, c)} />}
               </span>
@@ -718,6 +725,8 @@ export function TodoBoard({
                 )}
               </div>
             )}
+            </div>
+            <PickMark pick={pick} item={item} />
           </li>
         );
         };
@@ -765,6 +774,7 @@ export function TodoBoard({
           </section>
         );
       })}
+      <PickBar pick={pick} />
     </div>
   );
 }

@@ -25,18 +25,18 @@ await page.goto(base + "?view=plan"); await page.getByRole("button", { name: /�
 const old = (await db("settings", `schedule:${id}`))?.value.tasks ?? []; const oldRows = await page.locator("[data-todo], li").filter({ hasText: "시안 만들기" }).count();
 // 🧰 업무별: 만들 때
 await page.getByRole("button", { name: /일정 추가/ }).first().click(); const dlg = page.getByRole("dialog", { name: "기간에 일 추가" }); await dlg.getByLabel("새 일정 이름").fill("촬영 하루");
-ok("처음엔 꺼져 있고 업무도 안 보임", !(await dlg.getByRole("checkbox").isChecked()) && !(await dlg.getByRole("group", { name: "업무" }).count()));
+ok("처음엔 업무도 기본 할 일도 안 고름", !(await dlg.getByRole("checkbox").isChecked()) && !(await dlg.getByRole("group", { name: "업무" }).locator("[aria-pressed=true]").count()));
 await dlg.getByRole("checkbox").check(); const kinds = dlg.getByRole("group", { name: "업무" }).getByRole("button"); ok("업무 다섯 가지", (await kinds.allInnerTexts()).join() === "일반,디자인,기획,촬영,개발", (await kinds.allInnerTexts()).join());
 await kinds.filter({ hasText: "촬영" }).click(); await shot("add"); if (!pc) ok("손가락 44px", (await kinds.first().boundingBox()).height >= 43.5);
 await dlg.getByRole("button", { name: /일정 추가/ }).click(); const side = page.locator("#plan-side"); await side.getByText("일정 수정").waitFor(); await page.waitForTimeout(400);
 const list = async () => (await side.locator("li").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter((t) => /하기$|받기$|만들기$/.test(t));
 const same = async (n, want) => { const l = await list(); ok(n, l.join() === want, l.join(" · ")); };
 await same("촬영 할 일", "장소 확인하기,촬영 준비하기,결과 확인하기");
-await side.getByRole("button", { name: "장소 확인하기 완료로" }).click(); await page.waitForTimeout(400);
+{ const b = side.getByRole("button", { name: /^장소 확인하기 진행/ }); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await b.click(); } /* 스크롤하면 목록이 닫혀요 */ await page.getByRole("menuitemradio", { name: "완료", exact: true }).click(); await page.waitForTimeout(400);
 const pick = async (n) => { await side.getByRole("group", { name: "업무" }).getByRole("button", { name: n, exact: true }).click(); await page.waitForTimeout(400); };
-await pick("개발"); await same("개발로 바꾸면", "기능 만들기,테스트하기,배포 확인하기"); ok("완료 표시가 안 섞임", !(await side.getByRole("button", { name: /시작 전으로/ }).count()));
+await pick("개발"); await same("개발로 바꾸면", "기능 만들기,테스트하기,배포 확인하기"); ok("완료 표시가 안 섞임", !(await side.getByRole("button", { name: /진행 상황: 완료$/ }).count()));
 await pick("기획"); await same("기획", "자료 조사하기,내용 검토하기,최종안 확정하기"); await pick("일반"); await same("일반", "작업 준비하기,검토하기,마무리하기"); await pick("디자인"); await same("디자인", "시안 만들기,컨펌 받기,최종본 확정하기");
-await pick("촬영"); ok("돌아오면 완료 표시도 그대로", (await side.getByRole("button", { name: "장소 확인하기 시작 전으로" }).count()) === 1); await side.scrollIntoViewIfNeeded(); await shot("side");
+await pick("촬영"); ok("돌아오면 완료 표시도 그대로", (await side.getByRole("button", { name: "장소 확인하기 진행 상황: 완료" }).count()) === 1); await side.scrollIntoViewIfNeeded(); await shot("side");
 // 📅 일정 날짜
 const d = (w, e) => side.getByLabel(`${w} ${e}`); await side.getByRole("button", { name: /실제 추가/ }).click(); await page.waitForTimeout(400);
 for (const [w, k] of [["계획", "plan"], ["실제", "actual"]]) {

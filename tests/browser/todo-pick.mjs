@@ -1,0 +1,32 @@
+// ☑ 아이콘으로 모든 상태 · 길게 눌러 여러 개 한 번에 (D385): node tests/browser/todo-pick.mjs chrome|android|iphone|safari [그림 폴더]
+import { openKeep, openMoru } from "./lib.mjs";
+const env = process.argv[2] || "chrome", P = process.argv[3], U = process.env.SITE || "http://localhost:3001"; let bad = 0; const ok = (n, v, x = "") => { if (!v) bad++; console.log(v ? "✅" : "❌", n, x); };
+const { ctx, page, errs } = await openKeep(env, U); page.setDefaultTimeout(12000); const phone = env === "android" || env === "iphone"; if (!phone) await page.setViewportSize({ width: 1440, height: 1000 });
+const shot = async (n) => P && page.screenshot({ path: `${P}/m-${env}-${n}.png` }), wait = (n = 400) => page.waitForTimeout(n);
+await openMoru(page); const base = page.url().split("?")[0], id = base.split("/drawer/")[1];
+const sched = () => page.evaluate((k) => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const q = r.result.transaction("settings").objectStore("settings").get(k); q.onsuccess = () => { r.result.close(); done(q.result?.value); }; }; }), `schedule:${id}`);
+await page.goto(base + "?view=plan"); await page.getByRole("group", { name: "업무별로 보기" }).waitFor(); await wait(1500); await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+const side = page.locator("#plan-side"), rows = side.locator("li"), states = async (box = side) => (await box.locator("li button[aria-haspopup=menu]").evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).map((s) => s.split("진행 상황: ")[1]).filter(Boolean);
+/** 진짜 손가락 · 마우스처럼 0.7초 누르기 */
+const hold = async (el) => { await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  if (env === "android") { const c = await ctx.newCDPSession(page); await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await wait(700); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+  else if (env === "iphone") await el.evaluate(async (e, [x, y]) => { const t = () => new Touch({ identifier: 1, target: e, clientX: x, clientY: y }); const f = (n, l) => e.dispatchEvent(new TouchEvent(n, { bubbles: true, cancelable: true, touches: l, changedTouches: l })); f("touchstart", [t()]); await new Promise((r) => setTimeout(r, 700)); f("touchend", []); }, [x, y]).catch(async () => { await page.mouse.move(x, y); await page.mouse.down(); await wait(700); await page.mouse.up(); });
+  else { await page.mouse.move(x, y); await page.mouse.down(); await wait(700); await page.mouse.up(); } await wait(300); };
+await page.getByRole("button", { name: /^라벨 · 파우치 실제/ }).first().click(); await side.getByText("일정 수정").waitFor(); await wait();
+// 아이콘 → 모든 상태
+const icon = side.getByRole("button", { name: /^블렌드 딥그린.*진행 상황/ }); await icon.scrollIntoViewIfNeeded(); await icon.click(); const menu = page.getByRole("menu", { name: "진행 상태" }); ok("아이콘을 누르면 상태 11가지", (await menu.getByRole("menuitemradio").count()) === 11); await shot("menu");
+await menu.getByRole("menuitemradio", { name: "진행 중" }).click(); await wait(); ok("진행 중으로 바뀜", /진행 중$/.test(await icon.getAttribute("aria-label")));
+if (phone) { const b = await icon.boundingBox(); ok("손가락 44px", Math.min(b.width, b.height) >= 43.5, `${b.width}`); }
+// 길게 누르기 → 고르기 → 한 번에
+const before = await states(), days = JSON.stringify((await sched()).days); await hold(rows.nth(1).locator("span").first()); const marks = side.getByRole("checkbox", { name: / 선택$/ }); ok("길게 누르면 그 줄부터 고르기", (await marks.count()) === before.length && (await side.locator("[role=checkbox][aria-checked=true]").count()) === 1, `${await marks.count()}줄`);
+await marks.nth(0).click(); await marks.nth(2).click(); ok("눌러서 더 고르기", await side.getByText("3개 선택").isVisible()); await shot("pick");
+await side.getByRole("button", { name: "고른 할 일 상태 바꾸기" }).click(); await menu.getByRole("menuitemradio", { name: "완료" }).click(); await wait(700); const after = await states(); ok("고른 셋만 완료로", [0, 1, 2].every((i) => after[i] === "완료") && after.slice(3).join() === before.slice(3).join(), `${before.join("/")} → ${after.join("/")}`); ok("고르기가 끝남", !(await marks.count()));
+await page.getByRole("button", { name: /되돌리기/ }).first().click(); await wait(800); ok("되돌리기 한 번에", (await states()).join() === before.join() && JSON.stringify((await sched()).days) === days, (await states()).join("/"));
+// 단추로 시작 · 모두 · Esc · Delete
+const start = side.getByRole("button", { name: "여러 개 선택" }); await start.click(); await side.getByRole("button", { name: "모두", exact: true }).click(); ok("모두 고르기", await side.getByText(`${before.length}개 선택`).isVisible()); const n = (await sched()).tasks.length; await page.keyboard.press("Delete"); await wait(200); ok("Delete가 일정을 지우지 않음", (await sched()).tasks.length === n);
+await page.keyboard.press("Escape"); await wait(); ok("Esc는 고르기만 끝내고 자리로", !(await marks.count()) && (await side.getByText("일정 수정").isVisible()) && (await page.evaluate(() => document.activeElement?.textContent)) === "여러 개 선택");
+// [할 일] 화면
+await page.getByRole("group", { name: "일정 보기" }).getByRole("button", { name: "할 일" }).click(); await wait(900); const li = page.locator("li[data-todo-id]"), txt = li.nth(0).locator("input:not([type]), input[type=text], span.truncate, textarea").first(); await hold((await txt.count()) ? txt : li.nth(0)); const m2 = page.getByRole("checkbox", { name: / 선택$/ }); ok("할 일 화면도 길게 눌러 고르기", (await m2.count()) > 3 && (await page.locator("[role=checkbox][aria-checked=true]").count()) === 1, `${await m2.count()}줄`);
+await m2.nth(0).click(); await m2.nth(1).click(); await m2.nth(2).click(); await wait(200); /* 첫 줄 컨펌 받기는 결정권자 컨펌을 따라가서 빼요 (D246) */ await shot("board"); const pickd = await li.evaluateAll((a) => a.slice(1, 3).map((x) => x.dataset.todoId)); await page.getByRole("button", { name: "고른 할 일 상태 바꾸기" }).click(); await menu.getByRole("menuitemradio", { name: "보류" }).click(); await wait(700);
+const got = await page.evaluate((ids) => ids.map((i) => document.querySelector(`[data-todo-id="${CSS.escape(i)}"] button[aria-haspopup=menu]`)?.getAttribute("aria-label")), pickd); ok("둘 다 보류로", got.every((s) => /보류$/.test(s ?? "")), got.join(" | "));
+const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok("옆으로 안 넘침", wide <= 0, `${wide}`); ok("오류 없음", !errs.length, errs.slice(0, 2).join(" | ")); await ctx.close(); process.exit(bad ? 1 : 0);

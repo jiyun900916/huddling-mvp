@@ -11,7 +11,7 @@ import Icon from "./Icon";
 import LandingPeek from "./LandingPeek";
 import { useAutoPlay } from "./LandingDemos";
 import { Cans, LAYER, Radios, type Can } from "./LandingFilm";
-import { StateIcon, stateName, stateTextColor } from "./WorkState";
+import { StateIcon, stateName } from "./WorkState";
 import { ToolArrow } from "./ToolSelect";
 import { BTN_TEXT_SM, FIELD, chip } from "./ui";
 import type { WorkState } from "@/lib/types";
@@ -81,7 +81,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return <button type="button" aria-pressed={on} onClick={onClick} className={`${chip(on)} !min-h-11`}>{children}</button>;
 }
 function State({ k }: { k: WorkState }) {
-  return <span className="inline-flex items-center gap-1" style={{ color: stateTextColor(k) }}><StateIcon state={k} /> {stateName(k)}</span>;
+  return <span className="inline-flex items-center gap-1"><StateIcon state={k} bright /> {stateName(k)}</span>;
 }
 /** 지금 보이는 개수 + 고른 필터를 모두 끄고 [전체 보기] */
 function Left({ text, on, onClear }: { text: string; on: boolean; onClear: () => void }) {
@@ -227,7 +227,7 @@ export function FilterDemo() {
             <ul key={`${only}-${quick}`} className="flex flex-col gap-2">
               {todos.map((t, i) => (
                 <li key={t.text} style={{ "--i": i } as React.CSSProperties} className="soft-in flex min-h-12 items-center gap-3 rounded-xl bg-page px-4 text-body text-primary max-sm:text-sm">
-                  <StateIcon state={t.state} />
+                  <StateIcon state={t.state} bright />
                   <span className="min-w-0 flex-1 truncate">{t.text}</span>
                   <span className="shrink-0 text-sm text-tertiary">{t.day}</span>
                 </li>

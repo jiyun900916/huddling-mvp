@@ -34,6 +34,8 @@ export const stateColor = (s: Shown) => (LOOK[s] ?? LOOK.todo)[0];
 export const stateTextColor = (s: Shown, dark?: boolean) => (LOOK[s] ?? LOOK.todo)[dark ? 1 : 0];
 /** 진행 막대 칸 색: 배지 글자색보다 맑고 옅게 (D384) */
 export const stateBar = (s: Shown) => (s === "none" ? "var(--background-color-press)" : `var(--color-state-${KEY[s] ?? s}-bar)`);
+/** 색 배지 밖의 맑은 아이콘 색. 달력 칸의 개수도 이 색 (D385 · 사용자: "숫자 색상 아이콘 따라가는걸로") */
+export const stateIcon = (s: Shown) => `var(--color-state-${KEY[s] ?? s}-icon)`;
 export const statePill = (s: Shown) => (LOOK[s] ?? LOOK.todo)[2];
 
 const KEY: Partial<Record<Shown, string>> = { reply: "hold", closed: "excluded" }; // 색을 같이 쓰는 상태
@@ -56,9 +58,9 @@ const LINES: Partial<Record<Shown, string>> = {
 /** 상태 없음: 점 열여섯 개를 둥글게. 위 · 오른쪽 · 아래 · 왼쪽 점만 길쭉해요 */
 const RING = Array.from({ length: 16 }, (_, i) => [8 + 6.5 * Math.sin((i * Math.PI) / 8), 8 - 6.5 * Math.cos((i * Math.PI) / 8)].map((v) => Math.round(v * 100) / 100));
 
-/** 상태 아이콘 하나. 검은 바탕 위에서는 dark · 같은 색 글자 없이 홀로 있으면 bright (맑은 색 · D384) */
+/** 상태 아이콘 하나. 검은 바탕 위에서는 dark · 색 배지 밖이면 bright (맑은 색 + 옆 이름은 보통 글자색 · D384) */
 export function StateIcon({ state, size = 16, dark, bright, className = "" }: { state: Shown; size?: number; dark?: boolean; bright?: boolean; className?: string }) {
-  const c = bright && state !== "none" ? `var(--color-state-${KEY[state] ?? state}-icon)` : (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
+  const c = bright && state !== "none" ? stateIcon(state) : (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ stroke: c }} strokeWidth={Math.max(1.4, 24 / size)} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-state-icon={state} className={`shrink-0 ${className}`}>
       {LINES[state] ? <path d={LINES[state]} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} style={{ fill: c }} stroke="none" />)}
@@ -80,7 +82,7 @@ export const GROUPS: [string, WorkState[]][] = [
 const MORE: Partial<Record<WorkState, string>> = { part: "나중에 이어서", closed: "여기서 끝" };
 
 /** 상태 고르기: 누르면 아이콘이 있는 목록이 열려요. onNone이 있으면 "상태 없음"도 (프로젝트만) */
-export function StateMenu({ state, label, className = "", children, onPick, onNone }: { state: WorkState | null; label: string; className?: string; children?: ReactNode; onPick: (s: WorkState) => void; onNone?: () => void }) {
+export function StateMenu({ state, label, className = "", children, face, disabled, onPick, onNone }: { state: WorkState | null; label: string; className?: string; children?: ReactNode; face?: ReactNode /* 아이콘 + 이름 대신 보일 것 */; disabled?: boolean; onPick: (s: WorkState) => void; onNone?: () => void }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -123,15 +125,19 @@ export function StateMenu({ state, label, className = "", children, onPick, onNo
       }}
       className={`flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-hover focus-visible:bg-muted max-sm:h-9 ${k === state ? "bg-muted font-medium" : ""}`}
     >
-      <StateIcon state={k ?? "none"} size={18} /> <span style={{ color: stateTextColor(k ?? "none") }}>{name}</span>
+      <StateIcon state={k ?? "none"} size={18} bright /> <span className="text-primary">{name}</span>
       {k && MORE[k] && <span className="ml-auto text-xs font-normal text-tertiary">{MORE[k]}</span>}
     </button>
   );
 
   return (
     <>
-      <button ref={btnRef} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!at} onClick={() => setAt({ left: 0, top: 0 })} className={className}>
-        <StateIcon state={state ?? "none"} /> <span style={{ color: stateTextColor(state ?? "none") }}>{state ? stateName(state) : "상태 없음"}</span>
+      <button ref={btnRef} type="button" disabled={disabled} aria-label={label} aria-haspopup="menu" aria-expanded={!!at} onClick={() => setAt({ left: 0, top: 0 })} className={className}>
+        {face ?? (
+          <>
+            <StateIcon state={state ?? "none"} /> <span style={{ color: stateTextColor(state ?? "none") }}>{state ? stateName(state) : "상태 없음"}</span>
+          </>
+        )}
         {children}
       </button>
       {at &&

@@ -131,10 +131,14 @@ export interface DateRange {
   start: string;
   end: string; // 마지막 날 (그날 포함)
 }
-/** 기본 할 일의 업무 종류 (D384) */
+/** 업무 종류 (D384 · D385): 일정 위 탭과 기본 할 일이 같이 써요 */
 export type StepKind = "design" | "plan" | "shoot" | "dev" | "any";
+/** 직접 만든 업무는 "w:이름" — 이름이 곧 번호라 프로젝트를 합쳐도 같은 이름끼리 모여요 (D385) */
+export type WorkKind = StepKind | `w:${string}`;
+export const WORK_LEN = 10;
+export const WORKS_MAX = 10; // 직접 만드는 업무 수 [가정]
 export interface PlanTask {
-  steps?: StepKind; // 어느 업무의 기본 할 일인지. 없으면 디자인 (예전 일정 그대로)
+  steps?: WorkKind; // 어느 업무인지. 없으면 아직 안 정한 것: 탭은 [전체]에만, 기본 할 일은 디자인 (예전 일정 그대로)
   noSteps?: boolean; // 기본 할 일(시안 → 컨펌 → 최종본)을 안 넣어요 (D363). 예전에 만든 일정은 값이 없어서 그대로예요
   id: string;
   name: string;
@@ -167,6 +171,7 @@ export interface DayCheck {
   state?: TodoState; // 없으면 시작 전
   rank?: TodoRank; // 없으면 보통
   taskId?: string; // 카테고리 = 일정의 일
+  work?: WorkKind; // 카테고리 없이 업무 탭에서 적은 할 일 (D385). 카테고리가 있으면 그 일정의 업무를 따라요
   auto?: string; // 자료에서 채운 할 일 (일 id:단계, D156). 고쳤을 때만 저장돼요
   own?: boolean; // 자동으로 채운 것의 진행 상황을 직접 골랐어요
   by?: string; // ✓ 처리 기록 (D186): 누가 지시했는지 (빈 값 = 공란 · 없음 · 모름 · 이름)
@@ -183,6 +188,7 @@ export interface Schedule {
   days: Record<string, DayCheck[]>; // 날짜 → 그날 할 일
   skip?: string[]; // 지운 자동 할 일 (D156)
   noAuto?: boolean; // 자료에서 자동으로 채우기를 껐어요
+  works?: string[]; // 🗂 직접 만든 업무 이름 (D385)
 }
 
 /** 🎞️ 필름통에 보일 것 — 이름은 늘 보이고, 나머지는 프로젝트마다 골라요 (D133) */

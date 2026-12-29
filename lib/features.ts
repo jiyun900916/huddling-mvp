@@ -151,6 +151,8 @@ export const FEATURES: Feature[] = [
   { id: "plan-cal", area: "plan", name: "달력", line: "한 달을 한눈에", d: "S26" },
   { id: "plan-timeline", area: "plan", name: "타임라인", line: "끌어서 계획 · 실제 막대", d: "S26 · D274" },
   { id: "plan-todo", area: "plan", name: "할 일 등록", line: "기간 · 담당자 · 우선순위", tour: "plan-todo", d: "D155 · D156", steps: ["프로젝트 [일정] 탭을 열어요", "[＋ 일정 추가]를 눌러 할 일을 써요", "기간과 담당자를 고르면 달력에 보여요"] },
+  { id: "plan-work", area: "plan", name: "업무 탭", line: "일반 · 디자인 · 기획별로, 직접 추가도", d: "D385" },
+  { id: "plan-pick", area: "plan", name: "여러 개 상태 변경", line: "할 일을 골라 한 번에", tour: "plan-pick", d: "D385" },
   { id: "plan-progress", area: "plan", name: "진행 · 기한 표시", line: "기한 초과도 바로 보여요", d: "D211 · D264" },
   { id: "plan-source", area: "plan", name: "할 일 출처", line: "수정 요청에서 온 할 일", d: "D204 · D211" },
   { id: "plan-sync", area: "plan", name: "상태와 일정이 같이", line: "할 일을 끝내면 상태도", d: "D246" },

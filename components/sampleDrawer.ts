@@ -43,6 +43,7 @@ import {
   StorageFullError,
   setPickSeen,
 } from "@/lib/store";
+import { sampleWork } from "@/lib/sampleWork";
 import { MEMO_MAX, SAMPLE_POLICY_V, type BoardItem, type FontId, type PlanTask, type SampleOrigin } from "@/lib/types";
 import { SAMPLE_SPECS, type SampleSpec, type SampleSystem } from "./sampleProjects";
 
@@ -224,7 +225,8 @@ async function fillSample(drawerId: string, key: SampleKey, spec: SampleSpec, ba
   const tasks: PlanTask[] = spec.tasks.map((t) => {
     const id = crypto.randomUUID();
     ids.set(t.key, id);
-    return { id, name: t.name, color: t.color, plan: { start: shift(base, t.plan[0]), end: shift(base, t.plan[1]) }, actual: t.actual ? { start: shift(base, t.actual[0]), end: shift(base, t.actual[1]) } : null };
+    const work = sampleWork(t.name); // 이미 한 조사 · 촬영에는 기본 할 일을 안 넣어요 (안 한 일로 보이지 않게)
+    return { id, name: t.name, color: t.color, ...(work ? { steps: work } : {}), ...(work !== "design" && t.actual ? { noSteps: true } : {}), plan: { start: shift(base, t.plan[0]), end: shift(base, t.plan[1]) }, actual: t.actual ? { start: shift(base, t.actual[0]), end: shift(base, t.actual[1]) } : null };
   });
   await saveSchedule(d.id, {
     tasks,

@@ -17,7 +17,7 @@ function State({ state }: { state: WorkState | null }) {
   if (!state) return null;
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-secondary">
-      <StateIcon state={state} size={12} /> {stateName(state)}
+      <StateIcon state={state} size={12} bright /> {stateName(state)}
     </span>
   );
 }
