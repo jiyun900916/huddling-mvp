@@ -93,11 +93,11 @@ const BEFORE: [string, string][] = [
 /** 앞 칸과 바탕색이 같은 칸: 색 바탕 안쪽 여백만큼 더 띄워서, 앞 내용 → 제목이 어디서나 같아요 (폰 128 · 넓은 화면 192, D353) */
 const SAME_BG = "mt-16 sm:mt-24";
 
-/** 대문 아래쪽 (체험형). 순서는 사용자가 정했어요 (2026-12-27): 전과 후 → 01 찾기 · 필터 → 02 줄 보기 · 묶음 보기 → 03 자동 정리 → 04 시안 기록 → 05 보드 꾸미기 → 06 디자인 시스템 → 07 분위기 바꾸기 → 08 일정 → 예시 프로젝트 → 시작
+/** 대문 아래쪽 (체험형). 순서는 사용자가 정했어요 (2026-12-27): 전과 후 → 01 찾기 · 필터 → 02 줄 보기 · 묶음 보기 → 03 자동 정리 → 04 시안 기록 → 05 일정 → 06 보드 꾸미기 → 07 디자인 시스템 → 08 분위기 바꾸기 (2026-12-30 D388: 로그인 없이 쓰는 것 먼저) → 예시 프로젝트 → 시작
  *  사용자: "직접 체험되는 부분이 좋았어" · "우리 특장점을 보여 줄 수 있는 한 최대한". 체험은 LandingDemos.tsx */
 export function LandingMore({ samples }: { samples?: ReactNode }) {
   return (
-    // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 = 색 바탕 안쪽 여백 (폰 64 · PC 96, 2026-12-27 사용자: "여백이 달라") · 01 · 03 · 06은 연한 바탕을 화면 끝까지 (번갈아 리듬)
+    // 깔끔하게 (2026-12-25 사용자 참고 대문): 칸 사이 = 색 바탕 안쪽 여백 (폰 64 · PC 96, 2026-12-27 사용자: "여백이 달라") · 01 · 03 · 05 · 07은 연한 바탕을 화면 끝까지 (번갈아 리듬)
     <div data-clarity-unmask="true" className="landing-wide flex w-full max-w-[1180px] flex-col gap-16 pt-12 text-left sm:gap-24 sm:pt-20">
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
@@ -155,12 +155,16 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         </div>
         <StageDemo />
       </section>
-      <section className={`grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14 ${SAME_BG}`}>
+      <section className="flex flex-col gap-10 bg-info py-16 full-bleed-info sm:py-24">
+        <DemoHead center n="05" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
+        <ScheduleDemo />
+      </section>
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
         <div className="order-2 lg:order-1">
           <EditDemo />
         </div>
         <div className="order-1 flex flex-col gap-4 lg:order-2">
-          <DemoHead n="05" tag="보드 꾸미기" member="일부 로그인 후 사용" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
+          <DemoHead n="06" tag="보드 꾸미기" member="일부 로그인 후 사용" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
         {/* 배경 지우기 (D370, 2026-12-29 사용자: "5번 밑에 배경 지우기도"). 위 칸과 엇갈리게 글이 왼쪽 */}
         <div className="order-3 grid gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
@@ -174,7 +178,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         </div>
       </section>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
-        <DemoHead n="06" tag="디자인 시스템" member="로그인 후 사용" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
+        <DemoHead n="07" tag="디자인 시스템" member="로그인 후 사용" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
         <SystemDemo />
       </section>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
@@ -182,14 +186,10 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <MoodDemo />
         </div>
         <div className="order-1 lg:order-2">
-          <DemoHead n="07" tag="분위기 바꾸기" member="로그인 후 사용" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
+          <DemoHead n="08" tag="분위기 바꾸기" member="로그인 후 사용" title={<>색 하나로<br />달라지는 분위기</>} text="스포이드로 색을 고르면, 그 색이 쓰인 곳만 바꿔 분위기를 미리 볼 수 있어요." />
         </div>
       </section>
-      <section className={`flex flex-col gap-10 ${SAME_BG}`}>
-        <DemoHead center n="08" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
-        <ScheduleDemo />
-      </section>
-      {/* 🎁 예시 프로젝트: 쓰는 방법을 모두 본 뒤에 둘러보게 · 일정이 예시보다 앞 (2026-12-27 사용자) */}
+      {/* 🎁 예시 프로젝트: 쓰는 방법을 모두 본 뒤에 둘러보게 */}
       {samples && <div className={`flex w-full flex-col items-center text-center ${SAME_BG}`}>{samples}</div>}
       {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
       <section data-start className={`flex scroll-mt-6 flex-col items-center gap-4 text-center ${SAME_BG}`}>
