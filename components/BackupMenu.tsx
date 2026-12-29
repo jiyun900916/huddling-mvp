@@ -91,7 +91,10 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         className={`flex h-8 items-center gap-1 pointer-coarse:h-11 max-sm:pointer-coarse:-mr-2 max-sm:pointer-coarse:w-11 rounded-lg border px-3 font-medium text-secondary sm:bg-white sm:hover:border-hover max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
       >
         {busy ? (
-          "만드는 중…"
+          <>
+            <span className="max-sm:hidden">만드는 중…</span>
+            <span className="opacity-50 sm:hidden"><Icon name="menu" className="h-[1.35em] w-[1.35em]" /></span>
+          </>
         ) : (
           <>
             <span className="max-sm:hidden">

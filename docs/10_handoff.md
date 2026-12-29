@@ -42,6 +42,8 @@
 - **일정의 기본 할 일:** [기본 할 일 3개 넣기]를 고른 일정에만 생겨요 (D363).
 - **PC 보드:** 처음 열면 자료가 모두 한 화면에 들어오고, 저절로 놓이는 자료는 옆으로 펼쳐져요. 폰은 예전 배치예요 (D364 · D365).
 - **이용 통계:** 방문 · 버튼 횟수 · 단계별 사람 수. 번호나 이름은 보내지 않고, 사이트에 통계 화면도 없어요. Supabase `tap_counts`에서 만든 사람만 봐요 (D358). 로그인은 미뤘어요.
+- **백업 진행 · 날짜:** 만드는 동안 아래 막대가 실제 용량만큼 차고 취소할 수 있어요 (D379, components/BackupProgress.tsx). 날짜는 프로젝트별 · 전체를 따로 보여 줘요 (D378).
+- **백업 깨짐 막기:** 원본마다 검사값을 담고 내려받기 전 · 불러올 때 맞춰 봐요. 다르면 다시 만들고, 안 되면 내려받지 않아요 (D380, lib/backup.ts packChecked · safeCopy).
 - **백업 파일:** 사진을 원본 그대로 붙여서 크기 제한이 없어요. 옛 파일도 열려요 (D366, lib/backup.ts packBackup).
 - **지우기:** 지운 지 1분이 지나면 사진 · 메모까지 완전히 비워요. 되살릴 수 없어요 (D367, lib/store.ts emptyDeleted).
 - **저장 공간:** 쓴 양만 보여요. 크롬이 알려 주는 남은 양은 믿을 수 없어요 (D368).
@@ -68,7 +70,7 @@
 - 검색 결과 3칸(D203): lib/search.ts searchParts → { all: 정확히, wide: 넓혀서, some: 하나만 }. 여러 개 담기 실패 안내는 components/addFiles.ts report().
 - 일정 할 일 ↔ 수정 요청(D204): lib/todos.ts askRows → DayCheck.ask, Schedule.tsx changeAsk가 자료의 asks에 저장.
 - 예시 만들기(D205): components/sampleDrawer.ts createSampleDrawer는 실패하면 purgeBuildingSample로 되돌려요. Drawer.building = 만드는 중. 저장 공간은 lib/store.ts storageUse → BackupMenu.
-- 백업 미리보기(D215): lib/store.ts previewRestore · exportBackup failed 목록 → backupFile.ts 안내. 검색 확장자(D216): lib/search.ts ext 칸 · chosungQ.
+- 백업 미리보기(D215): lib/store.ts previewRestore · exportBackup failed 목록 → backupFile.ts에서 먼저 물어요(D380). 검색 확장자(D216): lib/search.ts ext 칸 · chosungQ.
 - 보드 잠금(D214): BoardItemBase.locked · Board.tsx commit이 잠긴 칸을 되돌려요 · 레이어 목록 LockIcon/EyeIcon. 자동 정리 미리보기(D213): TidyPeek. 쓰다 만 메모: PickMenu.tsx keepDraft(sessionStorage).
 - 담기 진행 막대(D212): components/UploadProgress.tsx startUpload · withTimeout(90초) · lib/image.ts ImageTooBigError(6천만 화소). 공간 확인 addFiles.ts roomFor.
 - 검색 결과 나누기(D211): lib/search.ts searchParts → named(파일 이름 · 제목) · memoed(메모 · 문서 속). 내 사전(D210): lib/similar.ts setMyWords + components/MyWords.tsx. 할 일 기한 · 출처: lib/todos.ts dueLabel · RowSource.

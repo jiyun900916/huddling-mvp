@@ -193,7 +193,13 @@ export function askBackup(b: BackupSummary, project?: boolean): Promise<boolean>
           {b.links > 0 && row("링크", `${b.links}개`)}
           {row("보드 · 일정", `보드 ${b.boards}개 · 일정 ${b.schedules}개 포함`)}
           {row("예상 파일 크기", `약 ${mb(b.bytes)}`)}
-          {row("마지막 백업", b.lastAt ? `${when(b.lastAt)} · 그 뒤 바뀐 자료 ${b.changed}개` : "아직 없어요")}
+          {b.only ? (
+            <>
+              {row(b.only.n > 1 ? "고른 프로젝트 백업" : "이 프로젝트 백업", !b.only.at ? "아직 없어요" : `${when(b.only.at)}${b.only.done < b.only.n ? ` · ${b.only.n}개 중 ${b.only.done}개만` : ""}`)}
+              {row("전체 백업", !b.lastAt ? "아직 없어요" : `${when(b.lastAt)}${b.only.inAll ? (b.only.inAll < b.only.n ? ` · ${b.only.n}개 중 ${b.only.inAll}개 포함` : "") : b.only.n > 1 ? " · 고른 것은 없음" : " · 이 프로젝트는 없음"}`)}
+              {(b.only.at || b.only.inAll > 0) && row("그 뒤 바뀐 자료", `${b.changed}개`)}
+            </>
+          ) : row("전체 백업", b.lastAt ? `${when(b.lastAt)} · 그 뒤 바뀐 자료 ${b.changed}개` : "아직 없어요")}
         </span>
         {b.samples > 0 && (
           <span className="mt-2 block">

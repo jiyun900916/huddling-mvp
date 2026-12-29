@@ -157,7 +157,7 @@ export const FEATURES: Feature[] = [
   { id: "plan-all", area: "plan", name: "전체를 기간으로", line: "모든 프로젝트 일정 한눈에", d: "D140" },
 
   // ── 보관 ──
-  { id: "keep-backup", area: "keep", name: "백업 내려받기", line: "파일 하나로 전부", tour: "keep-backup", d: "S10", steps: ["오른쪽 위 [프로젝트 백업]을 눌러요", "백업 파일을 내려받아요", "안전한 곳에 보관해요"] },
+  { id: "keep-backup", area: "keep", name: "백업 내려받기", line: "파일 하나로 전부", tour: "keep-backup", d: "S10", steps: ["오른쪽 위 [프로젝트 백업]을 눌러요", "막대가 다 차면 파일이 내려받아져요", "안전한 곳에 보관해요"] },
   { id: "keep-restore", area: "keep", name: "백업 불러오기", line: "미리 보고 합치기", tour: "keep-restore", d: "S20 · D215" },
   { id: "keep-one", area: "keep", name: "프로젝트 하나만 백업", line: ".repick 파일로", tour: "keep-one", d: "D142" },
   { id: "keep-reset", area: "keep", name: "처음 상태로", line: "모두 지우고 예시부터", d: "D237" },

@@ -7,7 +7,7 @@ import { fillRoles } from "./fonts";
 import { BOARD_MAX, FIRST_NAME, boardKey, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
 import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, Profile, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
-import { asideBackup, copyBackup, copyName, findSame, mergeBackup, packBackup, readBackup, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
+import { asideBackup, copyBackup, copyName, findSame, labelOf, mergeBackup, packChecked, readBackup, safeCopy, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
 import { siteNameOf, urlKey } from "./url";
 import { cleanContacts, cleanShares } from "./contacts";
@@ -1305,13 +1305,19 @@ export async function countSamplePicks(only?: string[]): Promise<number> {
 }
 
 /** 💾 백업 전에 보여 줄 것 (D206): 무엇이 몇 개 들어가는지 · 대략 크기 · 마지막 백업 */
-export type BackupSummary = { drawers: number; images: number; docs: number; links: number; boards: number; schedules: number; samples: number; bytes: number; lastAt: string | null; changed: number };
+export type BackupSummary = { drawers: number; images: number; docs: number; links: number; boards: number; schedules: number; samples: number; bytes: number; lastAt: string | null; changed: number; only: { n: number; done: number; at: string | null; inAll: number } | null };
 export async function backupSummary(only?: string[]): Promise<BackupSummary> {
   const [picks, drawers, boards, lastAt] = await Promise.all([listPicks(), listDrawers(), openDb().then((db) => done(db.transaction("boards").objectStore("boards").getAll() as IDBRequest<Board[]>)), getSetting<string>("lastBackupAt").catch(() => undefined)]);
   const mine = (id: string) => !only || only.includes(id);
   const ds = drawers.filter((d) => mine(d.id));
   const ps = picks.filter((p) => !only || p.drawerIds.some(mine));
   const scheds = await Promise.all(ds.map((d) => getSetting<{ tasks?: unknown[]; days?: Record<string, unknown[]> }>(`schedule:${d.id}`).catch(() => null)));
+  // 📌 고른 프로젝트만의 백업 (D378): 전체 백업 뒤에 만든 프로젝트는 그 백업에 들어 있지 않아요
+  const own = only ? ((await getSetting<Record<string, string>>(OWN_BACKUP).catch(() => undefined)) ?? {}) : {};
+  const inAll = (d?: Drawer) => (lastAt && d && d.createdAt <= lastAt ? lastAt : "");
+  const doneAt = (id: string) => [own[id] ?? "", inAll(ds.find((d) => d.id === id))].sort()[1]; // 둘 중 나중
+  const covered = (p: Pick) => (only ? p.drawerIds.filter(mine).map(doneAt).sort()[0] : lastAt) ?? "";
+  const ownAt = ds.flatMap((d) => own[d.id] ?? []).sort();
   const size = (b?: Blob | null) => b?.size ?? 0;
   const bytes = ps.reduce((n, p) => n + size(p.image) + size(p.thumb) + size(p.file) + (p.docText?.length ?? 0) + 600, 0) + ds.reduce((n, d) => n + size(d.labelPhoto) + size(d.cardPhoto), 0);
   return {
@@ -1324,11 +1330,19 @@ export async function backupSummary(only?: string[]): Promise<BackupSummary> {
     samples: ps.filter((p) => p.origin).length,
     bytes, // 원본 그대로 담아서 거의 같아요 (D366)
     lastAt: lastAt ?? null,
-    changed: ps.filter((p) => !p.origin && (!lastAt || (p.updatedAt ?? p.createdAt) > lastAt)).length, // 예시 자료는 빼고 (D240)
+    changed: ps.filter((p) => !p.origin && (p.updatedAt ?? p.createdAt) > covered(p)).length, // 예시 자료는 빼고 (D240)
+    only: only ? { n: ds.length, done: ownAt.length, at: ownAt[0] ?? null, inAll: ds.filter(inAll).length } : null, // 여럿이면 가장 오래된 것
   };
 }
-export async function markBackedUp(): Promise<void> {
-  await setSetting("lastBackupAt", new Date().toISOString()).catch(() => {});
+const OWN_BACKUP = "projectBackupAt"; // { 프로젝트 id: 때 }
+/** ids를 주면 그 프로젝트만, 안 주면 전체 백업으로 적어요 (D378) */
+export async function markBackedUp(ids?: string[]): Promise<void> {
+  const now = new Date().toISOString();
+  try {
+    if (!ids) return await setSetting("lastBackupAt", now);
+    const own = (await getSetting<Record<string, string>>(OWN_BACKUP)) ?? {};
+    await setSetting(OWN_BACKUP, { ...own, ...Object.fromEntries(ids.map((id) => [id, now])) });
+  } catch {}
 }
 
 export async function countOwnPicks(): Promise<number> {
@@ -1349,7 +1363,30 @@ export async function countPicks(): Promise<number> {
  * only = 고른 프로젝트만 (D142). 그때는 내 팔레트 · 도장 같은 전체 설정은 빼고 그 프로젝트 것만 담아요.
  * 이미지(원본·썸네일)는 원본 그대로 뒤에 붙여요 (D366 · packBackup). 불러오기는 아래 restoreBackup (D94).
  */
-export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileName: string; picks: number; drawers: number; failed: { name: string; why: string }[] }> {
+/** 백업을 만들다가 [취소]를 눌렀어요 (D379) */
+export class BackupStopped extends Error {}
+/** 세 번 만들어도 원본과 달라요 (D380). names = 깨진 자료. 이 파일은 내려받지 않아요 */
+export class BackupBroken extends Error {
+  constructor(readonly names: string[]) {
+    super("백업 파일이 원본과 달라요");
+  }
+}
+/** make 만드는 중 · check 원본과 맞는지 보는 중 · again 깨져서 다시 만드는 중. false를 돌려주면 멈춰요 (D379 · D380) */
+export type BackupStep = (done: number, total: number, phase: "make" | "check" | "again") => boolean;
+const TRIES = 3;
+
+/** 만들고 → 원본과 맞춰 보고 → 다르면 처음부터 다시 (D380). 맞는 파일만 돌려줘요 */
+export async function exportBackup(only?: string[], onStep?: BackupStep) {
+  for (let t = 1; ; t++) {
+    const { data, names, ...made } = await gatherBackup(only, onStep && ((d, n) => onStep(d, n, t > 1 ? "again" : "make")));
+    const { blob, list, bad } = await packChecked(data, (d, n) => {
+      if (onStep && !onStep(d, n, "check")) throw new BackupStopped();
+    });
+    if (list && !bad.length) return { ...made, blob, redone: t > 1 };
+    if (t === TRIES) throw new BackupBroken([...new Set(bad.map((b) => names.get(b) ?? "파일"))]);
+  }
+}
+async function gatherBackup(only?: string[], onStep?: (done: number, total: number) => boolean): Promise<{ data: Record<string, unknown>; names: Map<Blob, string>; fileName: string; picks: number; drawers: number; failed: { name: string; why: string }[] }> {
   const db = await openDb();
   const tx = db.transaction(["picks", "drawers", "settings", "boards", "assets"]);
   const [picks, drawers, settings, boards, assets] = await Promise.all([
@@ -1364,31 +1401,45 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
     .filter((p) => !p.deletedAt && (!only || p.drawerIds.some(mine)))
     .map((p) => (only ? { ...p, drawerIds: p.drawerIds.filter(mine) } : p))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const names = new Map<Blob, string>(); // 깨졌을 때 어느 자료인지 말하려고
+  /** 못 읽으면 저장소에서 새로 꺼내 다시 읽어요 (D380) */
+  const copy = async (b: Blob, from: "picks" | "drawers" | "assets", row: { id: string }, field: string) => {
+    const c = await safeCopy(b, async () => ((await done(db.transaction(from).objectStore(from).get(row.id))) as Record<string, Blob> | undefined)?.[field]);
+    names.set(c, labelOf(row));
+    return c;
+  };
   const liveDrawers = await Promise.all(
     drawers
       .filter((d) => !d.deletedAt && mine(d.id))
       .sort((a, b) => a.order - b.order)
-      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await copyOf(d.labelPhoto) : null, cardPhoto: d.cardPhoto ? await copyOf(d.cardPhoto) : null })),
+      .map(async (d) => ({ ...d, labelPhoto: d.labelPhoto ? await copy(d.labelPhoto, "drawers", d, "labelPhoto") : null, cardPhoto: d.cardPhoto ? await copy(d.cardPhoto, "drawers", d, "cardPhoto") : null })),
   );
   // ⚠️ 못 읽은 파일 (D215): 하나 때문에 백업 전체가 멈추지 않게, 그 파일만 빼고 이름을 모아 알려요
   const failed: { name: string; why: string }[] = [];
-  const read = async (b: Blob | null | undefined, p: Pick, what: string) => {
+  const total = livePicks.reduce((n, p) => n + (p.thumb?.size ?? 0) + (p.image?.size ?? 0) + (p.file?.size ?? 0), 0);
+  let kept = 0;
+  const step = () => { if (onStep && !onStep(kept, total)) throw new BackupStopped(); };
+  step();
+  const read = async (b: Blob | null | undefined, p: Pick, what: string, field: "thumb" | "image" | "file") => {
     if (!b) return null;
+    kept += b.size; // 못 읽은 것도 지나간 것으로 세요
     try {
-      return await copyOf(b);
+      return await copy(b, "picks", p, field);
     } catch {
-      failed.push({ name: p.fileName || p.title || p.memo || (p.kind === "image" ? "사진" : "파일"), why: `${what}을 읽지 못함` });
+      failed.push({ name: labelOf(p), why: `${what}을 읽지 못함` });
       return null;
     }
   };
   const outPicks: Pick[] = [];
-  for (const p of livePicks) // 하나씩: 사진이 수백 장이어도 메모리를 한꺼번에 쓰지 않게 (D366)
+  for (const p of livePicks) { // 하나씩: 사진이 수백 장이어도 메모리를 한꺼번에 쓰지 않게 (D366)
     outPicks.push({
       ...p,
-      thumb: await read(p.thumb, p, "미리보기"),
-      image: await read(p.image, p, "원본 사진"),
-      file: await read(p.file, p, "파일"), // 📄 서류 (D60)
+      thumb: await read(p.thumb, p, "미리보기", "thumb"),
+      image: await read(p.image, p, "원본 사진", "image"),
+      file: await read(p.file, p, "파일", "file"), // 📄 서류 (D60)
     });
+    step();
+  }
   const d = new Date();
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const liveBoards = boards.filter((b) => liveDrawers.some((d) => d.id === b.drawerId)); // 🗺️ (D38)
@@ -1400,7 +1451,7 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
   const settingsOut = Object.fromEntries(only ? settings.flatMap(ofOnly) : settings.map((s) => [s.key, s.value]));
   // 내 스티커 · 글꼴 (D100): 목록에 있는 것 + 뺐지만 보드나 묶음이 아직 쓰는 것
   const inUse = JSON.stringify([liveBoards, settingsOut]);
-  const liveAssets = await Promise.all(assets.filter((a) => (!only && !a.deletedAt) || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await copyOf(a.blob) })));
+  const liveAssets = await Promise.all(assets.filter((a) => (!only && !a.deletedAt) || inUse.includes(a.id)).map(async (a) => ({ ...a, blob: await copy(a.blob, "assets", a, "blob") })));
   const data = {
     app: "repick",
     version: SCHEMA_VERSION,
@@ -1416,7 +1467,8 @@ export async function exportBackup(only?: string[]): Promise<{ blob: Blob; fileN
   const [first] = liveDrawers;
   const name = only && first ? first.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+|[. ]+$/g, "") || "프로젝트" : `리픽 전체 ${ymd}`;
   return {
-    blob: packBackup(data),
+    data,
+    names,
     fileName: `${name}${only && liveDrawers.length > 1 ? ` 외 ${liveDrawers.length - 1}개` : ""}.repick`,
     picks: outPicks.length,
     drawers: liveDrawers.length,
@@ -1605,7 +1657,7 @@ export async function exportBoard(key: string, name: string, items: BoardItem[],
   const read = async (x: Blob | null | undefined, p: Pick) => {
     if (!x) return null;
     try {
-      return await blobToDataUrl(x);
+      return await blobToDataUrl(await liveBlob(x)); // 막 고쳐진 원본은 새로 꺼내 읽어요 (D380)
     } catch {
       failed.push(p.fileName || p.title || p.memo || "사진");
       return null;
@@ -1621,7 +1673,7 @@ export async function exportBoard(key: string, name: string, items: BoardItem[],
     board: { items, comments: b.comments, paper: b.paper, noDots: b.noDots },
     roles,
     picks: await Promise.all(used.map(async (p) => ({ ...p, drawerIds: [], taskId: null, thumb: await read(p.thumb, p), image: await read(p.image, p), file: await read(p.file, p) }))),
-    assets: await Promise.all(assets.filter((a) => text.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(a.blob) }))),
+    assets: await Promise.all(assets.filter((a) => text.includes(a.id)).map(async (a) => ({ ...a, blob: await blobToDataUrl(await liveBlob(a.blob)) }))),
   };
   return { blob: new Blob([JSON.stringify(data)], { type: "application/octet-stream" }), failed: [...new Set(failed)] };
 }

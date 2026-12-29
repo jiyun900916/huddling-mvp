@@ -13,6 +13,7 @@ import DoneAskHost from "@/components/DoneAsk";
 import NewsPanel from "@/components/NewsPanel";
 import Record from "@/components/Record";
 import UndoHost from "@/components/Undo";
+import BackupProgress from "@/components/BackupProgress";
 import UploadProgress from "@/components/UploadProgress";
 import SeeRunner from "@/components/SeeRunner";
 import { PRETENDARD_CSS } from "@/lib/pretendard";
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <NewsPanel />
           <UndoHost />
           <UploadProgress />
+          <BackupProgress />
           <DoneAskHost />
           <PhotoLoading />
           <SeeRunner />

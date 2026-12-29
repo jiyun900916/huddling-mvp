@@ -27,7 +27,7 @@ for (const pair of pairs) {
   const b = await openKeep(to); ok("새 기기는 비어 있음", Object.keys((await dump(b.page)).picks).length === 0);
   await b.page.getByLabel("백업 파일 선택").setInputFiles(file); const box = b.page.getByRole("dialog", { name: "백업 불러오기" });
   const go = box.getByRole("button", { name: "불러오기", exact: true }); await go.waitFor({ timeout: 60000 }); await b.page.screenshot({ path: `move-${from}-${to}-1.png` }); await go.click();
-  await box.getByRole("status").waitFor({ timeout: 90000 }); const said = (await box.getByRole("status").innerText()).trim(); await b.page.screenshot({ path: `move-${from}-${to}-2.png` });
+  await box.getByRole("status").filter({ hasText: /어요\./ }).waitFor({ timeout: 90000 }); const said = (await box.getByRole("status").filter({ hasText: /어요\./ }).innerText()).trim(); await b.page.screenshot({ path: `move-${from}-${to}-2.png` });
   const now = await dump(b.page); ok("끝났다는 말", said.includes(`${Object.keys(was.picks).length}개`), said);
   for (const s of ["picks", "drawers", "boards", "assets", "settings"]) {
     const ids = Object.keys(was[s]).filter((k) => k !== "persistAsked"), gone = ids.filter((k) => !(k in now[s])), diff = ids.filter((k) => k in now[s] && JSON.stringify(was[s][k]) !== JSON.stringify(now[s][k]));
@@ -37,8 +37,8 @@ for (const pair of pairs) {
   await b.page.goto(moru + "?view=board"); await b.page.locator("[data-board-item]").first().waitFor(); await b.page.waitForTimeout(3500); await b.page.screenshot({ path: `move-${from}-${to}-board.png` });
   const broke = await b.page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length && i.complete && !i.naturalWidth).length); ok("안 보이는 그림 0", broke === 0, String(broke));
   // 한 번 더 불러와도 두 배가 되지 않나
-  await b.page.goto(URL0 + "/"); await b.page.waitForTimeout(1500); await b.page.getByLabel("백업 파일 선택").setInputFiles(file); await box.getByRole("button", { name: "불러오기", exact: true }).click({ timeout: 60000 }); await box.getByRole("status").waitFor({ timeout: 90000 });
-  const twice = await dump(b.page); ok("두 번 불러와도 자료 수 그대로", Object.keys(twice.picks).length === Object.keys(was.picks).length, (await box.getByRole("status").innerText()).trim());
+  await b.page.goto(URL0 + "/"); await b.page.waitForTimeout(1500); await b.page.getByLabel("백업 파일 선택").setInputFiles(file); await box.getByRole("button", { name: "불러오기", exact: true }).click({ timeout: 60000 }); await box.getByRole("status").filter({ hasText: /어요\./ }).waitFor({ timeout: 90000 });
+  const twice = await dump(b.page); ok("두 번 불러와도 자료 수 그대로", Object.keys(twice.picks).length === Object.keys(was.picks).length, (await box.getByRole("status").filter({ hasText: /어요\./ }).innerText()).trim());
   ok("오류 없음", !a.errs.length && !b.errs.length, [...a.errs, ...b.errs].slice(0, 3).join(" | ")); await b.ctx.close(); fs.rmSync(file, { force: true });
 }
 console.log(bad ? `\n❌ ${bad}개` : "\n✅ 모두 통과"); process.exit(bad ? 1 : 0);

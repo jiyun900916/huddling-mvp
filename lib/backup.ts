@@ -15,6 +15,8 @@ export interface Kept {
 export interface BackupFile extends Kept {
   at: string; // 백업을 만든 때
   partial?: boolean; // 고른 프로젝트만 담은 파일 (D142)
+  checked?: boolean; // 검사값이 있는 파일이라 원본과 맞는지 다 봤어요 (D380)
+  broken?: string[]; // 옮기다 깨진 자료 이름. 그 원본은 넣지 않아요 (D380)
 }
 export interface RestoreCount {
   added: number; // 새로 들어온 자료
@@ -38,12 +40,90 @@ const MARK = "REPICK-FILES-2\n";
 const LEN = 12;
 type Slot = { $file: number };
 
-/** data 속 그림 · 파일(Blob)은 번호로 바꾸고, 원본은 목록 뒤에 차례로 붙여요 */
-export function packBackup(data: Record<string, unknown>): Blob {
+// ---------- 🛡️ 깨짐 검사 (D380) ----------
+// 원본을 읽을 때 검사값(CRC-32)을 적어 두고, 다 묶은 파일에서 같은 자리를 다시 읽어 맞춰 봐요. 한 글자만 달라도 값이 달라져요.
+// 검사값은 파일에도 담아서, 옮기다 깨진 것도 불러올 때 알 수 있어요. 옛 리픽은 이 값을 그냥 지나쳐요.
+const TAIL = "\nREPICK-SUM-";
+const TAIL_LEN = TAIL.length + 8;
+const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+  return n >>> 0;
+});
+function sumOf(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+const hex = (n: number) => n.toString(16).padStart(8, "0");
+const sums = new WeakMap<Blob, number>(); // 원본을 읽은 때의 검사값
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 끝까지 읽어요. 덜 읽힌 것도 실패로 봐요 */
+async function bytesOf(b: Blob): Promise<Uint8Array<ArrayBuffer>> {
+  const a = new Uint8Array(await b.arrayBuffer());
+  if (a.length !== b.size) throw new Error("덜 읽혔어요");
+  return a;
+}
+/**
+ * 끝까지 읽어 본 복사본 + 검사값. 못 읽으면 again()으로 저장소에서 새로 꺼내 다시 해 봐요.
+ * 사파리는 자료가 막 고쳐진 순간에 꺼내 둔 원본을 못 읽을 때가 있는데, 새로 꺼내면 읽혀요 (D380에서 확인)
+ */
+export async function safeCopy(b: Blob, again?: () => Promise<Blob | null | undefined>): Promise<Blob> {
+  let from: Blob | null | undefined = b;
+  for (let t = 0; ; t++) {
+    try {
+      if (!from) throw new Error("없어졌어요");
+      const a = await bytesOf(from);
+      const copy = new Blob([a], { type: from.type });
+      sums.set(copy, sumOf(a));
+      return copy;
+    } catch (e) {
+      if (t >= 7) throw e; // 다 합쳐 약 4초
+      await wait(Math.min(800, 100 * 2 ** t));
+      if (again) from = await again().catch(() => null);
+    }
+  }
+}
+type Row = [number, string, number?]; // 크기 · 종류 · 검사값
+/** 묶은 파일의 목록과 원본을 다시 읽어 검사값과 맞춰요. 틀린 번호를 돌려줘요 (목록이 틀리면 list: false) */
+async function compare(file: Blob, from: number, size: number, rows: Row[], onStep?: (done: number, total: number) => void): Promise<{ list: boolean; bad: Set<number> }> {
+  const same = async (b: Blob, sum: number) => {
+    for (let t = 0; t < 3; t++) {
+      const a = await bytesOf(b).catch(() => null);
+      if (a) return sumOf(a) === sum;
+      await wait(200);
+    }
+    return false;
+  };
+  const tail = await file.slice(-TAIL_LEN).text();
+  const list = tail.startsWith(TAIL) && (await same(file.slice(from, from + size), parseInt(tail.slice(TAIL.length), 16)));
+  const bad = new Set<number>();
+  const total = rows.reduce((n, r) => n + r[0], 0);
+  let at = from + size, done = 0;
+  for (const [i, [n, , sum]] of rows.entries()) {
+    if (sum !== undefined && !(await same(file.slice(at, at + n), sum))) bad.add(i);
+    at += n;
+    done += n;
+    onStep?.(done, total);
+  }
+  return { list, bad };
+}
+
+/** 묶고 나서 바로 다시 읽어 봐요. 깨진 원본(Blob)들을 돌려줘요 — 비어 있고 list가 true면 원본과 모두 같아요 */
+export async function packChecked(data: Record<string, unknown>, onStep?: (done: number, total: number) => void): Promise<{ blob: Blob; list: boolean; bad: Blob[] }> {
   const files: Blob[] = [];
+  const blob = packBackup(data, files);
+  const from = MARK.length + LEN;
+  const size = Number(await blob.slice(MARK.length, from).text());
+  const { list, bad } = await compare(blob, from, size, files.map((f): Row => [f.size, f.type, sums.get(f)]), onStep);
+  return { blob, list, bad: [...bad].map((i) => files[i]) };
+}
+
+/** data 속 그림 · 파일(Blob)은 번호로 바꾸고, 원본은 목록 뒤에 차례로 붙여요 */
+function packBackup(data: Record<string, unknown>, files: Blob[]): Blob {
   const text = JSON.stringify({ ...data, files: undefined }, (_k, v: unknown) => (v instanceof Blob ? ({ $file: files.push(v) - 1 } satisfies Slot) : v));
-  const list = new Blob([text.slice(0, -1), `,"files":${JSON.stringify(files.map((f) => [f.size, f.type]))}}`]);
-  return new Blob([MARK, String(list.size).padStart(LEN, "0"), list, ...files], { type: "application/octet-stream" }); // json이라고 하면 사파리가 이름 뒤에 .json을 붙일 수 있어요 [가정]
+  const list = new TextEncoder().encode(`${text.slice(0, -1)},"check":true,"files":${JSON.stringify(files.map((f) => [f.size, f.type, sums.get(f)]))}}`);
+  return new Blob([MARK, String(list.length).padStart(LEN, "0"), list, ...files, TAIL + hex(sumOf(list))], { type: "application/octet-stream" }); // json이라고 하면 사파리가 이름 뒤에 .json을 붙일 수 있어요 [가정]
 }
 const isPacked = async (file: Blob) => (await file.slice(0, MARK.length).text()) === MARK;
 
@@ -54,6 +134,9 @@ async function unpack(file: Blob): Promise<unknown> {
   const cut = new BackupError("백업 파일이 끝까지 받아지지 않았어요. 파일을 다시 옮기거나 다시 받아 주세요.");
   if (!Number.isInteger(size) || size <= 0) throw new BackupError(NOT_OURS);
   if (from + size > file.size) throw cut;
+  const spoilt = new BackupError("백업 파일이 깨져 있어서 열 수 없어요. 바뀐 건 없어요. 처음 받은 파일을 다시 옮기거나 새로 백업해 주세요.");
+  const tailed = (await file.slice(-TAIL_LEN).text()).startsWith(TAIL);
+  if (tailed && !(await compare(file, from, size, [])).list) throw spoilt;
   const data = JSON.parse(await file.slice(from, from + size).text()) as Loose;
   let at = from + size;
   const files = (Array.isArray(data.files) ? data.files : []).map((f: unknown) => {
@@ -63,15 +146,34 @@ async function unpack(file: Blob): Promise<unknown> {
     at += n;
     return b;
   });
-  if (at > file.size) throw cut;
+  if (at + (data.check ? TAIL_LEN : 0) > file.size) throw cut;
+  if (data.check && !tailed) throw spoilt;
+  const rows = (Array.isArray(data.files) ? data.files : []) as Row[];
+  const { bad } = data.check ? await compare(file, from, size, rows) : { bad: new Set<number>() };
+  const broken = new Set<string>();
   const fill = (rows: unknown, fields: string[]) => {
-    for (const row of Array.isArray(rows) ? rows : []) if (isObj(row)) for (const f of fields) if (isObj(row[f])) row[f] = files[(row[f] as Slot).$file] ?? null;
+    for (const row of Array.isArray(rows) ? rows : [])
+      if (isObj(row))
+        for (const f of fields)
+          if (isObj(row[f])) {
+            const i = (row[f] as Slot).$file;
+            row[f] = bad.has(i) ? null : (files[i] ?? null);
+            if (!bad.has(i)) continue;
+            broken.add(labelOf(row));
+            row.updatedAt = row.createdAt; // 합칠 때 지금 있는 멀쩡한 자료를 깨진 것으로 덮지 않게
+          }
   };
   fill(data.drawers, ["labelPhoto", "cardPhoto"]);
   fill(data.picks, ["thumb", "image", "file"]);
   fill(data.assets, ["blob"]);
+  data.broken = [...broken];
   return data;
 }
+/** 안내에 쓸 자료 이름 */
+export const labelOf = (row: object): string => {
+  const r = row as Loose;
+  return str(r.fileName) || str(r.title) || str(r.memo) || str(r.name) || (r.kind === "file" ? "파일" : "사진");
+};
 const NOT_OURS = "리픽 파일이 아니에요. 리픽에서 내려받은 .repick 파일을 골라 주세요.";
 
 /** 백업에 담긴 그림 · 파일을 되돌려요 (옛 파일은 글자로 담겨 있어요) */
@@ -145,7 +247,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
     if (!blob || (a.kind === "sticker" && !blob.type.startsWith("image/"))) continue;
     assets.push({ ...(a as unknown as Asset), name: str(a.name) || "내 것", createdAt: str(a.createdAt) || at, blob });
   }
-  return { at, ...(data.scope === "project" ? { partial: true } : {}), drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
+  return { at, ...(data.check === true ? { checked: true, broken: texts(data.broken) } : {}), ...(data.scope === "project" ? { partial: true } : {}), drawers, picks, boards, assets, settings: isObj(data.settings) ? data.settings : {} };
 }
 
 // ---------- 🗂 보드 하나짜리 파일 (2026-12-27): 다시 올리면 그림이 아니라 움직이고 고칠 수 있는 보드 그대로 ----------

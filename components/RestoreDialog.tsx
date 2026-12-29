@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
-import { FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, previewRestore, restoreBackup } from "@/lib/store";
+import { BackupBroken, FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, previewRestore, restoreBackup } from "@/lib/store";
 import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
 import { fillSampleOrigins } from "./sampleDrawer";
@@ -44,7 +44,7 @@ function Peek({ backup }: { backup: BackupFile }) {
     };
   }, [backup]);
   return (
-    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 flex-col gap-2.5 overflow-y-auto rounded-xl border border-default bg-white px-3 py-3">
+    <ul aria-label="파일에 든 프로젝트" className="flex max-h-60 shrink-0 flex-col gap-2.5 overflow-y-auto rounded-xl border border-default bg-white px-3 py-3">
       {backup.drawers.map((d) => {
         const ps = backup.picks.filter((p) => p.drawerIds.includes(d.id));
         const shots = ps.filter((p) => urls.has(p.id)).slice(0, 4);
@@ -129,7 +129,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
       if (backup.partial && ids.length === 1) return window.location.assign(`/drawer/${ids[0]}`); // 하나면 바로 그 화면으로
       setResult(backup.partial ? `프로젝트 ${ids.length}개를 불러왔어요.` : doneText(how, count));
     } catch (e) {
-      setError(e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "저장 공간이 모자라서 멈췄어요. 바뀐 건 없어요." : "되살리지 못했어요. 바뀐 건 없어요. 다시 해 주세요.");
+      setError(e instanceof BackupBroken ? "지금 자료를 온전히 백업하지 못해서 멈췄어요. 바뀐 건 없어요. 새로고침한 뒤 다시 해 주세요." : e instanceof FilesBlockedError ? e.message : e instanceof StorageFullError ? "저장 공간이 모자라서 멈췄어요. 바뀐 건 없어요." : "되살리지 못했어요. 바뀐 건 없어요. 다시 해 주세요.");
     } finally {
       setBusy("");
       setSure(null);
@@ -155,6 +155,15 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
           </button>
         </div>
 
+        {backup && !result && sure === null && backup.checked && (
+          backup.broken?.length ? (
+            <p role="alert" className="break-keep rounded-xl bg-warning px-4 py-3 leading-relaxed text-warning">
+              <Icon name="info" /> 옮기는 중에 자료 {backup.broken.length}개의 원본이 깨졌어요: {backup.broken.slice(0, 5).join(", ")}{backup.broken.length > 5 && ` 외 ${backup.broken.length - 5}개`}. 처음 받은 파일을 다시 옮겨 주세요. 그대로 불러오면 이 자료는 이름 · 메모만 들어오고, 지금 있는 자료는 바뀌지 않아요.
+            </p>
+          ) : (
+            <p role="status" className="text-xs text-secondary"><Icon name="ok" /> 깨진 곳 없이 백업한 그대로예요</p>
+          )
+        )}
         {result ? (
           <>
             <p role="status" className="rounded-xl border border-default bg-white px-4 py-3 leading-relaxed">
@@ -263,9 +272,9 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
                   <span className="font-medium">따로 추가</span>
                   <span className="text-xs text-tertiary">새 프로젝트에 자료만 넣어요 · 보드와 일정은 빼고</span>
                 </button>
-                <button type="button" disabled={!!busy} aria-busy={!!busy} onClick={() => void countPicks().then(setSure)} className={way}>
+                <button type="button" disabled={!!busy || !!backup.broken?.length} aria-busy={!!busy} onClick={() => void countPicks().then(setSure)} className={`${way} disabled:opacity-60`}>
                   <span className="font-medium text-error">전부 바꾸기</span>
-                  <span className="text-xs text-tertiary">지금 자료를 지우고 백업한 때로 돌아가요</span>
+                  <span className="text-xs text-tertiary">{backup.broken?.length ? "깨진 파일로는 바꿀 수 없어요" : "지금 자료를 지우고 백업한 때로 돌아가요"}</span>
                 </button>
               </div>
             )}

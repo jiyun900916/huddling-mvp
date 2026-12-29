@@ -71,10 +71,7 @@ export default function GuestBar() {
     try {
       const got = await downloadBackup(ids);
       if (!got) return; // 🎁 예시 안내에서 취소 (D174)
-      const { picks, drawers, fileName } = got;
-      setNote(ids ? `${fileName} 파일로 내려받았어요` : `자료 ${picks}개 · 프로젝트 ${drawers}개를 담았어요`);
-      if (!ids) setPrompt(false);
-      setTimeout(() => setNote(""), 4000);
+      if (!ids) setPrompt(false); // 끝난 것은 아래 막대가 말해요 (D379)
     } catch {
       setNote("백업 파일을 만들지 못했어요. [프로젝트 선택해서 백업]으로 나눠 받아 주세요.");
     } finally {
