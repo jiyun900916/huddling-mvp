@@ -1,4 +1,4 @@
-// 🔑 가입 · 로그인 · 비밀번호 찾기 화면 (D350). 개발 서버에서만 열려요
+// 🔑 가입 · 로그인 · 비밀번호 찾기 화면의 모양 (D350). 개발 서버에서만, 미리 보기(?look)라 아무것도 보내지 않아요. 실제 로그인은 auth.mjs
 // 쓰기: SITE=http://localhost:3001 node tests/browser/login.mjs chrome | iphone | android | safari
 import { open, URL0 } from "./lib.mjs";
 const who = process.argv[2] || "chrome";
@@ -7,7 +7,7 @@ let bad = 0;
 const ok = (n, v, more = "") => { if (!v) bad++; console.log(`${v ? "✅" : "❌"} ${n} ${v ? "" : more}`); };
 const h1 = (t) => page.getByRole("heading", { level: 1, name: t }).waitFor({ timeout: 6000 }).then(() => true, () => false);
 // 화면이 누를 준비가 될 때까지 (준비 전에 누르면 아무 일도 없어요)
-const openLogin = async (q = "") => { await page.goto(URL0 + "/login" + q); await page.waitForFunction(() => { const e = document.querySelector("main button"); return e && Object.keys(e).some((k) => k.startsWith("__reactProps")); }); };
+const openLogin = async (q = "") => { await page.goto(URL0 + "/login" + (q ? q + "&look" : "?look")); await page.waitForFunction(() => { const e = document.querySelector("main button"); return e && Object.keys(e).some((k) => k.startsWith("__reactProps")); }); };
 const btn = (n) => page.getByRole("button", { name: n, exact: true });
 const shot = async (n) => { await page.waitForTimeout(700); await page.screenshot({ path: `login-${who}-${n}.png` }); };
 const seen = (t) => page.getByText(t).first().waitFor({ timeout: 6000 }).then(() => true, () => false);
@@ -48,10 +48,6 @@ ok("적은 주소를 이어받음", (await h1("새 비밀번호 정하기")) && 
 await btn("메일 받기").click(); ok("보낸 뒤: 가입 여부를 말하지 않음", (await seen("이 주소로 가입했다면 곧 메일이 도착해요."))); await shot("8");
 await page.goBack(); ok("뒤로 가기", await h1("새 비밀번호 정하기"));
 const scene = page.getByLabel("장면");
-// 실제처럼 보기: 띠가 사라지고, 단계를 옮겨도 그대로 숨고, 뒤로 가면 다시 나와요
-await btn("실제처럼 보기").click(); await scene.waitFor({ state: "detached", timeout: 4000 }).catch(() => {}); ok("실제처럼 보기: 띠 숨김", (await scene.count()) === 0 && (await h1("새 비밀번호 정하기")));
-await btn("메일 받기").click(); await page.waitForURL(/step=sent.*real/, { timeout: 4000 }).catch(() => {}); ok("단계를 옮겨도 숨김", /step=sent.*real/.test(page.url()) && (await scene.count()) === 0, page.url());
-await page.goBack(); await h1("새 비밀번호 정하기"); await page.goBack(); ok("뒤로 가면 띠가 다시", await scene.waitFor({ timeout: 4000 }).then(() => true, () => false));
 await scene.selectOption("wrong"); ok("틀렸을 때", await page.getByText("이메일이나 비밀번호가 맞지 않아요").waitFor({ timeout: 4000 }).then(() => true, () => false));
 await scene.selectOption("reset"); await h1("새 비밀번호 정하기"); await pw("새 비밀번호").fill("short1"); await btn("비밀번호 바꾸기").click(); ok("짧은 비밀번호", await seen("10자 이상, 영문과 숫자를 함께 써 주세요."));
 await pw("새 비밀번호").fill("moru2027coffee"); await btn("비밀번호 바꾸기").click(); ok("바꾼 뒤", await h1("비밀번호를 바꿨어요"));

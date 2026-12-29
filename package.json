@@ -23,6 +23,7 @@
     "test:regression": "node tests/browser/run.mjs chrome"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^2.0.1",
     "cfb": "^1.2.2",
     "jszip": "^3.10.2",

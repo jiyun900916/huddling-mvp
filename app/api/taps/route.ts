@@ -4,11 +4,8 @@
 
 import { CLARITY_ID } from "@/lib/record";
 import { STEPS } from "@/lib/steps";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabaseKey";
 import { TAP_SCREENS, tapName } from "@/lib/tapNames";
-
-// 공개해도 되는 값이에요 (publishable key). 이 키로는 횟수 더하기만 되고 읽지는 못해요.
-const URL_ = "https://xyblefkwckvaekxzwqat.supabase.co";
-const KEY = "sb_publishable_tiDsrPDiId_h2VwoLoaHGg_84rO-4Z5";
 
 const MAX_NAMES = 40;
 const MAX_EACH = 50;
@@ -51,9 +48,9 @@ export async function POST(request: Request) {
   const parts = Array.from({ length: Math.ceil(all.length / MAX_NAMES) }, (_, i) => Object.fromEntries(all.slice(i * MAX_NAMES, (i + 1) * MAX_NAMES)));
 
   try {
-    const sent = await Promise.all(parts.map((p_taps) => fetch(`${URL_}/rest/v1/rpc/count_taps`, {
+    const sent = await Promise.all(parts.map((p_taps) => fetch(`${SUPABASE_URL}/rest/v1/rpc/count_taps`, {
       method: "POST",
-      headers: { apikey: KEY, "content-type": "application/json" },
+      headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
       body: JSON.stringify({ p_screen: screen, p_device: device, p_taps }),
       signal: AbortSignal.timeout(5000),
     })));

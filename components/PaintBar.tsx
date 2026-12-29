@@ -28,7 +28,7 @@ export default function PaintBar({
   boxRatio?: number; // 도형 칸 너비 ÷ 높이 (미리보기 칸 모양)
   grad?: boolean; // 🌈 면에 그라데이션을 쓸 수 있나요 (도형)
   photos?: Pick[]; // 🖼 이미지 채우기에 고를 사진 (이 보드의 자료) — 있으면 [이미지]가 생겨요
-  onLive?: (patch: Partial<Paint>) => void; // 막대를 끄는 동안 보드에만 보여 주기 (놓을 때 onChange 한 번)
+  onLive?: (patch: Partial<Paint>) => void | false; // 막대를 끄는 동안 보드에만 보여 주기 (놓을 때 onChange 한 번)
   value: Paint;
   fillColor: string | null; // 지금 보이는 면 색 (없으면 null)
   base: [string, string][];

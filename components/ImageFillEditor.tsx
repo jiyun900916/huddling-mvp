@@ -186,15 +186,15 @@ function VSlider({ label, value, tabIndex, onLive, onDone, onReset }: { label: s
   );
 }
 
-export default function ImageFillEditor({ value, photos, tabIndex, onChange, onLive, boxRatio = 1, onUpload }: { value: ImageFill; photos: Pick[]; tabIndex?: number; onChange: (f: ImageFill) => void; onLive: (f: ImageFill) => void; boxRatio?: number; onUpload?: (f: File) => void }) {
+export default function ImageFillEditor({ value, photos, tabIndex, onChange, onLive, boxRatio = 1, onUpload }: { value: ImageFill; photos: Pick[]; tabIndex?: number; onChange: (f: ImageFill) => void; onLive: (f: ImageFill) => void | false; boxRatio?: number; onUpload?: (f: File) => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [cropDraft, setCropDraft] = useState<Crop | null>(null);
   const shown = cropDraft ? { ...value, crop: cropDraft } : value;
   const [draft, setDraft] = useState<Adjust | null>(null); // 끄는 동안만
   const adj = draft ?? value.adjust ?? {};
   const live = (a: Adjust) => {
+    if (onLive({ ...value, adjust: a }) === false) return; // 🔑 막혔으면 끄는 값도 만들지 않아요 (D376)
     setDraft(a);
-    onLive({ ...value, adjust: a });
   };
   const done = () => {
     if (!draft) return;

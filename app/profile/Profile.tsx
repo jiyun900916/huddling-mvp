@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LINK } from "@/components/AuthParts";
+import { LINK, WAY_NAME } from "@/components/AuthParts";
 import PicDialog from "@/components/PicDialog";
 import ProfilePic from "@/components/ProfilePic";
+import Switch from "@/components/Switch";
 import { BTN_SUB, INPUT } from "@/components/ui";
+import { auth, authInfo, dropBack, type Me as Login } from "@/lib/login";
 import { getProfile, saveProfile } from "@/lib/store";
 import type { Profile as Me, ProfilePicture } from "@/lib/types";
 
@@ -17,6 +19,33 @@ export default function Profile() {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const saving = useRef(false);
+  const [who, setWho] = useState<Login | "none" | "off" | null>(null); // null = 물어보는 중
+  const [leaving, setLeaving] = useState(false);
+  const [outFail, setOutFail] = useState("");
+  useEffect(() => {
+    let alive = true;
+    dropBack();
+    void authInfo().then((a) => { if (alive) setWho(a.me ?? "none"); }, () => { if (alive) setWho("off"); });
+    return () => { alive = false; };
+  }, []);
+  const [newsNote, setNewsNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const flipping = useRef(false);
+  const flipNews = async (now: Login) => {
+    if (flipping.current) return;
+    flipping.current = true; setNewsNote(null);
+    setWho({ ...now, news: !now.news }); // 누르면 바로 바뀌고, 저장이 안 되면 되돌려요
+    const why = await auth("news", { news: !now.news });
+    flipping.current = false;
+    if (why) setWho(now);
+    setNewsNote(why ? { ok: false, text: why === "out" ? "로그인이 풀렸어요. 다시 로그인해 주세요." : "바꾸지 못했어요. 다시 해 주세요." } : { ok: true, text: now.news ? "소식을 보내지 않을게요." : "새 소식이 있으면 이메일로 보낼게요." });
+  };
+  const leave = async () => {
+    setLeaving(true); setOutFail("");
+    const why = await auth("logout");
+    setLeaving(false);
+    if (why) return setOutFail("로그아웃하지 못했어요. 다시 해 주세요.");
+    setWho("none");
+  };
   useEffect(() => {
     let alive = true;
     void getProfile().catch(() => ({}) as Me).then((p) => { if (alive) { setMe(p); setName(p.name ?? ""); } });
@@ -51,7 +80,24 @@ export default function Profile() {
         </form>
         <section className="mt-3">
           <h2 className="mb-1.5 text-body font-semibold">로그인</h2>
-          <p className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-readonly bg-readonly px-3 text-body">아직 가입하지 않았어요<Link href="/login" className={`${LINK} text-ui`}>가입하기</Link></p>
+          {who === null ? (
+            <p role="status" className="flex min-h-12 items-center rounded-lg border border-readonly bg-readonly px-3 text-body text-tertiary">확인하는 중</p>
+          ) : who === "off" ? (
+            <p className="flex min-h-12 items-center rounded-lg border border-readonly bg-readonly px-3 text-body">로그인 상태를 확인하지 못했어요.</p>
+          ) : who === "none" ? (
+            <p className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-readonly bg-readonly px-3 text-body">로그인하지 않았어요<Link href="/login?step=login" className={`${LINK} text-ui`}>로그인</Link></p>
+          ) : (
+            <>
+              <p className="rounded-lg border border-readonly bg-readonly px-3 py-2.5 text-body [overflow-wrap:anywhere]">{who.email}<span className="block text-caption text-tertiary">{who.ways.map((w) => WAY_NAME[w]).join(" · ")}로 로그인</span></p>
+              <p className="mt-1.5 text-caption text-tertiary">자료는 아직 이 브라우저에만 있어요. 다른 기기에서 이어 쓰기는 준비 중이에요.</p>
+              <div className="mt-3 border-t border-subtle pt-2">
+                <Switch on={who.news} onFlip={() => void flipNews(who)} className="-ml-2">새 기능 소식 이메일로 받기</Switch>
+                <p role="status" className={`min-h-5 text-caption ${newsNote?.ok ? "text-success" : "text-error"}`}>{newsNote?.text}</p>
+              </div>
+              <button type="button" disabled={leaving} onClick={() => void leave()} className={`${BTN_SUB} mt-3`}>{leaving ? "로그아웃하는 중" : "로그아웃"}</button>
+              <p role="alert" className="mt-1.5 text-caption text-error empty:hidden">{outFail}</p>
+            </>
+          )}
         </section>
       </main>
       {open && me && <PicDialog now={me.pic} onSave={savePic} onClose={() => setOpen(false)} />}

@@ -145,6 +145,8 @@ import { fillOf } from "@/lib/shapeFill";
 import SystemFace, { SYS, type UnlockPart } from "./SystemFace";
 import MoodPick, { type MoodPlan } from "./MoodPick";
 import CutDialog from "./CutDialog";
+import { useMemberGate } from "./useMemberGate";
+import { isPlain } from "@/lib/adjust";
 import ZoomBar from "./ZoomBar";
 import { cutBlob, useCut } from "./useCut";
 import { moodBlob, useMood } from "./useMood";
@@ -712,6 +714,7 @@ export default function Board({
 }) {
   const at = boardKey ?? drawerId;
   const first = at === drawerId;
+  const { can: memberCan, ask: memberAsk } = useMemberGate(drawerId); // 🔑 로그인하면 열리는 기능 (D376)
   const clip = useClip();
   // 📦 프로젝트 화면이 먼저 읽어 넘겨준 보드면, 회색 화면 없이 바로 그려요 (D280)
   const [ready] = useState(() => peekReady<Awaited<ReturnType<typeof getBoard>>>(`board ${at}`));
@@ -1864,6 +1867,7 @@ export default function Board({
   const startCut = (it: BoardItem) => {
     if (!canCut(it)) return;
     setMenu(null);
+    if (!memberCan("배경 지우기")) return;
     setCutting(it.id);
   };
   const startCrop = (it: PickItem) => {
@@ -2319,6 +2323,7 @@ export default function Board({
   const moodItem = items.find((s): s is StyleItem => s.type === "style" && s.id === moodAsk);
   const moodNow = (it: PickItem) => (moodLive?.has(it.id) ? moodLive.get(it.id) : it.mood);
   const askMood = (id: string) => {
+    if (!memberCan("분위기 바꾸기")) return;
     if (editing) finishEdit();
     setColorAsk(null);
     setMoodAsk(id);
@@ -2381,6 +2386,7 @@ export default function Board({
   };
   const extracting = useRef(false);
   const extractStyle = async (ids: string[]) => {
+    if (!memberCan("디자인 시스템")) return;
     if (extracting.current) return;
     const chosen = items
       .filter((it) => ids.includes(it.id) && it.type !== "link" && it.type !== "style" && it.type !== "frame" && !it.hidden)
@@ -2480,7 +2486,7 @@ export default function Board({
   };
   /** [디자인 시스템] 버튼: 보드 맨 위 왼쪽에 틀을 놓고 초안을 채워요 */
   const makeSystem = async () => {
-    if (extracting.current) return;
+    if (extracting.current || !memberCan("디자인 시스템")) return;
     extracting.current = true;
     showHint("사진과 글을 보고 디자인 시스템을 채우는 중…");
     try {
@@ -2509,6 +2515,7 @@ export default function Board({
   const systemTitle = () => `${name.replace(/^예시\s*·\s*/, "")} · 디자인 시스템`;
   /** [업데이트] 버튼: 직접 고친 곳이 있으면 어떻게 할지 물어요 (없으면 바로) */
   const askUpdate = (id: string) => {
+    if (!memberCan("디자인 시스템")) return;
     const cur = latest.current.find((x) => x.id === id);
     if (!cur || cur.type !== "style") return;
     if (cur.edited?.length) setSysAsk(id);
@@ -2573,6 +2580,7 @@ export default function Board({
   };
   /** 틀로 정리: 고른 칸들을 다시 틀 하나로. 풀었던 자리는 그 자리로, 새로 더한 것은 모양을 보고 넣어요. 겹치는 건 합치고 순서를 맞춰요 (업데이트 ②와 같은 규칙) */
   const packSystem = async (ids: string[]) => {
+    if (!memberCan("디자인 시스템")) return;
     const now = latest.current;
     const chosen = now.filter((it) => ids.includes(it.id) && it.type !== "link" && !it.hidden).sort((a, b) => a.y - b.y || a.x - b.x);
     if (!chosen.length) return showHint("정리할 것을 골라 주세요");
@@ -4218,6 +4226,17 @@ export default function Board({
   const activeOffice = activeItem && canUnpack(activeItem) ? activeItem : null; // 💼 글씨가 든 스티커 (D101)
   const activeLine = activeItem?.type === "sticker" && LINE_STICKERS.has(activeItem.name) ? activeItem : null;
 
+  // 🔑 효과 · 보정: 끄거나 원래대로 돌리는 것은 누구나, 새로 켜거나 바꾸는 것은 로그인하면 (D376)
+  const fxOk = (list: BoardItem[], fx: BoardItem["fx"]) => {
+    const on = Object.entries(fx ?? {}).filter(([, v]) => v !== undefined);
+    return on.every(([k, v]) => list.every((it) => JSON.stringify((it.fx as Record<string, unknown> | undefined)?.[k]) === JSON.stringify(v))) || memberCan("보정 · 효과");
+  };
+  const lookOk = (it: BoardItem, patch: Patch, live = false) => {
+    const fill = (patch as Partial<ShapeItem>).imageFill;
+    if (!fill) return true;
+    const same = JSON.stringify(fill.adjust ?? {}) === JSON.stringify((it as ShapeItem).imageFill?.adjust ?? {});
+    return same || (!live && isPlain(fill.adjust)) || memberCan("보정 · 효과"); // 끄는 길에 0을 지나는 것은 '원래대로'가 아니에요
+  };
   // 🎛 꾸미기 패널 내용: 도형(모양 · 선 · 색) → 효과 → 블렌드. 고른 것이 없으면 없음
   const panelItems = edit && !inPhoto ? propItems : [];
   const blendNow = panelItems.length && panelItems.every((it) => (it.blend ?? "normal") === (panelItems[0].blend ?? "normal")) ? (panelItems[0].blend ?? "normal") : "";
@@ -4230,11 +4249,13 @@ export default function Board({
           value={activeShape}
           photos={fillPhotos}
           onLive={(patch) => {
+            if (!lookOk(activeShape, patch as Patch, true)) return false;
             // 🖼 보정을 끄는 동안: 화면만 바꾸고, 놓을 때 처음 모습을 되돌리기 기록에 (한 번)
             if (!liveBase.current) liveBase.current = items;
             setSaved(update(activeShape.id, patch as Patch));
           }}
           onChange={(patch) => {
+            if (!lookOk(activeShape, patch as Patch)) return;
             const base = liveBase.current ?? items;
             liveBase.current = null;
             commit(update(activeShape.id, patch as Patch), base);
@@ -4244,7 +4265,7 @@ export default function Board({
         />
       )}
       <section className={activeShape ? "border-t border-subtle pt-5" : ""} aria-label="효과">
-        <EffectsPanel inline items={panelItems.map((it) => (it.type === "pick" && asShape(it)) || it)} onFx={(fx) => setProps(panelItems, () => ({ fx }))} />
+        <EffectsPanel inline items={panelItems.map((it) => (it.type === "pick" && asShape(it)) || it)} onFx={(fx) => fxOk(panelItems, fx) && setProps(panelItems, () => ({ fx }))} />
       </section>
       {/* 섞기 = 블렌드 모드: 제목과 고른 값을 한 줄에 (2026-12-26) */}
       <section className="flex items-center justify-between gap-3" aria-label="블렌드 모드">
@@ -5529,6 +5550,7 @@ export default function Board({
           />
         );
       })()}
+      {memberAsk}
       {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} samples={items.filter((it) => (it.type === "pick" && pickOf.get(it.pickId)?.origin) || (it.type === "style" && it.image?.origin)).length} />}
 
       {/* 저장하지 못했을 때: 저장될 때까지 떠 있어요 (D158) */}

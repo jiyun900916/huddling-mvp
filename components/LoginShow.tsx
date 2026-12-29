@@ -32,7 +32,7 @@ export default function LoginShow() {
 
   return (
     <section aria-label="리픽 주요 기능" data-show={at} className="flex flex-1 flex-col items-center justify-center">
-      <p className="text-center text-[2.125rem] font-bold leading-[1.35] tracking-[-0.04em] break-keep">모아 둔 자료, 어느 기기에서나</p>
+      <p className="text-center text-[2.125rem] font-bold leading-[1.35] tracking-[-0.04em] break-keep">흩어진 자료, 한곳에</p>
       <p key={at} className="soft-in mt-2 text-center text-body-lg text-secondary break-keep">{SCENES[at].text}</p>
       <div className="mt-6 flex items-center gap-1">
         {SCENES.map((s, i) => (

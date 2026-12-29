@@ -211,7 +211,7 @@ export function ShapeArt({ kind, color: full, size, dash, fill, fillColor, noLin
 }
 
 /** 도형 고르기 · 고른 도형 바꾸기 (도구 막대와 위 막대가 같이 써요) */
-export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, onLive, onUpload, stack }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void; photos?: Pick[]; onLive?: (patch: Partial<ShapeItem>) => void; onUpload?: (f: File) => void; stack?: boolean }) {
+export function ShapeBar({ value, onChange, tabIndex, drawn, onDelete, photos, onLive, onUpload, stack }: { value: ShapeStyle; onChange: (patch: Partial<ShapeItem>) => void; tabIndex?: number; drawn?: boolean; onDelete?: () => void; photos?: Pick[]; onLive?: (patch: Partial<ShapeItem>) => void | false; onUpload?: (f: File) => void; stack?: boolean }) {
   const box = value as Partial<ShapeItem>;
   const line = isLine(value.kind);
   // 이미 그린 도형은 같은 무리 안에서만 모양을 바꿔요 (면이 있는 도형끼리 · 선 ↔ 화살표). 그리기 전에는 도구 막대 목록에서 골라요 (D160)

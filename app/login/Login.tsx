@@ -1,16 +1,17 @@
 "use client";
 
 // 🔑 가입 · 로그인 · 비밀번호 찾기 (D350). 단계는 주소의 ?step= 에 있어서 뒤로 가기가 그대로 돼요
-// ⚠️ 아직 서버가 없어요: 적은 이메일 · 비밀번호는 이 화면의 기억에만 있고 저장하거나 보내지 않아요
+// 실제로 로그인돼요 (D375, 서버 창구 /api/auth). 주소에 ?look을 붙이면 개발 중에만 화면을 구경하는 미리 보기: 아무것도 보내지 않아요
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AgreeList, agreedAll, EmailField, LINK, NO_AGREE, PasswordField, WAY_NAME, WayButtons, type Way } from "@/components/AuthParts";
 import Icon, { type IconName } from "@/components/Icon";
 import AuthFooter from "@/components/AuthFooter";
 import LoginShow from "@/components/LoginShow";
-import { BTN_MAIN_LG, BTN_SUB_LG, BTN_TEXT_SM } from "@/components/ui";
+import { BTN_MAIN_LG, BTN_SUB_LG, BTN_SUB } from "@/components/ui";
 import { fixEmail, isGoodPassword } from "@/lib/email";
+import { auth, authInfo, dropBack, takeBack, type AuthFail } from "@/lib/login";
 import { listDrawers, listPicks, liveBlob } from "@/lib/store";
 import { isEmail } from "@/lib/types";
 
@@ -21,6 +22,17 @@ const STEPS = {
 type Step = keyof typeof STEPS;
 const LAST = "repick-last-login"; // 이 기기에서 지난번에 쓴 방법 (방법 이름만, 주소는 적지 않아요)
 const WRONG = "이메일이나 비밀번호가 맞지 않아요. 다시 적거나 새 비밀번호를 정해 주세요.";
+
+const WHY: Record<AuthFail, string> = {
+  wrong: WRONG,
+  many: "너무 여러 번 했어요. 잠시 뒤에 다시 해 주세요.",
+  confirm: "가입 메일의 버튼을 먼저 눌러 주세요.",
+  weak: "더 어려운 비밀번호로 정해 주세요. 10자 이상, 영문과 숫자를 함께 써요.",
+  same: "지금 쓰는 비밀번호와 같아요. 새 비밀번호를 적어 주세요.",
+  mail: "이 주소로는 메일을 보낼 수 없어요. 주소를 확인하거나 다른 방법으로 가입해 주세요.",
+  out: "로그인이 풀렸어요. 다시 로그인해 주세요.",
+  fail: "연결하지 못했어요. 잠시 뒤에 다시 해 주세요.",
+};
 
 type Mine = { projects: number; items: number; docs: number; pics: string[] };
 /** 이 브라우저에 담아 둔 내 자료 (예시는 빼고) */
@@ -54,7 +66,9 @@ export default function Login() {
   const q = useSearchParams();
   const raw = q.get("step") ?? "start";
   const step: Step = raw in STEPS ? (raw as Step) : "start";
+  const look = process.env.NODE_ENV === "development" && q.has("look"); // 미리 보기
   const by: Way = q.get("by") === "kakao" ? "kakao" : "google";
+  const router = useRouter();
   const mine = useMine();
   const total = mine ? mine.items + mine.docs : 0;
 
@@ -66,6 +80,9 @@ export default function Login() {
   const [note, setNote] = useState("");
   const [last, setLast] = useState<Way | null>(null);
   const [moved, setMoved] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState("");
+  const [ways, setWays] = useState<Way[] | "off" | null>(look ? ["google", "kakao", "email"] : null); // null = 물어보는 중
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -76,7 +93,7 @@ export default function Login() {
 
   // 단계가 바뀌면 오류와 비밀번호를 바로 비워요 (그린 뒤에 비우면 새로 적은 글이 지워질 수 있어요)
   const [seen, setSeen] = useState(step);
-  if (seen !== step) { setSeen(step); setErr({}); setNote(""); setPw(""); }
+  if (seen !== step) { setSeen(step); setErr({}); setNote(""); setPw(""); setFail(""); }
 
   // 단계가 바뀌면 제목으로 초점을 옮겨요 (화면을 읽어 주는 기기가 새 화면을 알게)
   // 그리는 것과 동시에(useLayoutEffect): 그린 뒤에 옮기면 바로 적기 시작한 글이 사라져요
@@ -88,18 +105,50 @@ export default function Login() {
     body.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [step]);
 
-  const real = q.has("real"); // 실제처럼 보기: 미리 보기 띠를 숨겨요 (주소에 &real, 뒤로 가기로 돌아와요)
-  const go = (s: Step, more = "") => window.history.pushState(null, "", `/login?step=${s}${more}${real ? "&real" : ""}`);
+  const go = (s: Step, more = "") => window.history.pushState(null, "", `/login?step=${s}${more}${look ? "&look" : ""}`);
   const remember = (w: Way) => { try { localStorage.setItem(LAST, w); } catch {} };
   const enter = (w: Way) => { remember(w); go(total ? "move" : "end"); };
+  const home = () => (look ? go("end") : router.push(takeBack()));
+
+  // 켜 둔 방법과 지금 누구인지 물어봐요. 이미 로그인했으면 고르는 화면 대신 내 프로필로
+  const ask0 = useCallback(() => authInfo().then(({ me, ways: w }) => { setWays(w); return me; }, () => { setWays("off"); return null; }), []);
+  useEffect(() => {
+    if (look) return;
+    let alive = true;
+    void ask0().then((me) => { if (alive && me?.agreed && ["start", "login", "signin", "signup", "end"].includes(new URLSearchParams(window.location.search).get("step") ?? "start")) router.replace(takeBack());
+      else if (alive && !me && new URLSearchParams(window.location.search).get("step") === "end") router.replace("/login?step=login"); });
+    return () => { alive = false; };
+  }, [look, ask0, router]);
+
+  /** 서버에 부탁해요. 되면 다음으로, 안 되면 까닭을 보여 줘요 */
+  const send = async (act: Parameters<typeof auth>[0], then: () => void) => {
+    if (look) return then();
+    if (busy) return;
+    setBusy(true); setFail("");
+    const why = await auth(act, { email, password: pw, news: agree.news });
+    setBusy(false);
+    if (!why) return then();
+    if (why === "wrong" || why === "weak" || why === "same") {
+      setErr({ pw: WHY[why] });
+      return void requestAnimationFrame(() => document.querySelector<HTMLElement>('main input[name="password"]')?.focus());
+    }
+    setFail(WHY[why]);
+  };
+  const pickWay = (w: Way, step2: Step) => {
+    if (w === "email") return go(step2);
+    if (look) return step2 === "signup" ? go("agree", `&by=${w}`) : enter2(w);
+    remember(w);
+    window.location.assign(`/api/auth/go?way=${w}`);
+  };
+  const enter2 = (w: Way) => { remember(w); go("end"); };
 
   // 자료 옮기기: 지금은 움직임만 보여 줘요 (실제로 보내지 않아요)
   useEffect(() => {
-    if (step !== "move" || !total) return;
+    if (!look || step !== "move" || !total) return;
     let n = 0;
     const t = setInterval(() => { n = Math.min(total, n + Math.max(1, Math.ceil(total / 24))); setMoved(n); if (n >= total) clearInterval(t); }, 140);
     return () => { clearInterval(t); setMoved(0); };
-  }, [step, total]);
+  }, [look, step, total]);
 
   /** 보내기 전 확인: 틀린 곳이 있으면 첫 칸으로 데려가요 */
   const submit = (need: ("email" | "pw" | "agree")[], then: () => void, isNew = false) => (e: FormEvent<HTMLFormElement>) => {
@@ -132,9 +181,24 @@ export default function Login() {
       </ul>
     </section>
   );
-  const again = (
+  const main = (label: string, wait: string, mt = "mt-6") => (
     <>
-      <button type="button" className={`${BTN_SUB_LG} mt-6 w-full`} onClick={() => setNote("메일을 다시 보냈어요.")}>메일 다시 보내기</button>
+      <button disabled={busy} aria-busy={busy} className={`${BTN_MAIN_LG} ${mt} w-full`}>{busy ? wait : label}</button>
+      <p role="alert" className="mt-2 text-center text-caption text-error empty:hidden">{fail}</p>
+    </>
+  );
+  const wayList = (verb: string, step2: Step, seen0?: Way | null) =>
+    ways === "off" ? (
+      <div role="alert" className="rounded-xl bg-info p-5 text-center text-body text-secondary">
+        <p>로그인 방법을 불러오지 못했어요.</p>
+        <button type="button" onClick={() => { setWays(null); void ask0(); }} className={`${BTN_SUB} mt-3`}>다시 해 보기</button>
+      </div>
+    ) : <WayButtons verb={verb} ways={ways} last={seen0} onPick={(w) => pickWay(w, step2)} />;
+  const oops = q.get("oops");
+  const again = (act: "resend" | "forgot") => (
+    <>
+      <button type="button" disabled={busy || (!look && !email)} aria-busy={busy} className={`${BTN_SUB_LG} mt-6 w-full`} onClick={() => { setNote(""); void send(act, () => setNote("메일을 다시 보냈어요.")); }}>{busy ? "보내는 중" : "메일 다시 보내기"}</button>
+      <p role="alert" className="mt-2 text-center text-caption text-error empty:hidden">{fail}</p>
       <p role="status" className="mt-2 min-h-5 text-center text-caption text-success">{note}</p>
     </>
   );
@@ -143,8 +207,8 @@ export default function Login() {
   const view: Record<Step, () => ReactNode> = {
     start: () => (
       <>
-        <H sub="폰에서 담고 PC에서 이어 써요.">회원가입</H>
-        {total > 0 && (
+        <H sub={look ? "폰에서 담고 PC에서 이어 써요." : "가입할 방법을 골라 주세요."}>회원가입</H>
+        {look && total > 0 && (
           <div className="mt-5 flex items-center gap-3 rounded-xl bg-info p-3 text-ui">
             {!!mine?.pics.length && (
               <span className="flex shrink-0">
@@ -155,13 +219,13 @@ export default function Login() {
             <span>지금 담아 둔 <b className="whitespace-nowrap">자료 {total}개</b>도 계정으로 옮겨요.</span>
           </div>
         )}
-        <div className="mt-6"><WayButtons verb="계속하기" onPick={(w) => (w === "email" ? go("signup") : go("agree", `&by=${w}`))} /></div>
+        <div className="mt-6">{wayList("계속하기", "signup")}</div>
         <div className="mt-2">{ask("이미 가입했나요?", "로그인", "login")}</div>
-        <p className="text-center text-ui"><Link href="/" className="inline-flex min-h-11 items-center px-3 text-tertiary hover:text-primary hover:underline">나중에 하기</Link></p>
+        <p className="text-center text-ui"><Link href="/" onClick={dropBack} className="inline-flex min-h-11 items-center px-3 text-tertiary hover:text-primary hover:underline">나중에 하기</Link></p>
       </>
     ),
     signup: () => (
-      <form noValidate method="post" onSubmit={submit(["email", "pw", "agree"], () => go("verify"), true)}>
+      <form noValidate method="post" onSubmit={submit(["email", "pw", "agree"], () => void send("signup", () => { remember("email"); go("verify"); }), true)}>
         {back("다른 방법으로", "start")}
         <H>이메일로 가입하기</H>
         <div className="mt-6 grid gap-5">
@@ -169,23 +233,24 @@ export default function Login() {
           {newPw()}
           <AgreeList value={agree} onChange={(a) => { setAgree(a); setErr((x) => ({ ...x, agree: undefined })); }} error={err.agree} />
         </div>
-        <button className={`${BTN_MAIN_LG} mt-5 w-full`}>가입하기</button>
+        {main("가입하기", "보내는 중", "mt-5")}
       </form>
     ),
     agree: () => (
-      <form noValidate method="post" onSubmit={submit(["agree"], () => enter(by))}>
-        {back("다른 방법으로", "start")}
+      <form noValidate method="post" onSubmit={submit(["agree"], () => (look ? enter(by) : void send("agree", home)))}>
+        {look && back("다른 방법으로", "start")}
         <H sub="처음 한 번만 물어봐요.">동의하면 가입돼요</H>
-        <p className="my-5 rounded-xl border border-subtle bg-surface p-3.5 text-body">{WAY_NAME[by]} 계정으로 가입해요.</p>
+        {look ? <p className="my-5 rounded-xl border border-subtle bg-surface p-3.5 text-body">{WAY_NAME[by]} 계정으로 가입해요.</p> : <div className="mt-6" />}
         <AgreeList value={agree} onChange={(a) => { setAgree(a); setErr({}); }} error={err.agree} />
-        <button className={`${BTN_MAIN_LG} mt-5 w-full`}>동의하고 가입하기</button>
+        {main("동의하고 가입하기", "저장하는 중", "mt-5")}
+        {!look && <p className="mt-2 text-center text-ui"><button type="button" onClick={() => void send("logout", () => go("start"))} className={LINK}>그만두기</button></p>}
       </form>
     ),
     verify: () => (
       <>
         {mark("mail")}
         <H sub={<>{address}<span className="mt-1 block">메일 속 버튼을 누르면 가입이 끝나요.</span></>}>메일을 확인해 주세요</H>
-        {again}
+        {again("resend")}
         {help([["주소를 잘못 적었다면", "이메일 주소 고치기", "signup"], ["이미 가입했다면", "로그인", "login"]])}
       </>
     ),
@@ -204,26 +269,27 @@ export default function Login() {
     login: () => (
       <>
         <H sub="가입할 때 쓴 방법을 골라 주세요.">로그인</H>
-        <div className="mt-8"><WayButtons verb="로그인" last={last} onPick={(w) => { if (w === "email") return go("signin"); remember(w); go("end"); }} /></div>
+        {oops && <p role="alert" className="mt-5 rounded-xl bg-warning px-3.5 py-3 text-body text-primary">{oops === "other" ? "메일을 부탁한 브라우저가 아니에요. 가입 확인은 끝났으니 여기서 로그인해 주세요. 비밀번호를 바꾸던 중이면 메일을 새로 받아 주세요." : "로그인하지 못했어요. 다시 해 주세요."}</p>}
+        <div className="mt-8">{wayList("로그인", "signin", last)}</div>
         <div className="mt-2">{ask("처음인가요?", "가입하기", "start")}</div>
       </>
     ),
     signin: () => (
-      <form noValidate method="post" onSubmit={submit(["email", "pw"], () => { remember("email"); go("end"); })}>
+      <form noValidate method="post" onSubmit={submit(["email", "pw"], () => void send("signin", () => { remember("email"); home(); }))}>
         {back("다른 방법으로", "login")}
         <H>이메일로 로그인</H>
         <div className="mt-6 grid gap-5">{emailBox()}<PasswordField value={pw} onChange={typePw} error={err.pw} /></div>
         <p className="mt-1 text-right text-ui"><button type="button" onClick={() => go("forgot")} className={LINK}>비밀번호를 잊었어요</button></p>
-        <button className={`${BTN_MAIN_LG} mt-2 w-full`}>로그인</button>
+        {main("로그인", "로그인하는 중", "mt-2")}
         {ask("처음인가요?", "가입하기", "start")}
       </form>
     ),
     forgot: () => (
-      <form noValidate method="post" onSubmit={submit(["email"], () => go("sent"))}>
+      <form noValidate method="post" onSubmit={submit(["email"], () => void send("forgot", () => go("sent")))}>
         {back("로그인으로", "signin")}
         <H sub="가입한 이메일로 링크를 보내 드려요.">새 비밀번호 정하기</H>
         <div className="mt-6">{emailBox()}</div>
-        <button className={`${BTN_MAIN_LG} mt-6 w-full`}>메일 받기</button>
+        {main("메일 받기", "보내는 중")}
         <p className="mt-5 rounded-xl bg-info px-3.5 pt-3 text-ui text-secondary">Google이나 카카오로 가입했다면 비밀번호가 없어요.<br /><button type="button" onClick={() => go("login")} className={LINK}>로그인 방법 고르기</button></p>
       </form>
     ),
@@ -231,19 +297,19 @@ export default function Login() {
       <>
         {mark("mail")}
         <H sub={<>{address}<span className="mt-1 block">이 주소로 가입했다면 곧 메일이 도착해요.</span></>}>메일을 확인해 주세요</H>
-        {again}
+        {again("forgot")}
         {help([["주소를 잘못 적었다면", "이메일 주소 고치기", "forgot"], ["Google · 카카오로 가입했다면", "로그인 방법 고르기", "login"], ["아직 가입하지 않았다면", "가입하기", "start"]])}
       </>
     ),
     reset: () => (
-      <form noValidate method="post" onSubmit={submit(["pw"], () => go("done"), true)}>
+      <form noValidate method="post" onSubmit={submit(["pw"], () => void send("reset", () => go("done")), true)}>
         <H sub={email || undefined}>새 비밀번호 정하기</H>
         <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
         <div className="mt-6">{newPw("새 비밀번호")}</div>
-        <button className={`${BTN_MAIN_LG} mt-6 w-full`}>비밀번호 바꾸기</button>
+        {main("비밀번호 바꾸기", "바꾸는 중")}
       </form>
     ),
-    done: () => <>{mark("ok")}<H sub="담아 둔 자료는 그대로 있어요.">비밀번호를 바꿨어요</H><button type="button" onClick={() => go("end")} className={`${BTN_MAIN_LG} mt-7 w-full`}>내 자료 보기</button></>,
+    done: () => <>{mark("ok")}<H sub="담아 둔 자료는 그대로 있어요.">비밀번호를 바꿨어요</H><button type="button" onClick={home} className={`${BTN_MAIN_LG} mt-7 w-full`}>{look ? "내 자료 보기" : "내 프로필 보기"}</button></>,
     expired: () => (
       <>
         {mark("mail")}
@@ -252,13 +318,12 @@ export default function Login() {
         <p className="mt-2 text-center text-ui"><button type="button" onClick={() => go("login")} className={LINK}>로그인으로</button></p>
       </>
     ),
-    end: () => <>{mark("ok")}<H sub="서버를 연결하면 여기서 내 자료 화면으로 가요.">미리 보기는 여기까지예요</H><button type="button" onClick={() => go("start")} className={`${BTN_SUB_LG} mt-7 w-full`}>처음부터 보기</button><p className="mt-2 text-center text-ui"><Link href="/profile" className={LINK}>내 프로필 보기</Link></p></>,
+    end: () => !look ? <><H sub="잠깐만 기다려 주세요.">여는 중</H></> : <>{mark("ok")}<H sub="실제로는 여기서 내 프로필로 가요.">미리 보기는 여기까지예요</H><button type="button" onClick={() => go("start")} className={`${BTN_SUB_LG} mt-7 w-full`}>처음부터 보기</button><p className="mt-2 text-center text-ui"><Link href="/profile" className={LINK}>내 프로필 보기</Link></p></>,
   };
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* 서버를 연결하면 이 줄을 없애요 */}
-      {!real && <div data-preview className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-yellow-500 bg-warning px-4 py-1.5 text-caption text-primary">
+      {look && <div data-preview className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-yellow-500 bg-warning px-4 py-1.5 text-caption text-primary">
         <span>미리 보기예요. 가입되거나 저장되지 않아요.</span>
         <label className="flex items-center gap-2">장면
           <select value={step === "signin" && err.pw === WRONG ? "wrong" : step} onChange={(e) => { const s = e.target.value; go(s === "wrong" ? "signin" : (s as Step)); if (s === "wrong") setTimeout(() => setErr({ pw: WRONG }), 50); }} className="h-8 rounded-lg border border-control bg-surface px-2 pointer-coarse:h-11">
@@ -266,7 +331,7 @@ export default function Login() {
             <option value="wrong">비밀번호가 틀렸을 때</option>
           </select>
         </label>
-        <button type="button" onClick={() => window.history.pushState(null, "", `/login?step=${step}&real`)} className={BTN_TEXT_SM}>실제처럼 보기</button>
+        <a href={`/login?step=${step}`} className={LINK}>실제로 쓰기</a>
       </div>}
       {/* PC: 카드 하나에 왼쪽 실제 화면 + 오른쪽 가입 칸. 폰: 카드 없이 그대로 */}
       <div className="flex flex-1 flex-col lg:items-center lg:justify-center lg:bg-muted lg:px-6 lg:pt-8">

@@ -24,11 +24,13 @@ const Kakao = () => (
   </svg>
 );
 
-/** Google · 카카오 · 이메일 버튼 셋. last = 이 기기에서 지난번에 쓴 방법 */
-export function WayButtons({ verb, last, onPick }: { verb: string; last?: Way | null; onPick: (w: Way) => void }) {
+const ALL: Way[] = ["google", "kakao", "email"];
+/** Google · 카카오 · 이메일 버튼. ways = 서버에 켜 둔 방법 (null이면 물어보는 중), last = 이 기기에서 지난번에 쓴 방법 */
+export function WayButtons({ verb, ways = ALL, last, onPick }: { verb: string; ways?: Way[] | null; last?: Way | null; onPick: (w: Way) => void }) {
+  if (!ways) return <div role="status" className="grid h-12 place-items-center text-ui text-tertiary lg:h-[52px]">불러오는 중</div>;
   return (
     <div className="grid gap-2.5">
-      {(["google", "kakao", "email"] as const).map((w) => (
+      {ways.map((w) => (
         <button key={w} type="button" onClick={() => onPick(w)} className={`${BTN_SUB_LG} relative w-full lg:h-[52px]! ${w === "kakao" ? "border-transparent! bg-kakao! text-on-kakao! enabled:hover:bg-kakao-hover!" : ""}`}>
           {w === "google" ? <Google /> : w === "kakao" ? <Kakao /> : <Icon name="mail" className="text-xl" />}
           {WAY_NAME[w]}로 {verb}
@@ -97,7 +99,7 @@ const ROWS: { key: keyof Agree; name: string; need: boolean; hint?: string; more
   { key: "age", name: "만 14세 이상이에요", need: true },
   { key: "terms", name: "이용약관", need: true, more: POLICY.terms.rows },
   { key: "privacy", name: "개인정보 수집 · 이용", need: true, hint: "이메일을 로그인과 계정 안내에만 써요.", more: POLICY.privacy.rows },
-  { key: "news", name: "새 기능 소식 받기", need: false },
+  { key: "news", name: "새 기능 소식 받기", need: false, hint: "가끔 이메일로 보내요. 내 프로필에서 언제든 꺼요." },
 ];
 const BOX = "size-[22px] shrink-0 cursor-pointer accent-selected";
 

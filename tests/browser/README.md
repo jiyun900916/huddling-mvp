@@ -21,6 +21,8 @@
 | `node tests/browser/cutout.mjs chrome` (android · iphone) | 배경 지우기 처음부터 끝까지 | 배경 지우기 · 보드의 누르기를 고쳤을 때 |
 | `node tests/browser/board-wide.mjs` | 디자인 시스템 둘레 여덟 방향 · 옮긴 자료 지키기 | 보드 배치를 고쳤을 때 |
 | `node tests/browser/board-spot.mjs chrome` (android) | 보던 자리로 다시 열기 · 전체 보기 | 보드 확대 · 옮기기를 고쳤을 때 |
+| `SITE=http://localhost:3002 node tests/browser/auth.mjs chrome` · `member.mjs chrome` (android) | 로그인 · 로그인하면 열리는 기능. 흉내 서버를 써서 `SUPABASE_URL=http://localhost:3399`로 켠 개발 서버가 필요하고, 한 번에 하나씩 | 로그인을 고쳤을 때 |
+| `SITE=http://localhost:3001 node tests/browser/member-tone.mjs` | 로그인 전 보정 막대가 값을 지우지 않는지 | 보정 · 잠금을 고쳤을 때 |
 | `node tests/browser/shape-hold.mjs` | 폰에서 작은 도형 길게 눌러 고르기 (진짜 손가락 신호) | 보드의 누르기를 고쳤을 때 |
 | `node tests/browser/storage-full.mjs <사진 폴더>` · `storage-delete.mjs` · `many-photos.mjs` | 꽉 찬 공간 · 사진 수백 장 (몇 분 걸려요) | 저장을 크게 바꿨을 때 |
 
