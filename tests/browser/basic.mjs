@@ -122,14 +122,14 @@ for (const n of names) {
     const d = await T("shape").last().locator("path").first().getAttribute("d"); must((d.match(/[ML]/g) ?? []).length === 5, "오각형이 아니에요");
     await page.getByRole("button", { name: "마스크", exact: true }).click(); await W(); must((await T("shape").count()) === n0, "마스크가 안 씌워졌어요");
     await page.getByRole("button", { name: "마스크 풀기" }).click(); await W(); must((await T("shape").count()) === n0 + 1, "마스크가 안 풀려요");
-    await end.click(); await W(); const s = await T("shape").last().boundingBox();
+    await end.click(); await W(); const edge = () => T("shape").last().locator("path").first().evaluate((el) => { const p = el.getPointAtLength(el.getTotalLength() * 0.1).matrixTransform(el.getScreenCTM()); return { x: p.x, y: p.y }; }), s = await edge(); // 도형이 작으면(23px) 안쪽은 비어 있어서, 테두리 위를 정확히 눌러요
     // 폰은 길게 눌러 골라요 (D303: 짧게 누르면 원래 하던 일) → 누른 채 0.7초
-    if (phone) { await page.mouse.move(s.x + s.width / 2, s.y + 4); await page.mouse.down(); await W(700); await page.mouse.up(); } else await page.mouse.click(s.x + s.width / 2, s.y + 4);
+    if (phone) { await page.mouse.move(s.x, s.y); await page.mouse.down(); await W(700); await page.mouse.up(); } else await page.mouse.click(s.x, s.y);
     await W(); must(await end.isVisible(), "편집 전에 도형이 안 골라져요");
     await hit(page.getByRole("button", { name: /다각형 도형 삭제$/ }).first()); await W(); must((await T("shape").count()) === n0, "× 로 안 지워져요");
     await page.keyboard.press("Control+z"); await W(); must((await T("shape").count()) === n0 + 1, "되돌리기가 안 돼요");
-    await page.keyboard.press("Escape"); await page.keyboard.press("e"); await W(); const e = await T("shape").last().boundingBox();
-    await (phone ? page.touchscreen.tap(e.x + e.width / 2, e.y + 4) : page.mouse.click(e.x + e.width / 2, e.y + 4)); await W(); must((await T("shape").count()) === n0, "지우개로 안 지워져요"); must((await T("pick").count()) === picks, "사진이 지워졌어요");
+    await page.keyboard.press("Escape"); await page.keyboard.press("e"); await W(); const e = await edge();
+    await (phone ? page.touchscreen.tap(e.x, e.y) : page.mouse.click(e.x, e.y)); await W(); must((await T("shape").count()) === n0, "지우개로 안 지워져요"); must((await T("pick").count()) === picks, "사진이 지워졌어요");
     await page.keyboard.press("Escape"); await end.click(); await W(); const r = await photo.boundingBox();
     await (phone ? page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2) : page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)); await W(900); must(await page.getByRole("dialog", { name: "크게 보기" }).count(), "자료가 바로 닫혀요"); await page.keyboard.press("Escape"); await W();
     return "오각형 · 마스크 · × · 지우개 · 크게 보기";

@@ -3453,16 +3453,48 @@ export default function Board({
   };
 
   /**
+   * 📱 손가락 16px 안에 테두리가 있는 도형 (D369). 폰은 보드가 작게 보여서 얇은 테두리를 정확히 누르기 어려워요.
+   * 짧게 누르면 뒤의 자료가 그대로 열리고, 길게 누를 때만 써요. 이미 고른 도형은 빼서, 한 번 더 길게 누르면 뒤의 것이 골라져요.
+   */
+  const outlineNear = (x: number, y: number, on: string | null) => {
+    const under = items.find((it) => it.id === on);
+    if (under?.type === "shape") return null;
+    const floor = under && under.type !== "frame" ? under.z : -Infinity;
+    let best: string | null = null;
+    let near = 16;
+    items.forEach((it) => {
+      if (it.type !== "shape" || it.locked || it.hidden || it.id === active || it.z < floor) return; // 위에 덮인 것 뒤의 도형은 안 골라요
+      const el = boxRef.current?.querySelector(`[data-board-item="${it.id}"]`);
+      const b = el?.getBoundingClientRect();
+      if (!el || !b || x < b.left - near || x > b.right + near || y < b.top - near || y > b.bottom + near) return;
+      const steps = Math.min(400, Math.max(24, Math.ceil(Math.max(b.width, b.height))));
+      for (const line of el.querySelectorAll<SVGGeometryElement>("svg path, svg rect, svg ellipse")) {
+        const m = line.closest("defs") ? null : line.getScreenCTM();
+        if (!m) continue;
+        const len = line.getTotalLength();
+        for (let i = 0; i <= steps; i++) {
+          const p = line.getPointAtLength((len * i) / steps).matrixTransform(m);
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < near) [near, best] = [d, it.id];
+        }
+      }
+    });
+    return best;
+  };
+
+  /**
    * 📱 길게 누르기 (사용자 2026-12-22, D303): 폰에서 물건을 0.45초 누르고 있으면 골라져요 —
    * 파란 상자 · 크기 · 회전 손잡이 · X가 뜨고, 손가락을 그대로 끌면 옮겨져요. 평소(잠금)여도 편집으로 바뀌어요.
    * 그 전에 손가락이 움직이면 화면 이동, 그냥 떼면 원래 하던 일(자료 열기 등).
    */
-  const armHold = (e: React.PointerEvent, id: string) => {
+  const armHold = (e: React.PointerEvent, on: string | null) => {
     window.clearTimeout(press.current.timer);
     const pid = e.pointerId;
+    const id = outlineNear(e.clientX, e.clientY, on) ?? on;
+    if (!id) return;
     press.current.timer = window.setTimeout(() => {
       const t = tap.current;
-      if (!t || t.moved || t.id !== id || fingers.current.size !== 1) return;
+      if (!t || t.moved || t.id !== on || fingers.current.size !== 1) return;
       const it = items.find((s) => s.id === id);
       if (!it) return;
       tap.current = null;
@@ -4535,7 +4567,7 @@ export default function Board({
             const on = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-board-item]") : null;
             tap.current = e.button === 0 ? { id: talking ? null : (on?.dataset.boardItem ?? null), check: spotIn(e.target).check, x: e.clientX, y: e.clientY, moved: false } : null;
             gDown(e);
-            if (e.pointerType !== "mouse" && tap.current?.id && tool === "select") armHold(e, tap.current.id);
+            if (e.pointerType !== "mouse" && tap.current && !talking && tool === "select") armHold(e, tap.current.id);
             return;
           }
           // 📱 편집 중 폰: 안 고른 물건을 누르면 화면 이동 · 짧게 = 원래 일 · 길게 = 고르기 (D303)
@@ -4554,6 +4586,7 @@ export default function Board({
           } else {
             tap.current = { id: null, x: e.clientX, y: e.clientY, moved: false };
             gDown(e);
+            if (tool === "select" && !talking) armHold(e, null); // 빈 곳이라도 도형 테두리 가까이면 (D369)
           }
         }}
         onPointerMove={(e) => {

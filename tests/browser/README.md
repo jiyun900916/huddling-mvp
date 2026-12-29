@@ -18,6 +18,7 @@
 | `node tests/browser/backup-big.mjs` | 사진 600MB 백업 | 백업을 고쳤을 때 |
 | `node tests/browser/backup-old.mjs <옛 파일>` | 옛 백업 · 덜 받아진 파일 | 백업 모양을 바꿨을 때 |
 | `node tests/browser/pick-delete.mjs iphone` | 지우기 · 되돌리기 · 1분 뒤 비우기 | 지우기를 고쳤을 때 |
+| `node tests/browser/shape-hold.mjs` | 폰에서 작은 도형 길게 눌러 고르기 (진짜 손가락 신호) | 보드의 누르기를 고쳤을 때 |
 | `node tests/browser/storage-full.mjs <사진 폴더>` · `storage-delete.mjs` · `many-photos.mjs` | 꽉 찬 공간 · 사진 수백 장 (몇 분 걸려요) | 저장을 크게 바꿨을 때 |
 
 ✅면 통과, ❌면 어디서 안 됐는지 아래에 나와요. 화면 사진은 내 사용자 폴더의 `repick-check/result`에 있어요.
