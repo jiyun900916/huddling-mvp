@@ -7,13 +7,14 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BoardTab } from "@/lib/boards";
-import { download } from "@/lib/share";
+import { packZip, saveFile } from "@/lib/save";
 import { exportBoard, getDrawerTextRoles, getTextRoles, listBoards, listDrawers, listPicks } from "@/lib/store";
 import { fillRoles } from "@/lib/fonts";
 import type { BoardItem, Drawer, Pick } from "@/lib/types";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { filesOf } from "./SendOut";
+import { askUser } from "./DoneAsk";
 import { useDialog } from "./useDialog";
 import { askSampleOnce } from "./UsageGuide";
 import { showUndo } from "./Undo";
@@ -128,17 +129,15 @@ export default function ExportProject({ onClose }: { onClose: () => void }) {
       }
       if (gone.current) return;
       setStep("ZIP으로 묶는 중");
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await packZip(zip);
       if (gone.current) return;
       const d = new Date();
       const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      download(blob, `${chosen.length === 1 ? safe(chosen[0].drawer.name) : `리픽 프로젝트 ${chosen.length}개`} ${ymd}.zip`);
-      const out = [missed.length && `못 담은 보드: ${missed.join(", ")}`, lost && `원본이 없는 파일 ${lost}개`].filter(Boolean);
-      if (out.length) {
-        setStep("");
-        return setFail(`내려받았지만 빠진 것이 있어요. ${out.join(" · ")}`);
-      }
-      showUndo("프로젝트를 ZIP으로 내려받았어요", nothing, "");
+      // 빠진 것이 있으면 받기 전에 먼저 물어요 (백업과 같게 · D381)
+      const out = [missed.length && `못 담은 보드: ${missed.join(", ")}`, lost && `원본이 없거나 읽지 못한 파일 ${lost}개`].filter(Boolean);
+      if (out.length && !(await askUser({ title: "빠진 것이 있어요", more: `${out.join(" · ")}. 새로고침한 뒤 다시 하면 담길 수 있어요.`, no: "그만두기", yes: "빼고 받기" }))) return setStep("");
+      await saveFile(blob, `${chosen.length === 1 ? safe(chosen[0].drawer.name) : `리픽 프로젝트 ${chosen.length}개`} ${ymd}.zip`);
+      showUndo(out.length ? "빠진 것을 빼고 ZIP으로 내려받았어요" : "프로젝트를 ZIP으로 내려받았어요", nothing, "");
       close();
     } catch {
       setStep("");

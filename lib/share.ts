@@ -6,6 +6,8 @@
 // - 링크 자료: 폰은 공유 창, PC는 주소 복사
 // 카톡 말풍선 카드(그림 + [열어 보기])는 받는 사람이 볼 서버 링크가 있어야 해서 로그인 뒤 (B11)
 
+import { saveFile } from "./save";
+import { liveBlob } from "./store";
 import type { Pick } from "./types";
 
 export type ShareResult =
@@ -53,17 +55,6 @@ async function asPng(blob: Blob): Promise<Blob> {
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("png"))), "image/png"));
 }
 
-export function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
 export async function sharePick(p: Pick): Promise<ShareResult> {
@@ -107,7 +98,7 @@ export async function sharePick(p: Pick): Promise<ShareResult> {
   }
   // 💻 PC 문서 (또는 복사가 막힘): 내려받기
   try {
-    download(blob, name);
+    await saveFile(await liveBlob(blob), name);
     return { how: "downloaded" };
   } catch {
     return { how: "failed" };

@@ -6,6 +6,7 @@
 // - 원본은 그대로예요. [적용]하면 딴 모양과 고친 자국만 보드에 저장돼서 다시 열어 이어 고칠 수 있어요
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { saveFile } from "@/lib/save";
 import Icon from "./Icon";
 import Switch from "./Switch";
 import { BTN_MAIN_SM, BTN_SUB, BTN_MAIN, BTN_TEXT, BTN_SUB_SM, CAPTION, NOTICE, SEG } from "./ui";
@@ -408,11 +409,7 @@ export default function CutDialog({ image, name, size, cut, onApply, onClose }: 
     if (!desk) return;
     setSaving("png");
     try {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await desk.png(plan));
-      a.download = `${name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 60)}-배경지움.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      await saveFile(await desk.png(plan), `${name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 60)}-배경지움.png`);
       setFail("");
     } catch {
       setFail("PNG를 만들지 못했어요. 다른 창을 닫고 다시 눌러 주세요");

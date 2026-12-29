@@ -2,6 +2,7 @@
 // 내려받기는 맨 위 [백업 내려받기]와 보드 첫 꾸밈 권유가 같이 써요
 
 import { BackupBroken, BackupStopped, backupSummary, exportBackup, markBackedUp } from "@/lib/store";
+import { saveFile } from "@/lib/save";
 import { startBackup } from "./BackupProgress";
 import { askBackup } from "./UsageGuide";
 import { askUser } from "./DoneAsk";
@@ -41,14 +42,10 @@ export async function downloadBackup(ids?: string[], check = true): Promise<{ pi
     if (!go) return null;
   }
   const fileName = failed.length ? made.fileName.replace(/\.repick$/, ` (${failed.length}개 빠짐).repick`) : made.fileName;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 600_000); // 큰 파일이나 저장할 곳을 고르는 동안 끊기지 않게 10분
+  await saveFile(blob, fileName).catch((e) => {
+    bar?.end();
+    throw e;
+  });
   bar?.finish(fileName, blob.size, failed.length ? `${failed.length}개를 빼고 만들었어요` : redone ? "다시 만들어서 깨진 곳이 없어요" : "깨진 곳 없이 만들었어요");
   if (!failed.length) void markBackedUp(ids); // 전체와 프로젝트를 따로 적어요 (D378)
   return { picks, drawers, fileName };

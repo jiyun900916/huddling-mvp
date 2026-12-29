@@ -272,7 +272,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
                   <span className="font-medium">따로 추가</span>
                   <span className="text-xs text-tertiary">새 프로젝트에 자료만 넣어요 · 보드와 일정은 빼고</span>
                 </button>
-                <button type="button" disabled={!!busy || !!backup.broken?.length} aria-busy={!!busy} onClick={() => void countPicks().then(setSure)} className={`${way} disabled:opacity-60`}>
+                <button type="button" disabled={!!busy || !!backup.broken?.length} aria-busy={!!busy} onClick={() => void countPicks().then(setSure)} className={way}>
                   <span className="font-medium text-error">전부 바꾸기</span>
                   <span className="text-xs text-tertiary">{backup.broken?.length ? "깨진 파일로는 바꿀 수 없어요" : "지금 자료를 지우고 백업한 때로 돌아가요"}</span>
                 </button>

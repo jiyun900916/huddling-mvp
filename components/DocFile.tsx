@@ -5,6 +5,8 @@ import { AUTO_GRID_SM } from "./ui";
 // 📄 서류 (decisions D60 · slices S27)
 // 어떤 파일이든: 미리보기(사진 · PDF 첫 쪽 · 글 앞부분 · 그 밖은 형식 카드) · 누르면 열기(새 탭) 또는 원래 이름으로 내려받기
 
+import { saveFile } from "@/lib/save";
+import { tellUser } from "./DoneAsk";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Icon, { type IconName } from "./Icon";
 import { PickMenuButton, menuHandlers, usePickMenu } from "./PickMenu";
@@ -165,17 +167,7 @@ const typed = (p: Pick) => {
 
 /** 원래 파일 이름으로 내려받기 */
 export function downloadFile(p: Pick) {
-  if (p.file) void askSampleOnce(p.origin ? 1 : 0).then(async (ok) => { if (ok) saveAs(await liveBlob(typed(p)), p.fileName || "file"); }); // 🎁 예시 문서는 한 번 알려요 (D174)
-}
-function saveAs(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (p.file) void askSampleOnce(p.origin ? 1 : 0).then(async (ok) => { if (ok) await saveFile(await liveBlob(typed(p)), p.fileName || "file"); }).catch(() => void tellUser("파일을 읽지 못해서 내려받지 않았어요. 새로고침한 뒤 다시 해 주세요.")); // 🎁 예시 문서는 한 번 알려요 (D174)
 }
 
 export const isPdf = (p: Pick) => p.kind === "file" && kindOfFile(p) === "pdf";

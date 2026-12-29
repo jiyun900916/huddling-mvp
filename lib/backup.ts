@@ -49,7 +49,7 @@ const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
   return n >>> 0;
 });
-function sumOf(bytes: Uint8Array): number {
+export function sumOf(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (let i = 0; i < bytes.length; i++) c = TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -59,7 +59,7 @@ const sums = new WeakMap<Blob, number>(); // 원본을 읽은 때의 검사값
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** 끝까지 읽어요. 덜 읽힌 것도 실패로 봐요 */
-async function bytesOf(b: Blob): Promise<Uint8Array<ArrayBuffer>> {
+export async function bytesOf(b: Blob): Promise<Uint8Array<ArrayBuffer>> {
   const a = new Uint8Array(await b.arrayBuffer());
   if (a.length !== b.size) throw new Error("덜 읽혔어요");
   return a;

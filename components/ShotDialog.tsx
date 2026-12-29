@@ -3,6 +3,7 @@
 // 🖼️ 보드를 이미지로 저장하는 창 (slices S32 · decisions D95)
 // 미리보기 → 보드 전체 · 지금 화면 → 내려받기 · 복사 · (폰) 공유
 
+import { saveFile } from "@/lib/save";
 import Icon from "./Icon";
 import { useEffect, useEffectEvent, useState } from "react";
 import { askSampleOnce } from "./UsageGuide";
@@ -70,13 +71,12 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
 
   const download = async () => {
     if (!shot || !(await askSampleOnce(samples))) return;
-    const a = document.createElement("a");
-    a.href = shot.url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setNote("내려받았어요");
+    try {
+      await saveFile(shot.blob, fileName); // 창을 바로 닫아도 받던 것이 끊기지 않아요 (D381)
+      setNote("내려받았어요");
+    } catch {
+      setNote("내려받지 못했어요 · 창을 닫고 다시 해 주세요");
+    }
   };
   const copy = async () => {
     if (!shot) return;

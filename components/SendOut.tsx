@@ -2,10 +2,11 @@
 // 📤 고른 자료 다운로드 · 공유 (2026-12-27 사용자): 여러 개면 원본 그대로인지 ZIP 하나인지 먼저 물어요
 // - 파일은 이 기기 안에서만 묶어요 (서버로 안 올라가요). 링크 자료는 주소를 '링크.txt' 한 장에 모아요
 // - 공유는 기기의 공유 창으로: 거기서 카톡 · 메일을 골라요. 누르는 순간 바로 열려야 해서 파일을 미리 준비해 둬요
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { liveBlob } from "@/lib/store";
-import { download, nameOf, shareBlob } from "@/lib/share";
+import { packZip, readable, saveFile } from "@/lib/save";
+import { nameOf, shareBlob } from "@/lib/share";
 import type { Pick } from "@/lib/types";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
@@ -25,7 +26,7 @@ export async function filesOf(picks: Pick[]): Promise<{ files: File[]; lost: num
   for (const p of picks) {
     if (p.kind === "link") continue;
     const raw = shareBlob(p);
-    const blob = raw && (await liveBlob(raw).catch(() => null));
+    const blob = raw && (await liveBlob(raw).then(async (b) => (await readable(b), b)).catch(() => null)); // 못 읽는 원본은 깨진 채 주지 않고 빼요
     if (!blob) {
       lost++;
       continue;
@@ -48,7 +49,7 @@ async function zipOf(files: File[]): Promise<File> {
   for (const f of files) zip.file(f.name, f);
   const d = new Date();
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return new File([await zip.generateAsync({ type: "blob" })], `리픽 자료 ${ymd}.zip`, { type: "application/zip" }); // 사진 · 문서는 이미 압축돼 있어서 묶기만 해요
+  return new File([await packZip(zip)], `리픽 자료 ${ymd}.zip`, { type: "application/zip" });
 }
 const canShare = (files: File[]) => {
   try {
@@ -64,6 +65,7 @@ export default function SendOut({ picks, out, onClose, onDone }: { picks: Pick[]
   const [got, setGot] = useState<{ files: File[]; lost: number } | null>(null);
   const [zip, setZip] = useState<File | null>(null);
   const [fail, setFail] = useState("");
+  const saving = useRef(false); // 두 번 눌러도 한 번만
   const many = !!got && got.files.length > 1;
   useEffect(() => {
     let alive = true;
@@ -95,9 +97,19 @@ export default function SendOut({ picks, out, onClose, onDone }: { picks: Pick[]
   const files = useMemo(() => (way === "zip" && many ? (zip ? [zip] : null) : (got?.files ?? null)), [way, many, zip, got]);
   const able = files ? canShare(files) : true;
   const total = got?.files.reduce((n, f) => n + f.size, 0) ?? 0;
-  const save = () => {
-    if (!files) return;
-    files.forEach((f, i) => setTimeout(() => download(f, f.name), i * 300)); // 한꺼번에 받으면 브라우저가 막아요
+  const save = async () => {
+    if (!files || saving.current) return;
+    saving.current = true;
+    setFail("");
+    try {
+      for (const [i, f] of files.entries()) {
+        if (i) await new Promise((r) => setTimeout(r, 300)); // 한꺼번에 받으면 브라우저가 막아요
+        await saveFile(f, f.name);
+      }
+    } catch {
+      saving.current = false;
+      return setFail("내려받지 못했어요. 새로고침한 뒤 다시 해 주세요.");
+    }
     showUndo(files.length > 1 ? `파일 ${files.length}개를 내려받아요 · 브라우저가 물으면 [허용]` : `‘${files[0].name}’ 내려받았어요`, () => {}, "");
     onDone();
   };
@@ -111,7 +123,7 @@ export default function SendOut({ picks, out, onClose, onDone }: { picks: Pick[]
       if (!(e instanceof DOMException && e.name === "AbortError")) setFail(way === "zip" ? "이 기기에서는 ZIP을 바로 못 보내요. 원본 그대로 보내거나 다운로드해 주세요." : "공유 창을 열지 못했어요. 다운로드한 뒤 보내 주세요.");
     }
   };
-  const main = out === "share" && able ? share : save;
+  const sharing = out === "share" && able;
   const empty = !!got && !got.files.length;
   return createPortal(
     <div className="fixed inset-0 z-[96] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -140,13 +152,13 @@ export default function SendOut({ picks, out, onClose, onDone }: { picks: Pick[]
         )}
         {got && !many && !empty && <p className="mt-3 truncate text-sm text-secondary">{got.files[0].name} · {size(total)}</p>}
         {empty && <p className="mt-3 text-sm text-secondary">원본 파일이 없는 자료예요.</p>}
-        {!!got?.lost && !empty && <p className="mt-3 text-sm text-secondary">원본이 없는 {got.lost}개는 빠져요.</p>}
+        {!!got?.lost && !empty && <p className="mt-3 text-sm text-secondary">원본이 없거나 읽지 못한 {got.lost}개는 빠져요.</p>}
         {out === "share" && !able && <p className="mt-3 text-sm text-secondary">이 브라우저는 이 파일을 바로 못 보내요. 다운로드한 뒤 보내 주세요.</p>}
         {fail && <p role="alert" className="mt-3 text-sm text-error">{fail}</p>}
         <div className="mt-5 flex justify-end gap-2">
-          {out === "share" && able ? <button type="button" disabled={!files || empty} onClick={save} className={BTN_SUB}>다운로드</button> : <button type="button" onClick={onClose} className={BTN_TEXT}>취소</button>}
-          <button type="button" disabled={!files || empty} aria-busy={!files && !fail} onClick={() => void main()} className={BTN_MAIN}>
-            <Icon name={main === share ? "share" : "download"} /> {!files && !fail ? "준비 중" : main === share ? "공유하기" : "다운로드"}
+          {sharing ? <button type="button" disabled={!files || empty} onClick={() => void save()} className={BTN_SUB}>다운로드</button> : <button type="button" onClick={onClose} className={BTN_TEXT}>취소</button>}
+          <button type="button" disabled={!files || empty} aria-busy={!files && !fail} onClick={() => void (sharing ? share() : save())} className={BTN_MAIN}>
+            <Icon name={sharing ? "share" : "download"} /> {!files && !fail ? "준비 중" : sharing ? "공유하기" : "다운로드"}
           </button>
         </div>
       </div>

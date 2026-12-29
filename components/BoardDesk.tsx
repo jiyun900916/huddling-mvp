@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import Board from "./Board";
 import { boardsChanged, desks, memory, onBoardsChange } from "./boardMove";
-import { askIfDone, tellUser } from "./DoneAsk";
+import { saveFile as saveBlob } from "@/lib/save";
+import { askIfDone, askUser, tellUser } from "./DoneAsk";
 import { NewsTag, newsUsed } from "./NewsPanel";
 import Icon from "./Icon";
 import { inkOn } from "./OfficeStickers";
@@ -135,16 +136,10 @@ export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<t
     run("보드 파일을 만들지 못했어요.", async () => {
       const roles = fillRoles((await getDrawerTextRoles(drawerId)) ?? (await getTextRoles()));
       const { blob, failed } = await exportBoard(at, now?.name ?? FIRST_NAME, (desks.get(drawerId)?.items ?? []), roles);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${`${name} - ${now?.name ?? FIRST_NAME}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")}.repick`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      if (!failed.length) showUndo("보드를 저장했어요 · [가져오기]로 다시 열 수 있어요", () => {}, "");
-      else void tellUser(`보드는 저장했지만 파일 ${failed.length}개는 넣지 못했어요: ${failed.slice(0, 5).join(", ")}`);
+      // 빠진 채로 몰래 주지 않고 먼저 물어요 (백업과 같게 · D381)
+      if (failed.length && !(await askUser({ title: `자료 ${failed.length}개의 원본을 읽지 못했어요`, more: `${failed.slice(0, 5).join(", ")}${failed.length > 5 ? ` 외 ${failed.length - 5}개` : ""}. 새로고침한 뒤 다시 하면 읽힐 수 있어요.`, no: "그만두기", yes: "빼고 받기" }))) return;
+      await saveBlob(blob, `${`${name} - ${now?.name ?? FIRST_NAME}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")}.repick`);
+      showUndo(failed.length ? `자료 ${failed.length}개를 빼고 저장했어요` : "보드를 저장했어요 · [가져오기]로 다시 열 수 있어요", () => {}, "");
     });
   const bring = (f: BoardFile, gone?: string) =>
     run("보드를 가져오지 못했어요.", async () => {
