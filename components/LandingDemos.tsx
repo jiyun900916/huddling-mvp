@@ -588,7 +588,7 @@ export function SystemDemo() {
             <SpotPhoto key={f} f={f} on={spot >= 0} color={lastSpot} made={made} />
           ))}
         </div>
-        <button type="button" onClick={() => (setMade(!made), setSpot(-1))} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition-transform duration-150 ${press ? "scale-95" : ""} ${made ? "text-secondary ring-1 ring-inset ring-subtle hover:bg-hover" : "bg-action text-on-action hover:bg-action-hover"}`}>
+        <button type="button" onClick={() => (setMade(!made), setSpot(-1))} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition duration-150 ${press ? "scale-95" : ""} ${made ? "bg-surface text-primary ring-inset hover:ring-1 hover:ring-hover active:bg-press" : "bg-action text-on-action hover:bg-action-hover"}`}>
           {made ? "다시 보기" : "디자인 시스템 만들기"}
         </button>
       </div>

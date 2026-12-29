@@ -367,7 +367,7 @@ function Panel({ box, list, icon, tag, title, tools, note, look, wide, cans, tap
           }, (i, n, at) => setBig({ i, n, at }))}
         </div>
         <div inert={!now || !!big} className={LAYER(!!now && !big)}>
-          <div className={`grid gap-2 ${(now?.photos.length ?? 0) > 8 ? "grid-cols-5 sm:grid-cols-7" : "grid-cols-4 sm:gap-3"}`}>
+          <div className={`grid gap-2 ${(now?.photos.length ?? 0) > 8 ? "mx-auto w-full max-w-[316px] grid-cols-5 sm:max-w-none sm:grid-cols-7" : "grid-cols-4 sm:gap-3"}`}>
             {now?.photos.map((f, n) => (
               <button key={now.key + f} type="button" onClick={(e) => setBig({ i: opened!, n, at: e.currentTarget })} aria-label={`${now.name} 사진 ${n + 1} 크게 보기`} className={PIC}>
                 <Photo p={now} f={f} className={`aspect-square w-full rounded-lg ${wide ? "sm:aspect-[16/9]" : "sm:aspect-[4/3]"}`} />
@@ -502,7 +502,7 @@ export function RowsDemo() {
       {(open, zoom) => (
         <div className="flex flex-col gap-3">
           {list.map((p, i) => (
-            <div key={p.key} className={`flex ${i === 2 ? "max-sm:hidden" : ""}`}>
+            <div key={p.key} className={`flex ${i === 2 ? "max-sm:hidden" : i ? "" : "max-sm:min-h-[126px]"}`}>{/* 이름이 두 줄이 돼도 판 높이가 그대로 */}
               <div data-part={i === 0 ? mark?.part : undefined} data-beat={i === 0 && mark ? mark.beat % 2 : undefined} className="relative z-[1] flex [&_[data-film-can]]:transition-colors [&_[data-film-can]]:duration-500">
                 <div className="flex"><FilmCanister
                     name={p.name}

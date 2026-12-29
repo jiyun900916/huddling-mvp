@@ -1,6 +1,6 @@
 // 🎞️ 대문 01 줄 보기 · 묶음 보기 체험: node tests/browser/landing-film.mjs chrome|iphone [사진 폴더]
 import { openKeep } from "./lib.mjs";
-const env = process.argv[2] || "chrome", P = process.argv[3], phone = env === "iphone";
+const env = process.argv[2] || "chrome", P = process.argv[3], phone = env === "iphone" || env === "android";
 const { ctx, page, errs } = await openKeep(env, process.env.SITE || "http://localhost:3001"); let bad = 0; const ok = (n, v, x = "") => { if (!v) bad++; console.log(v ? "✅" : "❌", n, x); };
 const part = (title) => page.getByRole("heading", { name: title }).locator("xpath=../.."); const R = part("훑어볼 땐 필름처럼"), C = part("찾을 땐 카드처럼");
 const pic = async (el, n) => P && (await page.waitForTimeout(500), await page.emulateMedia({ reducedMotion: "reduce" }), await el.screenshot({ path: `${P}/land-${env}-${n}.png` }), await page.emulateMedia({ reducedMotion: null })); // 찍을 때 화면이 잠깐 커지며 움직임이 다시 돌아서 꺼 둬요
