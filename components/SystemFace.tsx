@@ -33,7 +33,7 @@ export type UnlockPart =
 
 type Patch = Partial<Omit<StyleItem, "type" | "id">>;
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-const dashed = "flex items-center justify-center rounded-xl border border-dashed border-default text-tertiary hover:border-control hover:bg-hover hover:text-primary";
+const dashed = "flex items-center justify-center rounded-xl border border-dashed border-default text-tertiary hover:border-hover hover:bg-hover hover:text-primary";
 const u = (o: object) => JSON.stringify(o);
 
 export default function SystemFace({

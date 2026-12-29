@@ -9,7 +9,7 @@
 import { useState, type ReactNode } from "react";
 import { BTN_MAIN, BTN_TEXT } from "./ui";
 import { ToolArrow } from "./ToolSelect";
-import { AfterCard, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
+import { AfterCard, CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 import { CardsDemo, RowsDemo } from "./LandingFilm";
 import { FindTabs } from "./LandingFind";
 import PencilArrow from "./PencilArrow";
@@ -52,7 +52,7 @@ export function LandingWords({ now, onPick }: { now: string; onPick: (w: string)
             aria-pressed={on}
             onMouseDown={(e) => e.preventDefault()} // 마우스로 누르면 초점 선이 안 남게 (키보드로 오면 얇게 보여요)
             onClick={() => onPick(w)}
-            className={`min-h-11 rounded-full border px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "border-transparent bg-chip-on font-semibold text-selected" : "border-default bg-surface text-secondary hover:bg-chip-hover"}`}
+            className={`min-h-11 rounded-full border px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "border-transparent bg-chip-on font-semibold text-selected" : "border-default bg-surface text-secondary hover:border-hover hover:text-selected"}`}
           >
             {w}
           </button>
@@ -154,6 +154,16 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         </div>
         <div className="order-1 flex flex-col gap-4 lg:order-2">
           <DemoHead n="05" tag="보드 꾸미기" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
+        </div>
+        {/* 배경 지우기 (D370, 2026-12-29 사용자: "5번 밑에 배경 지우기도"). 위 칸과 엇갈리게 글이 왼쪽 */}
+        <div className="order-3 grid gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
+          <div className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left">
+            <h3 className="break-keep text-[24px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[30px]">배경은 지우고<br />물건만 쏙</h3>
+            <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary"><span className="inline-block">그림자도 남길 수 있고, 투명한 PNG로 내보내요.</span> <span className="inline-block">사진은 내 기기 안에서만 지워요.</span></p>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+            <a href="/?tour=board-cutout&from=landing" className={TRY}>따라 해 보기 ›</a>
+          </div>
+          <CutDemo />
         </div>
       </section>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">

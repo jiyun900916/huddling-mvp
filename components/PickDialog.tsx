@@ -371,7 +371,7 @@ export default function PickDialog({
                   setSaveAnyway(true);
                   setTimeout(() => saveRef.current?.focus(), 0);
                 }}
-                className="rounded-lg border border-default px-4 py-2 text-sm hover:border-strong"
+                className="rounded-lg border border-default px-4 py-2 text-sm hover:border-hover"
               >
                 그래도 새로 담기
               </button>
@@ -398,7 +398,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-full border border-default px-2.5 py-0.5 text-xs hover:border-strong"
+                      className="shrink-0 rounded-full border border-default px-2.5 py-0.5 text-xs hover:border-hover"
                     >
                       보기 <Icon name="next" />
                     </button>
@@ -423,7 +423,7 @@ export default function PickDialog({
                   aria-pressed={on}
                   onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
                   className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                    on ? "border-selected bg-selected text-selected" : "border-default hover:border-control"
+                    on ? "border-selected bg-selected text-selected" : "border-default hover:border-hover hover:text-selected"
                   }`}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
@@ -449,7 +449,7 @@ export default function PickDialog({
                 type="button"
                 onClick={() => setAdding(true)}
                 aria-label="새 프로젝트 만들기"
-                className="rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-secondary hover:border-strong"
+                className="rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-secondary hover:bg-hover"
               >
                 ＋
               </button>
@@ -492,7 +492,7 @@ export default function PickDialog({
               <button
                 type="button"
                 onClick={() => void addDrawer()}
-                className="self-start rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-primary hover:border-strong"
+                className="self-start rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-primary hover:bg-hover"
               >
                 ＋ 새 프로젝트 ‘{filterText}’ 만들기
               </button>

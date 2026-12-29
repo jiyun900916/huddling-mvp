@@ -1,3 +1,4 @@
+import type { PickCut } from "./cut";
 import type { Mood } from "./mood";
 import type { BlendMode, Gradient } from "./gradient";
 import type { Effects } from "./effects";
@@ -311,6 +312,7 @@ export interface PickItem extends BoardItemBase {
   pickId: string;
   mark?: TidyMark;
   mask?: PickMask; // ◇ 도형 모양대로 잘라 보여요 (D161)
+  cut?: PickCut; // ✂️ 배경 지우기 (D370): 딴 모양과 고친 자국만 기억해요. 사진 원본은 그대로
   mood?: Mood; // 🎨 분위기 바꾸기 (2026-12-27): 어떤 색을 어떤 색으로 칠해 보일지만 기억해요. 사진 원본은 그대로
   crop?: PickCrop; // ✂️ 원본에서 보이는 범위 (2026-12-25). 원본은 그대로, 칸이 크롭 상자예요. 없으면 가운데를 꽉 채워요
   bin?: string; // 🧹 직접 나눈 이름 "후보 A" (D152). 보드를 정리할 때만 써요. 자료 정보는 안 바꿔요
@@ -509,9 +511,13 @@ export interface TapeItem extends BoardItemBase {
 }
 
 /** ⌗ 이름 붙은 구역 (프레임) — 늘 다른 것 뒤에 깔려요 (D42) */
+/** 디자인 시스템에서 자료를 놓을 쪽 (D371): 상하좌우 + 대각선. 옆이나 위아래 하나면 다른 쪽은 비워 둬요. 대각선은 두 쪽을 같이 써요 */
+export type SystemFlow = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export interface FrameItem extends BoardItemBase {
   type: "frame";
   name: string;
+  corner?: boolean; // 대각선일 때 옆과 위아래를 비우고 모서리에만
+  flow?: SystemFlow; // ↔️ 디자인 시스템 칸: 자료를 어디에 놓을지 직접 고른 것 (D371). 없으면 화면 폭에 맞춰
 }
 
 /** 🎨 스타일 가이드 (D170): 고른 자료에서 뽑은 색 · 글꼴 · 대표 이미지 · 키워드 · 메모.

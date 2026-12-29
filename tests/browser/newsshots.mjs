@@ -18,6 +18,18 @@ const SHOTS = {
     const u = await page.locator("[data-board-tabs]").first().boundingBox();
     return { x: u.x, y: u.y, on: btn(page, "새 보드") };
   } },
+  cutout: { w: 1280, async go(page) { // 배경을 지운 사진을 크게 보며 막대의 [배경 지우기]까지
+    const img = page.locator('[data-board-type="pick"]').filter({ has: page.locator('[aria-label*="크래프트"], [aria-label*="파우치"]') });
+    const one = img.filter({ has: page.locator(`[aria-label*="${process.env.PIC ?? "지금 원두 파우치"}"]`) }).first(), r = await one.boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(700);
+    await btn(page, "배경 지우기").first().click(); await page.locator('[data-cut][aria-busy="false"]').waitFor({ timeout: 60000 }); await page.waitForTimeout(500);
+    await page.locator("[data-cut] button", { hasText: /^적용$/ }).click(); await page.waitForTimeout(2500);
+    await page.getByRole("button", { name: /크기 고르기/ }).click(); await page.getByRole("menuitem", { name: /고른 것에 맞추기/ }).click(); await page.waitForTimeout(1500);
+    for (let k = 0; k < 2; k++) { await btn(page, "축소").click(); await page.waitForTimeout(300); }
+    const on = page.locator("button", { hasText: "배경 지우기" }).first(), a = await on.boundingBox(), v = await page.getByRole("region", { name: "보드", exact: true }).boundingBox(), q = await one.boundingBox();
+    await page.mouse.move(v.x + 60, v.y + 200); await page.mouse.wheel(q.x + q.width / 2 - (a.x + a.width / 2), q.y - v.y - 12); await page.waitForTimeout(900);
+    return { x: a.x + a.width / 2 - 340, y: a.y - 14, on, w: 680, all: true };
+  } },
   panels: { w: 1280, async go(page) {
     await page.locator("[data-side-panel] [role=tab]", { hasText: "레이어" }).click(); await page.waitForTimeout(1200);
     const on = btn(page, "레이어 창으로 떼기"), r = await on.boundingBox();
@@ -32,8 +44,8 @@ await Promise.all(Object.entries(SHOTS).filter(([k]) => !only || k === only).map
   await page.goto(URL0 + "/"); await page.waitForTimeout(2500);
   await btn(page, "도움말 닫기").click({ timeout: 2000 }).catch(() => {});
   await sampleBoard(page, true); await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-  const { x, y, on, w = W } = await s.go(page), r = await on.boundingBox();
-  await page.evaluate(([l, t]) => { const e = document.createElement("i"); e.style.cssText = `position:fixed;z-index:9999;left:${l - 18}px;top:${t - 18}px;width:36px;height:36px;box-sizing:border-box;border:3px solid var(--color-yellow-500);border-radius:10px`; document.body.append(e); }, [r.x + r.width / 2, r.y + r.height / 2]);
+  const { x, y, on, w = W, all } = await s.go(page), r = await on.boundingBox();
+  await page.evaluate(([l, t, bw, bh]) => { const e = document.createElement("i"); e.style.cssText = `position:fixed;z-index:9999;left:${l - bw / 2}px;top:${t - bh / 2}px;width:${bw}px;height:${bh}px;box-sizing:border-box;border:3px solid var(--color-yellow-500);border-radius:10px`; document.body.append(e); }, [r.x + r.width / 2, r.y + r.height / 2, all ? r.width + 8 : 36, all ? r.height + 8 : 36]);
   await page.mouse.move(5, 5); await page.waitForTimeout(400);
   if (process.env.FULL) await page.screenshot({ path: `${out}/full-${k}.png` });
   const png = (await page.screenshot({ clip: { x, y, width: w, height: (w * H) / W } })).toString("base64");

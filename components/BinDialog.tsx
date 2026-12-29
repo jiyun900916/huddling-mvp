@@ -135,7 +135,7 @@ export default function BinDialog({
           <div className="flex min-h-8 items-center gap-1.5 overflow-x-auto p-px">
             <span className={`mr-1 shrink-0 font-medium ${n ? "text-blue-700" : "text-tertiary"}`}>{n ? `${n}개 고름` : "고른 사진 없음"}</span>
             {names.map((name) => (
-              <button key={name} type="button" disabled={!n} title={!n ? "사진을 먼저 골라 주세요" : `고른 사진을 ${name}으로`} onClick={() => put(name)} aria-label={`고른 사진을 ${name}에 추가`} className={`${SMALL} text-primary ring-default enabled:hover:ring-strong`}>
+              <button key={name} type="button" disabled={!n} title={!n ? "사진을 먼저 골라 주세요" : `고른 사진을 ${name}으로`} onClick={() => put(name)} aria-label={`고른 사진을 ${name}에 추가`} className={`${SMALL} text-primary ring-default enabled:hover:ring-hover`}>
                 {name}
               </button>
             ))}

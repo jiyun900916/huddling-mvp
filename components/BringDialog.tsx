@@ -307,7 +307,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                           aria-selected={on}
                           aria-label={`${s.name} ${s.picks.length}개${got ? `, ${got}개 고름` : ""}`}
                           onClick={() => showSource(s.id)}
-                          className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium sm:h-9 ${on ? "border-strong bg-inverse text-white" : "border-default hover:border-control"}`}
+                          className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 font-medium sm:h-9 ${on ? "border-strong bg-inverse text-white" : "border-default hover:border-hover"}`}
                         >
                           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                           {s.name}
@@ -343,7 +343,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                         </div>
                         <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], cur!, !chosen.has(id))} />
                         {ps.length > max && (
-                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-strong">
+                          <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-hover">
                             더 보기 ({ps.length - max}개)
                           </button>
                         )}
@@ -467,7 +467,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
               </p>
             )}
             <div className="ml-auto flex gap-2 max-sm:w-full">
-              <button type="button" onClick={onClose} className={`${BTN} border border-default hover:border-control max-sm:flex-1`}>
+              <button type="button" onClick={onClose} className={`${BTN} border border-default hover:border-hover max-sm:flex-1`}>
                 취소
               </button>
               {/* 아직 못 누를 때도 누르면 해야 할 곳으로 데려가요 (폰은 아래로 한참 내려가야 해서 — D236) */}
@@ -517,7 +517,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                   aria-checked={on}
                   disabled={!on && opened.length >= MAX} title={!on && opened.length >= MAX ? "한 번에 3개까지 펼칠 수 있어요. 하나를 접으면 고를 수 있어요" : undefined}
                   onClick={() => flipSource(s.id)}
-                  className={`flex h-9 max-w-full items-center gap-1.5 rounded-full px-3 ring-1 ring-inset ${on ? "bg-info font-medium text-blue-700 ring-blue-600" : "ring-default enabled:hover:ring-strong"}`}
+                  className={`flex h-9 max-w-full items-center gap-1.5 rounded-full px-3 ring-1 ring-inset ${on ? "bg-info font-medium text-blue-700 ring-blue-600" : "ring-default enabled:hover:ring-hover"}`}
                 >
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: s.color }} />
                   <span className="min-w-0 truncate">{s.name}</span>
@@ -567,7 +567,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     </div>
                     <Choices small picks={ps.slice(0, max)} view={view} chosen={[...chosen.keys()]} onToggle={(id) => set([ps.find((p) => p.id === id)!], s.id, !chosen.has(id))} />
                     {ps.length > max && (
-                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-strong">
+                      <button type="button" onClick={() => setMore(new Set([...more, key]))} className="mx-auto mt-2 block rounded-lg border border-default px-4 py-1.5 hover:border-hover">
                         더 보기 ({ps.length - max}개)
                       </button>
                     )}

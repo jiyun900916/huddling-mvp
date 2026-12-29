@@ -623,7 +623,7 @@ function NumberBox({ label, value, onSet, strong = false }: { label: string; val
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setText(null);
       }}
-      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-control max-sm:text-base ${strong ? "border-default text-primary" : "border-transparent text-tertiary hover:border-default"}`}
+      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-control max-sm:text-base ${strong ? "border-default text-primary" : "border-transparent text-tertiary hover:border-hover"}`}
     />
   );
 }

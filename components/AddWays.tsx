@@ -18,7 +18,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
   const photoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   // D241: 회색 면 → 흰 바탕 + 선 (design.md 6-1 · 7번). 링크 · 이미지 · 문서는 아이콘과 한 줄 설명으로 나눠요
-  const card = `flex items-center rounded-lg border border-default bg-white outline-none hover:border-control hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus ${
+  const card = `flex items-center rounded-lg border border-default bg-white outline-none hover:border-hover hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus ${
     list ? "group min-h-14 w-full gap-3 px-3 py-2 text-left" : big ? "gap-3 px-4 py-4 text-left sm:flex-col sm:py-7 sm:text-center" : "flex-col gap-1.5 px-1 py-3 text-center"
   }`;
   const face = (icon: "link" | "image" | "camera" | "doc", name: ReactNode, sub: ReactNode, pc = "") =>

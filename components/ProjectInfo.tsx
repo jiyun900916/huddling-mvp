@@ -583,7 +583,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={status === k}
                   onClick={() => setStatus(status === k ? null : k)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"
+                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"
                   }`}
                 >
                   <StateIcon state={k} />
@@ -609,7 +609,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => flip(k)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"}`}
                   >
                     {on && <span aria-hidden>✓</span>}
                     {name}
@@ -713,7 +713,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={kind === k}
                   onClick={() => setKind(kind === k ? null : k)}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-control"
+                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"
                   }`}
                 >
                   {k}

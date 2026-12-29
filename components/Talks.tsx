@@ -118,7 +118,7 @@ export function TalkPins({
             aria-label={`${first.who}의 말풍선: ${first.text.slice(0, 40)}${t.doneAt ? " (해결)" : ""}`}
             title={on ? undefined : `${first.who}: ${first.text.slice(0, 80)}`}
             aria-expanded={on}
-            className={`${shape} touch-none ${on ? "ring-2 ring-blue-600" : "ring-1 ring-subtle hover:ring-control"} ${t.doneAt && !on ? "opacity-60" : ""} ${still ? "pointer-events-none" : "cursor-pointer"}`}
+            className={`${shape} touch-none ${on ? "ring-2 ring-blue-600" : "ring-1 ring-subtle hover:ring-hover"} ${t.doneAt && !on ? "opacity-60" : ""} ${still ? "pointer-events-none" : "cursor-pointer"}`}
             style={{ zIndex: on ? 100002 : 100001, left: p.x * scale, top: p.y * scale }}
             onPointerDown={(e) => {
               e.stopPropagation();

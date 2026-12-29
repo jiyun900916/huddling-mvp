@@ -481,7 +481,7 @@ function DocCard({ pick, highlight }: { pick: Pick; highlight?: boolean }) {
           <button
             type="button"
             onClick={() => downloadFile(pick)}
-            className="mt-0.5 w-fit rounded-lg border border-default px-2 py-0.5 text-xs text-secondary hover:border-control"
+            className="mt-0.5 w-fit rounded-lg border border-default px-2 py-0.5 text-xs text-secondary hover:border-hover"
           >
             <Icon name="down" /> 내려받기
           </button>
@@ -692,11 +692,11 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 {i + 1} / {picks.length}
               </span>
             )}
-            <button type="button" onClick={() => openDocTab(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-strong">
+            <button type="button" onClick={() => openDocTab(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-hover">
               ↗ 새 탭
             </button>
             {!isLink && k !== "other" && ( // 못 여는 형식은 아래 [원본 열기] 하나만
-              <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-strong">
+              <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-hover">
                 <Icon name="down" /> 내려받기
               </button>
             )}
@@ -864,13 +864,13 @@ function DocStage({ pick }: { pick: Pick }) {
               type="button"
               aria-pressed={reveal}
               onClick={() => setReveal(!reveal)}
-              className="rounded-lg border border-default px-3 py-1 text-sm hover:border-strong"
+              className="rounded-lg border border-default px-3 py-1 text-sm hover:border-hover"
             >
               {reveal ? <><Icon name="eyeOff" />{" 다시 가리기"}</> : <><Icon name="eye" />{" 내용 보기"}</>}
             </button>
           )}
           {!isLink && (
-            <button type="button" onClick={() => downloadFile(pick)} className="rounded-lg border border-default px-3 py-1 text-sm hover:border-strong">
+            <button type="button" onClick={() => downloadFile(pick)} className="rounded-lg border border-default px-3 py-1 text-sm hover:border-hover">
               <Icon name="down" /> 내려받기
             </button>
           )}
@@ -1022,7 +1022,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                     onPointerLeave={() => setHover(null)}
                     aria-label={docName(p)}
                     className={`relative flex w-24 shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pt-3 pb-2 text-center ${
-                      on ? "border-strong bg-page ring-1 ring-strong" : "border-default bg-white hover:border-control"
+                      on ? "border-strong bg-page ring-1 ring-strong" : "border-default bg-white hover:border-hover"
                     }`}
                   >
                     <TypeIcon pick={p} big />

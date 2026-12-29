@@ -18,6 +18,9 @@
 | `node tests/browser/backup-big.mjs` | 사진 600MB 백업 | 백업을 고쳤을 때 |
 | `node tests/browser/backup-old.mjs <옛 파일>` | 옛 백업 · 덜 받아진 파일 | 백업 모양을 바꿨을 때 |
 | `node tests/browser/pick-delete.mjs iphone` | 지우기 · 되돌리기 · 1분 뒤 비우기 | 지우기를 고쳤을 때 |
+| `node tests/browser/cutout.mjs chrome` (android · iphone) | 배경 지우기 처음부터 끝까지 | 배경 지우기 · 보드의 누르기를 고쳤을 때 |
+| `node tests/browser/board-wide.mjs` | 디자인 시스템 둘레 여덟 방향 · 옮긴 자료 지키기 | 보드 배치를 고쳤을 때 |
+| `node tests/browser/board-spot.mjs chrome` (android) | 보던 자리로 다시 열기 · 전체 보기 | 보드 확대 · 옮기기를 고쳤을 때 |
 | `node tests/browser/shape-hold.mjs` | 폰에서 작은 도형 길게 눌러 고르기 (진짜 손가락 신호) | 보드의 누르기를 고쳤을 때 |
 | `node tests/browser/storage-full.mjs <사진 폴더>` · `storage-delete.mjs` · `many-photos.mjs` | 꽉 찬 공간 · 사진 수백 장 (몇 분 걸려요) | 저장을 크게 바꿨을 때 |
 

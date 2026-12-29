@@ -155,7 +155,7 @@ export default function MyWordsLine({
         {picks.length > 0 && <span className="mr-0.5 text-tertiary">추천검색어</span>}
         {picks.map((x) => (
           <span key={x.word} className="group relative inline-flex">
-            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-default bg-white text-primary hover:border-strong`}>
+            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-default bg-white text-primary hover:border-hover`}>
               {x.word}
               <span className="text-tertiary">{x.n}</span>
             </button>

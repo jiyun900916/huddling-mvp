@@ -137,7 +137,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
   };
 
   const strong = "w-full rounded-lg bg-action py-2.5 text-sm font-medium text-on-action hover:bg-action-hover";
-  const way = "flex w-full flex-col gap-0.5 rounded-xl border border-default px-3 py-2.5 text-left hover:border-control";
+  const way = "flex w-full flex-col gap-0.5 rounded-xl border border-default px-3 py-2.5 text-left hover:border-hover";
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onMouseDown={close}>
@@ -238,7 +238,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
                     ["copy", "복사본 만들기", "기존 프로젝트를 유지하고 별도로 추가해요"],
                   ] as const
                 ).map(([k, t, sub]) => (
-                  <label key={k} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${dup === k ? "border-strong" : "border-default hover:border-control"}`}>
+                  <label key={k} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${dup === k ? "border-strong" : "border-default hover:border-hover"}`}>
                     <input type="radio" name="dup" checked={dup === k} onChange={() => setDup(k)} className="mt-1 accent-selected" />
                     <span className="flex flex-col gap-0.5">
                       <span className="font-medium">{t}</span>

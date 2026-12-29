@@ -203,7 +203,7 @@ function Ideas({ ideas, named, onPick }: { ideas: Idea[]; named?: boolean; onPic
     <span role="group" aria-label="추천 할 일" className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-tertiary">추천</span>
       {ideas.slice(0, 3).map((i) => (
-        <button key={(i.task?.id ?? "") + i.text} type="button" onClick={() => onPick(i)} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-dashed border-default px-2.5 text-xs text-secondary hover:border-control hover:text-primary">
+        <button key={(i.task?.id ?? "") + i.text} type="button" onClick={() => onPick(i)} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-dashed border-default px-2.5 text-xs text-secondary hover:border-hover hover:text-primary">
           {named && i.task && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(i.task.color) }} />}
           <span className="truncate">{named && i.task ? `${i.task.name} · ${i.text}` : i.text}</span>
         </button>
@@ -560,7 +560,7 @@ export function TodoBoard({
             aria-expanded={more}
             onClick={() => setMore(!more)}
             title="카테고리 · 우선순위 · 요청자 · 담당자 · 연결된 자료"
-            className={`${field} inline-flex items-center gap-1 whitespace-nowrap px-3 text-secondary hover:border-control max-sm:order-2`}
+            className={`${field} inline-flex items-center gap-1 whitespace-nowrap px-3 text-secondary hover:border-hover max-sm:order-2`}
           >
             세부 설정{!more && (taskId || rank !== "mid" || who || owner || link) ? ` · ${[tasks.find((t) => t.id === taskId)?.name, rank !== "mid" ? RANKS[rank][0] : "", who, owner && `담당 ${owner}`, link && "자료 연결"].filter(Boolean).join(" · ")}` : ""} <ToolArrow up={more} />
           </button>

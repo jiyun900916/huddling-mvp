@@ -1,0 +1,88 @@
+// ✂️ 배경 지우기 (D370): 지우기 → 직접 고치기 → 적용 → 다시 열기 → 되돌리기 → 원래 배경 → PNG: node tests/browser/cutout.mjs chrome|android|iphone [그림 둘 폴더]
+import fs from "node:fs";
+import { openKeep, openMoru } from "./lib.mjs";
+const [, , dev = "chrome", out] = process.argv;
+const { ctx, page, errs } = await openKeep(dev);
+page.setDefaultTimeout(20000);
+const phone = ["iphone", "android"].includes(dev);
+const W = (n) => page.waitForTimeout(n);
+const press = (l) => (phone ? l.tap() : l.click());
+let bad = 0;
+const ok = (name, v, more = "") => (console.log(v ? "✅" : "❌", name, more), v || bad++);
+const shot = (n) => out && page.screenshot({ path: `${out}/cut-${dev}-${n}.png` });
+await openMoru(page);
+await press(page.getByRole("tab", { name: /보드/ }).first());
+await W(2500);
+await press(page.getByRole("button", { name: "편집하기" }).first());
+await W(1200);
+await page.getByRole("button", { name: "나중에" }).click({ timeout: 1500 }).catch(() => {});
+// 봉투가 놓인 가로 사진(3:2) 하나 — 평평한 로고 그림은 빼요
+if (phone) { await page.keyboard.press("Escape"); await page.evaluate(() => scrollBy(0, 200)); await W(2500); }
+const id = await page.evaluate(() => { const l = [...document.querySelectorAll('[data-board-type="pick"]')].filter((el) => { const i = el.querySelector("img"); if (!(i?.naturalWidth > 200)) return false; const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); return (l.find((el) => { const i = el.querySelector("img"); return Math.abs(i.naturalWidth / i.naturalHeight - 1.5) < 0.03; }) ?? l.at(-1))?.dataset.boardItem; });
+console.log("  고른 사진", id);
+const item = page.locator(`[data-board-item="${id}"]`);
+for (let a = "", b = " "; a !== b; ) { a = b; await W(500); b = JSON.stringify(await item.boundingBox()); } // 보드가 멈춘 뒤에
+const r0 = await item.boundingBox(), mid = [r0.x + r0.width / 2, r0.y + r0.height / 2];
+console.log("  누를 자리", mid, await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-board-item]")?.dataset.boardItem, mid)); await shot("before");
+if (dev === "android") {
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: mid[0], y: mid[1] }] }); await W(700);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+} else if (phone) await page.evaluate(([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: x, clientY: y })), mid);
+else await page.mouse.click(...mid);
+await W(900); await shot("bar");
+const btn = page.getByRole("menuitem", { name: "배경 지우기", exact: true }).or(page.getByRole("button", { name: "배경 지우기", exact: true })).first();
+await press(btn);
+const box = page.locator("[data-cut]");
+await box.waitFor();
+const ready = () => page.waitForFunction(() => document.querySelector("[data-cut]")?.getAttribute("aria-busy") === "false", null, { timeout: 60000 });
+const t0 = Date.now(); await ready();
+ok("열면 바로 지워짐", !(await box.getByRole("alert").count()), `${Date.now() - t0}ms`);
+await W(400); await shot("open");
+const clear = () => page.evaluate(() => { const c = document.querySelector("[data-cut] canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i] < 9; return a / (d.length / 4); });
+const only = await clear();
+ok("배경이 투명해짐", only > 0.1 && only < 0.95, only.toFixed(2));
+await press(box.getByRole("button", { name: "그림자까지" })); await W(200); await ready(); await W(300); await shot("shadow");
+ok("그림자까지 고르면 남는 곳이 늘거나 같음", (await clear()) <= only + 0.001, (await clear()).toFixed(2));
+const over = () => page.evaluate(() => { const b = document.querySelector("[data-cut]"); return [document.documentElement.scrollWidth - innerWidth, ...[...b.querySelectorAll("button, input")].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".overflow-x-auto")).map((e) => e.textContent)]; });
+ok("옆으로 넘치지 않음", (await over()).length === 1, JSON.stringify(await over()));
+await press(box.getByRole("button", { name: "직접 고치기" })); await W(500);
+const pad = box.getByRole("application"), r = await pad.boundingBox();
+const undo = box.getByRole("button", { name: "되돌리기" });
+await press(box.getByRole("button", { name: "지우기", exact: true }));
+if (phone) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+else { await page.mouse.move(r.x + r.width * 0.45, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.55, r.y + r.height / 2, { steps: 8 }); await page.mouse.up(); }
+await W(200); await ready();
+ok("문지르면 되돌리기가 켜짐", await undo.isEnabled()); await shot("area");
+await press(box.getByRole("button", { name: "가장자리", exact: true }));
+if (phone) await page.touchscreen.tap(r.x + r.width * 0.4, r.y + r.height * 0.4);
+else { await page.mouse.move(r.x + r.width * 0.4, r.y + r.height * 0.3); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.4, r.y + r.height * 0.6, { steps: 8 }); await page.mouse.up(); }
+await W(200); await ready();
+ok("가장자리 자국이 번호로 남음", (await box.getByRole("group", { name: "고친 곳" }).getByRole("button").count()) === 1); await shot("edge");
+await press(box.getByRole("button", { name: "그림자", exact: true })); await W(200); await ready(); await W(200); await shot("shade");
+await pad.focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("Space"); await W(200); await ready();
+ok("키보드로도 칠해짐", (await box.getByRole("group", { name: "고친 곳" }).getByRole("button").count()) === 1);
+await press(undo); await W(200); await ready();
+ok("되돌리기", !(await box.getByRole("group", { name: "고친 곳" }).count()));
+await press(box.getByRole("button", { name: "크게" })); await W(200);
+ok("확대", /150%/.test(await box.innerText()));
+await press(box.getByRole("button", { name: "완료" })); await W(400);
+const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), press(box.getByRole("button", { name: "PNG로 내보내기" }))]);
+const png = fs.readFileSync(await dl.path());
+const said = (await box.getByText(/^PNG \d/).innerText()).match(/(\d+) × (\d+)/);
+ok("PNG 크기가 적힌 대로 · 투명", png.readUInt32BE(16) === +said[1] && png.readUInt32BE(20) === +said[2] && png[25] === 6, `${png.readUInt32BE(16)}×${png.readUInt32BE(20)} ${dl.suggestedFilename()}`);
+if (out) fs.writeFileSync(`${out}/cut-${dev}.png`, png);
+await press(box.getByRole("button", { name: "적용", exact: true })); await box.waitFor({ state: "detached" });
+const seen = () => page.evaluate(async (id) => { const i = document.querySelector(`[data-board-item="${id}"] img`); if (!i) return null; await i.decode().catch(() => {}); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let a = 0; for (let k = 3; k < d.length; k += 4) a += d[k] < 9; return a / (d.length / 4); }, id);
+const wait = async (f) => { for (let i = 0; i < 40; i++) { const v = await seen(); if (v !== null && f(v)) return v; await W(250); } return seen(); };
+const on = await wait((v) => v > 0.1);
+ok("보드에서도 투명", on > 0.1, String(on)); await W(500); await shot("board");
+await page.keyboard.press("Control+z");
+ok("되돌리면 원래 사진", (await wait((v) => v < 0.02)) < 0.02);
+await page.keyboard.press("Control+Shift+z");
+await wait((v) => v > 0.1); await W(1500);
+await page.reload(); await W(5000);
+ok("새로고침해도 그대로", (await wait((v) => v > 0.1)) > 0.1);
+ok("오류 없음", !errs.length, errs.slice(0, 3).join(" | "));
+console.log(bad ? `❌ ${bad}개 확인 필요` : `✅ ${dev} 배경 지우기`);
+await ctx.close(); process.exit(bad ? 1 : 0);

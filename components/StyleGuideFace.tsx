@@ -378,7 +378,7 @@ export default function StyleGuideFace({
             {/* + 항목 추가 */}
             {missing.length > 0 && (
               <div className="relative mt-1">
-                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:border-control hover:bg-hover hover:text-primary">
+                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:border-hover hover:bg-hover hover:text-primary">
                   <span aria-hidden>＋</span> 항목 추가
                 </button>
                 {menu && (
@@ -437,7 +437,7 @@ export function PhotoChooser({ photos, onPick, onClose }: { photos: StylePhoto[]
 function PhotoTile({ photo, onPick }: { photo: StylePhoto; onPick: () => void }) {
   const url = useObjectUrl(photo.blob);
   return (
-    <button type="button" onClick={onPick} title={photo.label} className="aspect-square overflow-hidden rounded border border-default bg-page hover:ring-2 hover:ring-blue-400">
+    <button type="button" onClick={onPick} title={photo.label} className="aspect-square overflow-hidden rounded border border-default bg-page hover:ring-2 hover:ring-hover">
       {/* eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob */}
       {url && <img src={url} alt={photo.label} className="h-full w-full object-contain" />}
     </button>

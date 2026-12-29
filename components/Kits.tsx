@@ -58,7 +58,7 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
   );
 }
 
-const tileCls = "flex w-full flex-col items-center gap-1.5 rounded-xl p-2 text-xs text-secondary ring-1 ring-subtle hover:bg-hover hover:ring-control focus-visible:outline-2 focus-visible:outline-focus";
+const tileCls = "flex w-full flex-col items-center gap-1.5 rounded-xl p-2 text-xs text-secondary ring-1 ring-subtle hover:bg-hover hover:ring-hover focus-visible:outline-2 focus-visible:outline-focus";
 
 /** ＋ 고쳐서 저장한 스티커 (D103): [스티커] 칸 맨 위. 귀퉁이 −로 빼요 */
 export function SavedStickers({ onKit }: { onKit: (k: Kit) => void }) {
@@ -268,7 +268,7 @@ export function AddMine({ label, accept = MY_FILES, onAdded, className }: { labe
         type="button"
         disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
-        className={className ?? "h-9 w-full rounded-lg border border-dashed border-default text-sm text-secondary hover:border-control hover:text-primary"}
+        className={className ?? "h-9 w-full rounded-lg border border-dashed border-default text-sm text-secondary hover:border-hover hover:text-primary"}
       >
         {busy ? "넣는 중…" : label}
       </button>
@@ -315,7 +315,7 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
           <div className="grid grid-cols-4 gap-2">
             {stickers.map((t) => (
               <span key={t.id} className="relative">
-                <button type="button" onClick={() => onSticker(t.id)} aria-label={`${t.name} 붙이기`} title={t.name} className="flex h-16 w-full items-center justify-center rounded-lg p-1.5 ring-1 ring-subtle hover:bg-hover hover:ring-control">
+                <button type="button" onClick={() => onSticker(t.id)} aria-label={`${t.name} 붙이기`} title={t.name} className="flex h-16 w-full items-center justify-center rounded-lg p-1.5 ring-1 ring-subtle hover:bg-hover hover:ring-hover">
                   <StickerArt name={t.id} />
                 </button>
                 <Minus label={`${t.name} 빼기`} onClick={() => drop(t)} />
@@ -330,7 +330,7 @@ export function MineTab({ onSticker, onFont }: { onSticker: (id: MyId) => void; 
           <ul className="flex flex-col gap-1.5">
             {fonts.map((t) => (
               <li key={t.id} className="relative">
-                <button type="button" onClick={() => onFont(t.id)} aria-label={`${t.name} 글꼴로 글 쓰기`} title="누르면 이 글꼴로 글을 써요" className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-subtle hover:bg-hover hover:ring-control">
+                <button type="button" onClick={() => onFont(t.id)} aria-label={`${t.name} 글꼴로 글 쓰기`} title="누르면 이 글꼴로 글을 써요" className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-subtle hover:bg-hover hover:ring-hover">
                   <span className="truncate text-lg leading-tight" style={{ fontFamily: fontOf(t.id).family }}>
                     가나다 Abc
                   </span>

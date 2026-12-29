@@ -75,7 +75,7 @@ export default function StatusFilter({ drawers, on, onChange }: { drawers: Drawe
           setOpen(!open);
         }}
         className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
-          open || on.length ? "border-selected bg-selected text-selected" : "border-default bg-white text-secondary hover:border-control"
+          open || on.length ? "border-selected bg-selected text-selected" : "border-default bg-white text-secondary hover:border-hover hover:text-selected"
         }`}
       >
         {on.length === 1 && <StateIcon state={on[0]} size={14} />}

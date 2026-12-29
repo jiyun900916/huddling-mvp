@@ -112,6 +112,9 @@ import {
   saveBoard,
   saveTalks,
   getTidyPrefs,
+  getBoardSpot,
+  setBoardSpot,
+  type BoardSpot,
   setTidyPrefs,
   type TidyPrefs,
   savePick,
@@ -125,7 +128,7 @@ import {
   wasBoardBackupShown,
   liveBlob,
 } from "@/lib/store";
-import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type Talk, type TextItem, type TextLink, type TextStyle,
+import { BOARD_W, type BoardItem, type CurveKind, type Dash, type DecorPreset, type FrameItem, type InkItem, type Kit, type LineStyle, type LinkItem, type RoleStyles, type ShapeItem, type ShapeStyle, type TextRole, type PenStyle, type Pick, type Remark, type StampStyle, type StickerItem, type SystemFlow, type Talk, type TextItem, type TextLink, type TextStyle,
   type PlanTask,
   type TidyBy,
   type TidyMark,
@@ -141,7 +144,11 @@ import { BoardDropper, ColorPick, SourceShow, type SourceAsk } from "./ColorSour
 import { fillOf } from "@/lib/shapeFill";
 import SystemFace, { SYS, type UnlockPart } from "./SystemFace";
 import MoodPick, { type MoodPlan } from "./MoodPick";
+import CutDialog from "./CutDialog";
+import ZoomBar from "./ZoomBar";
+import { cutBlob, useCut } from "./useCut";
 import { moodBlob, useMood } from "./useMood";
+import type { PickCut } from "@/lib/cut";
 import type { Mood } from "@/lib/mood";
 import { recolor } from "@/lib/recolor";
 import type { Photo } from "@/lib/spotColor";
@@ -205,7 +212,7 @@ const ZOOM_MAX = 3;
 const TYPING = "input, textarea, select, [contenteditable=true]";
 const SAVE_DELAY = 400;
 
-type MenuAct = "style" | "mood" | "unmood" | "photo" | "unmask" | "bin" | "original" | "unpack" | "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
+type MenuAct = "style" | "mood" | "unmood" | "cutout" | "uncut" | "photo" | "unmask" | "bin" | "original" | "unpack" | "multi" | "hide" | "open" | "edit" | "front" | "forward" | "backward" | "back" | "reset" | "turn0" | "delete" | "rename" | "zoomto" | "copy";
 const ORDER: [string, MenuAct][] = [
   ["맨 앞으로", "front"],
   ["앞으로", "forward"],
@@ -232,6 +239,9 @@ const eatAfterTouch = () => {
 
 /** 🎨 분위기를 바꾼 사진에만: 원래 색으로 */
 const unmood = (it: PickItem): [string, MenuAct][] => (it.mood ? [["[:palette:] 원래 색으로", "unmood"]] : []);
+
+/** ✂️ 배경 지우기 (D370): 사진에만. 지운 사진은 이어서 고치거나 되살려요 */
+const cutMenu = (it: PickItem, can: boolean): [string, MenuAct][] => (!can ? [] : it.cut ? [["배경 지우기 고치기", "cutout"], ["원래 배경으로", "uncut"]] : [["배경 지우기", "cutout"]]);
 
 /** ◇ 마스크한 사진 (D161) */
 const MASK_MENU: [string, MenuAct][] = [["사진 옮기기", "photo"], ["마스크 풀기", "unmask"], ...PICK_MENU.filter(([, act]) => act !== "reset")];
@@ -477,7 +487,8 @@ type Drag =
 const SYS_INSET = 48; // 디자인 시스템 칸 안쪽 양옆 여백 (D285 · sampleDrawer와 같은 값)
 const SYS_GAP = 24; // 그림 사이 = 줄 사이 = 칸과 첫 줄 사이 (보드 배치 규칙 D287: 그림 사이 24)
 const SYS_ROW_H = 240; // 줄 기본 높이 · 최대 320
-function underSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
+type Spot = { x: number; y: number; w: number; h: number };
+function underSystem(sys: Spot, rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] {
   const x0 = sys.x + SYS_INSET, span = sys.w - SYS_INSET * 2;
   const out: BoardItem[] = [];
   let y = sys.y + sys.h + SYS_GAP;
@@ -511,8 +522,8 @@ function underSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number)
  * 줄마다 높이를 맞춰 양 끝이 딱 떨어져요. 가로 ÷ 세로가 WIDE에 가깝고 줄 높이가 고른 나눔을 골라요. 자료가 적으면 null (아래로 한두 줄이면 충분해요)
  */
 const WIDE = 2.6;
-function besideSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] | null {
-  if (rest.length < 8) return null;
+function besideSystem(sys: Spot, rest: Pick[], ratioOf: (p: Pick) => number, { lines = [2], way = "se" as SystemFlow } = {}): BoardItem[] | null {
+  if (!rest.length) return null;
   const all = rest.map((p) => ({ p, r: Math.min(3, Math.max(0.4, ratioOf(p))) }));
   type Cell = (typeof all)[number];
   const sum = (l: Cell[]) => l.reduce((a, b) => a + b.r, 0);
@@ -529,18 +540,21 @@ function besideSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number
     return rows;
   };
   let best: { score: number; side: Cell[][]; sideW: number; low: Cell[][]; w: number } | null = null;
-  for (let n = 4; n <= rest.length; n++) {
-    const side = split(all.slice(0, n), 2);
+  const few = rest.length < 4; // 한두 장이면 한 줄
+  const only = way === "e" || way === "w";
+  const tall = only ? [1, 1.25, 1.5, 1.75, 2, 2.5] : [1]; // 옆만 쓸 때는 칸보다 길어져도 돼요
+  for (const line of few ? [1] : lines) for (const t of tall) for (let n = few || only ? rest.length : 4; n <= rest.length; n++) {
+    const side = split(all.slice(0, n), line);
     if (side.some((l) => !l.length)) continue;
-    // 두 줄 높이 + 사이 = 칸 높이가 되는 폭
-    const sideW = (sys.h - SYS_GAP + side.reduce((a, l) => a + gaps(l) / sum(l), 0)) / side.reduce((a, l) => a + 1 / sum(l), 0);
+    // 줄 높이 + 사이 = 칸 높이가 되는 폭
+    const sideW = (sys.h * t - SYS_GAP * (line - 1) + side.reduce((a, l) => a + gaps(l) / sum(l), 0)) / side.reduce((a, l) => a + 1 / sum(l), 0);
     const w = sys.w + SYS_GAP + sideW;
     for (let k = n === rest.length ? 0 : 1; k <= 12; k++) {
       if ((n === rest.length) !== (k === 0)) break;
       const low = k ? split(all.slice(n), k) : [];
       if (low.some((l) => !l.length)) break;
       const hs = [...side.map((l) => (sideW - gaps(l)) / sum(l)), ...low.map((l) => (w - gaps(l)) / sum(l))];
-      const h = sys.h + low.reduce((a, l) => a + SYS_GAP + (w - gaps(l)) / sum(l), 0);
+      const h = sys.h * t + low.reduce((a, l) => a + SYS_GAP + (w - gaps(l)) / sum(l), 0);
       const score = Math.abs(Math.log(w / h / WIDE)) * 2 + Math.log(Math.max(...hs) / Math.min(...hs));
       if (!best || score < best.score) best = { score, side, sideW, low, w };
     }
@@ -560,13 +574,85 @@ function besideSystem(sys: FrameItem, rest: Pick[], ratioOf: (p: Pick) => number
   for (const l of best.side) y = put(l, sys.x + sys.w + SYS_GAP, y, best.sideW);
   y = sys.y + sys.h + SYS_GAP;
   for (const l of best.low) y = put(l, sys.x, y, best.w);
+  // 왼쪽 · 위쪽이면 뒤집어요: 옆 자료는 칸 왼쪽으로, 남은 줄은 칸 위로
+  const end = sys.x + best.w, n = best.side.flat().length, foot = Math.max(...out.map((it) => it.y + it.h));
+  out.forEach((it, i) => {
+    if (way.includes("w")) it.x += Math.round(i < n ? sys.x - SYS_GAP - end : sys.x + sys.w - end);
+    if (way.includes("n") && i >= n) it.y += Math.round(sys.y - SYS_GAP - foot);
+  });
   return out;
+}
+
+const inFrame = (f: FrameItem, it: BoardItem) => it.x >= f.x && it.y >= f.y && it.x + it.w <= f.x + f.w && it.y + it.h <= f.y + f.h;
+const touches = (a: BoardItem, b: BoardItem) => a.x < b.x + b.w + SYS_GAP / 2 && b.x < a.x + a.w + SYS_GAP / 2 && a.y < b.y + b.h + SYS_GAP / 2 && b.y < a.y + a.h + SYS_GAP / 2;
+/** 칸 옆으로 펼치되, 칸 밖에 놓아 둔 것과 겹치면 null (2026-12-29: 위에 디자인 시스템을 하나 더 두어도 넓게) */
+function spread(sys: FrameItem, kept: BoardItem[], rest: Pick[], ratioOf: (p: Pick) => number): BoardItem[] | null {
+  const others = kept.filter((it) => it.type !== "link" && it.id !== sys.id && !inFrame(sys, it));
+  const base = column(sys, others);
+  if (base) return besideSystem(base, rest, ratioOf, { lines: linesOf(base, sys, sys.flow), way: sys.flow });
+  const made = besideSystem(sys, rest, ratioOf, { way: sys.flow });
+  return made && !made.some((m) => others.some((o) => touches(m, o))) ? made : null;
+}
+const linesOf = (base: Spot, sys: Spot, way?: SystemFlow) => (way === "e" || way === "w" ? [2, 3, 4, 5, 6] : base.h > sys.h ? [2, 3, 4] : [2]);
+/** 위 · 아래로만: 디자인 시스템 가운데에 맞춰 양옆으로 넓은 줄. 화면에 크게 보이는 폭을 골라요 */
+function rowsSystem(sys: Spot, rest: Pick[], ratioOf: (p: Pick) => number, up: boolean): BoardItem[] {
+  const made = [1, 1.25, 1.5, 2, 2.5].map((k) => {
+    const list = underSystem({ ...sys, x: sys.x - (sys.w * (k - 1)) / 2, w: sys.w * k }, rest, ratioOf);
+    const h = Math.max(...list.map((it) => it.y + it.h)) - sys.y;
+    return { list, h, score: Math.abs(Math.log((sys.w * k) / h / 2)) };
+  }).sort((a, b) => a.score - b.score)[0];
+  const lift = made.h + SYS_GAP; // 맨 아랫줄이 칸 바로 위에
+  if (up) for (const it of made.list) it.y -= Math.round(lift);
+  return made.list;
+}
+/** 모서리만: 옆과 위아래를 비우고 디자인 시스템의 대각선 자리에 한 덩이로 */
+function cornerSystem(sys: Spot, rest: Pick[], ratioOf: (p: Pick) => number, way: SystemFlow): BoardItem[] {
+  const made = [1, 1.25, 1.5, 2, 2.5, 3].map((k) => {
+    const list = underSystem({ ...sys, w: sys.w * k }, rest, ratioOf);
+    const box = boundsOf(list);
+    return { list, box, score: Math.abs(Math.log((sys.w + SYS_GAP + box.w) / (sys.h + SYS_GAP + box.h) / 2)) };
+  }).sort((a, b) => a.score - b.score)[0];
+  const { box } = made;
+  const dx = way.includes("e") ? sys.x + sys.w + SYS_GAP - box.x : sys.x - SYS_GAP - box.w - box.x;
+  const dy = way.includes("s") ? sys.y + sys.h + SYS_GAP - box.y : sys.y - SYS_GAP - box.h - box.y;
+  for (const it of made.list) [it.x, it.y] = [Math.round(it.x + dx), Math.round(it.y + dy)];
+  return made.list;
+}
+/** 이미 놓인 것들 바로 아래 자리 (새 자료가 겹치지 않게) */
+const below = (sys: FrameItem, kept: BoardItem[]): Spot => ({ x: sys.x, y: sys.y, w: sys.w, h: Math.max(...kept.filter((it) => it.type !== "link").map((it) => it.y + it.h)) - sys.y });
+/** 칸 위아래에 놓은 것(디자인 시스템을 하나 더 …)까지 한 기둥으로. 옆으로 퍼져 있으면 null */
+function column(sys: FrameItem, others: BoardItem[]): Spot | null {
+  const all = [sys, ...others];
+  const x = Math.min(...all.map((o) => o.x)), y = Math.min(...all.map((o) => o.y));
+  const w = Math.max(...all.map((o) => o.x + o.w)) - x, h = Math.max(...all.map((o) => o.y + o.h)) - y;
+  return w <= sys.w * 1.2 && h <= sys.h * 5 ? { x, y, w, h } : null;
+}
+/** 예전에 세로로 쌓인 채 저장된 보드: 하나도 옮기지 않았고 그 위에 올려 둔 것도 없을 때만 넓게 다시 펼쳐요. 손댄 보드는 null */
+function respread(all: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number): BoardItem[] | null {
+  const sys = all.find((it): it is FrameItem => it.type === "frame" && it.name === "디자인 시스템");
+  if (!sys) return null;
+  const had = new Map(all.flatMap((it) => (it.type === "pick" && !inFrame(sys, it) ? [[it.pickId, it] as const] : [])));
+  const placed = picks.filter((p) => had.has(p.id));
+  if (!placed.length || had.size !== all.filter((it) => it.type === "pick" && !inFrame(sys, it)).length) return null;
+  const stack = underSystem(sys, placed, ratioOf);
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+  if (!stack.every((s) => { const it = had.get((s as PickItem).pickId)!; return !it.rotate && !it.locked && near(s.x, it.x) && near(s.y, it.y) && near(s.w, it.w) && near(s.h, it.h); })) return null;
+  const kept = all.filter((it) => it.type !== "pick" || inFrame(sys, it));
+  if (kept.some((o) => o.type !== "link" && o.id !== sys.id && !inFrame(sys, o) && stack.some((s) => touches(s, o)))) return null;
+  const inside = new Set(kept.map((it) => (it.type === "pick" ? it.pickId : "")));
+  const made = spread(sys, kept, picks.filter((p) => !inside.has(p.id)), ratioOf);
+  if (!made) return null;
+  return [...kept, ...made.map((m) => { const it = had.get((m as PickItem).pickId); return it ? { ...it, x: m.x, y: m.y, w: m.w, h: m.h } : m; })];
 }
 
 function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number, fill = true, wide = false): BoardItem[] {
   const ids = new Set(picks.map((p) => p.id));
-  const kept = saved.filter((it) => it.type !== "pick" || ids.has(it.pickId));
-  if (!fill) return kept; // 🗂 더한 보드: 보낸 것만 (자료가 저절로 놓이는 건 첫 보드뿐)
+  const all = saved.filter((it) => it.type !== "pick" || ids.has(it.pickId));
+  if (!fill) return all; // 🗂 더한 보드: 보낸 것만 (자료가 저절로 놓이는 건 첫 보드뿐)
+  const down = all.some((it) => it.type === "frame" && it.name === "디자인 시스템" && (it.flow === "n" || it.flow === "s" || it.corner)); // 위 · 아래 · 모서리를 직접 골랐어요
+  const wider = wide && !down && respread(all, picks, ratioOf);
+  if (wider) return wider;
+  const kept = all;
   const placed = new Set(kept.map((it) => (it.type === "pick" ? it.pickId : "")));
   const rest = picks.filter((p) => !placed.has(p.id));
   if (rest.length === 0) return kept;
@@ -578,8 +664,7 @@ function arrange(saved: BoardItem[], picks: Pick[], ratioOf: (p: Pick) => number
   //    줄마다 높이 같게 · 줄 양 끝 = 칸 안쪽 여백 선(D285의 48) · 그림 사이 · 줄 사이 · 칸과 첫 줄 사이 모두 24.
   //    묶기(작업물별)는 하지 않아요 — 묶는 방식은 [정리하기]에서 사용자가 골라요
   const sys = kept.find((it): it is FrameItem => it.type === "frame" && it.name === "디자인 시스템");
-  const only = !!sys && kept.every((it) => it.type === "link" || (it.x >= sys.x && it.y >= sys.y && it.x + it.w <= sys.x + sys.w && it.y + it.h <= sys.y + sys.h)); // 칸 밖에 놓아 둔 것이 없는 보드만 옆으로 펼쳐요 (옮겨 둔 것과 겹치지 않게)
-  if (sys) return [...kept, ...((wide && only && besideSystem(sys, rest, ratioOf)) || underSystem(sys, rest, ratioOf))];
+  if (sys) return [...kept, ...((wide && !down && spread(sys, kept, rest, ratioOf)) || underSystem(below(sys, kept), rest, ratioOf))];
   const cols = wide && !kept.length ? Math.ceil(Math.sqrt(rest.length * WIDE)) : 0; // 빈 보드에 처음 놓일 때: 옆으로 넓게 (D365)
   const room = Math.max(BOARD_W - PAD * 2, cols * (AUTO_W + GAP) - GAP);
   let x = left;
@@ -915,22 +1000,73 @@ export default function Board({
   const clampY = (y: number) => Math.min(viewH / 2 - (spread.y - ROAM) * scale, Math.max(y, viewH / 2 - (spread.y + spread.h + ROAM) * scale));
   // 처음 열면 놓인 것이 보이게 (D143): PC는 위아래 · 옆이 모두 들어오게, 폰은 옆만 맞추고 위부터
   const [placed, setPlaced] = useState(false);
+  /** 처음 보기 편한 크기와 자리. [전체 보기]도 여기로 돌아와요 */
+  const homeView = () => {
+    const phone = width < 700;
+    const pad = phone ? 12 : 48;
+    const top = phone ? 80 : 72; // 위의 [레이어] · 확대 버튼 자리 (구역 이름표까지. 폰은 이름표가 버튼에 가려서 더 내려요)
+    const room = boxH - top - (phone ? 84 : 100); // 아래 도구 막대 자리
+    const full = room / (spread.h * fit); // 위아래가 다 보이는 크기. PC는 늘 다 보이게, 폰은 읽히는 크기로 위부터 (D364 · 2026-12-29 사용자: 노트북에서도 스크롤 없이)
+    const z = Math.max(ZOOM_MIN, Math.min(1, (width - pad * 2) / (spread.w * fit), phone ? 1 : full));
+    const tall = spread.h * fit * z;
+    return { z, x: width / 2 - (spread.x + spread.w / 2) * fit * z, y: top + Math.max(0, (room - tall) / 2) - spread.y * fit * z + barMore };
+  };
+  // 🔭 보던 자리 (D372): 손으로 옮기거나 확대한 보드는 그대로 다시 열어요. 창 크기가 많이 달라졌거나 자료가 안 보이면 처음 크기로
+  const [spot, setSpot] = useState<{ v?: BoardSpot } | null>(null);
   useEffect(() => {
-    if (placed || saved === null || !fit || !boxH) return;
+    if (onSnap) return setSpot({}); // 내보내기용으로 찍을 때는 늘 전체
+    let alive = true;
+    getBoardSpot(at).then((v) => alive && setSpot({ v }), () => alive && setSpot({}));
+    return () => {
+      alive = false;
+    };
+  }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roamed = useRef(false); // 이번에 손으로 움직였어요
+  useEffect(() => {
+    if (placed || saved === null || !fit || !boxH || !spot) return;
     const id = requestAnimationFrame(() => {
-      const phone = width < 700;
-      const pad = phone ? 12 : 48;
-      const top = phone ? 80 : 72; // 위의 [레이어] · 확대 버튼 자리 (구역 이름표까지. 폰은 이름표가 버튼에 가려서 더 내려요)
-      const room = boxH - top - (phone ? 84 : 100); // 아래 도구 막대 자리
-      const full = room / (spread.h * fit); // 위아래가 다 보이는 크기. PC는 늘 다 보이게, 폰은 읽히는 크기로 위부터 (D364 · 2026-12-29 사용자: 노트북에서도 스크롤 없이)
-      const z = Math.max(ZOOM_MIN, Math.min(1, (width - pad * 2) / (spread.w * fit), phone ? 1 : full));
-      const tall = spread.h * fit * z;
-      setZoom(z);
-      setOff({ x: width / 2 - (spread.x + spread.w / 2) * fit * z, y: top + Math.max(0, (room - tall) / 2) - spread.y * fit * z + barMore });
+      const v = spot.v;
+      const near = (a: number, b: number) => Math.abs(a - b) <= b * 0.2; // 20% 안쪽이면 같은 화면으로 봐요 [가정]
+      const [hw, hh] = v ? [width / 2 / v.scale, boxH / 2 / v.scale] : [0, 0];
+      const seen = v && shown.some((it) => it.type !== "link" && it.x < v.x + hw && it.x + it.w > v.x - hw && it.y < v.y + hh && it.y + it.h > v.y - hh);
+      if (v && seen && near(width, v.w) && near(boxH, v.h)) {
+        setZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.scale / fit)));
+        setOff({ x: width / 2 - v.x * v.scale, y: boxH / 2 - v.y * v.scale + barMore });
+        roamed.current = true;
+        showHint("보던 자리로 열었어요", { label: "전체 보기", run: () => { setHint(""); goHome.current(); } });
+      } else {
+        const h = homeView();
+        setZoom(h.z);
+        setOff({ x: h.x, y: h.y });
+      }
       setPlaced(true);
     });
     return () => cancelAnimationFrame(id);
-  }, [placed, saved, fit, boxH, width, spread, barMore]);
+  }, [placed, saved, fit, boxH, width, spread, barMore, spot]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 처음 열 때 위쪽 줄이 자리 잡으며 창 크기가 조금 바뀌면 다시 맞춰요 (열 때마다 같은 크기로)
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (!placed || roamed.current || edit || overview || focus || !fit || !boxH) return;
+    openedAt.current ||= Date.now();
+    if (Date.now() - openedAt.current > 2000 || flyAnim.current) return;
+    const id = requestAnimationFrame(() => {
+      const h = homeView();
+      setZoom(h.z);
+      setOff({ x: h.x, y: h.y });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [placed, width, boxH, barMore]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goHome = useRef<() => void>(() => {});
+  /** 손으로 움직인 뒤 잠깐 멈추면 기억해요 */
+  useEffect(() => {
+    if (!placed || onSnap || !roamed.current || !scale) return;
+    const t = setTimeout(() => {
+      if (!roamed.current) return;
+      const r1 = (n: number) => Math.round(n * 100) / 100;
+      void setBoardSpot(at, { x: r1((width / 2 - off.x) / scale), y: r1((boxH / 2 + barMore - off.y) / scale), scale: Math.round(scale * 1e4) / 1e4, w: width, h: boxH }).catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [placed, off, scale]); // eslint-disable-line react-hooks/exhaustive-deps
   const ox = clampX(off.x);
   const oy = clampY(off.y);
   const dockOn = edit && docked;
@@ -1536,6 +1672,7 @@ export default function Board({
           const image = it.type === "pick" ? pickOf.get(it.pickId)?.image : null;
           // 투명한 원본은 바탕을 깐 썸네일 그대로 (흰 로고가 사라지지 않게)
           const mood = it.type === "pick" ? it.mood : undefined;
+          if (image && it.type === "pick" && it.cut) return [cutBlob(image, it.cut, mood, 1600).then((b) => [it.id, b] as const, () => null)]; // ✂️ 투명한 채로
           return image ? [liveBlob(image).then(async (b) => ((await clearTone(b)) ? null : ([it.id, (mood && (await moodBlob(image, mood, { max: it.type === "pick" && it.crop ? 1600 : Math.min(1600, Math.max(600, Math.ceil(Math.max(it.w, it.h) * 2.5))) }).catch(() => null))?.blob) || b] as const)))] : [];
         }),
       ).then((all) => all.filter((v) => v !== null)),
@@ -1717,6 +1854,17 @@ export default function Board({
   const canCrop = (it?: BoardItem): it is PickItem => {
     const p = cropPick(it);
     return !!p && it!.type === "pick" && !it!.mask && !it!.locked && !it!.rotate && !it!.flipX && !it!.flipY && !isDoc(p) && !!(p.image ?? p.thumb);
+  };
+  // ---------- ✂️ 배경 지우기 (D370): 원본은 그대로, 딴 모양만 저장 ----------
+  const [cutting, setCutting] = useState<string | null>(null);
+  const canCut = (it?: BoardItem): it is PickItem => {
+    const p = cropPick(it);
+    return !!p && !it!.locked && !isDoc(p) && !!(p.image ?? p.thumb);
+  };
+  const startCut = (it: BoardItem) => {
+    if (!canCut(it)) return;
+    setMenu(null);
+    setCutting(it.id);
   };
   const startCrop = (it: PickItem) => {
     const ratio = ratioOf(cropPick(it)!);
@@ -2823,6 +2971,7 @@ export default function Board({
     const bx = (cx - ox) / scale;
     const by = (cy + lift - oy) / scale;
     setZoom(z);
+    roamed.current = true;
     setOff({ x: cx - bx * fit * z, y: cy + lift - by * fit * z });
     setOverview(false);
   };
@@ -2863,9 +3012,30 @@ export default function Board({
     if (editing) finishEdit();
     setActive(null);
     const things = shown.filter((s) => s.type !== "link");
-    if (things.length) fitBox(boundsOf(things.map(hullOf)));
+    if (things.length) {
+      const h = homeView();
+      flyTo(h.z, h.x, h.y);
+    }
+    forgetSpot();
     setOverview(true);
   };
+  /** 화면에 맞추기: 빈 곳 없이 꽉 차게. 넘치는 쪽은 왼쪽 위부터, 위쪽 단추에 안 가리게 */
+  const fillView = () => {
+    const h = homeView();
+    const top = width < 700 ? 80 : 72;
+    const z = Math.min(ZOOM_MAX, Math.max(h.z, (width - 32) / (spread.w * fit), (viewH - top - 16) / (spread.h * fit)));
+    const sc = fit * z;
+    const wide = spread.w * sc;
+    flyTo(z, (wide <= width ? (width - wide) / 2 : 16) - spread.x * sc, top - spread.y * sc + lift);
+  };
+  /** 보던 자리를 잊어요: 다음에도 처음의 보기 편한 크기로 열려요 */
+  const forgetSpot = () => {
+    roamed.current = false;
+    void setBoardSpot(at, null).catch(() => {});
+  };
+  useEffect(() => {
+    goHome.current = showAll;
+  });
 
   const keepPrefs = (next: TidyPrefs) => {
     setPrefs(next);
@@ -2877,6 +3047,35 @@ export default function Board({
     setNaming(items.flatMap((it) => (it.type === "pick" && ids.includes(it.id) ? [it.pickId] : [])));
     setActive(null);
     setMulti([]);
+  };
+  /** ↔️ 디자인 시스템 옆 + 아래 · 옆만 · 아래만 (D371): 내 구역 안 · 잠근 자료는 그대로 두고 나머지를 다시 놓아요 */
+  const sysFrame = items.find((it): it is FrameItem => it.type === "frame" && it.name === "디자인 시스템");
+  const fitNext = useRef(false); // 다 놓이면 전체가 보이게
+  useEffect(() => {
+    if (!fitNext.current) return;
+    fitNext.current = false;
+    const h = homeView();
+    flyTo(h.z, h.x, h.y);
+    forgetSpot();
+  });
+  const flowSystem = (flow: SystemFlow, corner = false) => {
+    if (!sysFrame) return;
+    const frames = items.filter((it): it is FrameItem => it.type === "frame");
+    const turn = new Map(picks.map((p, i) => [p.id, i]));
+    const mine = items.filter((it): it is PickItem => it.type === "pick" && !it.locked && !it.hidden && turn.has(it.pickId) && !frames.some((f) => inFrame(f, it))).sort((a, b) => turn.get(a.pickId)! - turn.get(b.pickId)!);
+    if (!mine.length) return;
+    const by = new Map(mine.map((it) => [it.id, it]));
+    const fake = mine.map((it) => ({ ...pickOf.get(it.pickId)!, id: it.id })); // 같은 사진을 두 번 놓았어도 따로 세게
+    const ratio = (p: Pick) => { const it = by.get(p.id)!; return it.crop || it.mask ? it.w / it.h : ratioOf(pickOf.get(it.pickId)!); };
+    const base = column(sysFrame, items.filter((it) => it.type !== "link" && it.id !== sysFrame.id && !by.has(it.id) && !inFrame(sysFrame, it))) ?? sysFrame;
+    const made = (corner && flow.length > 1 && cornerSystem(base, fake, ratio, flow)) || (flow !== "n" && flow !== "s" && besideSystem(base, fake, ratio, { lines: linesOf(base, sysFrame, flow), way: flow })) || rowsSystem(base, fake, ratio, flow === "n");
+    const spot = new Map(made.map((m) => [m.id, m]));
+    const next = items.map((it) => { const m = spot.get(it.id); return m ? { ...it, x: m.x, y: m.y, w: m.w, h: m.h, rotate: 0 } : it.id === sysFrame.id ? { ...it, flow, corner: (corner && flow.length > 1) || undefined } : it; });
+    setActive(null);
+    setMulti([]);
+    commit(next);
+    fitNext.current = true;
+    showHint(`자료를 디자인 시스템 ${FLOW_NAME[flow]}${corner && flow.length > 1 ? " 모서리" : ""}에 놓았어요`, { label: "되돌리기", run: () => { setHint(""); undoRef.current(); } });
   };
   const inkOnPaper = readableOn(paper ?? PAPER, "#171717");
   /** 🧹 자동 정리 (D144 · D149). part = 고른 자료만 */
@@ -3012,6 +3211,7 @@ export default function Board({
       const nx = clampX(ox - dx);
       const ny = clampY(oy - dy);
       if (Math.abs(nx - ox) < 0.5 && Math.abs(ny - oy) < 0.5) return false; // 더 갈 데가 없으면 페이지가 굴러요
+      roamed.current = true;
       setOff({ x: nx, y: ny });
       setOverview(false);
       return true;
@@ -3068,10 +3268,12 @@ export default function Board({
       const mx = (p.x + q.x) / 2 - r.left;
       const my = (p.y + q.y) / 2 - r.top + lift;
       const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (pc.z * Math.hypot(p.x - q.x, p.y - q.y)) / pc.d));
+      roamed.current = true;
       setZoom(z);
       setOff({ x: mx - pc.bx * fit * z, y: my - pc.by * fit * z });
       return;
     }
+    roamed.current = true;
     setOff({ x: clampX(ox + e.clientX - last.x), y: clampY(oy + e.clientY - last.y) });
   };
 
@@ -3134,6 +3336,9 @@ export default function Board({
       onName={() => openNaming(multi)}
       onOpen={() => setHint("")}
       onPick={(how, part) => void tidyUp(how, part)}
+      flow={sysFrame ? (sysFrame.flow ?? (width >= 700 ? "se" : "s")) : undefined}
+      corner={!!sysFrame?.corner}
+      onFlow={flowSystem}
     />
   );
   const propItems = selItems.length > 1 ? selItems : items.filter((it) => it.id === active && it.type !== "link");
@@ -3161,6 +3366,7 @@ export default function Board({
         e.preventDefault();
         const k = e.shiftKey ? 240 : 80;
         const [ax, ay] = arrow[e.key];
+        roamed.current = true;
         setOff({ x: clampX(ox + ax * k), y: clampY(oy + ay * k) });
         setOverview(false);
         return;
@@ -3501,6 +3707,16 @@ export default function Board({
       fingers.current.delete(pid);
       setPanning(false);
       press.current.at = Date.now();
+      // 도구가 생기며 보드가 밀리면, 손을 뗀 자리에 온 단추가 눌렸어요 (2026-12-29): 꾹 누른 손을 뗄 때의 클릭은 버려요
+      const eat = (c: Event) => { if (c.isTrusted) { c.preventDefault(); c.stopPropagation(); } };
+      const lifted = () => {
+        window.removeEventListener("pointerup", lifted, true);
+        window.removeEventListener("pointercancel", lifted, true);
+        setTimeout(() => window.removeEventListener("click", eat, true), 350);
+      };
+      window.addEventListener("click", eat, true);
+      window.addEventListener("pointerup", lifted, true);
+      window.addEventListener("pointercancel", lifted, true);
       navigator.vibrate?.(12);
       if (!edit) setEdit(true);
       setMulti([]);
@@ -3816,6 +4032,8 @@ export default function Board({
       if (it.type === "pick") (act === "photo" ? startPhoto : unmask)(it);
     } else if (act === "mood") askMood(it.id);
     else if (act === "unmood") commit(update(it.id, { mood: undefined } as Patch));
+    else if (act === "cutout") startCut(it);
+    else if (act === "uncut") commit(update(it.id, { cut: undefined } as Patch));
     else if (act === "bin") openNaming(multi.includes(it.id) ? multi : [it.id]);
     else if (act === "original") {
       if (it.type === "pick" && it.mark) void adjust({ open: { id: it.id, on: !it.mark.open } }, 0, it.mark);
@@ -4334,6 +4552,11 @@ export default function Board({
                       자르기
                     </button>
                   )}
+                  {propItems.length === 1 && canCut(propItems[0]) && (
+                    <button type="button" onClick={() => startCut(propItems[0])} title="배경 지우기 · 원본은 그대로" className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                      배경 지우기
+                    </button>
+                  )}
                   <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                     ⧉ 복제
                   </button>
@@ -4842,6 +5065,7 @@ export default function Board({
                   <PickFace
                     pick={p}
                     mood={it.type === "pick" ? moodNow(it) : undefined}
+                    cut={it.type === "pick" ? it.cut : undefined}
                     crop={it.type === "pick" && !it.mask && it.crop ? { c: it.crop, ratio: ratioOf(p), aspect: it.w / it.h } : undefined}
                     masked={it.type === "pick" && it.mask ? { item: it, scale, mask: (inPhoto?.id === it.id && inPhoto.live) || it.mask, moving: inPhoto?.id === it.id, onPhoto: (m, done) => setPhoto(it, m, done) } : undefined}
                     onOpen={() => {
@@ -5212,34 +5436,22 @@ export default function Board({
           </div>
         )}
         {fit > 0 && (
-          <div
-            className="touch-row absolute right-2 top-2 flex items-center rounded-full bg-white text-xs text-secondary shadow ring-1 ring-subtle"
-            style={{ zIndex: 100002 }}
-            onPointerDown={(e) => e.stopPropagation()}
-            role="group"
-            aria-label="확대 · 축소"
-          >
-            <button type="button" aria-label="축소" title={zoom <= ZOOM_MIN ? "가장 작은 크기예요" : "축소 (Ctrl+↓ · Ctrl+휠)"} onClick={() => zoomStep(-1)} disabled={zoom <= ZOOM_MIN} className="h-7 w-7 rounded-full hover:bg-hover">
-              −
-            </button>
-            <button
-              type="button"
-              aria-label={`${Math.round(zoom * 100)}% · 처음 크기로`}
-              title="처음 크기로 (Ctrl + 0)"
-              onClick={zoomHome}
-              className="h-7 min-w-11 rounded-full px-1 tabular-nums hover:bg-hover"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button type="button" aria-label="확대" title={zoom >= ZOOM_MAX ? "가장 큰 크기예요" : "확대 (Ctrl+↑ · Ctrl+휠)"} onClick={() => zoomStep(1)} disabled={zoom >= ZOOM_MAX} className="h-7 w-7 rounded-full hover:bg-hover">
-              ＋
-            </button>
-            {/* 자료가 화면 밖으로 나가도 바로 돌아오게 (사용성 평가 U-12) */}
-            <span aria-hidden className="h-4 w-px bg-gray-200" />
-            <button type="button" title="전체 보기 (Shift+1)" onClick={showAll} className="h-7 whitespace-nowrap rounded-full px-2 hover:bg-hover">
-              전체 보기
-            </button>
-          </div>
+          <ZoomBar
+            percent={Math.round(zoom * 100)}
+            min={zoom <= ZOOM_MIN}
+            max={zoom >= ZOOM_MAX}
+            picked={selItems.length > 0 || !!active}
+            onStep={zoomStep}
+            onTo={(to) => {
+              if (to === "all") return showAll();
+              roamed.current = true;
+              if (to === "full") return zoomHome();
+              setOverview(false);
+              if (to === "fill") return fillView();
+              const list = selItems.length ? selItems : items.filter((it) => it.id === active);
+              if (list.length) fitBox(boundsOf(list.map(hullOf)));
+            }}
+          />
         )}
       </div>
       </div>
@@ -5295,6 +5507,27 @@ export default function Board({
       {sysAsk && (() => {
         const it = items.find((x) => x.id === sysAsk);
         return it?.type === "style" ? <SystemUpdateDialog edited={it.edited ?? []} onPick={(m) => void updateSystem(sysAsk, m)} onClose={() => setSysAsk(null)} /> : null;
+      })()}
+      {(() => {
+        const it = cutting ? items.find((s) => s.id === cutting) : undefined;
+        const p = cropPick(it);
+        const image = p?.image ?? p?.thumb;
+        if (!image || it?.type !== "pick") return null;
+        return (
+          <CutDialog
+            key={it.id}
+            image={image}
+            name={photoName({ it, pick: p!, ratio: ratioOf(p!) })}
+            size={p!.width && p!.height ? [p!.width, p!.height] : undefined}
+            cut={it.cut}
+            onApply={(cut) => {
+              setCutting(null);
+              commit(update(it.id, { cut } as Patch));
+              showHint("배경을 지웠어요. 원본은 그대로예요", { label: "되돌리기", run: () => { setHint(""); undoRef.current(); } });
+            }}
+            onClose={() => setCutting(null)}
+          />
+        );
       })()}
       {shooting && <ShotDialog name={name} shoot={shoot} onClose={() => setShooting(false)} samples={items.filter((it) => (it.type === "pick" && pickOf.get(it.pickId)?.origin) || (it.type === "style" && it.image?.origin)).length} />}
 
@@ -5406,7 +5639,7 @@ export default function Board({
               </span>
             </div>
           )}
-          {(menuItem.type === "style" ? STYLE_MENU : menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? [...unmood(menuItem), ...MASK_MENU] : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...unmood(menuItem), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 수정", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
+          {(menuItem.type === "style" ? STYLE_MENU : menuItem.type === "text" ? TEXT_MENU : menuItem.type === "pick" && menuItem.mask ? [...cutMenu(menuItem, canCut(menuItem)), ...unmood(menuItem), ...MASK_MENU] : menuItem.type === "pick" ? [...(menuItem.mark?.style === "herring" && (menuItem.mark.open || menuItem.h === TILE_H) ? ([[menuItem.mark.open ? "타일로 보기" : "원본으로 보기", "original"]] as [string, MenuAct][]) : []), ...cutMenu(menuItem, canCut(menuItem)), ...unmood(menuItem), ...PICK_MENU] : menuItem.type === "frame" ? FRAME_MENU : menuItem.type === "sticker" && stickerOf(menuItem.name).slots ? [["글 수정", "edit"] as [string, MenuAct], ...(canUnpack(menuItem) ? [["[:parts:] 도형 풀기", "unpack"] as [string, MenuAct]] : []), ...DECOR_MENU] : DECOR_MENU).map(([label, act]) => (
             <button
               key={label}
               type="button"
@@ -5804,11 +6037,16 @@ const binsOf = (items: BoardItem[]): [string, number][] => {
   return [...n].sort((a, b) => a[0].localeCompare(b[0], "ko", { numeric: true }));
 };
 
-function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, onPick }: { by: TidyBy; bins: [string, number][]; onBy: (by: TidyBy) => void; onName: () => void; busy: boolean; picked: number; all: number; tree: "treeH" | "treeV"; onOpen: () => void; onPick: (how: TidyStyle, part: boolean) => void }) {
+/** 디자인 시스템 둘레 여덟 자리 (D371). 가운데 = 디자인 시스템 */
+const FLOWS: (SystemFlow | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
+const FLOW_NAME: Record<SystemFlow, string> = { nw: "왼쪽 위", n: "위", ne: "오른쪽 위", w: "왼쪽", e: "오른쪽", sw: "왼쪽 아래", s: "아래", se: "오른쪽 아래" };
+const FLOW_TURN: Record<SystemFlow, number> = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 };
+function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, onPick, flow, corner, onFlow }: { flow?: SystemFlow; corner: boolean; onFlow: (flow: SystemFlow, corner: boolean) => void; by: TidyBy; bins: [string, number][]; onBy: (by: TidyBy) => void; onName: () => void; busy: boolean; picked: number; all: number; tree: "treeH" | "treeV"; onOpen: () => void; onPick: (how: TidyStyle, part: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const [room, setRoom] = useState(600);
   const [side, setSide] = useState(0); // 버튼에서 옆으로 얼마나 (화면 밖으로 안 나가게)
   const [whole, setWhole] = useState(false); // 골라 놓고도 전체를 정리할래요
+  const [trying, setTrying] = useState(false); // 방향을 골라 보는 동안은 방향 칸만 남겨요 (바뀐 보드가 보이게)
   const part = picked > 1 && !whole;
   const go = (how: TidyStyle) => {
     setOpen(false);
@@ -5833,6 +6071,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
       <button type="button" aria-expanded={open} aria-haspopup="menu" disabled={busy} aria-busy={busy} onClick={() => {
           onOpen(); // 안내가 메뉴를 가리지 않게
           setWhole(false);
+          setTrying(false);
           // 화면 아래로 안 넘치게: 자리가 좁으면(폰) 화면을 올리고, 그래도 모자라면 메뉴 안에서 내려요
           const left = () => window.innerHeight - (rootRef.current?.getBoundingClientRect().bottom ?? 0) - 18;
           if (!open && left() < 470) window.scrollBy(0, 470 - left());
@@ -5845,7 +6084,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
       </button>
       {open && (
         <div role="menu" aria-label="정리할 모양" style={{ maxHeight: room, left: side }} className="absolute top-full z-40 mt-1.5 w-72 overflow-y-auto rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-subtle">
-          {picked > 1 ? (
+          {!trying && (picked > 1 ? (
             <div role="group" aria-label="정리할 자료" className="mb-1 flex rounded-lg bg-muted p-0.5">
               {([[false, `고른 ${picked}개만`], [true, `전체 ${all}개`]] as const).map(([v, label]) => (
                 <button key={label} type="button" aria-pressed={whole === v} onClick={() => setWhole(v)} className={`h-8 flex-1 rounded-md text-xs ${whole === v ? "bg-white font-medium text-primary shadow-sm" : "text-tertiary"}`}>
@@ -5855,7 +6094,40 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
             </div>
           ) : (
             <p className="px-2.5 pb-1 pt-1.5 text-xs text-tertiary">보드 전체 {all}개<span className="max-sm:hidden"> · 먼저 고르면 고른 것만</span></p>
+          ))}
+          {flow && !part && (
+            <div className="border-t border-subtle px-2.5 pb-2.5 pt-2">
+              <p className="pb-1.5 text-[11px] text-tertiary">디자인 시스템에서 자료 놓을 곳</p>
+              <div className="flex items-center gap-3">
+                <div role="group" aria-label="디자인 시스템에서 자료 놓을 곳" className="grid grid-cols-3 gap-1">
+                  {FLOWS.map((k) =>
+                    k ? (
+                      <button key={k} type="button" aria-pressed={flow === k} aria-label={FLOW_NAME[k]} title={FLOW_NAME[k]} onClick={() => { setTrying(true); onFlow(k, corner); }} className={`grid h-8 w-10 place-items-center rounded-md ring-1 ring-inset outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 pointer-coarse:w-11 ${flow === k ? "bg-selected text-selected ring-selected" : "text-secondary ring-subtle hover:bg-hover"}`}>
+                        <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${FLOW_TURN[k]}deg)` }}><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                      </button>
+                    ) : (
+                      <span key="mid" aria-hidden className="grid place-items-center rounded-md bg-muted text-tertiary"><Icon name="palette" /></span>
+                    ),
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 text-xs text-secondary">
+                  <p className="text-sm font-medium text-primary">{FLOW_NAME[flow]}</p>
+                  {flow.length > 1 ? (
+                    <div role="group" aria-label="대각선에 놓는 모양" className="mt-1 flex flex-col rounded-lg bg-muted p-0.5">
+                      {([[false, "함께 채우기", "옆과 위아래를 같이 써요"], [true, "모서리만", "옆과 위아래는 비워요"]] as const).map(([v, label, hint]) => (
+                        <button key={label} type="button" aria-pressed={corner === v} title={hint} onClick={() => { setTrying(true); onFlow(flow, v); }} className={`h-7 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 ${corner === v ? "bg-surface font-medium text-primary shadow-sm" : "text-tertiary"}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>다른 쪽은 비워요</p>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
+          {!trying && (
           <div className="border-t border-subtle px-1 pb-2 pt-2">
             <p className="px-1.5 pb-1 text-[11px] text-tertiary">나누는 기준</p>
             <div role="group" aria-label="나누는 기준" className="flex rounded-lg bg-muted p-0.5">
@@ -5874,7 +6146,8 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
               </button>
             )}
           </div>
-          {TIDY.map(([how, label, hint, icon]) => (
+          )}
+          {!trying && TIDY.map(([how, label, hint, icon]) => (
             <div key={how}>
               {(how === "grid" || how === "gallery") && <p className="border-t border-subtle px-2.5 pb-0.5 pt-2 text-[11px] text-tertiary">{how === "grid" ? "정리하기" : "보여 주기"}</p>}
               <div className="flex items-center rounded-lg hover:bg-hover">
@@ -6570,6 +6843,7 @@ function PickFace({
   masked,
   pick,
   mood,
+  cut,
   crop,
   onOpen,
   onFocus,
@@ -6579,14 +6853,19 @@ function PickFace({
   crop?: { c: PickCrop; ratio: number; aspect: number }; // ✂️ 자른 사진: 원본은 그대로, 보이는 범위만
   pick: Pick;
   mood?: Mood; // 🎨 다시 칠해 보일 색. 원본은 그대로
+  cut?: PickCut; // ✂️ 배경을 지운 모양. 원본은 그대로
   onOpen: () => void;
   onFocus: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }) {
-  const src = useObjectUrl(useMood(isDoc(pick) ? null : pick.thumb, mood) ?? pick.thumb);
+  const painted = useMood(isDoc(pick) ? null : pick.thumb, mood) ?? pick.thumb;
+  const clear = useCut(isDoc(pick) ? null : (pick.image ?? pick.thumb), cut, mood); // null = 지우는 중: 원래 배경이 번쩍이지 않게 비워 둬요
+  const src = useObjectUrl(clear === undefined ? painted : clear);
   const label = pickLabel(pick);
   const face = isDoc(pick) ? (
     <DocPreview pick={pick} />
+  ) : clear === null ? (
+    <span aria-hidden className="block h-full w-full" />
   ) : src ? (
     crop ? (
       <span className="relative block h-full w-full overflow-hidden">
@@ -6614,7 +6893,7 @@ function PickFace({
     onKeyDown,
     className: masked
       ? "relative block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      : "block h-full w-full overflow-hidden rounded-[var(--r,0.375rem)] bg-muted shadow-md outline-none focus-visible:ring-2 focus-visible:ring-focus",
+      : `block h-full w-full overflow-hidden rounded-[var(--r,0.375rem)] ${cut ? "" : "bg-muted shadow-md"} outline-none focus-visible:ring-2 focus-visible:ring-focus`,
   };
   return pick.kind !== "link" ? (
     <button type="button" aria-label={pick.kind === "file" ? `${pick.fileName} 열기 (화살표로 옮기기)` : `캡처 크게 보기: ${label} (화살표로 옮기기)`} {...common}>

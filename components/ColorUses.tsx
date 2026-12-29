@@ -183,7 +183,7 @@ export default function ColorUses({ value, onPick }: { value: string | null; onP
                   title="색 추가"
                   aria-haspopup="dialog"
                   onClick={(e) => setMaker({ at: e.currentTarget.getBoundingClientRect(), r })}
-                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-strong bg-muted text-primary" : "border-default text-tertiary hover:border-strong hover:text-primary"}`}
+                  className={`${size} flex items-center justify-center border border-dashed text-sm leading-none ${over ? "border-strong bg-muted text-primary" : "border-default text-tertiary hover:border-hover hover:text-primary"}`}
                 >
                   ＋
                 </button>

@@ -662,7 +662,7 @@ export function CardsDemo() {
               <div role="group" aria-label="프로젝트에 담은 사진" className="flex flex-wrap items-center gap-1.5">
                 <span aria-hidden className="mr-1 text-sm text-secondary max-sm:w-full">프로젝트에 담은 사진</span>
                 {CARDS[0].photos.slice(0, 6).map((f, i) => (
-                  <button key={f} type="button" aria-label={`사진 ${i + 1}`} aria-pressed={chosen === f} onClick={() => { setChosen(f); setY(50); }} className={`size-11 overflow-hidden rounded-lg border-2 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ${chosen === f ? "border-selected" : "border-transparent hover:border-control"}`}>
+                  <button key={f} type="button" aria-label={`사진 ${i + 1}`} aria-pressed={chosen === f} onClick={() => { setChosen(f); setY(50); }} className={`size-11 overflow-hidden rounded-lg border-2 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ${chosen === f ? "border-selected" : "border-transparent hover:border-hover"}`}>
                     <Photo p={CARDS[0]} f={f} className="size-full rounded-md" />
                   </button>
                 ))}

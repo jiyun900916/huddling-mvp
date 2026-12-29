@@ -5,7 +5,9 @@
 // 펜 선 · 연결선 · 스타일 가이드처럼 복잡한 것은 빼거나 단순한 네모로 보여요 [가정: 알아보기엔 충분]
 
 import { useObjectUrl } from "./useObjectUrl";
+import { useCut } from "./useCut";
 import { useMood } from "./useMood";
+import type { PickCut } from "@/lib/cut";
 import type { Mood } from "@/lib/mood";
 import type { BoardItem, Pick } from "@/lib/types";
 
@@ -13,8 +15,10 @@ export type Box = { x: number; y: number; w: number; h: number };
 const W = 128; // 그림 크기 (px)
 const H = 96;
 
-function PickFace({ pick, mood }: { pick?: Pick; mood?: Mood }) {
-  const src = useObjectUrl(useMood(pick?.thumb, mood));
+function PickFace({ pick, mood, cut }: { pick?: Pick; mood?: Mood; cut?: PickCut }) {
+  const painted = useMood(pick?.thumb, mood);
+  const clear = useCut(pick?.image ?? pick?.thumb, cut, mood);
+  const src = useObjectUrl(clear ?? painted);
   // eslint-disable-next-line @next/next/no-img-element -- 내 저장소의 Blob
   return src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-gray-300" />;
 }
@@ -39,8 +43,8 @@ export default function BoardPeek({ items, at, picks, paper }: { items: BoardIte
         const st: React.CSSProperties = { left: (it.x - vx) * k, top: (it.y - vy) * k, width: Math.max(2, it.w * k), height: Math.max(2, it.h * k), transform: it.rotate ? `rotate(${it.rotate}deg)` : undefined, opacity: (it.opacity ?? 100) / 100 };
         if (it.type === "pick")
           return (
-            <span key={it.id} className="absolute overflow-hidden rounded-[2px] bg-white shadow-sm" style={st}>
-              <PickFace pick={picks.get(it.pickId)} mood={it.mood} />
+            <span key={it.id} className={`absolute overflow-hidden rounded-[2px] ${it.cut ? "" : "bg-white shadow-sm"}`} style={st}>
+              <PickFace pick={picks.get(it.pickId)} mood={it.mood} cut={it.cut} />
             </span>
           );
         if (it.type === "text")

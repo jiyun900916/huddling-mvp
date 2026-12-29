@@ -134,6 +134,8 @@ export const FEATURES: Feature[] = [
   { id: "board-color", area: "board", name: "색 만들기", line: "색상환 · 스포이드 · HEX", d: "S39 · D336" },
   { id: "board-source", area: "board", name: "색 출처 · 색 뽑기", line: "색이 나온 사진 자리 보기 · 옮기기", d: "D336" },
   { id: "board-mood", area: "board", name: "분위기 바꾸기", line: "사진 속 색 하나를 바꿔 봐요", tour: "board-mood", isNew: true, d: "D340" },
+  { id: "board-cutout", area: "board", name: "배경 지우기", line: "물건만 남기고 PNG로 저장", tour: "board-cutout", isNew: true, d: "D370" },
+  { id: "board-flow", area: "board", name: "자료 놓을 곳", line: "디자인 시스템의 상하좌우 · 대각선", isNew: true, d: "D371", steps: ["[편집하기]를 누르고 [자동 정리]를 눌러요", "화살표로 자료 놓을 쪽을 골라요", "대각선은 [함께 채우기]와 [모서리만] 중에 골라요"] },
   { id: "board-palette", area: "board", name: "내 팔레트", line: "6색 × 5세트 · 이름까지", d: "S39 · S40" },
   { id: "board-alpha", area: "board", name: "불투명도 · 색 없음", line: "색 고르는 모든 곳에서", d: "S52" },
   { id: "board-bg", area: "board", name: "보드 배경", line: "배경색 · 도트 켜고 끄기", d: "S54 · S57" },

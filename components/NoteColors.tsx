@@ -230,14 +230,14 @@ export default function NoteColors({
           back.current = document.activeElement as HTMLElement | null;
           setAt(e.currentTarget.getBoundingClientRect());
         }}
-        className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-strong`}
+        className={`${size} flex shrink-0 items-center justify-center rounded-full p-1 ring-1 ring-black/10 hover:ring-hover`}
         style={{ background: RAINBOW }}
       >
         <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-xs leading-none text-primary" aria-hidden>
           ＋
         </span>
       </button>
-      <DropButton was={value} tabIndex={tabIndex} onDrop={(d) => addAndPick(d.hex)} className={`${size} flex shrink-0 items-center justify-center rounded-full bg-surface text-primary ring-1 ring-black/10 hover:ring-strong`} />
+      <DropButton was={value} tabIndex={tabIndex} onDrop={(d) => addAndPick(d.hex)} className={`${size} flex shrink-0 items-center justify-center rounded-full bg-surface text-primary ring-1 ring-black/10 hover:ring-hover`} />
       {!none && <AlphaBar hex={hex} alpha={alpha} tabIndex={tabIndex} onSet={(a) => send(withAlpha(hex, a))} />}
       {at && (
         <ColorMaker
@@ -418,7 +418,7 @@ export function ColorMaker({
     setNameText("");
   };
   const selHex = sel ? sets[sel.set]?.colors[sel.i] : undefined;
-  const small = "h-7 rounded-full border border-default px-2.5 text-xs hover:border-strong";
+  const small = "h-7 rounded-full border border-default px-2.5 text-xs hover:border-hover";
 
   const rad = (hsv.h * Math.PI) / 180;
   const far = (hsv.s / 100) * (WHEEL / 2);
@@ -729,7 +729,7 @@ export function ColorMaker({
                     aria-label="내 팔레트에 지금 색 담기"
                     title="지금 색 담기"
                     onClick={() => putIn(si)}
-                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-default text-xs leading-none text-tertiary hover:border-strong hover:text-primary"
+                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-default text-xs leading-none text-tertiary hover:border-hover hover:text-primary"
                   >
                     ＋
                   </button>
@@ -784,7 +784,7 @@ export function ColorMaker({
             type="button"
             onClick={drop}
             title="화면에서 색 찍기"
-            className="h-9 flex-1 whitespace-nowrap rounded-full border border-default text-sm hover:border-strong"
+            className="h-9 flex-1 whitespace-nowrap rounded-full border border-default text-sm hover:border-hover"
           >
             <Icon name="drop" /> 스포이드
           </button>

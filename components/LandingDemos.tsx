@@ -32,7 +32,7 @@ export function DemoHead({ n, tag, title, text, center }: { n: string; tag: stri
 
 const TRY = "inline-flex min-h-11 items-center text-body font-semibold text-link hover:underline";
 const CHIP = (on: boolean) =>
-  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:text-selected hover:ring-selected"}`;
+  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:text-selected hover:ring-hover"}`;
 
 /**
  * ▶ 스스로 한 번 보여 주기 (2026-12-25 사용자: "시안 기록 · 꾸미기 · 디자인 시스템 · 일정에 무빙을 줘서 알기 쉽게")
@@ -378,6 +378,35 @@ export function EditDemo() {
   );
 }
 
+// ───────────────────────── 05 배경 지우기 (D370, 2026-12-29) ─────────────────────────
+/** 지운 사진은 scripts/cutout-samples.mjs로 리픽의 [배경 지우기]를 실제로 돌린 결과예요 */
+const CUTS: [string, string, string][] = [
+  ["원래 사진", "03", "크라프트 원두 봉투, 돌 선반 위"],
+  ["물건만", "cut/03", "배경을 지운 원두 봉투"],
+  ["그림자까지", "cut/03-shadow", "배경을 지우고 그림자를 남긴 원두 봉투"],
+];
+const CHECKER = "conic-gradient(var(--color-gray-200) 25%, var(--color-white) 0 50%, var(--color-gray-200) 0 75%, var(--color-white) 0)";
+
+export function CutDemo() {
+  const [now, setNow] = useState(1);
+  const playRef = useAutoPlay<HTMLDivElement>([[0, () => setNow(0)], [1200, () => setNow(1)], [1800, () => setNow(2)], [1800, () => setNow(1)]]);
+  return (
+    <div ref={playRef} data-panel className="flex w-full flex-col gap-4 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-5 sm:p-8">
+      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl" style={{ background: CHECKER, backgroundSize: "20px 20px" }}>
+        {CUTS.map(([name, f, alt], i) => (
+          // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
+          <img key={name} src={IMG(f)} alt={now === i ? alt : ""} loading="lazy" draggable={false} className={`absolute inset-0 size-full transition-opacity duration-500 motion-reduce:transition-none object-contain ${now === i ? "opacity-100" : "opacity-0"}`} />
+        ))}
+      </div>
+      <div role="group" aria-label="배경" className="flex justify-center gap-2">
+        {CUTS.map(([name], i) => (
+          <button key={name} type="button" aria-pressed={now === i} onClick={() => setNow(i)} className={`${CHIP(now === i)} whitespace-nowrap max-sm:px-3`}>{name}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ───────────────────────── 03 시안 기록 ─────────────────────────
 const STAGES: { tag: string; f: string; when: string; memo: string; changes?: string[]; ok?: boolean }[] = [
   { tag: "레퍼런스", f: "01", when: "15일 전", memo: "간판의 해 모양에서 출발" },
@@ -640,7 +669,7 @@ export function MoodDemo() {
       </div>
       <div role="group" aria-label="분위기 색" className="grid grid-cols-4 gap-2">
         {MOODS.map((m, i) => (
-          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected hover:ring-selected"}`}>
+          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected hover:ring-hover"}`}>
             <span aria-hidden className="size-6 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: m.hex }} />
             {m.name}
           </button>

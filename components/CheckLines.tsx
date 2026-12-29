@@ -461,7 +461,7 @@ export default function CheckLines({
       className={`mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none ${
         l.done
           ? "border-state-done bg-state-done text-white"
-          : "border-control bg-white hover:border-strong"
+          : "border-control bg-white hover:border-hover"
       }`}
     >
       {l.done ? "✓" : ""}

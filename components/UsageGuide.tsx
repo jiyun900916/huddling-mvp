@@ -106,7 +106,7 @@ export default function UsageGuide({ onContact }: { onContact: () => void }) {
           )}
         </section>
       ))}
-      <button type="button" onClick={onContact} className="self-start rounded-lg border border-default px-3 py-1.5 text-primary hover:border-strong">
+      <button type="button" onClick={onContact} className="self-start rounded-lg border border-default px-3 py-1.5 text-primary hover:border-hover">
         의견 보내기로 신고하기
       </button>
       <p className="text-xs text-tertiary">이용 안내 {SAMPLE_POLICY_V}판 · 2026년 12월</p>

@@ -325,7 +325,7 @@ export function RefGroups({ drawerId, picks, onView }: { drawerId: string; picks
 }
 
 /** ✏️ 노트에서 바로 고치기 (D182): 누르면 자료 정보(종류 · 작업 · 시간) 창 */
-const EDITABLE = "rounded-md outline-none transition hover:bg-inverse/5 hover:ring-1 hover:ring-default focus-visible:ring-2 focus-visible:ring-focus";
+const EDITABLE = "rounded-md outline-none transition hover:bg-inverse/5 hover:ring-1 hover:ring-hover focus-visible:ring-2 focus-visible:ring-focus";
 function InfoButton({ pick, label, className = "", children }: { pick: Pick; label: string; className?: string; children: React.ReactNode }) {
   const info = usePickInfo();
   return (

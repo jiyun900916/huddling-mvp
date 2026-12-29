@@ -297,7 +297,7 @@ export function StampBar({
               aria-label="내 도장 만들기"
               title="내 도장 만들기"
               onClick={add}
-              className={`flex h-11 items-center justify-center rounded-lg border border-dashed border-default text-tertiary hover:border-control hover:text-primary max-sm:h-10 ${mine.length ? "w-11 text-lg max-sm:w-10" : "px-3 text-xs"}`}
+              className={`flex h-11 items-center justify-center rounded-lg border border-dashed border-default text-tertiary hover:border-hover hover:text-primary max-sm:h-10 ${mine.length ? "w-11 text-lg max-sm:w-10" : "px-3 text-xs"}`}
             >
               {mine.length ? "＋" : "＋ 내 도장 만들기"}
             </button>

@@ -1004,7 +1004,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             { label: "헤링본", text: "색감과 분위기를 볼 때" },
             { label: "타임라인", text: "작업 과정을 볼 때" },
           ],
-          note: "정리한 묶음은 다른 자료와 띄워서 아래 빈자리부터 놓여요. 직접 옮긴 자료 · 만든 구역은 그대로예요.",
+          note: "정리한 묶음은 다른 자료와 띄워서 아래 빈자리부터 놓여요. 직접 옮긴 자료 · 만든 구역은 그대로예요. 디자인 시스템이 있으면 [자동 정리]의 화살표로 둘레 어디에 놓을지 골라요.",
         },
       },
       {
@@ -1042,10 +1042,10 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
           type: "steps",
           intro: "보드는 사방으로 넓어서 멀리 가면 자료가 안 보일 수 있어요.",
           steps: [
-            "도구 막대 오른쪽의 둥근 버튼을 눌러요.",
-            "[전체 보기]를 선택해요.",
+            "보드 오른쪽 위 확대 줄에서 맨 끝의 [전체 보기]를 눌러요.",
+            "더 크게 보려면 % 숫자를 누르고 [화면에 맞추기]를 골라요.",
           ],
-          note: "컴퓨터에서는 Shift + 1을 눌러도 돼요. 폰에서는 도구를 접어야 그 버튼이 보여요.",
+          note: "컴퓨터에서는 Shift + 1을 눌러도 돼요. 옮기거나 확대한 자리는 기억했다가 다음에도 그대로 열어요.",
         },
       },
       {
@@ -1084,6 +1084,20 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "새 색을 골라요. 덜 바뀌거나 번지면 [좁게 · 보통 · 넓게]를 바꿔 봐요.",
             "남은 곳은 [범위 고치기]로 더하거나 빼고 [적용]을 눌러요. 회색이나 아주 밝은 색 물건은 배경과 구분이 안 돼 바꿀 수 없어요.",
           ],
+        },
+      },
+      {
+        q: "사진 배경을 지울 수 있어요?",
+        a: {
+          type: "steps",
+          intro: "네. 물건만 남겨 보드에 올리거나 PNG로 저장해요. 원본은 그대로예요.",
+          steps: [
+            "보드 [편집하기]에서 사진을 누르고 [배경 지우기]를 눌러요. 폰은 사진을 길게 눌러요.",
+            "[물건만]이나 [그림자까지]를 골라요.",
+            "덜 지워졌거나 더 지워진 곳은 [직접 고치기]로 문질러요.",
+            "[적용]을 누르면 보드에 투명하게 놓여요. [PNG로 내보내기]는 투명한 사진으로 저장해요.",
+          ],
+          note: "사진은 이 기기 안에서만 지워요. 물건 사이 좁은 틈이나 털처럼 가는 곳은 덜 지워질 수 있어요.",
         },
       },
       {
@@ -2221,7 +2235,7 @@ function FaqView({
                     setTopic(t.id);
                     setMore(false);
                   }}
-                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-default px-3 text-left text-sm text-primary hover:border-selected hover:bg-page"
+                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-default px-3 text-left text-sm text-primary hover:border-hover hover:bg-page"
                 >
                   <span className="text-link">
                     <RepickIcon name={t.icon} size={18} />

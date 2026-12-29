@@ -195,11 +195,12 @@
 | `--border-color-strong` | `color-gray-900` #20242C | 쓰는 중인 입력칸 |
 | `--border-color-disabled` | `color-silver-200` #D8DCE5 | 사용할 수 없는 것 |
 | `--border-color-readonly` | `color-gray-300` #DCE1E8 | 읽기 전용 칸 |
-| `--border-color-hover` | `color-blue-400` #7FB0EE | 누를 수 있는 카드에 마우스를 올렸을 때 |
+| `--border-color-hover` | `color-blue-200` #C2DCFB | 마우스를 올렸을 때 선. 시선을 뺏지 않게 옅게, 모든 화면 공통 |
 | `--border-color-selected` | `color-blue-600` #2563C5 | 고른 것 |
 | `--border-color-error` | `color-state-urgent` #CC1148 | 오류 입력칸 |
 | `--ring-color-subtle` | `color-gray-200` #E8EBF0 |  |
 | `--ring-color-default` | `color-gray-300` #DCE1E8 |  |
+| `--ring-color-hover` | `color-blue-200` #C2DCFB | 위와 같은 옅은 선 |
 | `--ring-color-control` | `color-gray-500` #758090 |  |
 | `--ring-color-strong` | `color-gray-900` #20242C |  |
 | `--ring-color-selected` | `color-blue-600` #2563C5 |  |

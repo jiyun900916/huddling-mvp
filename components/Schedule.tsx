@@ -563,7 +563,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
                       setSelTask(t.id);
                       setPending(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-xs hover:border-control"
+                    className="inline-flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-xs hover:border-hover"
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
                     {t.name}

@@ -24,7 +24,7 @@ export const BTN_SUB_SM = `${BASE} ${SM} ${SUB} px-3`;
 export const BTN_TEXT_SM = `${BASE} ${SM} ${PLAIN} px-2`;
 
 /** 고르는 칩 (자료 종류 등): 고른 것은 선택 바탕 + 선택 글자. aria-pressed를 함께 줘요 */
-export const chip = (on: boolean) => `inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-full px-3 text-ui outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-chip-on font-semibold text-selected" : "bg-surface text-secondary ring-1 ring-inset ring-default enabled:hover:bg-chip-hover"}`;
+export const chip = (on: boolean) => `inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-full px-3 text-ui outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-chip-on font-semibold text-selected" : "bg-surface text-secondary ring-1 ring-inset ring-default enabled:hover:text-selected hover:ring-hover"}`;
 
 /** 상태 배지: 색은 WorkState의 statePill. 그림자 · 투명도 · 선 없이. 기본은 md */
 export const BADGE = {

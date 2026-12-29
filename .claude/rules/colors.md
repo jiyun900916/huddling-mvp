@@ -13,3 +13,4 @@ paths: ["app/**", "components/**", "public/about/**", "stories/**", "scripts/*to
 - 색만으로 알리지 않아요. 아이콘이나 글을 함께 써요.
 - 투명도를 쓰면 겹친 뒤의 색으로 대비를 다시 재요.
 - 사용자 사진 · 파일 · 고른 색과 로고 색은 건드리지 않아요. 보드와 크게 보기의 바탕은 중립색이에요.
+- 마우스를 올린 선은 어디서나 `hover:border-hover` · `hover:ring-hover`(옅은 하늘색)만 써요. 고르는 칩은 `hover:text-selected`도 함께 (D374).

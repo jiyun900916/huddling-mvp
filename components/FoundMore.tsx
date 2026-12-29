@@ -61,13 +61,13 @@ export default function FoundMore({ boards, plans, first, picks, query }: { quer
           ))}
           {pages > 1 && (
             <nav aria-label="보드 결과 쪽" className="flex items-center justify-center gap-2 text-sm">
-              <button type="button" disabled={at === 0} title={at === 0 ? "첫 묶음이에요" : undefined} onClick={() => setPage(at - 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-control">
+              <button type="button" disabled={at === 0} title={at === 0 ? "첫 묶음이에요" : undefined} onClick={() => setPage(at - 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-hover">
                 이전
               </button>
               <span className="text-tertiary">
                 {at + 1} / {pages}
               </span>
-              <button type="button" disabled={at === pages - 1} title={at === pages - 1 ? "마지막 묶음이에요" : undefined} onClick={() => setPage(at + 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-control">
+              <button type="button" disabled={at === pages - 1} title={at === pages - 1 ? "마지막 묶음이에요" : undefined} onClick={() => setPage(at + 1)} className="rounded-lg border border-default px-3 py-1.5 text-secondary hover:border-hover">
                 다음
               </button>
             </nav>

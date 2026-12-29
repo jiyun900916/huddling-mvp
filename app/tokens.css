@@ -131,11 +131,12 @@
   --border-color-strong: var(--color-gray-900); /* 쓰는 중인 입력칸 */
   --border-color-disabled: var(--color-silver-200); /* 사용할 수 없는 것 */
   --border-color-readonly: var(--color-gray-300); /* 읽기 전용 칸 */
-  --border-color-hover: var(--color-blue-400); /* 누를 수 있는 카드에 마우스를 올렸을 때 */
+  --border-color-hover: var(--color-blue-200); /* 마우스를 올렸을 때 선. 시선을 뺏지 않게 옅게, 모든 화면 공통 */
   --border-color-selected: var(--color-blue-600); /* 고른 것 */
   --border-color-error: var(--color-state-urgent); /* 오류 입력칸 */
   --ring-color-subtle: var(--color-gray-200);
   --ring-color-default: var(--color-gray-300);
+  --ring-color-hover: var(--color-blue-200); /* 위와 같은 옅은 선 */
   --ring-color-control: var(--color-gray-500);
   --ring-color-strong: var(--color-gray-900);
   --ring-color-selected: var(--color-blue-600);

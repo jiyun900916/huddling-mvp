@@ -1940,6 +1940,21 @@ export async function setPanelSpots(spots: PanelSpots): Promise<void> {
   await setSetting("panelSpots", spots);
 }
 
+// ---------- 🔭 보던 자리 (D372) ----------
+
+/** 보드마다 마지막에 보던 곳: 화면 가운데의 보드 좌표와 확대. w · h = 그때 보드 창 크기 */
+export type BoardSpot = { x: number; y: number; scale: number; w: number; h: number };
+const SPOTS_MAX = 60; // 오래된 보드부터 잊어요 [가정]
+export async function getBoardSpot(key: string): Promise<BoardSpot | undefined> {
+  return (await getSetting<Record<string, BoardSpot>>("boardSpots"))?.[key];
+}
+/** null = 잊기 (다음엔 전체가 보이게) */
+export async function setBoardSpot(key: string, spot: BoardSpot | null): Promise<void> {
+  const { [key]: had, ...rest } = (await getSetting<Record<string, BoardSpot>>("boardSpots")) ?? {};
+  if (!spot && !had) return;
+  await setSetting("boardSpots", Object.fromEntries([...Object.entries(rest).slice(-SPOTS_MAX + 1), ...(spot ? [[key, spot]] : [])]));
+}
+
 // ---------- 📔 묶음 보기 · 표지 (slices S34) ----------
 
 export type HomeView = "shelves" | "bundles";

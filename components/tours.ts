@@ -69,7 +69,7 @@ export const TOUR_GROUPS: { id: string; label: string; ids: string[] }[] = [
   {
     id: "board",
     label: "보드 활용",
-    ids: ["board-tidy", "board-more", "board-mood", "board-panels", "board-image", "board-overview"],
+    ids: ["board-tidy", "board-more", "board-mood", "board-cutout", "board-panels", "board-image", "board-overview"],
   },
 ];
 /** 연습을 시작하기 전 목록 자리 (참고 M4 · 개발 시 반영할 동작): 끝내거나 건너뛰면 그 자리로 돌아와요 */
@@ -595,6 +595,29 @@ export const TOURS: Tour[] = [
       title: "보드 분위기를 바꿨어요!",
       sub: "물건 하나만 바꾸려면 [사진에서 누르기]를 써요.",
     },
+  },
+  {
+    id: "board-cutout",
+    cat: "board",
+    name: "사진 배경 지우기",
+    why: "제품만 따서 보드에 올리고 PNG로도 내보내요.",
+    basic: true,
+    start: "board",
+    steps: [
+      { t: EDIT, title: "편집하기를 눌러요", sub: "보드를 고치고 꾸밀 수 있게 돼요.", skip: { t: /^편집 끝내기$/ } },
+      {
+        t: /지금 원두 파우치/,
+        sel: '[data-board-type="pick"] :is(button, a)',
+        title: "커피 봉투 사진을 눌러요",
+        sub: "위쪽에 이 사진으로 할 수 있는 일이 나와요.",
+        skip: { t: /^배경 지우기$/ },
+        touch: { hold: true, title: "커피 봉투 사진을 꾹 눌러요" },
+      },
+      { t: /^배경 지우기$/, title: "배경 지우기를 눌러요", sub: "열리면 바로 지워 줘요. 사진은 이 기기 밖으로 나가지 않아요." },
+      { t: /^그림자까지$/, sel: "[data-cut] button", title: "그림자까지를 눌러요", sub: "물건만 남길 수도, 그림자까지 남길 수도 있어요." },
+      { t: /^적용$/, sel: "[data-cut] button", title: "적용을 눌러요", sub: "보드에 투명하게 놓여요. 원본은 그대로예요." },
+    ],
+    done: { title: "배경을 지웠어요!", sub: "덜 지워진 곳은 다시 열어 [직접 고치기]로 문질러요." },
   },
   {
     id: "board-panels",
