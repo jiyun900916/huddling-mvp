@@ -32,8 +32,11 @@ export const stateName = (s: WorkState) => WORK_STATES.find(([k]) => k === s)?.[
 export const stateColor = (s: Shown) => (LOOK[s] ?? LOOK.todo)[0];
 /** 상태 글씨 색: 아이콘과 같은 색 (검은 바탕이면 밝은 색) */
 export const stateTextColor = (s: Shown, dark?: boolean) => (LOOK[s] ?? LOOK.todo)[dark ? 1 : 0];
+/** 진행 막대 칸 색: 배지 글자색보다 맑고 옅게 (D384) */
+export const stateBar = (s: Shown) => (s === "none" ? "var(--background-color-press)" : `var(--color-state-${KEY[s] ?? s}-bar)`);
 export const statePill = (s: Shown) => (LOOK[s] ?? LOOK.todo)[2];
 
+const KEY: Partial<Record<Shown, string>> = { reply: "hold", closed: "excluded" }; // 색을 같이 쓰는 상태
 const O = "M8 1.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 8 1.2z";
 const THREE = "M2.8 1.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3V2.8a1.3 1.3 0 0 1 1.3-1.3zM2.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3zM10.8 9.5h2.4a1.3 1.3 0 0 1 1.3 1.3v2.4a1.3 1.3 0 0 1-1.3 1.3h-2.4a1.3 1.3 0 0 1-1.3-1.3v-2.4a1.3 1.3 0 0 1 1.3-1.3z";
 const LINES: Partial<Record<Shown, string>> = {
@@ -53,9 +56,9 @@ const LINES: Partial<Record<Shown, string>> = {
 /** 상태 없음: 점 열여섯 개를 둥글게. 위 · 오른쪽 · 아래 · 왼쪽 점만 길쭉해요 */
 const RING = Array.from({ length: 16 }, (_, i) => [8 + 6.5 * Math.sin((i * Math.PI) / 8), 8 - 6.5 * Math.cos((i * Math.PI) / 8)].map((v) => Math.round(v * 100) / 100));
 
-/** 상태 아이콘 하나. 검은 바탕 위에서는 dark */
-export function StateIcon({ state, size = 16, dark, className = "" }: { state: Shown; size?: number; dark?: boolean; className?: string }) {
-  const c = (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
+/** 상태 아이콘 하나. 검은 바탕 위에서는 dark · 같은 색 글자 없이 홀로 있으면 bright (맑은 색 · D384) */
+export function StateIcon({ state, size = 16, dark, bright, className = "" }: { state: Shown; size?: number; dark?: boolean; bright?: boolean; className?: string }) {
+  const c = bright && state !== "none" ? `var(--color-state-${KEY[state] ?? state}-icon)` : (LOOK[state] ?? LOOK.todo)[dark ? 1 : 0];
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ stroke: c }} strokeWidth={Math.max(1.4, 24 / size)} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-state-icon={state} className={`shrink-0 ${className}`}>
       {LINES[state] ? <path d={LINES[state]} /> : RING.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i % 8 === 4 ? 1.3 : 0.7} ry={i % 8 === 0 ? 1.3 : 0.7} style={{ fill: c }} stroke="none" />)}

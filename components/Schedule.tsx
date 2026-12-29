@@ -8,19 +8,24 @@
 
 import { loadStep } from "./progress";
 import { dropReady, peekReady } from "./ready";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
+import FieldError from "./FieldError";
+import { SEG, SEG_ITEM, SEG_OFF, SEG_ON } from "./ui";
+import { END_FIRST, isFlipped, isTyping } from "@/lib/dateRange";
+import { softDash, softEdge, softFill, softPlan } from "@/lib/softColor";
 import Icon from "./Icon";
+import { ColorMaker, RAINBOW, usePalettes } from "./NoteColors";
 import Loading from "./Loading";
 import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from "./Todos";
 import { StateIcon } from "./WorkState";
 import { putAt, showUndo } from "./Undo";
 import { getSchedule, saveSchedule, setConfirmState, setDrawerStatus, updatePickAsks } from "@/lib/store";
-import { autoDoneItems, byRank, deciderAt, dueLabel, ideasFor, isNoDue, isOver, projectFromTodos, stateOf, todoRows, todoToConfirm, withState, type Idea, type Row } from "@/lib/todos";
+import { autoDoneItems, byRank, deciderAt, dueLabel, ideasFor, isNoDue, isOver, projectFromTodos, stateOf, STEP_KINDS, stepsOf, todoRows, todoToConfirm, withState, type Idea, type Row } from "@/lib/todos";
 import Link from "next/link";
 import { useObjectUrl } from "./useObjectUrl";
 import { WORK_STATES } from "@/lib/types";
-import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched } from "@/lib/types";
+import type { CheckLine, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule as Sched, StepKind } from "@/lib/types";
 
 type Which = "plan" | "actual";
 type Drag = {
@@ -49,12 +54,6 @@ export const TASK_COLORS = PALETTE.map(([c]) => c);
 const OLD_COLORS = ["#3b82f6", "#f97316", "#10b981", "#a855f7", "#ef4444", "#eab308", "#06b6d4", "#ec4899"]; // 처음 색 → 새 색
 /** 저장된 색 (처음 원색이면 같은 자리의 부드러운 색으로) */
 export const colorOf = (c: string) => TASK_COLORS[OLD_COLORS.indexOf(c)] ?? c;
-/** 막대 위 글씨: 밝은 색엔 진한 글씨 */
-const inkOf = (c: string) => {
-  const n = parseInt(c.slice(1), 16);
-  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return l > 0.6 ? "#2b2b33" : "#ffffff";
-};
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_W = 32; // 📊 타임라인 하루 너비
 
@@ -180,14 +179,14 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
   };
   // 방금 만든 일정만 막대가 한 번 그려져요 (사용자 2026-12-26). 열 때마다 움직이면 일하는 데 방해라 만들 때만
   const [fresh, setFresh] = useState<string | null>(null);
-  const [steps, setSteps] = useState(false); // 새 일정에 기본 할 일도 넣을까요 (D363)
+  const [steps, setSteps] = useState<StepKind | null>(null); // 새 일정에 어느 업무의 기본 할 일을 넣을까요 (D363 · D384)
   const freshOff = useRef(0);
   const drawNew = (id: string) => {
     setFresh(id);
     window.clearTimeout(freshOff.current);
     freshOff.current = window.setTimeout(() => setFresh(null), 3000);
   };
-  const addTask = (name: string, which: Which | null, range: DateRange | null, steps = false) => {
+  const addTask = (name: string, which: Which | null, range: DateRange | null, steps: StepKind | null = null) => {
     if (!sched) return;
     const t: PlanTask = {
       id: crypto.randomUUID(),
@@ -195,7 +194,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
       color: TASK_COLORS[tasks.length % TASK_COLORS.length],
       plan: which === "plan" ? range : null,
       actual: which === "actual" ? range : null,
-      ...(steps ? {} : { noSteps: true }),
+      ...(steps ? { steps } : { noSteps: true }),
     };
     save({ ...sched, tasks: [...tasks, t] });
     drawNew(t.id);
@@ -447,7 +446,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
             <span>할 일:</span>
             {monthStates.map(([k, name]) => (
               <span key={k} className="inline-flex items-center gap-0.5">
-                <StateIcon state={k} size={12} /> {name}
+                <StateIcon state={k} size={12} bright /> {name}
               </span>
             ))}
           </span>
@@ -531,7 +530,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
             onSubmit={(e) => {
               e.preventDefault();
               addTask(newName, pending.which, pending.range, steps);
-              setSteps(false);
+              setSteps(null);
               setPending(null);
             }}
           >
@@ -548,7 +547,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               ＋ 일정 추가
             </button>
           </form>
-          {!sched.noAuto && <StepsCheck on={steps} onFlip={setSteps} />}
+          {!sched.noAuto && <StepsCheck kind={steps} onPick={setSteps} />}
           {tasks.length > 0 && (
             <div className="mt-3">
               <p className="mb-1 text-xs text-tertiary">또는 있는 일의 {pending.which === "plan" ? "계획" : "실제"}으로:</p>
@@ -583,13 +582,26 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
 }
 
 /** ☑ 기본 할 일은 고른 일정에만 (D363). 빼도 완료 표시는 남아 있어서, 다시 넣으면 그대로 돌아와요 */
-function StepsCheck({ on, onFlip }: { on: boolean; onFlip: (on: boolean) => void }) {
+function StepsCheck({ kind, last, onPick }: { kind: StepKind | null; last?: StepKind /* 뺐다 다시 넣을 때 전에 고른 업무 */; onPick: (kind: StepKind | null) => void }) {
   return (
-    <label className="mt-1 flex min-h-9 cursor-pointer flex-wrap items-center gap-x-2 text-sm text-secondary pointer-coarse:min-h-11">
-      <input type="checkbox" checked={on} onChange={(e) => onFlip(e.target.checked)} className="h-4 w-4 accent-selected" />
-      기본 할 일 3개 넣기
-      <span className="text-xs text-tertiary">시안 · 컨펌 · 최종본</span>
-    </label>
+    <div className="mt-1">
+      <label className="flex min-h-9 w-fit cursor-pointer items-center gap-x-2 text-sm text-secondary pointer-coarse:min-h-11">
+        <input type="checkbox" checked={!!kind} onChange={(e) => onPick(e.target.checked ? (last ?? STEP_KINDS[0][0]) : null)} className="h-4 w-4 accent-selected" />
+        기본 할 일 3개 넣기
+      </label>
+      {kind && (
+        <>
+          <div className={`${SEG} mt-1 max-w-sm`} role="group" aria-label="업무">
+            {STEP_KINDS.map(([k, name]) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => onPick(k)} className={`${SEG_ITEM} min-w-0 flex-1 whitespace-nowrap !px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:!h-11 ${kind === k ? SEG_ON : `${SEG_OFF} hover:text-primary`}`}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-tertiary" role="status">{stepsOf({ steps: kind }).map(([, text]) => text).join(" · ")}</p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -631,19 +643,20 @@ function Bar({
       aria-label={`${task.name} ${plan ? "계획" : "실제"} ${rangeText(range)}`}
       title={`${task.name} · ${plan ? "◻ 계획" : "■ 실제"} ${rangeText(range)}`}
       onPointerDown={(e) => onDown(e, "move")}
-      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[13px] leading-none font-medium select-none active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
+      className={`absolute z-10 flex cursor-grab touch-none items-center overflow-hidden px-1.5 text-[13px] leading-none text-primary select-none ${selected ? "font-semibold" : "font-medium"} active:cursor-grabbing ${draw === undefined ? "" : "bar-draw"} ${
         openL ? "" : "rounded-l-md"
-      } ${openR ? "" : "rounded-r-md"} ${selected ? "ring-2 ring-strong ring-offset-1" : ""}`}
+      } ${openR ? "" : "rounded-r-md"}`}
       style={{
         left,
         width,
         top,
         height,
         animationDelay: draw ? `${draw * 420}ms` : undefined,
-        background: plan ? `${color}2e` : color,
-        border: plan ? `1.5px dashed ${color}` : undefined,
-        color: plan ? "#3f3f46" : inkOf(color),
-        boxShadow: plan ? undefined : `0 1px 2px ${color}66`,
+        // 형광펜처럼 연하게 (D384). 고른 막대도 검정 대신 같은 색을 조금만 짙게
+        background: plan ? softPlan(color) : softFill(color),
+        border: plan ? `1.5px dashed ${softDash(color)}` : undefined,
+        outline: selected ? `2px solid ${softEdge(color)}` : undefined,
+        outlineOffset: selected ? -1 : undefined,
       }}
     >
       {label && <span className="truncate">{task.name}</span>}
@@ -724,11 +737,11 @@ function MonthGrid({
                     key={d}
                     data-date={d}
                     onPointerDown={(e) => onCellDown(e, d)}
-                    className={`relative cursor-cell touch-pan-y select-none ${g.selDay === d ? "bg-selected" : g.hasPeriod && !g.inPeriod(d) ? "bg-off-period" : ""}`}
+                    className={`relative cursor-cell touch-pan-y select-none ${g.selDay === d ? "bg-info" : g.hasPeriod && !g.inPeriod(d) ? "bg-off-period" : ""}`}
                   >
                     <span
                       className={`absolute top-1 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs ${
-                        d === g.today ? "bg-selected-strong font-semibold text-white" : out ? "text-tertiary" : "text-secondary"
+                        d === g.today ? "bg-selected font-bold text-selected" : out ? "text-tertiary" : "text-secondary"
                       }`}
                     >
                       {Number(d.slice(8))}
@@ -813,7 +826,7 @@ function Gantt({
           data-date={d}
           onPointerDown={onDown ? (e) => onDown(e, d) : undefined}
           className={`h-full shrink-0 touch-pan-y border-r border-subtle ${onDown ? "cursor-cell" : ""} ${
-            d === g.today ? "bg-selected" : g.hasPeriod ? (g.inPeriod(d) ? "" : "bg-off-period") : wd === 0 || wd === 6 ? "bg-page" : ""
+            d === g.today ? "bg-info" : g.hasPeriod ? (g.inPeriod(d) ? "" : "bg-off-period") : wd === 0 || wd === 6 ? "bg-page" : ""
           }`}
           style={{ width: DAY_W }}
           data-row={row?.taskId}
@@ -839,7 +852,7 @@ function Gantt({
             key={t.id}
             type="button"
             onClick={() => onPickTask(t.id)}
-            className={`flex h-10 w-full items-center gap-1.5 border-b border-subtle px-2 text-left text-sm ${g.selTask === t.id ? "bg-muted font-medium" : "hover:bg-hover"}`}
+            className={`flex h-10 w-full items-center gap-1.5 border-b border-subtle px-2 text-left text-sm ${g.selTask === t.id ? "bg-page font-semibold" : "hover:bg-hover"}`}
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
             <span className="truncate">{t.name}</span>
@@ -869,12 +882,12 @@ function Gantt({
                   type="button"
                   onClick={() => onPickDay(d)}
                   className={`flex shrink-0 flex-col items-center justify-center border-r border-subtle text-[10px] leading-tight ${wd === 0 ? "text-rose-700" : wd === 6 ? "text-blue-700" : "text-tertiary"} ${
-                    g.selDay === d ? "bg-gray-800 text-white" : d === g.today ? "bg-press text-primary" : ""
+                    g.selDay === d ? "bg-selected font-bold !text-selected" : d === g.today ? "font-bold !text-selected" : ""
                   }`}
                   style={{ width: DAY_W }}
                   aria-label={dayTitle(d)}
                 >
-                  <span className="font-medium">{Number(d.slice(8))}</span>
+                  <span className={d === g.today ? "" : "font-medium"}>{Number(d.slice(8))}</span>
                   <span>{WEEK[wd]}</span>
                 </button>
               );
@@ -940,7 +953,26 @@ function DateRow({
   onChange: (r: DateRange | null) => void;
   onAdd?: () => void;
 }) {
-  const field = "min-w-0 flex-1 rounded-lg border border-control px-2 py-1.5 text-sm outline-none focus:border-strong";
+  const field = "min-w-0 flex-1 rounded-lg border border-control px-2 py-1.5 text-sm outline-none focus:border-strong aria-invalid:border-error";
+  // 거꾸로인 기간은 저장하지 않고 칸에만 둬요 (D384). 시작일부터 뒤로 옮길 때도 종료일까지 고치면 그때 한 번에 저장돼요
+  const [draft, setDraft] = useState<DateRange | null>(null);
+  const savedKey = `${range?.start}~${range?.end}`;
+  const [lastKey, setLastKey] = useState(savedKey);
+  if (lastKey !== savedKey) {
+    setLastKey(savedKey);
+    setDraft(null);
+  }
+  const now = draft ?? range;
+  const errId = useId();
+  const bad = !!now && isFlipped(now.start, now.end) && !isTyping(now.start, now.end);
+  const edit = (p: Partial<DateRange>) => {
+    if (!now) return;
+    const next = { ...now, ...p };
+    if (isTyping(next.start, next.end) || isFlipped(next.start, next.end)) return setDraft(next);
+    setDraft(null);
+    onChange(next);
+  };
+  const what = label.replace(/^\S+\s/, "");
   return (
     <div>
       <p className="mb-1 flex items-center text-xs font-medium text-tertiary">
@@ -951,16 +983,60 @@ function DateRow({
           </button>
         )}
       </p>
-      {range ? (
+      {now ? (
         <div className="flex items-center gap-1.5">
-          <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 시작일`} value={range.start} max={range.end} onChange={(e) => e.target.value && onChange({ ...range, start: e.target.value })} className={field} />
+          <input type="date" aria-label={`${what} 시작일`} value={now.start} onChange={(e) => e.target.value && edit({ start: e.target.value })} className={field} />
           <span className="text-tertiary">–</span>
-          <input type="date" aria-label={`${label.replace(/^\S+\s/, "")} 종료일`} value={range.end} min={range.start} onChange={(e) => e.target.value && onChange({ ...range, end: e.target.value })} className={field} />
+          <input type="date" aria-label={`${what} 종료일`} aria-invalid={bad} aria-describedby={bad ? errId : undefined} value={now.end} min={now.start} onChange={(e) => e.target.value && edit({ end: e.target.value })} className={field} />
         </div>
       ) : (
         <button type="button" onClick={onAdd} className="text-sm text-secondary hover:underline">
           ＋ {label} 추가
         </button>
+      )}
+      <FieldError id={errId} text={bad ? END_FIRST : ""} />
+    </div>
+  );
+}
+
+/** 일정 색: 추천 8색 + [＋] 직접 고르기 (사용자: "사용자가 따로 지정하고 할 수 있게"). 색 만들기 창은 보드와 같은 것 */
+function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+  const { sets, on } = usePalettes();
+  const [at, setAt] = useState<DOMRect | null>(null);
+  const plus = useRef<HTMLButtonElement>(null);
+  const mine = !TASK_COLORS.includes(value.toLowerCase()); // 직접 고른 색을 쓰는 중
+  const dot = "focus-visible:!outline-focus relative h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"; // 손가락은 44px까지 눌려요
+  const picked = (c: string) => ({ background: softFill(c), outline: `2px solid ${softEdge(c)}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
+  const close = () => {
+    setAt(null);
+    requestAnimationFrame(() => plus.current?.focus());
+  };
+  return (
+    <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-5" role="group" aria-label="색">
+      {PALETTE.map(([c, name]) => (
+        <button key={c} type="button" title={name} aria-label={`${name} 색`} aria-pressed={value === c} onClick={() => onPick(c)} className={dot} style={value === c ? picked(c) : { background: softFill(c) }} />
+      ))}
+      {mine && <button type="button" title={`내가 고른 색 ${value.toUpperCase()}`} aria-label={`내가 고른 색 ${value.toUpperCase()}`} aria-pressed onClick={() => plus.current?.click()} className={dot} style={picked(value)} />}
+      <button ref={plus} type="button" title="색 직접 고르기" aria-label="색 직접 고르기" aria-haspopup="dialog" aria-expanded={!!at} onClick={() => plus.current && setAt(plus.current.getBoundingClientRect())} className={`${dot} grid place-items-center p-1 ring-1 ring-black/10`} style={{ background: RAINBOW }}>
+        <span aria-hidden className="grid h-full w-full place-items-center rounded-full bg-surface text-xs leading-none text-primary">
+          ＋
+        </span>
+      </button>
+      {at && (
+        <ColorMaker
+          at={at}
+          start={value}
+          base={PALETTE}
+          ink={false}
+          label="일정 색 만들기"
+          sets={sets}
+          on={on}
+          onClose={close}
+          onUse={(c) => {
+            onPick(c.toLowerCase());
+            close();
+          }}
+        />
       )}
     </div>
   );
@@ -1020,22 +1096,9 @@ function TaskEditor({
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         className="rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm"
       />
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="색">
-        {PALETTE.map(([c, name]) => (
-          <button
-            key={c}
-            type="button"
-            title={name}
-            aria-label={`${name} 색`}
-            aria-pressed={colorOf(task.color) === c}
-            onClick={() => onPatch({ color: c })}
-            className={`h-6 w-6 rounded-full transition-transform hover:scale-110 ${colorOf(task.color) === c ? "ring-2 ring-control ring-offset-2" : ""}`}
-            style={{ background: c }}
-          />
-        ))}
-      </div>
-      <DateRow label="◻ 계획" range={task.plan} onChange={(plan) => onPatch({ plan })} onAdd={() => onPatch({ plan: task.actual ?? { start: today, end: today } })} />
-      <DateRow label="■ 실제" range={task.actual} onChange={(actual) => onPatch({ actual })} onAdd={() => onPatch({ actual: task.plan ?? { start: today, end: today } })} />
+      <TaskColors value={colorOf(task.color)} onPick={(color) => onPatch({ color })} />
+      <DateRow key={`${task.id}:plan`} label="◻ 계획" range={task.plan} onChange={(plan) => onPatch({ plan })} onAdd={() => onPatch({ plan: task.actual ?? { start: today, end: today } })} />
+      <DateRow key={`${task.id}:actual`} label="■ 실제" range={task.actual} onChange={(actual) => onPatch({ actual })} onAdd={() => onPatch({ actual: task.plan ?? { start: today, end: today } })} />
       <div>
         <p className="mb-1.5 text-xs font-medium text-tertiary">할 일</p>
         {rows.length > 0 && <Progress list={rows.map((r) => r.item)} wide />}
@@ -1046,15 +1109,15 @@ function TaskEditor({
             return (
             <li key={item.id} className="flex items-center gap-2 py-1 text-sm">
               <button type="button" aria-label={`${item.text} ${item.done ? "시작 전으로" : "완료로"}`} title={item.done ? "시작 전으로" : "완료로"} onClick={() => onTodo(day, withState(item, item.done ? "todo" : "done"))} className="flex shrink-0">
-                <StateIcon state={stateOf(item)} size={16} />
+                <StateIcon state={stateOf(item)} size={16} bright />
               </button>
-              <span className={`min-w-0 truncate ${isOver(item) ? "text-tertiary line-through" : ""}`}>{item.text}</span>
+              <span className={`min-w-0 truncate ${isOver(item) ? "text-tertiary line-through decoration-gray-400" : ""}`}>{item.text}</span>
               <span className={`ml-auto shrink-0 text-xs ${due.tone === "late" ? "text-rose-700" : due.tone === "soon" ? "text-blue-700" : "text-tertiary"}`}>{due.text}</span>
             </li>
             );
           })}
         </ul>
-        {canSteps && <StepsCheck on={!task.noSteps} onFlip={(on) => onPatch({ noSteps: !on })} />}
+        {canSteps && <StepsCheck kind={task.noSteps ? null : (task.steps ?? "design")} last={task.steps} onPick={(k) => onPatch(k ? { noSteps: false, steps: k } : { noSteps: true, steps: task.steps ?? "design" })} />}
         <QuickAdd key={task.id} ideas={ideas} tasks={[]} taskId={task.id} onAdd={(c) => onAdd(addOn, c)} />
       </div>
       {/* 🖼 이 일의 자료 (2026-12-25 사용자 "막대에 시안 사진 더하기"): 이 일에 담은 사진 · 레퍼런스 → 시안 → 최종본 순 */}

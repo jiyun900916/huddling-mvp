@@ -117,6 +117,28 @@
 | `--color-state-wrap-bg` | `#DDF7FF` |  |
 | `--color-state-review` | `#C41C7C` | [파생] 검토 중 |
 | `--color-state-review-bg` | `#FFE9F5` |  |
+| `--color-state-todo-icon` | `#4C82EA` | 시작 전 아이콘 |
+| `--color-state-todo-bar` | `#A9C4FF` | 시작 전 막대 |
+| `--color-state-doing-icon` | `#2F7BFF` | 진행 중 아이콘 |
+| `--color-state-doing-bar` | `#8DB8FF` | 진행 중 막대 |
+| `--color-state-hold-icon` | `#F5B800` | 보류 · 피드백 대기 아이콘: 개나리색 선. 3:1보다 옅어서 옆에 이름을 두거나 읽어 주는 이름을 꼭 붙여요 |
+| `--color-state-hold-bar` | `#FFDD4A` | 보류 · 피드백 대기 막대 (개나리색) |
+| `--color-state-done-icon` | `#00996B` | 완료 아이콘 |
+| `--color-state-done-bar` | `#6EDDB8` | 완료 막대 |
+| `--color-state-fix-icon` | `#E8551C` | 수정 필요 아이콘 |
+| `--color-state-fix-bar` | `#FFAE8C` | 수정 필요 막대 |
+| `--color-state-part-icon` | `#8F5BF5` | 미완성 아이콘 |
+| `--color-state-part-bar` | `#CDB6FF` | 미완성 막대 |
+| `--color-state-urgent-icon` | `#EB3562` | 긴급 아이콘 |
+| `--color-state-urgent-bar` | `#FF9DB3` | 긴급 막대 |
+| `--color-state-excluded-icon` | `#6B7280` | 제외 · 미완성 마무리 아이콘 |
+| `--color-state-excluded-bar` | `#C3CAD6` | 제외 · 미완성 마무리 막대 |
+| `--color-state-fixing-icon` | `#B84BE6` | 수정 중 아이콘 |
+| `--color-state-fixing-bar` | `#DDA8F7` | 수정 중 막대 |
+| `--color-state-wrap-icon` | `#0090B8` | 마무리 중 아이콘 |
+| `--color-state-wrap-bar` | `#7DD9F0` | 마무리 중 막대 |
+| `--color-state-review-icon` | `#E0408F` | 검토 중 아이콘 |
+| `--color-state-review-bar` | `#FFA6CE` | 검토 중 막대 |
 
 ### 프로필 그림 바탕
 
@@ -180,7 +202,7 @@
 | `--background-color-kakao-hover` | `#F5DC00` | [파생] 카카오 버튼 올림 |
 | `--background-color-inverse` | `color-gray-900` #20242C | 결과 알림, 말풍선 |
 | `--background-color-info` | `color-blue-50` #F2F8FF | 정보 안내, 소개 구역 바탕 |
-| `--background-color-off-period` | `color-gray-100` #F0F3F7 | 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 |
+| `--background-color-off-period` | `color-gray-50` #F8F9FB | 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 |
 | `--background-color-warning` | `color-yellow-50` #FFFAE8 | 주의 안내, 켜진 표시 |
 | `--background-color-danger` | `color-state-urgent-bg` #FFE8F0 | 삭제 버튼, 오류 안내 |
 | `--background-color-success` | `color-state-done-bg` #DCFFF1 | 잘 됨 안내 |
@@ -284,8 +306,8 @@
 | 핵심 버튼 누름 | `--text-color-on-action` | `--background-color-action-press` | 17.63 : 1 | 4.5 : 1 |
 | 고른 것 | `--text-color-selected` | `--background-color-selected` | 5.38 : 1 | 4.5 : 1 |
 | 고른 영역의 설명 | `--text-color-secondary` | `--background-color-selected` | 6.41 : 1 | 4.5 : 1 |
-| 일정 기간 밖의 날짜 | `--text-color-secondary` | `--background-color-off-period` | 6.79 : 1 | 4.5 : 1 |
-| 일정 기간 밖의 다른 달 날짜 | `--text-color-tertiary` | `--background-color-off-period` | 4.72 : 1 | 4.5 : 1 |
+| 일정 기간 밖의 날짜 | `--text-color-secondary` | `--background-color-off-period` | 7.17 : 1 | 4.5 : 1 |
+| 일정 기간 밖의 다른 달 날짜 | `--text-color-tertiary` | `--background-color-off-period` | 4.99 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-page` | 9.25 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--background-color-info` | 9.12 : 1 | 4.5 : 1 |
 | 브랜드 강조 문구 | `--text-color-brand` | `--color-brand-50` | 8.64 : 1 | 4.5 : 1 |
@@ -315,6 +337,26 @@
 | 배지: 수정 중 | `--color-state-fixing` | `--color-state-fixing-bg` | 5.17 : 1 | 4.5 : 1 |
 | 배지: 마무리 중 | `--color-state-wrap` | `--color-state-wrap-bg` | 4.72 : 1 | 4.5 : 1 |
 | 배지: 검토 중 | `--color-state-review` | `--color-state-review-bg` | 4.79 : 1 | 4.5 : 1 |
+| 홀로 있는 아이콘: 시작 전 | `--color-state-todo-icon` | `--background-color-surface` | 3.69 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 시작 전 | `--color-state-todo-icon` | `--background-color-selected` | 3.13 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 진행 중 | `--color-state-doing-icon` | `--background-color-surface` | 3.89 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 진행 중 | `--color-state-doing-icon` | `--background-color-selected` | 3.30 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 완료 | `--color-state-done-icon` | `--background-color-surface` | 3.64 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 완료 | `--color-state-done-icon` | `--background-color-selected` | 3.09 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 수정 필요 | `--color-state-fix-icon` | `--background-color-surface` | 3.65 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 수정 필요 | `--color-state-fix-icon` | `--background-color-selected` | 3.10 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 미완성 | `--color-state-part-icon` | `--background-color-surface` | 4.21 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 미완성 | `--color-state-part-icon` | `--background-color-selected` | 3.57 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 긴급 | `--color-state-urgent-icon` | `--background-color-surface` | 4.02 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 긴급 | `--color-state-urgent-icon` | `--background-color-selected` | 3.41 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 제외 | `--color-state-excluded-icon` | `--background-color-surface` | 4.83 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 제외 | `--color-state-excluded-icon` | `--background-color-selected` | 4.10 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 수정 중 | `--color-state-fixing-icon` | `--background-color-surface` | 4.05 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 수정 중 | `--color-state-fixing-icon` | `--background-color-selected` | 3.43 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 마무리 중 | `--color-state-wrap-icon` | `--background-color-surface` | 3.70 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 마무리 중 | `--color-state-wrap-icon` | `--background-color-selected` | 3.14 : 1 | 3 : 1 |
+| 홀로 있는 아이콘: 검토 중 | `--color-state-review-icon` | `--background-color-surface` | 3.96 : 1 | 3 : 1 |
+| 오늘 칸 위 아이콘: 검토 중 | `--color-state-review-icon` | `--background-color-selected` | 3.36 : 1 | 3 : 1 |
 
 <!-- 자동:대비 끝 -->
 

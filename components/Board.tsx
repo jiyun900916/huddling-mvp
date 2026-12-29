@@ -2087,7 +2087,7 @@ export default function Board({
     const base = moodBase.current.items;
     const fits = (it: BoardItem) => it.type !== "link" && !it.hidden && it.type !== "frame" && !it.locked && !it.rotate;
     const list = whole ? base.filter((it) => it.type === "pick" && fits(it) && pickOf.has(it.pickId)) : base.filter((it) => multi.includes(it.id) && fits(it));
-    if (list.length < 2) return showHint(whole ? "정리할 사진이 2장 이상 있어야 해요" : "2개 이상 골라 주세요 (구역 · 잠긴 것 · 돌린 것은 빠져요)");
+    if (list.length < 2) return showHint(whole ? "정리할 자료가 2개 이상 있어야 해요" : "2개 이상 골라 주세요 (구역 · 잠긴 것 · 돌린 것은 빠져요)");
     const b = boundsOf(list.map(hullOf));
     const W = Math.max(240, Math.round(b.w));
     const ratio = (it: BoardItem) => (it.type === "pick" && it.mask ? it.mask.ratio : it.w / Math.max(1, it.h));
@@ -2165,7 +2165,8 @@ export default function Board({
       base,
     );
     askBackupOnce();
-    showHint(`${whole ? "사진 전체 " : ""}${list.length}개를 무드보드로 정리했어요 · Ctrl+Z로 되돌려요`);
+    const photos = list.every((it) => it.type === "pick" && pickOf.get(it.pickId)?.kind === "image"); // 문서 · 링크가 섞이면 "자료" (D384)
+    showHint(`${photos ? `사진 ${list.length}장을` : `${whole ? "자료 " : ""}${list.length}개를`} 무드보드로 정리했어요 · Ctrl+Z로 되돌려요`);
   };
 
   // ---------- 📐 모양 (D79): 위치 · 크기 · 회전 · 뒤집기 · 투명도 · 모서리 ----------
@@ -3126,10 +3127,18 @@ export default function Board({
       const wide = (width - pad * 2) / (made.box.w * fit);
       const room = viewH - top - 96; // 아래 도구 막대 자리
       const whole = how === "mind" || how === "treeH" || how === "treeV" || how === "herring"; // 이어진 모양은 한눈에 보이게
-      const z = Math.max(ZOOM_MIN, Math.min(1, wide, whole ? room / (made.box.h * fit) : 1));
-      const rest = whole ? Math.max(0, (room - made.box.h * fit * z) / 2) : 0;
-      flyTo(z, width / 2 - (made.box.x + made.box.w / 2) * fit * z, top + rest - made.box.y * fit * z + barMore);
-      if (made.stayed) showHint(`자료 ${made.moved}개를 정리했어요 · 내 구역과 묶음의 ${made.stayed}개는 그대로`, { label: "확인", run: () => setHint("") });
+      const full = room / (made.box.h * fit); // 위아래가 다 들어오는 크기
+      // 나머지는 다 보이게, 단 PC에서 25%보다 작아지면 25%로 위부터 (D384 · 처음 열 때 노트북에서 28%쯤이라 그만큼은 알아봐요). 폰은 너비에 맞춰 위부터
+      const want = whole ? full : phone ? 1 : Math.max(full, 0.25);
+      const at = (k: number) => {
+        const z = Math.max(ZOOM_MIN, Math.min(1, wide, k));
+        const rest = Math.max(0, (room - made.box.h * fit * z) / 2);
+        flyTo(z, width / 2 - (made.box.x + made.box.w / 2) * fit * z, top + (whole || k === full ? rest : 0) - made.box.y * fit * z + barMore);
+        return z;
+      };
+      const more = made.box.h * fit * at(want) > room + 1;
+      if (more) showHint(`자료 ${made.moved}개를 정리했어요${made.stayed ? ` · 내 구역 ${made.stayed}개는 그대로` : ""} · 아래에 더 있어요`, { label: "전체 보기", run: () => { setHint(""); at(full); } });
+      else if (made.stayed) showHint(`자료 ${made.moved}개를 정리했어요 · 내 구역과 묶음의 ${made.stayed}개는 그대로`, { label: "확인", run: () => setHint("") });
     } catch {
       showHint(failNote("board-tidy", "정리하지 못했어요. 다시 눌러 주세요"), { label: "확인", run: () => setHint("") });
     } finally {
@@ -5876,12 +5885,12 @@ function MoodButton({ count, onMood }: { count?: number; onMood: (dir: "col" | "
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`무드보드로 정리 · ${count ? `고른 ${count}개만` : "보드의 사진 전체"}`}
+        aria-label={`무드보드로 정리 · ${count ? `고른 ${count}개만` : "보드의 자료 전체"}`}
         onClick={() => {
           if (!open) onMood(v.dir, v.n, v.gap, v.radius, true);
           setOpen(!open);
         }}
-        title={`${count ? "고른 것만" : "아무것도 안 골라서 보드의 사진 전체를"} 빈틈없이 정리해요 · 사진은 칸에 맞게 잘리고 원본은 그대로예요`}
+        title={`${count ? "고른 것만" : "아무것도 안 골라서 보드의 자료 전체를"} 빈틈없이 정리해요 · 사진은 칸에 맞게 잘리고 원본은 그대로예요`}
         className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover pointer-coarse:h-11"
       >
         <Icon name="image" /> 무드보드

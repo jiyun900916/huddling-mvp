@@ -19,6 +19,8 @@ import { tellUser } from "./DoneAsk";
 import { useObjectUrl } from "./useObjectUrl";
 import { showUndo } from "./Undo";
 import LenHint from "./LenHint";
+import FieldError from "./FieldError";
+import { isFlipped, isTyping } from "@/lib/dateRange";
 import { prepareImage } from "@/lib/image";
 import { deleteDrawer, removeSampleDrawer, renameDrawer, restoreDrawer, setConfirmState, setDrawerInfo, setDrawerStatus } from "@/lib/store";
 import More from "./More";
@@ -423,6 +425,9 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const [mode, setMode] = useState<"date" | "text">(drawer.periodText ? "text" : "date");
   const [start, setStart] = useState(drawer.periodStart ?? "");
   const [end, setEnd] = useState(drawer.periodEnd ?? "");
+  const [tried, setTried] = useState(false); // 저장을 눌러 봤어요
+  const endRef = useRef<HTMLInputElement>(null);
+  const badEnd = isFlipped(start, end) && (tried || !isTyping(start, end)); // D384
   const [ptext, setPtext] = useState(drawer.periodText ?? "");
   const [kind, setKind] = useState<OwnerKind | null>(kindOf(drawer));
   const [owner, setOwner] = useState(drawer.owner ?? "");
@@ -494,6 +499,10 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
   const save = async () => {
     const want = name.trim();
     if (!want) return setNameFail("이름을 적어 주세요");
+    if (mode === "date" && isFlipped(start, end)) {
+      setTried(true);
+      return endRef.current?.focus();
+    }
     if (want !== drawer.name && !(await renameDrawer(drawer.id, want))) return setNameFail("같은 이름의 프로젝트가 이미 있어요");
     void setDrawerInfo(drawer.id, {
       periodStart: mode === "date" ? start || null : null,
@@ -694,12 +703,13 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               <div className="flex items-center gap-2">
                 <input type="date" aria-label="시작일" value={start} onChange={(e) => setStart(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
                 <span className="text-tertiary">–</span>
-                <input type="date" aria-label="마감일" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
+                <input ref={endRef} type="date" aria-label="마감일" aria-invalid={badEnd} aria-describedby={badEnd ? "period-err" : undefined} value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={`${field} min-w-0 max-sm:px-2`} />
               </div>
             ) : (
               <input value={ptext} maxLength={30} onChange={(e) => setPtext(e.target.value)} placeholder="예: 11월 중, 상반기" className={field} />
             )}
-            {mode === "date" && <p className="mt-1 text-xs text-tertiary">마감일을 비우면 ‘진행 중’으로 보여요</p>}
+            {mode === "date" && <FieldError id="period-err" text={badEnd ? "마감일은 시작일과 같거나 뒤여야 해요" : ""} />}
+            {mode === "date" && !badEnd && <p className="mt-1 text-xs text-tertiary">마감일을 비우면 ‘진행 중’으로 보여요</p>}
           </section>
 
           {/* 주체: 종류 + 이름 */}

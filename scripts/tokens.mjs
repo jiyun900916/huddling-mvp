@@ -72,4 +72,6 @@ export const PAIRS = [
   ["초점 테두리", "ring-color-focus", "background-color-page", 3],
   ["초점 테두리", "ring-color-focus", "background-color-action", 3],
   ...STATES.map(([k, n]) => [`배지: ${n}`, `color-state-${k}`, `color-state-${k}-bg`, 4.5]),
+  // 피드백 대기의 개나리색 선은 사용자가 고른 예외 (D384): 옆의 이름 · 읽어 주는 이름으로 함께 알려요
+  ...STATES.filter(([k]) => k !== "hold").flatMap(([k, n]) => [[`홀로 있는 아이콘: ${n}`, `color-state-${k}-icon`, "background-color-surface", 3], [`오늘 칸 위 아이콘: ${n}`, `color-state-${k}-icon`, "background-color-selected", 3]]),
 ];

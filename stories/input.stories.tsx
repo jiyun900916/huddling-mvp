@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import FieldError from "@/components/FieldError";
 import LenHint from "@/components/LenHint";
 import { NewProjectDialog } from "@/components/NewProject";
 import { FIELD, INPUT, TEXTAREA } from "@/components/ui";
@@ -67,3 +68,5 @@ export const 글자수_안내: Story = { render: () => <Len /> };
 
 /** 앱의 실제 [새 프로젝트 만들기] 창. 여기서 만들면 스토리북 주소에만 저장되고, 리픽 자료는 건드리지 않아요 */
 export const 실제_창: Story = { parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "560px" } } }, render: () => <NewProjectDialog onClose={() => {}} /> };
+/** 칸 아래 오류 한 줄 (D384): 무엇이 잘못됐는지 바로 아래에 */
+export const 칸_오류: Story = { render: () => <FieldError id="e1" text="종료일은 시작일과 같거나 뒤여야 해요" /> };

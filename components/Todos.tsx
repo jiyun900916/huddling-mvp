@@ -10,7 +10,7 @@ import Icon from "./Icon";
 import { colorOf } from "./Schedule";
 import { ToolArrow } from "./ToolSelect";
 import { Tag, WhoPick, lastWho, setLastWho, useHideTags, usePeople } from "./CheckLines";
-import { StateIcon, StateMenu, stateColor, stateName, statePill, stateTextColor } from "./WorkState";
+import { StateIcon, StateMenu, stateBar, stateName, statePill, stateTextColor } from "./WorkState";
 import { BTN_TEXT_SM, chip } from "./ui";
 import { RANK_ORDER, dueLabel, isNoDue, isOver, rankAt, rankOf, spanName, spanOf, stateOf, stepSpan, withState, type Idea, type Row, type RowSource, type Span } from "@/lib/todos";
 import { WORK_STATES, type DayCheck, type Pick, type PlanTask, type TodoRank, type TodoState } from "@/lib/types";
@@ -37,7 +37,7 @@ export function StateDots({ list }: { list: DayCheck[] }) {
   }).join(" · ");
   return (
     <span role="img" aria-label={`할 일: ${said}`} title={said} className="flex items-center gap-px">
-      {sorted.slice(0, 3).map((c) => <StateIcon key={c.id} state={stateOf(c)} size={12} />)}
+      {sorted.slice(0, 3).map((c) => <StateIcon key={c.id} state={stateOf(c)} size={12} bright />)}
       {list.length > 3 && <span className="text-xs leading-none text-secondary">+{list.length - 3}</span>}
     </span>
   );
@@ -128,17 +128,17 @@ export function Progress({ list, wide }: { list: DayCheck[]; wide?: boolean }) {
       <span role="img" aria-label={`${list.length}개 중 ${done}개 완료`} className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-press">
         {BAR.map((k) => {
           const n = list.filter((c) => stateOf(c) === k).length;
-          return n ? <span key={k} style={{ width: `${(n / list.length) * 100}%`, background: stateColor(k) }} /> : null;
+          return n ? <span key={k} style={{ width: `${(n / list.length) * 100}%`, background: stateBar(k) }} /> : null;
         })}
       </span>
-      <span className="font-medium whitespace-nowrap text-success tabular-nums">전체 {list.length}개 중 {done}개 완료</span>
+      <span className="font-medium whitespace-nowrap text-secondary tabular-nums">전체 {list.length}개 중 {done}개 완료</span>
     </span>
   );
 }
 
 /** 글 한 칸: 고치면 저장, 비우면 지워요. 자동으로 채운 것은 무엇을 보고 채웠는지 옆에 */
 export function TodoText({ item, hint, src, onPatch, onRemove }: { item: DayCheck; hint?: string; src?: RowSource; onPatch: (c: DayCheck) => void; onRemove: () => void }) {
-  const look = `rounded px-1 py-0.5 text-base sm:text-sm ${isOver(item) ? "text-tertiary line-through" : ""}`;
+  const look = `rounded px-1 py-0.5 text-base sm:text-sm ${isOver(item) ? "text-tertiary line-through decoration-gray-400" : ""}`;
   // 📮 자료 노트의 수정 요청 (D204): 누르면 그 시안 노트로
   const askChip = item.ask && (
     <Link
@@ -724,7 +724,7 @@ export function TodoBoard({
         return (
           <section key={g.key} aria-label={g.name} className="flex flex-col overflow-hidden rounded-xl border border-default">
             <div className="flex min-h-11 flex-wrap items-center gap-x-2 px-3 max-sm:py-2">
-              {g.state ? <StateIcon state={g.state} size={16} /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
+              {g.state ? <StateIcon state={g.state} size={16} bright /> : g.color && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
               <h3 className="min-w-0 truncate text-sm font-semibold">{g.name}</h3>
               <span className="text-xs text-tertiary">{g.rows.length}</span>
               {split && g.rows.length > 0 && <span className="ml-2 whitespace-nowrap text-xs text-tertiary">남은 작업 {openRows.length}개</span>}

@@ -131,7 +131,10 @@ export interface DateRange {
   start: string;
   end: string; // 마지막 날 (그날 포함)
 }
+/** 기본 할 일의 업무 종류 (D384) */
+export type StepKind = "design" | "plan" | "shoot" | "dev" | "any";
 export interface PlanTask {
+  steps?: StepKind; // 어느 업무의 기본 할 일인지. 없으면 디자인 (예전 일정 그대로)
   noSteps?: boolean; // 기본 할 일(시안 → 컨펌 → 최종본)을 안 넣어요 (D363). 예전에 만든 일정은 값이 없어서 그대로예요
   id: string;
   name: string;

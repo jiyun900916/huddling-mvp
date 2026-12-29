@@ -65,6 +65,29 @@
   --color-state-wrap-bg: #DDF7FF;
   --color-state-review: #C41C7C; /* [파생] 검토 중 */
   --color-state-review-bg: #FFE9F5;
+  /* 글자 없이 홀로 있는 상태 아이콘과 진행 막대: 배지 글자색보다 맑게 (D384 · 사용자: "탁한색 말고 좀더 예쁘게"). 아이콘은 흰 바탕 · 오늘 칸과 3:1을 넘어요 (개나리색 하나만 예외) */
+  --color-state-todo-icon: #4C82EA; /* 시작 전 아이콘 */
+  --color-state-todo-bar: #A9C4FF; /* 시작 전 막대 */
+  --color-state-doing-icon: #2F7BFF; /* 진행 중 아이콘 */
+  --color-state-doing-bar: #8DB8FF; /* 진행 중 막대 */
+  --color-state-hold-icon: #F5B800; /* 보류 · 피드백 대기 아이콘: 개나리색 선. 3:1보다 옅어서 옆에 이름을 두거나 읽어 주는 이름을 꼭 붙여요 */
+  --color-state-hold-bar: #FFDD4A; /* 보류 · 피드백 대기 막대 (개나리색) */
+  --color-state-done-icon: #00996B; /* 완료 아이콘 */
+  --color-state-done-bar: #6EDDB8; /* 완료 막대 */
+  --color-state-fix-icon: #E8551C; /* 수정 필요 아이콘 */
+  --color-state-fix-bar: #FFAE8C; /* 수정 필요 막대 */
+  --color-state-part-icon: #8F5BF5; /* 미완성 아이콘 */
+  --color-state-part-bar: #CDB6FF; /* 미완성 막대 */
+  --color-state-urgent-icon: #EB3562; /* 긴급 아이콘 */
+  --color-state-urgent-bar: #FF9DB3; /* 긴급 막대 */
+  --color-state-excluded-icon: #6B7280; /* 제외 · 미완성 마무리 아이콘 */
+  --color-state-excluded-bar: #C3CAD6; /* 제외 · 미완성 마무리 막대 */
+  --color-state-fixing-icon: #B84BE6; /* 수정 중 아이콘 */
+  --color-state-fixing-bar: #DDA8F7; /* 수정 중 막대 */
+  --color-state-wrap-icon: #0090B8; /* 마무리 중 아이콘 */
+  --color-state-wrap-bar: #7DD9F0; /* 마무리 중 막대 */
+  --color-state-review-icon: #E0408F; /* 검토 중 아이콘 */
+  --color-state-review-bar: #FFA6CE; /* 검토 중 막대 */
 
   /* @프로필 그림 바탕 */
   --color-avatar-sky: var(--color-blue-100); /* 프로필 그림 바탕: 하늘 */
@@ -119,7 +142,7 @@
   --background-color-kakao-hover: #F5DC00; /* [파생] 카카오 버튼 올림 */
   --background-color-inverse: var(--color-gray-900); /* 결과 알림, 말풍선 */
   --background-color-info: var(--color-blue-50); /* 정보 안내, 소개 구역 바탕 */
-  --background-color-off-period: var(--color-gray-100); /* 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 */
+  --background-color-off-period: var(--color-gray-50); /* 일정에서 프로젝트 기간 밖의 날. 기간 안은 흰 바탕 */
   --background-color-warning: var(--color-yellow-50); /* 주의 안내, 켜진 표시 */
   --background-color-danger: var(--color-state-urgent-bg); /* 삭제 버튼, 오류 안내 */
   --background-color-success: var(--color-state-done-bg); /* 잘 됨 안내 */

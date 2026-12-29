@@ -26,7 +26,7 @@ const MORE_COLORS: [string, string][] = [
 ];
 export const SET_MAX = 5; // 사용자: 5세트까지 (D73)
 export const COLOR_MAX = 6; // 사용자: 한 세트에 6색
-const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
+export const RAINBOW = "conic-gradient(#ff5a5a, #ffd84d, #5fd88a, #4dc8f0, #6b7bff, #e06bea, #ff5a5a)";
 
 // 내 팔레트는 색을 고르는 모든 곳이 같이 봐요
 const EMPTY: Palettes = { sets: [], on: 0 };
@@ -361,10 +361,15 @@ export function ColorMaker({
     const want = above >= 8 ? above : at.bottom + 10;
     const id = requestAnimationFrame(() => {
       setTop(Math.max(8, Math.min(want, window.innerHeight - h - 8)));
-      if (!box.contains(document.activeElement)) requestAnimationFrame(() => box.focus());
     });
     return () => cancelAnimationFrame(id);
   }, [at, sets.length, sel]);
+  // 자리를 잡아 보이게 된 뒤에 초점을 옮겨요 (숨은 동안은 사파리가 초점을 안 받아서 Esc가 안 들었어요 · D384)
+  const placed = top !== null;
+  useEffect(() => {
+    const box = boxRef.current;
+    if (placed && box && !box.contains(document.activeElement)) box.focus();
+  }, [placed]);
 
   useEffect(() => {
     const down = (e: PointerEvent) => {

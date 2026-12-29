@@ -2,7 +2,7 @@
 // 화면 없이 계산만 해요. 그리는 곳은 components/Todos.tsx · Schedule.tsx
 
 import { confirmRounds } from "./rounds";
-import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, TodoRank, TodoState } from "./types";
+import type { ConfirmState, DateRange, DayCheck, Drawer, Pick, PlanTask, Schedule, StepKind, TodoRank, TodoState } from "./types";
 
 // 🔗 프로젝트 정보 ↔ 일정 (D246 · 사용자: "시간대별로 … 최근걸로 반영해주는거지 그래야 여기 고치고 저기 고치고 하지 않지")
 /** 결정권자(최종 컨펌하는 사람) 자리. 없으면 -1 */
@@ -73,6 +73,22 @@ const STEPS: [Step, string][] = [
   ["check", "컨펌 받기"],
   ["final", "최종본 확정하기"],
 ];
+/** 🧰 업무별 기본 할 일 (D384 · 사용자: "업무별 기본 할 일 요건 추가되었으면"). 차례는 화면에 보이는 순서 */
+export const STEP_KINDS: [StepKind, string][] = [
+  ["any", "일반"], // 어떤 일에나 · 맨 앞 (사용자: "일반이 제일먼저 왔으면")
+  ["design", "디자인"],
+  ["plan", "기획"],
+  ["shoot", "촬영"],
+  ["dev", "개발"],
+];
+// 단계 이름(id)은 업무마다 달라야 해요: 업무를 바꿨다 돌아와도 완료 표시가 섞이지 않고, ":check"(컨펌)와도 안 겹쳐요
+const OTHER: Record<Exclude<StepKind, "design">, [string, string][]> = {
+  plan: [["plan-1", "자료 조사하기"], ["plan-2", "내용 검토하기"], ["plan-3", "최종안 확정하기"]],
+  shoot: [["shoot-1", "장소 확인하기"], ["shoot-2", "촬영 준비하기"], ["shoot-3", "결과 확인하기"]],
+  dev: [["dev-1", "기능 만들기"], ["dev-2", "테스트하기"], ["dev-3", "배포 확인하기"]],
+  any: [["any-1", "작업 준비하기"], ["any-2", "검토하기"], ["any-3", "마무리하기"]],
+};
+export const stepsOf = (t: { steps?: StepKind }): [string, string][] => (t.steps && t.steps !== "design" ? OTHER[t.steps] : STEPS);
 
 /** 🔗 프로젝트를 완료했을 때 자동 단계도 '완료'로 저장해 둘 것 (D246). 나중에 상태를 바꿔도 다시 '시작 전'으로 돌아가지 않게.
  *  이미 저장된 단계 · 결정권자가 있는 "컨펌 받기"(컨펌 상태를 따라가요)는 빼요 */
@@ -83,7 +99,7 @@ export function autoDoneItems(s: Schedule, drawer: Drawer, today: string): [stri
   return s.noAuto
     ? []
     : s.tasks.filter((t) => !t.noSteps).flatMap((t) =>
-        STEPS.filter(([step]) => !(step === "check" && decider)).flatMap(([step, text]): [string, DayCheck][] => {
+        stepsOf(t).filter(([step]) => !(step === "check" && decider)).flatMap(([step, text]): [string, DayCheck][] => {
           const auto = `${t.id}:${step}`;
           if (have.has(auto) || skip.has(auto)) return [];
           return [[(t.actual ?? t.plan)?.end ?? today, { id: `auto:${auto}`, text, done: true, state: "done", taskId: t.id, auto, own: true }]];
@@ -94,6 +110,16 @@ export function autoDoneItems(s: Schedule, drawer: Drawer, today: string): [stri
 /** 일마다 세 단계. 이미 담은 시안 · 최종본을 보고 진행 상황과 날짜를 정해요 */
 function autoRows(tasks: PlanTask[], picks: Pick[], drawer: Drawer, today: string): Row[] {
   return tasks.filter((t) => !t.noSteps).flatMap((t) => {
+    if (t.steps && t.steps !== "design") {
+      // 디자인 말고는 자료로 진행을 짐작하지 않아요: 직접 누른 것만 완료. 날짜는 시작 · 가운데 · 끝
+      const r = t.plan ?? t.actual ?? (drawer.periodEnd ? { start: drawer.periodStart ?? drawer.periodEnd, end: drawer.periodEnd } : { start: today, end: today });
+      const at = [r.start, addDays(r.start, Math.floor(daysIn(r) / 2)), r.end];
+      const over = drawer.status === "done";
+      return stepsOf(t).map(([step, text], i): Row => {
+        const auto = `${t.id}:${step}`;
+        return { day: at[i], hint: over ? "프로젝트 완료" : "", src: { drawer: drawer.id, label: `일정의 ‘${t.name}’에서 추가됨`, go: "일정 보기" }, item: { id: `auto:${auto}`, text, done: over, state: over ? "done" : "todo", taskId: t.id, auto } };
+      });
+    }
     const mine = picks.filter((p) => p.taskId === t.id);
     const dayOf = (p: Pick) => iso(new Date(p.stampAt ?? p.createdAt));
     const drafts = mine.filter((p) => p.stage === "confirm").map(dayOf).sort();

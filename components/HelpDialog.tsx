@@ -7,6 +7,7 @@ import { CONTACT_FORM_URL } from "@/lib/links";
 import { useDocked } from "./SidePanel";
 import { CLARITY_ID } from "@/lib/record";
 import { RecordSetting } from "./Record";
+import FieldError from "./FieldError";
 import Icon, { IconText, type IconName } from "./Icon";
 import RepickIcon, { type RepickIconName } from "./RepickIcon";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -1019,7 +1020,7 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             { label: "헤링본", text: "색감과 분위기를 볼 때" },
             { label: "타임라인", text: "작업 과정을 볼 때" },
           ],
-          note: "정리한 묶음은 다른 자료와 띄워서 아래 빈자리부터 놓여요. 직접 옮긴 자료 · 만든 구역은 그대로예요. 디자인 시스템이 있으면 [자동 정리]의 화살표로 둘레 어디에 놓을지 골라요.",
+          note: "자료가 많으면 위쪽부터 보여 줘요. [전체 보기]를 누르면 한눈에 볼 수 있어요. 정리한 묶음은 다른 자료와 띄워서 아래 빈자리부터 놓여요. 직접 옮긴 자료 · 만든 구역은 그대로예요. 디자인 시스템이 있으면 [자동 정리]의 화살표로 둘레 어디에 놓을지 골라요.",
         },
       },
       {
@@ -1031,7 +1032,8 @@ const FAQ: { group: string; list: { q: string; a: FaqAnswer }[] }[] = [
             "하루 · 주 · 달 · 년으로 좁히고, 카테고리 · 우선순위 · 진행 상황별로 묶어 볼 수 있어요.",
             "달력이나 타임라인에 다녀와도 보던 기간 · 날짜 · 스크롤 위치가 그대로예요.",
             "‘자동’이 붙은 할 일은 담아 둔 시안과 최종본을 보고 리픽이 채운 거예요. [프로젝트 자료에서 자동으로 채우기]를 끄면 나오지 않아요.",
-            "일정을 만들 때 [기본 할 일 3개 넣기]를 고르면 시안 만들기 · 컨펌 받기 · 최종본 확정하기가 함께 생겨요. 나중에 그 일정을 눌러 넣거나 뺄 수도 있어요.",
+            "일정을 만들 때 [기본 할 일 3개 넣기]를 켜고 업무(일반 · 디자인 · 기획 · 촬영 · 개발)를 고르면 그 업무에 맞는 할 일이 함께 생겨요. 나중에 그 일정을 눌러 바꾸거나 뺄 수도 있어요.",
+            "일정 색은 막대를 누르고 [일정 수정]에서 골라요. 무지개 [＋]를 누르면 원하는 색을 직접 정할 수 있고, 달력에는 눈이 편하게 연한 톤으로 보여요.",
           ],
           path: ["프로젝트", "일정", "할 일"],
         },
@@ -1675,34 +1677,6 @@ function BackupCard({
 }
 
 /** 💬 1:1 문의 (D189): J1 준비 중 → J2 문의 남기기 → J3 접수 완료 */
-/** 칸 아래 오류 문구 (D189): 13px · #C93636 · 칸과 6px · 14px 동그라미 느낌표 · 4px */
-function FieldError({ id, text }: { id: string; text: string }) {
-  if (!text) return null;
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-1.5 flex items-start gap-1 text-caption leading-snug text-error"
-    >
-      <svg
-        aria-hidden
-        viewBox="0 0 14 14"
-        className="mt-[2px] h-3.5 w-3.5 shrink-0"
-      >
-        <circle cx="7" cy="7" r="7" fill="currentColor" />
-        <path
-          d="M7 3.6v4.2"
-          stroke="#fff"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <circle cx="7" cy="10.2" r="0.85" fill="#fff" />
-      </svg>
-      {text}
-    </p>
-  );
-}
-
 function Contact({
   onFaq,
   onClose,

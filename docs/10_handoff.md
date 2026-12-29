@@ -45,6 +45,7 @@
 - **백업 진행 · 날짜:** 만드는 동안 아래 막대가 실제 용량만큼 차고 취소할 수 있어요 (D379, components/BackupProgress.tsx). 날짜는 프로젝트별 · 전체를 따로 보여 줘요 (D378).
 - **백업 깨짐 막기:** 원본마다 검사값을 담고 내려받기 전 · 불러올 때 맞춰 봐요. 다르면 다시 만들고, 안 되면 내려받지 않아요 (D380, lib/backup.ts packChecked · safeCopy).
 - **내려받기는 `lib/save.ts` saveFile로만:** 끝까지 읽어 보고 받아요. ZIP은 packZip (D381). `<a download>`를 직접 만들지 않아요.
+- **일정 색은 `lib/softColor.ts`로만 칠해요:** 저장된 색은 그대로, 보일 때만 연하게. 업무별 기본 할 일은 `lib/todos.ts` STEP_KINDS, 날짜 앞뒤 검사는 `lib/dateRange.ts` (D384).
 - **백업 파일:** 사진을 원본 그대로 붙여서 크기 제한이 없어요. 옛 파일도 열려요 (D366, lib/backup.ts packBackup).
 - **지우기:** 지운 지 1분이 지나면 사진 · 메모까지 완전히 비워요. 되살릴 수 없어요 (D367, lib/store.ts emptyDeleted).
 - **저장 공간:** 쓴 양만 보여요. 크롬이 알려 주는 남은 양은 믿을 수 없어요 (D368).
