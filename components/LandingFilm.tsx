@@ -139,17 +139,17 @@ function Card({ p, color, own, four, face, y = 50, peek, stay, onOpen, onHold }:
  *  where = 앱 어디에서 바꾸는지. 기능을 바꾸면 여기도 고쳐요 (DrawerShelves · DrawerBundles · ProjectInfo) */
 export type Can = { name: string; text: string; where: ReactNode };
 const PEN = <><span className="max-sm:hidden">필름통의 연필</span><span className="sm:hidden">펼치기 → 이름 옆 연필</span></>;
-const DOTS = (then: string) => <><span className="pointer-coarse:hidden">카드의 ⋮</span><span className="hidden pointer-coarse:inline">카드 꾹 누르기</span> → {then}</>;
+const DOTS = (then: string) => <><span className="pointer-coarse:hidden">카드 메뉴</span><span className="hidden pointer-coarse:inline">카드 꾹 누르기</span> → {then}</>;
 /** 누르는 곳마다 다른 동작 (2026-12-27 사용자: "필름 안에 있는 걸 누르면 확대, 필름통을 누르면 프로젝트") */
 type Tap = { icon: IconName; name: ReactNode; text: ReactNode };
 const ROW_TAPS: Tap[] = [
   { icon: "image", name: "필름 안 사진", text: "그 자료가 크게 보여요." },
-  { icon: "film", name: "필름통", text: "프로젝트가 열려요." },
+  { icon: "filmCan", name: "필름통", text: "프로젝트가 열려요." },
   { icon: "edit", name: "연필", text: "이름표의 이름, 색, 보일 것을 고쳐요." },
 ];
 const CARD_TAPS: Tap[] = [
   { icon: "book", name: "카드", text: "프로젝트가 열려요." },
-  { icon: "dots", name: <><span className="pointer-coarse:hidden">카드의 ⋮</span><span className="hidden pointer-coarse:inline">카드 꾹 누르기</span></>, text: "표지와 미리보기를 바꾸는 메뉴가 열려요." },
+  { icon: "dotsV", name: <><span className="pointer-coarse:hidden">카드 메뉴</span><span className="hidden pointer-coarse:inline">카드 꾹 누르기</span></>, text: "표지와 미리보기를 바꾸는 메뉴가 열려요." },
   { icon: "eye", name: <><span className="pointer-coarse:hidden">마우스 올리기</span><span className="hidden pointer-coarse:inline">메뉴 맨 위</span></>, text: "사진 메모나 내 설명이 보여요." },
 ];
 const ROW_CANS: Can[] = [
