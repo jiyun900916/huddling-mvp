@@ -9,23 +9,22 @@ import { useEffect, useState } from "react";
 import { getBoard, getSchedule } from "@/lib/store";
 import type { BoardItem, Drawer, WorkState } from "@/lib/types";
 import type { Box } from "./BoardPeek";
-import { isChosungOnly, stripParticle, toChosung } from "@/lib/search";
-import { closestWords } from "@/lib/searchText";
+import { hasChosung, isChosungOnly, stripParticle, termsOf } from "@/lib/search";
+import { closestWords, squash } from "@/lib/searchText";
 import { KNOWN_WORDS, similarWords } from "@/lib/similar";
 
 export type BoardHit = { drawerId: string; drawerName: string; itemId: string; what: string; text: string; state: WorkState | null; at: Box; items: BoardItem[]; paper?: string; sub?: string; hit?: string };
 export type PlanHit = { drawerId: string; drawerName: string; key: string; what: "일" | "할 일"; text: string; day?: string; taskId?: string; when: string; state: WorkState; hit?: string };
 
+/** 친 말과 똑같은 이름인가요 (띄어쓰기 · 가운뎃점은 안 봐요): '연말 인쇄 검수' 일정처럼. 이런 것은 맨 위에 보여요 (D397) */
+export const isSame = (text: string, query: string) => !!squash(query) && squash(text) === squash(query);
+
 /** 낱말이 모두 들어 있으면 맞아요. 조사는 떼고, 초성만 친 말은 초성으로 */
 export function textHas(text: string, query: string): boolean {
   const low = text.toLowerCase();
-  const cho = toChosung(text);
-  return query
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
+  return termsOf(query)
     .every((t) => {
-      if (isChosungOnly(t)) return cho.includes(t);
+      if (isChosungOnly(t)) return hasChosung(text, t);
       const w = (stripParticle(t) ?? t).toLowerCase();
       return low.includes(w);
     });
@@ -44,7 +43,7 @@ export function findIn(text: string, query: string, wide = true): string | null 
   if (!wide) return null;
   const low = text.toLowerCase();
   const hits: string[] = [];
-  for (const t of query.trim().split(/\s+/).filter(Boolean)) {
+  for (const t of termsOf(query)) {
     const own = stripParticle(t) ?? t;
     const hit = textHas(text, t) ? own : [...similarWords(t), ...similarWords(own)].find((w) => hasLike(low, w));
     if (!hit) return null;
@@ -77,9 +76,9 @@ export function useFindMore(query: string, drawers: Drawer[], { fix, exact, asTy
     };
   }, [on, drawers]);
 
-  if (!on || !loaded) return { boards: [] as BoardHit[], plans: [] as PlanHit[], fix: undefined as { from: string; to: string } | undefined };
+  if (!on || !loaded) return { waiting: on, boards: [] as BoardHit[], plans: [] as PlanHit[], fix: undefined as { from: string; to: string } | undefined };
   const first = search(loaded, [query, ...(fix && !exact ? [fix] : [])], !exact);
-  if (first.boards.length || first.plans.length || !empty || fix || exact || asTyped || /\s/.test(query.trim())) return { ...first, fix: undefined };
+  if (first.boards.length || first.plans.length || !empty || fix || exact || asTyped || /\s/.test(query.trim())) return { ...first, waiting: false, fix: undefined };
   // 자료엔 없고 보드 · 일정에만 있는 말의 오타 · 한/영 전환 (tjstpt → 선셋)
   const words = new Map<string, number>();
   for (const { board, plan } of loaded)
@@ -87,9 +86,9 @@ export function useFindMore(query: string, drawers: Drawer[], { fix, exact, asTy
       for (const w of (text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u)) if (w.length >= 2) words.set(w, (words.get(w) ?? 0) + 1);
   for (const w of closestWords(query.trim(), words, KNOWN_WORDS).slice(0, 6)) {
     const next = search(loaded, [w], true);
-    if (next.boards.length || next.plans.length) return { ...next, fix: { from: query.trim(), to: w } };
+    if (next.boards.length || next.plans.length) return { ...next, waiting: false, fix: { from: query.trim(), to: w } };
   }
-  return { ...first, fix: undefined };
+  return { ...first, waiting: false, fix: undefined };
 }
 
 function search(loaded: Loaded[], queries: string[], wide: boolean) {

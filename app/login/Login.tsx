@@ -4,7 +4,7 @@
 // 실제로 로그인돼요 (D375, 서버 창구 /api/auth). 주소에 ?look을 붙이면 개발 중에만 화면을 구경하는 미리 보기: 아무것도 보내지 않아요
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { AgreeList, agreedAll, EmailField, LINK, NO_AGREE, PasswordField, WAY_NAME, WayButtons, type Way } from "@/components/AuthParts";
 import Icon, { type IconName } from "@/components/Icon";
 import AuthFooter from "@/components/AuthFooter";
@@ -14,6 +14,8 @@ import { fixEmail, isGoodPassword } from "@/lib/email";
 import { auth, authInfo, dropBack, takeBack, type AuthFail } from "@/lib/login";
 import { listDrawers, listPicks, liveBlob } from "@/lib/store";
 import { isEmail } from "@/lib/types";
+
+const noEar = () => () => {};
 
 const STEPS = {
   start: "처음 화면", signup: "이메일로 가입", agree: "Google · 카카오 동의", verify: "가입 메일 확인", move: "자료 옮기기",
@@ -132,6 +134,7 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
   const go = (s: Step, more = "") => window.history.pushState(null, "", `/login?step=${s}${more}${look ? "&look" : ""}`);
   const remember = (w: Way) => { try { localStorage.setItem(LAST, w); } catch {} };
   const enter = (w: Way) => { remember(w); go(total ? "move" : "end"); };
+  const backTo = useSyncExternalStore(noEar, takeBack, () => "/profile"); // 버튼 이름이 실제로 가는 곳과 같게 (D397)
   const home = () => (look ? go("end") : router.push(takeBack()));
   // 가입을 마치면 하던 곳으로, 없으면 홈으로. 뒤로 가기로 다시 보이지 않게 바꿔 넣어요
   const begin = () => { if (look) return go("end"); const to = takeBack(); router.replace(to === "/profile" ? "/" : to); };
@@ -340,7 +343,7 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
         {main("비밀번호 바꾸기", "바꾸는 중")}
       </form>
     ),
-    done: () => <>{mark("ok")}<H sub="담아 둔 자료는 그대로 있어요.">비밀번호를 바꿨어요</H><button type="button" onClick={home} className={`${BTN_MAIN_LG} mt-7 w-full`}>{look ? "내 자료 보기" : "내 프로필 보기"}</button></>,
+    done: () => <>{mark("ok")}<H sub="담아 둔 자료는 그대로 있어요.">비밀번호를 바꿨어요</H><button type="button" onClick={home} className={`${BTN_MAIN_LG} mt-7 w-full`}>{look ? "내 자료 보기" : backTo === "/profile" ? "내 프로필 보기" : backTo === "/" ? "홈으로" : "하던 곳으로"}</button></>,
     expired: () => (
       <>
         {mark("mail")}

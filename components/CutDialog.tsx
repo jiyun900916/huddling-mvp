@@ -12,7 +12,7 @@ import Switch from "./Switch";
 import { BTN_MAIN_SM, BTN_SUB, BTN_MAIN, BTN_TEXT, BTN_SUB_SM, CAPTION, NOTICE, SEG, chip } from "./ui";
 import { openCut, pngSize, type CutDesk } from "./useCut";
 import { useDialog } from "./useDialog";
-import { pickVar } from "@/lib/softColor";
+import { PICK_ON, pickVar } from "@/lib/softColor";
 import { NEW_CUT, type CutEdge, type CutPlan, type CutSeen, type CutShade, type PickCut } from "@/lib/cut";
 
 type Mode = "area" | "edge" | "shade";
@@ -473,15 +473,15 @@ export default function CutDialog({ image, name, size, cut, onApply, onClose }: 
               <canvas ref={face} width={w} height={h} className="absolute inset-0 h-full w-full" />
               <canvas ref={over} width={w} height={h} className="absolute inset-0 h-full w-full" />
             </div>
-            {!seen && !fail && <span className="absolute inset-x-0 top-1/2 mx-auto w-fit rounded-lg bg-surface px-3 py-2 text-sm text-primary shadow-lg">배경을 지우는 중…</span>}
+            {!seen && !fail && <span className="absolute inset-x-0 top-1/2 mx-auto w-fit rounded-lg bg-surface px-3 py-2 text-sm text-primary shadow-lg">{desk ? "배경을 지우는 중…" : "사진을 여는 중…"}</span>}
           </div>
           <div className="flex min-h-9 items-center justify-between gap-2">
             <div role="group" aria-label="깔아 볼 색" className={`flex items-center gap-2 ${fix ? "max-md:hidden" : ""}`}>
               {BACKS.map(([v, n]) => (
-                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative h-7 w-7 rounded-full outline-none ring-offset-2 before:absolute before:-inset-x-1 before:-inset-y-2 key-focus:ring-2 key-focus:ring-focus ${back === v ? "ring-[1.5px] ring-[color:var(--pick)]" : "ring-1 ring-mark"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px`, ...pickVar(v) }} />
+                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative grid h-7 w-7 place-items-center rounded-full text-base text-tertiary outline-none before:absolute before:-inset-x-1 before:-inset-y-2 key-focus:ring-2 key-focus:ring-focus ${back === v && v ? PICK_ON : "ring-1 ring-inset ring-black/10"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px`, ...pickVar(v) }}>{!v && !back && <Icon name="check" className="size-4" />}</button>
               ))}
             </div>
-            <div role="group" aria-label="확대" className={`ml-auto flex items-center gap-1 ${fix ? "" : "max-md:hidden"}`}>
+            <div role="group" aria-label="확대" className={`ml-auto flex items-center gap-1 ${seen ? "" : "invisible"} ${fix ? "" : "max-md:hidden"}`}>
               {fix && view.z > 1 && (
                 <button type="button" aria-pressed={hand} onClick={() => setHand(!hand)} className={`${BTN_SUB_SM} ${hand ? "border-selected text-selected" : ""}`}>
                   옮기기

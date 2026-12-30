@@ -12,7 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useS
 import { isRepickFile, openRepickFile } from "./backupFile";
 import Icon from "./Icon";
 import { scopeIds, scopeName } from "./StatusFilter";
-import { useFindMore } from "./findMore";
+import { isSame, textHas, useFindMore } from "./findMore";
 import FoundMore from "./FoundMore";
 import BigBox from "./BigBox";
 import Loading from "./Loading";
@@ -57,6 +57,12 @@ function isOtherTextField(target: EventTarget | null) {
   if (target.closest("[data-bigbox], [data-addways]")) return false;
   return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
 }
+
+const without = <T,>(list: T[], top: T[]) => list.filter((h) => !top.includes(h));
+const onlyPart = (list: Pick[] | null, some: Set<string>) => !!list?.length && list.every((p) => some.has(p.id));
+/** 자료보다 먼저 보일 일정 · 보드 글: 두 낱말 이상 쳤고, 이름이 똑같거나 (자료가 일부만 맞을 때) 친 말이 다 든 것 */
+const topOf = <T extends { text: string }>(hits: T[], query: string, list: Pick[] | null, onlySome: boolean): T[] =>
+  list?.length && /\S\s+\S/.test(query) ? [...hits.filter((h) => isSame(h.text, query)), ...hits.filter((h) => onlySome && !isSame(h.text, query) && textHas(h.text, query))] : [];
 
 type Kind = "all" | "image" | "doc" | "link" | "confirm" | "final";
 /** 검색창 아래 종류 고르기 (D211) */
@@ -172,6 +178,13 @@ export default function HomeScreen() {
   const showPicks = area === "all" || area === "pick";
   const shownBoards = (area === "all" && kind === "all") || area === "board" ? boardHits : [];
   const shownPlans = (area === "all" && kind === "all") || area === "plan" ? planHits : [];
+  // 🎯 친 말과 똑같은 일정 · 보드 글은 자료보다 먼저 (D397). 자료가 '일부만 맞는 것'뿐이면 말이 다 든 것도 위로
+  const onlySome = onlyPart(results, someIds);
+  const topBoards = showPicks ? topOf(shownBoards, query, results, onlySome) : [];
+  const topPlans = showPicks ? topOf(shownPlans, query, results, onlySome) : [];
+  const restBoards = without(shownBoards, topBoards);
+  const restPlans = without(shownPlans, topPlans);
+  const topN = topBoards.length + topPlans.length;
   const pickCount = showPicks ? (results?.length ?? 0) : 0;
   const total = pickCount + shownBoards.length + shownPlans.length;
   // 🧭 따라 하기 시작: 검색어 · 찾을 곳 · 좁히기를 처음으로 (D239)
@@ -573,7 +586,7 @@ export default function HomeScreen() {
         <>
           <div className="flex w-full max-w-[1000px] flex-col gap-2">
             <p className="text-body-lg text-secondary" role="status">
-              <b>‘{query.trim()}’ {total}개</b>
+              <b>‘{query.trim()}’ {total}개</b>{more.waiting && " · 더 찾는 중"}
             </p>
             <PickList picks={results.slice(0, 4)} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} query={found?.fix?.to ?? query} />
             {total > Math.min(4, results.length) && <LandingAll word={query.trim()} total={total} onAll={() => setFullView(true)} />}
@@ -587,7 +600,7 @@ export default function HomeScreen() {
           <div className={`flex ${PAGE} flex-col gap-2`}>
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-body-lg text-secondary" role="status">
-                <Icon name="search" /> {where && `${where}에서 `}‘{fixed?.to ?? query.trim()}’ {total}개
+                <Icon name="search" /> {where && `${where}에서 `}‘{fixed?.to ?? query.trim()}’ {total}개{more.waiting && " · 보드와 일정도 찾는 중"}
               </p>
               {hiddenBtn}
               {pickCount > 0 && (
@@ -613,12 +626,18 @@ export default function HomeScreen() {
                 const list = [...named, ...memo, ...near, ...wide, ...one];
                 return (
                   <>
-                    {exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-tertiary">모든 말이 다 맞는 자료는 없어요. 일부만 맞는 자료예요.</p>}
+                    {topN > 0 && (
+                      <div data-top-hits className="mb-2 flex flex-col gap-2">
+                        <FoundMore boards={topBoards} plans={topPlans} first picks={pickMap} query={query} />
+                      </div>
+                    )}
+                    {topN > 0 && <h3 className="mt-2 border-t border-default pt-4 text-sm font-semibold text-secondary">자료 {results.length}개{onlySome && <span className="font-normal text-tertiary"> · 일부만 맞아요</span>}</h3>}
+                    {!topN && exact.length === 0 && wide.length === 0 && <p className="mt-1 text-sm text-tertiary">모든 말이 다 맞는 자료는 없어요. 일부만 맞는 자료예요.</p>}
                     <PickList picks={list} drawers={drawers} onOpen={() => rememberDig(query)} found={foundLines} why={found?.why} query={found?.fix?.to ?? query} />
                   </>
                 );
               })()}
-            <FoundMore key={`${query.trim()}|${scope}|${area}`} boards={shownBoards} plans={shownPlans} first={!showPicks || results.length === 0} picks={pickMap} query={query} />
+            <FoundMore key={`${query.trim()}|${scope}|${area}`} boards={restBoards} plans={restPlans} first={!showPicks || results.length === 0} picks={pickMap} query={query} />
             {canFold && (
               <div className="mt-2 flex justify-center">
                 <button type="button" onClick={goBack} className={`${BTN_TEXT} font-semibold text-link`}>접기</button>

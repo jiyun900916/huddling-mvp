@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { bitmapOf, isSvg, svgToPng } from "@/lib/image";
 import { listDrawers, listPicks, liveBlob } from "@/lib/store";
 import type { Pick, ProfilePicture, ProfileTone } from "@/lib/types";
+import Icon from "./Icon";
 import CloseX from "./CloseX";
 import ProfilePic, { DEFAULT_PIC, FACES, PIC_ICONS, TONES } from "./ProfilePic";
 import { BTN_MAIN_LG, BTN_SUB, BTN_TEXT, SEG } from "./ui";
-import { pickRingOf } from "@/lib/softColor";
 import { useDialog } from "./useDialog";
 import { useObjectUrl } from "./useObjectUrl";
 
@@ -142,7 +142,7 @@ export default function PicDialog({ now = DEFAULT_PIC, onSave, onClose }: { now?
               </fieldset>
               <fieldset className="mt-4 min-w-0"><legend className="mb-1 text-ui font-semibold">바탕색</legend>
                 <div className="flex justify-between">
-                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`size-8 rounded-full border border-default ${TONES[t].cls} ${cur.tone === t ? "outline-[1.5px] outline-offset-2" : ""}`} style={cur.tone === t ? { outlineColor: t === "gray" ? "var(--color-gray-400)" : pickRingOf(`--color-avatar-${t}`, t === "lemon") } : undefined} /></Radio>)}
+                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`grid size-8 place-items-center rounded-full border border-default text-base text-tertiary ${TONES[t].cls}`}>{cur.tone === t && <Icon name="check" />}</span></Radio>)}
                 </div>
               </fieldset>
             </>

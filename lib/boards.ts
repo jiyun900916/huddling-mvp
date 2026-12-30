@@ -138,3 +138,6 @@ export function joinMore(a: Board["more"], b: Board["more"]): Board["more"] {
   }
   return out.length ? out : undefined;
 }
+
+/** 보드 개수 (D397): 비어 있는 첫 보드는 빼고, 더한 보드는 넣어서. 백업을 내려받을 때와 불러올 때 같은 수가 보이게 */
+export const countBoards = (list: Pick<Board, "items" | "more">[]) => list.reduce((n, b) => n + (b.items?.length ? 1 : 0) + (b.more?.length ?? 0), 0);

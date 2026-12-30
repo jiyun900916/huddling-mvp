@@ -591,7 +591,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
             </>
           )}
           {into ? (
-            <p className="truncate text-secondary">‘{target?.name}’에 복사해서 넣어요. 원본은 그대로예요</p>
+            <p className="truncate text-secondary">{target ? `‘${target.name}’에 복사해서 넣어요.` : "고른 자료를 복사해요."} 원본은 그대로예요</p>
           ) : (
             <div className={fixed && !move ? "grid" : "grid gap-2 sm:grid-cols-[auto_1fr]"}>
               {(!fixed || move) && <div role="radiogroup" aria-label={move ? "어디로 옮길까요?" : "어디에 담을까요?"} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">

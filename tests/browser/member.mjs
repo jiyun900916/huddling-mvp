@@ -13,7 +13,7 @@ const shot = (n) => out && page.screenshot({ path: `${out}/member-${dev}-${n}.pn
 const btn = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first();
 const ask = page.getByRole("dialog", { name: /로그인하면 열려요/ });
 const asked = (ms = 3000) => ask.waitFor({ timeout: ms }).then(() => true, () => false);
-const later = async () => { if (await ask.isVisible()) await press(ask.getByRole("button", { name: "나중에" })); await W(300); };
+const later = async () => { if (await ask.isVisible()) await press(ask.getByRole("button", { name: "닫기" })); await W(300); };
 const board = async () => {
   if (!(await page.locator("[data-board-item]").count())) await press(page.getByRole("tab", { name: /보드/ }).first());
   await page.locator("[data-board-item]").first().waitFor(); await W(2500);
@@ -69,13 +69,18 @@ if (!phone) {
 }
 ok("사진 찾음", await cutMenu()); ok("로그인 전: 배경 지우기 → 안내", (await asked()) && !(await page.locator("[data-cut]").count()));
 await shot("cut");
+// 🎁 [예시로 체험하기] (D397): 예시 보드에서 그 기능이 바로 열리고, 뒤로 오면 내 프로젝트
+await press(ask.getByRole("button", { name: "예시로 체험하기" })); await page.waitForURL((u) => /view=board/.test(u.href) && !u.href.includes(id), { timeout: 60000 }).catch(() => {});
+ok("예시로 체험하기: 배경 지우기 창", await page.locator("[data-cut]").waitFor({ timeout: 30000 }).then(() => true, () => false)); await W(1500); await shot("try"); ok("예시에서는 안 막음", !(await ask.count()));
+await page.goto(`${URL0}/drawer/${id}?view=board`); await board(); await W(800); await cutMenu(); await asked();
 await press(ask.getByRole("link", { name: "로그인" })); await page.waitForURL(/login/);
 await press(page.getByRole("button", { name: /Google로 로그인/ }));
 await page.waitForURL(/step=agree/);
 await page.waitForFunction(() => { const e = document.querySelector("main button"); return e && Object.keys(e).some((k) => k.startsWith("__reactProps")); }); await W(500); // 화면이 움직일 준비가 된 뒤에
 await page.getByLabel("모두 동의해요").check(); await press(page.getByRole("button", { name: "동의하고 가입하기" })); await page.getByRole("heading", { name: "가입이 끝났어요" }).waitFor(); await shot("agreed"); await press(page.getByRole("button", { name: "시작하기" }));
 ok("로그인하면 하던 프로젝트로", await page.waitForURL(new RegExp(`drawer/${id}`)).then(() => true, () => false), page.url());
-await W(2500); ok("보드로 돌아옴", (await page.locator("[data-board-item]").count()) > 0); await board();
+await page.locator("[data-board-item]").first().waitFor(); ok("보드로 돌아옴", true);
+ok("로그인하고 오면 배경 지우기 창까지 열림 (D397)", await page.locator("[data-cut]").waitFor({ timeout: 9000 }).then(() => true, () => false)); await shot("resume"); await page.reload(); await board(); ok("한 번만 열림", !(await page.locator("[data-cut]").count()));
 await press(btn("분위기 바꾸기")); ok("로그인 뒤: 분위기 열림", (await page.locator("[data-mood-pick]").waitFor().then(() => true, () => false)) && !(await ask.count()));
 await page.reload(); await board(); await W(800);
 if (!phone) { const n1 = await systems(); ok("로그인 뒤: 사진 고름", await choose()); await fxBtn().click(); await W(600); ok("로그인 뒤: 효과 켜짐", (await fxOn()) && !(await ask.count())); await page.keyboard.press("Escape"); await btn("디자인 시스템").click(); await W(3500); ok("로그인 뒤: 디자인 시스템 만들어짐", (await systems()) > n1 && !(await ask.count()), `${n1} → ${await systems()}`); await page.reload(); await board(); await W(800); }

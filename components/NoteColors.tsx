@@ -15,7 +15,7 @@ import { DropButton, startDrop, useCanDrop } from "./Dropper";
 import { putAt, showUndo } from "./Undo";
 import { Num } from "./Num";
 import ReorderChip, { reorderAt, reorderStep, useEditingOff } from "./ReorderChip";
-import { PICK_RING, pickVar } from "@/lib/softColor";
+import { PICK_BLANK, PICK_ON, pickVar } from "@/lib/softColor";
 import { getPalettes, setPalettes, type Palette, type Palettes } from "@/lib/store";
 
 /** ⠿ 많은 색 (D96): 또렷한 색 · 차분한 색 · 밝은 색 · 연한 색, 8개씩 */
@@ -130,7 +130,7 @@ export default function NoteColors({
       title={name}
       aria-pressed={value === c}
       onClick={() => onPick(c)}
-      className={`${size} shrink-0 ${ink ? "rounded-full" : "rounded-md"} ${value === c ? PICK_RING : "ring-1 ring-black/10"}`}
+      className={`${size} shrink-0 ${ink ? "rounded-full" : "rounded-md"} ${value === c ? PICK_ON : "ring-1 ring-black/10"}`}
       style={{ background: c, ...pickVar(c) }}
     />
   );
@@ -149,7 +149,7 @@ export default function NoteColors({
           title="색 없음"
           aria-pressed={none}
           onClick={onNone}
-          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? PICK_RING : "ring-1 ring-black/10"}`}
+          className={`relative ${size} shrink-0 overflow-hidden ${ink ? "rounded-full" : "rounded-md"} ${none ? PICK_BLANK : "bg-white ring-1 ring-black/10"}`}
           style={pickVar("#ffffff")}
         >
           <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-state-urgent" aria-hidden />
@@ -215,7 +215,7 @@ export default function NoteColors({
               removeLabel={`내 색 ${c} 지우기`}
               pressed={value === c}
               tabIndex={tabIndex}
-              className={`${size} ${ink ? "rounded-full" : "rounded-md"} ${value === c ? PICK_RING : "ring-1 ring-black/10"}`}
+              className={`${size} ${ink ? "rounded-full" : "rounded-md"} ${value === c ? PICK_ON : "ring-1 ring-black/10"}`}
               style={{ background: c, ...pickVar(c) }}
             />
           ))}
@@ -725,7 +725,7 @@ export function ColorMaker({
                       label={`내 팔레트 ${c} 선택`}
                       removeLabel={`내 팔레트 ${c} 빼기`}
                       pressed={picked}
-                      className={`h-6 w-6 rounded-md ${picked ? PICK_RING : "ring-1 ring-black/10"}`}
+                      className={`h-6 w-6 rounded-md ${picked ? PICK_ON : "ring-1 ring-black/10"}`}
                       style={{ background: c, ...pickVar(c) }}
                     />
                   );

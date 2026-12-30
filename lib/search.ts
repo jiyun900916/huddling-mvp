@@ -26,6 +26,7 @@ type Doc = {
   colors: string; // 🎨 사진에 넓게 쓰인 색 이름 (파랑 · 흰색 …)
   seen: string; // 👁 사진 속에서 AI가 찾은 낱말 (파라솔 · 등대 …, D202)
   chosung: string; // 이름 · 메모 · 주제 · 프로젝트의 초성 (한글이 든 낱말만)
+  chosungJoin: string; // 띄어쓰기를 뺀 초성 (모루 커피 → ㅁㄹㅋㅍ)
   chosungDoc: string; // 🔎 문서 속 글자의 초성 (겹치지 않는 낱말만, 점수는 낮게)
   chosungWide: string; // 일 이름 · 사진 속 낱말의 초성 (넓혀 찾을 때만)
   when: string; // 📅 파일 이름 속 날짜 (KakaoTalk_20251203 → 12월 3일) (D247)
@@ -81,11 +82,28 @@ export function toChosung(text: string): string {
 }
 
 const HAS_SYLLABLE = /[가-힣]/;
+/** 친 말을 낱말로. ‘·’ ‘/’ 같은 기호만 있는 것은 낱말로 세지 않아요 (D397: "라벨 · 파우치") */
+export const termsOf = (query: string): string[] => {
+  const all = query.trim().split(/\s+/).filter(Boolean);
+  const real = all.filter((t) => /[\p{L}\p{N}]/u.test(t));
+  return real.length ? real : all;
+};
 /** 초성만 친 말인지 (ㄱ~ㅎ만으로 이루어짐) */
 export const isChosungOnly = (term: string) => /^[ㄱ-ㅎ]+$/.test(term);
+/** 초성이 글 속에 있나요? 낱말 사이의 띄어쓰기는 안 봐요 (ㅁㄹㅋㅍ → 모루 커피). 세 글자부터, 낱말 첫머리에서만 */
+export function hasChosung(text: string, term: string): boolean {
+  const cho = toChosung(text);
+  if (cho.includes(term)) return true;
+  return [...term].length >= 3 && joinedChosung(text).some((w) => w.startsWith(term));
+}
+/** 낱말마다 뒤의 낱말까지 붙인 초성: "모루 커피 리뉴얼" → ㅁㄹㅋㅍㄹㄴㅇ · ㅋㅍㄹㄴㅇ */
+function joinedChosung(text: string): string[] {
+  const words = text.split(/[\s\p{P}\p{S}]+/u).filter(Boolean).slice(0, 400);
+  return words.slice(0, -1).flatMap((w, i) => (HAS_SYLLABLE.test(w) ? [toChosung(words.slice(i, i + 5).join(""))] : []));
+}
 /** 🔤 짧은 초성 (D216): ㅇㅂ처럼 두 글자 이하면 너무 많이 걸려요 → 낱말 초성이 꼭 같은 것만, 이름 · 메모에서만 */
 const chosungQ = (t: string, wide: boolean): Query =>
-  [...t].length <= 2 ? { queries: [t], fields: ["chosung"], prefix: false, fuzzy: false } : { queries: [t], fields: wide ? ["chosung", "chosungDoc", "chosungWide"] : ["chosung", "chosungDoc"], prefix: true, fuzzy: false };
+  [...t].length <= 2 ? { queries: [t], fields: ["chosung"], prefix: false, fuzzy: false } : { queries: [t], fields: wide ? ["chosung", "chosungJoin", "chosungDoc", "chosungWide"] : ["chosung", "chosungJoin", "chosungDoc"], prefix: true, fuzzy: false };
 /** 📎 확장자로 찾기 (D216): ".pdf" · ".docx"는 파일 이름 끝(확장자)만 봐요 */
 const extOf = (t: string) => (/^\.[a-z0-9]{2,5}$/i.test(t) ? t.slice(1).toLowerCase() : null);
 const extQ = (x: string): Query => ({ queries: [x], fields: ["ext"], prefix: false, fuzzy: false });
@@ -131,7 +149,7 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
   const bodies = [notesOf(p), p.docText ?? ""].filter(Boolean).map((b) => b.replace(/[\s\uFFFD]+/g, " ")); // 글꼴이 없어 깨진 글자(�)는 빼요
   if (!bodies.length) return null;
   const outside = `${p.title ?? ""} ${p.memo} ${p.fileName ?? ""}`.toLowerCase();
-  for (const t of query.trim().split(/\s+/)) {
+  for (const t of termsOf(query)) {
     if (!t || isChosungOnly(t)) continue;
     for (const w of [t, stripParticle(t)].filter((x): x is string => !!x)) {
       const k = w.toLowerCase();
@@ -151,7 +169,7 @@ export function foundInDoc(p: Pick, query: string): FoundLine | null {
 
 const FIELD_NAME: Record<string, string> = {
   title: "제목", description: "설명", siteName: "사이트", memo: "메모", notes: "변경 사항 · 요청", drawers: "프로젝트 이름", fileName: "파일 이름", ext: "파일 형식", docText: "문서 속",
-  topic: "작업 이름", colors: "색상", seen: "사진 속", chosung: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
+  topic: "작업 이름", colors: "색상", seen: "사진 속", chosung: "초성", chosungJoin: "초성", chosungDoc: "문서 속 초성", chosungWide: "초성 · 사진 속",
   when: "파일 이름 속 날짜", pWords: "프로젝트 검색어", gName: "파일 이름", gMemo: "메모", gNote: "변경 사항 · 요청", gProj: "프로젝트 이름",
 };
 const GRAM_FIELDS = ["gName", "gMemo", "gNote", "gProj"];
@@ -169,7 +187,9 @@ function reasonOf(match: Record<string, string[]>, typed: Set<string>, like: Set
     // 두 글자 조각은 같은 곳에서 온전한 말로 이미 맞았으면 안 적어요 (‘포스터’ · ‘포스’ 겹쳐 보이던 것)
     if (GRAM_FIELDS.includes(fields[0]) && Object.values(match).some((fs) => fs.some((f) => !GRAM_FIELDS.includes(f) && FIELD_NAME[f] === where))) continue;
     const t = term.toLowerCase();
-    const say = fields[0] === "pWords"
+    const say = fields[0] === "chosungJoin"
+      ? "초성 일치"
+      : fields[0] === "pWords"
       ? "프로젝트 이름의 유사어" // 🗂️ 물밑 검색어는 이름을 드러내지 않아요 (D251)
       : typed.has(t) || [...typed].some((w) => t.startsWith(w)) || GRAM_FIELDS.includes(fields[0]) || fields[0] === "when"
       ? NAME_FIELDS.includes(fields[0])
@@ -204,10 +224,10 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
   const nameOf = new Map(drawers.map((d) => [d.id, d.name]));
   const wordsOfDrawer = new Map(drawers.map((d) => [d.id, projectWords(d).join(" ")]));
   const mini = new MiniSearch<Doc>({
-    fields: [...TEXT_FIELDS, "chosung", "chosungDoc", "chosungWide", "when", ...GRAM_FIELDS],
+    fields: [...TEXT_FIELDS, "chosung", "chosungJoin", "chosungDoc", "chosungWide", "when", ...GRAM_FIELDS],
     processTerm: (term) => tidyText(term).toLowerCase(),
     searchOptions: {
-      boost: { title: 2, memo: 2, notes: 1.5, topic: 1.5, drawers: 1.5, pWords: 0.7, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungDoc: 0.5, chosungWide: 0.5 },
+      boost: { title: 2, memo: 2, notes: 1.5, topic: 1.5, drawers: 1.5, pWords: 0.7, fileName: 1.2, docText: 0.6, colors: 0.5, seen: 0.8, chosung: 2, chosungJoin: 1, chosungDoc: 0.5, chosungWide: 0.5 },
       prefix: true, // "파" → "파란", "버튼" → "버튼이" 처럼 앞부분만 쳐도 찾아요
       // 오타 봐주기: 긴 영어 단어는 조금, 세 글자 넘는 한글은 한 글자까지 (리플릿 → 리플렛, 포스타 → 포스터) [가정]
       fuzzy: (term) => (HANGUL3.test(term) ? 1 : term.length >= 5 ? 0.2 : false),
@@ -240,6 +260,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         colors: colorWordsOf(p.lookHash),
         seen: (p.seen ?? []).join(" "),
         chosung: chosungWords(doc.title, doc.siteName, doc.memo, doc.notes, doc.drawers, doc.description, doc.fileName),
+        chosungJoin: [...new Set([doc.title, doc.memo, doc.notes, ...p.drawerIds.map((id) => nameOf.get(id) ?? ""), doc.fileName].flatMap(joinedChosung))].join(" "),
         chosungWide: chosungWords(doc.topic, (p.seen ?? []).join(" ")),
         chosungDoc: chosungWords(p.docText ?? ""),
       };
@@ -261,7 +282,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
     const query = tidyText(raw);
     // 붙여 쓴 말은 "그대로 또는 나눠서" 찾아요 (파랑색의자 → 파랑색의자 | 파랑색 + 의자).
     // 원래 말을 버리면 '달항아리'가 '달' · '항아리' 두 낱말이 돼서 메모 속 '달항아리'를 정확히 일치에서 놓쳤어요 (D245 · 사용자 점검)
-    const terms = query.trim().split(/\s+/).filter(Boolean);
+    const terms = termsOf(query);
     const splitOf = new Map(terms.map((t) => [t, splitKnown(t)] as const));
     const orSplit = (t: string, one: (x: string) => Query): Query => {
       const sp = splitOf.get(t);

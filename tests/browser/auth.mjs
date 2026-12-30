@@ -36,7 +36,7 @@ await go("forgot"); await email().fill("minji@example.com"); await btn("메일 �
 await page.goto(mock.mail().link); ok("링크 → 새 비밀번호", await h1("새 비밀번호 정하기"));
 await pw("새 비밀번호").fill("moru2026coffee"); await btn("비밀번호 바꾸기").click(); ok("전과 같으면 알려 줌", await seen("지금 쓰는 비밀번호와 같아요"));
 await pw("새 비밀번호").fill("moru2027coffee"); await btn("비밀번호 바꾸기").click(); ok("바뀜", (await h1("비밀번호를 바꿨어요")) && mock.users.get("minji@example.com").pw === "moru2027coffee");
-await btn("내 프로필 보기").click(); await h1("내 프로필"); await btn("로그아웃").click(); await seen("로그인하지 않았어요");
+await btn(/^(내 프로필 보기|하던 곳으로|홈으로)$/).click(); await h1("내 프로필"); await btn("로그아웃").click(); await seen("로그인하지 않았어요");
 await go("forgot"); await email().fill("minji@example.com"); await btn("메일 받기").click(); await seen("이 주소로 가입했다면"); await page.context().clearCookies(); await page.goto(mock.mail().old); ok("예전 방식 링크는 다른 브라우저에서 막음", (await seen("메일을 부탁한 브라우저가 아니에요")) && !(await cookies()).some((c) => c.name === "rp-at"));
 // 📱 신청한 곳과 다른 기기 (D389): 쿠키가 하나도 없어도 열려요
 await go("forgot"); await email().fill("minji@example.com"); await btn("메일 받기").click(); await seen("이 주소로 가입했다면"); await page.context().clearCookies(); const once = mock.mail().link; await fetch(once, { method: "HEAD", redirect: "manual" }); await page.goto(once); ok("다른 기기에서 연 비밀번호 링크 → 새 비밀번호", await h1("새 비밀번호 정하기"));

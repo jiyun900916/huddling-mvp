@@ -5,7 +5,7 @@
  * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
-import { PICK_RING, pickVar, softBar } from "@/lib/softColor";
+import { PICK_ON, pickVar, softBar } from "@/lib/softColor";
 import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_OPEN } from "@/lib/login";
@@ -600,7 +600,7 @@ export function SystemDemo() {
           {SYS_COLORS.map(([hex, name], i) => (
             <div key={hex} className="flex min-w-0 flex-col">
               <button type="button" onClick={() => showSpot(i)} aria-label={`${name} 색 출처 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none active:[&>span:first-child]:scale-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
-                <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? PICK_RING : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex, ...pickVar(hex) }} />
+                <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? PICK_ON : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex, ...pickVar(hex) }} />
                 <span className="text-xs font-semibold text-primary">{name}</span>
               </button>
               <button type="button" onClick={() => void copyColor(hex)} aria-label={`${name} ${hex} 복사`} title="색상 코드 복사" className="flex min-h-6 items-center self-start whitespace-nowrap rounded text-xs tabular-nums text-tertiary outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 pointer-coarse:w-full">
@@ -676,8 +676,8 @@ export function MoodDemo() {
       </div>
       <div role="group" aria-label="분위기 색" className="grid grid-cols-4 gap-2">
         {MOODS.map((m, i) => (
-          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${pickTile(now === i)}`}>
-            <span aria-hidden className={`size-6 shrink-0 rounded-full ${now === i ? PICK_RING : "ring-1 ring-inset ring-black/10"}`} style={{ background: m.hex, ...pickVar(m.hex) }} />
+          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${pickTile(now === i)} ${now === i ? "!text-primary" : ""}`}>
+            <span aria-hidden className={`size-6 shrink-0 rounded-full ${now === i ? PICK_ON : "ring-1 ring-inset ring-black/10"}`} style={{ background: m.hex, ...pickVar(m.hex) }} />
             {m.name}
           </button>
         ))}

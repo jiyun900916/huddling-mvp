@@ -706,7 +706,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
             ) : (
               <input value={ptext} maxLength={30} onChange={(e) => setPtext(e.target.value)} placeholder="예: 11월 중, 상반기" className={field} />
             )}
-            {mode === "date" && <FieldError id="period-err" text={badEnd ? "마감일은 시작일과 같거나 뒤여야 해요" : ""} />}
+            {mode === "date" && <FieldError id="period-err" text={badEnd ? "마감일은 시작일과 같거나 뒤여야 해요. 아직 저장되지 않았어요" : ""} />}
             {mode === "date" && !badEnd && <p className="mt-1 text-xs text-tertiary">마감일을 비우면 ‘진행 중’으로 보여요</p>}
           </section>
 

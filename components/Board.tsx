@@ -55,7 +55,7 @@ import { cutSide, type Side } from "@/lib/sides";
 import { FaceBar, FaceLayer, firstStep, joinFaces, paintFace, stackOf, type Brush, type FaceStep } from "./FaceLayer";
 import { SideEraser } from "./SideEraser";
 import { cropOf, cropStyle, centerCrop, imageRect, type Rect as CropRect } from "@/lib/crop";
-import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, scalePhoto, unMask } from "@/lib/mask";
+import { ZOOM, asShape, makeMask, movePhoto, patchMask, photoSize, scalePhoto, unMask, isMoodMask, outOfMood } from "@/lib/mask";
 import { DEFAULT_SHAPE, ShapeArt, ShapeBar } from "./Shapes";
 import StickerWords from "./StickerWords";
 import { OFFICE_COLORS, layoutOf, monthOf, officeOf } from "./OfficeStickers";
@@ -69,7 +69,8 @@ import { shootBoard } from "@/lib/boardShot";
 import { DEFAULT_STAMP, FramePick, StampBar, StampLayer, StampWipeLayer, canStamp, stampColor, stampText, stampSize, stampTilt } from "./Stamps";
 import StrokeBar, { MAX_STROKE } from "./StrokeBar";
 import { TalkBar, TalkCard, TalkPins, pinAt, settle, spotOf, type TalkShow, type Talking } from "./Talks";
-import { askIfDone } from "./DoneAsk";
+import { authInfo, editNow, takeEdit, type GoOn } from "@/lib/login";
+import { askIfDone, askUser } from "./DoneAsk";
 import ToolDock, { EDIT_TOOLS, type NoteChoice, type Tool } from "./ToolDock";
 import { useRatios } from "./useRatios";
 import { DEFAULT_TEXT_STYLE, NOTE_COLORS, ensureFont, fillRoles, fontOf, nearestWeight } from "@/lib/fonts";
@@ -206,6 +207,10 @@ const MIN_H = 800; // 좌표판 높이 (칸). 보이지 않는 기준일 뿐, �
 const MAX_SIDE = 4000; // 한 개체의 가장 긴 변 (칸)
 const ROAM = 4000; // 놓인 것에서 이만큼 더 멀리까지 돌아다닐 수 있어요 (칸, D143)
 const HISTORY_MAX = 50;
+/** 🔭 자동 정리처럼 화면까지 옮긴 일은, 되돌리면 보던 크기 · 자리도 돌아와요 (D397). 열쇠 = 기록에 든 보드 모습 */
+type View = { z: number; x: number; y: number };
+const viewsBack = new WeakMap<BoardItem[], View>();
+const viewsAgain = new WeakMap<BoardItem[], View>();
 const ZOOM_MIN = 0.1; // 전체 보기에서 많이 줄어들 수 있게 (D42)
 const FLY_MS = 320; // 구역으로 날아가는 시간
 const CLUSTER_GAP = 80; // 이만큼 가까우면 한 구역 (칸)
@@ -823,6 +828,7 @@ export default function Board({
   const [neat, setNeat] = useState<Neat | null>(null); // 꾹 눌러 반듯해진 모습 (D83)
   const drawn = useRef<number[]>([]);
   const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const trying = useRef(false); // 🎁 [예시로 체험하기]로 왔어요
   const [backupAsk, setBackupAsk] = useState<"" | "ask" | "busy" | "done" | "fail">(""); // 처음 꾸밀 때 한 번 (D39 ②)
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null); // 확대·밀림이 들어간 안쪽 판
@@ -856,9 +862,15 @@ export default function Board({
         setDots(!b.noDots);
         talksRef.current = b.comments ?? [];
         setTalks(b.comments ?? []);
+        const back = takeEdit(drawerId); // 🔑 편집하다 로그인하고 왔으면 편집 그대로 (D397)
         const mine = sessionStorage.getItem(OPEN_MINE) === "1"; // ➜ [스티커로 만들기 › 보러 가기] (D181)
         if (mine) sessionStorage.removeItem(OPEN_MINE);
-        setEdit(mine || b.items.length === 0 || !!desks.get(drawerId)?.edit); // 아직 안 꾸민 보드는 바로 편집 (D74) · 편집하다 탭을 바꿨으면 이어서
+        const kept = back?.sel.filter((x) => b.items.some((it) => it.id === x && !it.hidden)) ?? []; // 고르던 자료도 다시 골라 둬요
+        if (back?.go) setGoOn(back.go);
+        trying.current = !!back?.go?.try;
+        if (kept.length === 1) setActive(kept[0]);
+        else if (kept.length) setMulti(kept);
+        setEdit(!!back || mine || b.items.length === 0 || !!desks.get(drawerId)?.edit); // 아직 안 꾸민 보드는 바로 편집 (D74) · 편집하다 탭을 바꿨으면 이어서
         const m = memory.get(at); // 🗂 탭을 오가도 되돌리기가 이어지게. 그사이 다른 데서 바뀌었으면 안 써요
         if (m && JSON.stringify(m.last) === JSON.stringify(b.items)) {
           setPast(m.past);
@@ -1003,6 +1015,7 @@ export default function Board({
   const clampY = (y: number) => Math.min(viewH / 2 - (spread.y - ROAM) * scale, Math.max(y, viewH / 2 - (spread.y + spread.h + ROAM) * scale));
   // 처음 열면 놓인 것이 보이게 (D143): PC는 위아래 · 옆이 모두 들어오게, 폰은 옆만 맞추고 위부터
   const [placed, setPlaced] = useState(false);
+  const [goOn, setGoOn] = useState<GoOn | null>(null); // 로그인하고 와서 이어서 할 일
   /** 처음 보기 편한 크기와 자리. [전체 보기]도 여기로 돌아와요 */
   const homeView = () => {
     const phone = width < 700;
@@ -1197,6 +1210,7 @@ export default function Board({
         else setHint("그 보드가 없거나 5개가 차서 되돌리지 못했어요");
       });
   }, []);
+  const flyRef = useRef<(z: number, x: number, y: number) => void>(() => {});
   const undo = useCallback(() => {
     if (past.length === 0) return;
     const prev = past[past.length - 1];
@@ -1204,6 +1218,12 @@ export default function Board({
     across(side, "back", () => {
     if (side) sides.set(items, side);
     else sides.delete(items);
+    const seen = viewsBack.get(prev);
+    if (seen) {
+      const v = viewRef.current;
+      viewsAgain.set(items, { z: v.zoom, x: v.ox, y: v.oy });
+      flyRef.current(seen.z, seen.x, seen.y);
+    }
     setPast((p) => p.slice(0, -1));
     setFuture((f) => [items, ...f]);
     setSaved(prev);
@@ -1223,6 +1243,8 @@ export default function Board({
     across(side, "again", () => {
     if (side) sides.set(items, side);
     else sides.delete(items);
+    const seen = viewsAgain.get(next);
+    if (seen) flyRef.current(seen.z, seen.x, seen.y);
     setFuture((f) => f.slice(1));
     setPast((p) => [...p, items]);
     setSaved(next);
@@ -1258,6 +1280,13 @@ export default function Board({
   useEffect(() => {
     if (saved && !onSnap) desks.set(drawerId, { edit, items });
   }, [saved, edit, items, drawerId, onSnap]);
+  useEffect(() => {
+    if (!edit || onSnap) return;
+    editNow.at = { id: drawerId, sel: active ? [active] : multi };
+    return () => {
+      editNow.at = null;
+    };
+  }, [edit, drawerId, onSnap, active, multi]);
   useEffect(
     () => () => {
       if (hintTimer.current) clearTimeout(hintTimer.current);
@@ -1867,7 +1896,7 @@ export default function Board({
   const startCut = (it: BoardItem) => {
     if (!canCut(it)) return;
     setMenu(null);
-    if (!memberCan("배경 지우기")) return;
+    if (!memberCan("배경 지우기", { do: "cut", ids: [it.id] })) return;
     setCutting(it.id);
   };
   const startCrop = (it: PickItem) => {
@@ -2324,7 +2353,7 @@ export default function Board({
   const moodItem = items.find((s): s is StyleItem => s.type === "style" && s.id === moodAsk);
   const moodNow = (it: PickItem) => (moodLive?.has(it.id) ? moodLive.get(it.id) : it.mood);
   const askMood = (id: string) => {
-    if (!memberCan("분위기 바꾸기")) return;
+    if (!memberCan("분위기 바꾸기", { do: "mood", ids: [id] })) return;
     if (editing) finishEdit();
     setColorAsk(null);
     setMoodAsk(id);
@@ -2387,7 +2416,7 @@ export default function Board({
   };
   const extracting = useRef(false);
   const extractStyle = async (ids: string[]) => {
-    if (!memberCan("디자인 시스템")) return;
+    if (!memberCan("디자인 시스템", { do: "extract", ids })) return;
     if (extracting.current) return;
     const chosen = items
       .filter((it) => ids.includes(it.id) && it.type !== "link" && it.type !== "style" && it.type !== "frame" && !it.hidden)
@@ -2487,7 +2516,7 @@ export default function Board({
   };
   /** [디자인 시스템] 버튼: 보드 맨 위 왼쪽에 틀을 놓고 초안을 채워요 */
   const makeSystem = async () => {
-    if (extracting.current || !memberCan("디자인 시스템")) return;
+    if (extracting.current || !memberCan("디자인 시스템", { do: "system" })) return;
     extracting.current = true;
     showHint("사진과 글을 보고 디자인 시스템을 채우는 중…");
     try {
@@ -2506,6 +2535,7 @@ export default function Board({
       setActive(it.id);
       goRegion(it);
       showHint((d.drafted?.length ?? 0) > 0 ? "자료를 보고 자동으로 채웠어요 · 글은 두 번 눌러 고쳐요" : "빈 틀을 놓았어요 · ＋를 눌러 채워요");
+      return it.id;
     } catch {
       showHint("디자인 시스템을 만들지 못했어요");
     } finally {
@@ -2516,7 +2546,7 @@ export default function Board({
   const systemTitle = () => `${name.replace(/^예시\s*·\s*/, "")} · 디자인 시스템`;
   /** [업데이트] 버튼: 직접 고친 곳이 있으면 어떻게 할지 물어요 (없으면 바로) */
   const askUpdate = (id: string) => {
-    if (!memberCan("디자인 시스템")) return;
+    if (!memberCan("디자인 시스템", { do: "update", ids: [id] })) return;
     const cur = latest.current.find((x) => x.id === id);
     if (!cur || cur.type !== "style") return;
     if (cur.edited?.length) setSysAsk(id);
@@ -2581,7 +2611,7 @@ export default function Board({
   };
   /** 틀로 정리: 고른 칸들을 다시 틀 하나로. 풀었던 자리는 그 자리로, 새로 더한 것은 모양을 보고 넣어요. 겹치는 건 합치고 순서를 맞춰요 (업데이트 ②와 같은 규칙) */
   const packSystem = async (ids: string[]) => {
-    if (!memberCan("디자인 시스템")) return;
+    if (!memberCan("디자인 시스템", { do: "pack", ids })) return;
     const now = latest.current;
     const chosen = now.filter((it) => ids.includes(it.id) && it.type !== "link" && !it.hidden).sort((a, b) => a.y - b.y || a.x - b.x);
     if (!chosen.length) return showHint("정리할 것을 골라 주세요");
@@ -2695,6 +2725,7 @@ export default function Board({
 
   /** 보드를 처음 꾸미면 📦 백업 권유를 한 번만 (D31-5 · D39 ②) */
   const askBackupOnce = () => {
+    if (trying.current) return; // 🎁 예시로 체험하는 중에는 묻지 않아요. 내 보드를 꾸밀 때 물어요 (D397)
     wasBoardBackupShown()
       .then((shown) => {
         if (shown) return;
@@ -3082,6 +3113,7 @@ export default function Board({
     const next = items.map((it) => { const m = spot.get(it.id); return m ? { ...it, x: m.x, y: m.y, w: m.w, h: m.h, rotate: 0 } : it.id === sysFrame.id ? { ...it, flow, corner: (corner && flow.length > 1) || undefined } : it; });
     setActive(null);
     setMulti([]);
+    viewsBack.set(items, { z: zoom, x: off.x, y: off.y });
     commit(next);
     fitNext.current = true;
     showHint(`자료를 디자인 시스템 ${FLOW_NAME[flow]}${corner && flow.length > 1 ? " 모서리" : ""}에 놓았어요`, { label: "되돌리기", run: () => { setHint(""); undoRef.current(); } });
@@ -3093,6 +3125,11 @@ export default function Board({
     if (tidying) return;
     if (tidyPrefs.by === "hand" && !items.some((it) => it.type === "pick" && it.bin && (!only || only.has(it.id)))) return openNaming(multi); // 붙인 이름이 없으면 먼저 나누는 창부터
     if (editing) finishEdit();
+    // 🖼 무드보드로 맞춘 자료가 있으면 풀고 같이 정리할지 물어요 (D397: 보이는데 "정리할 자료가 없어요"라고 하지 않게)
+    const mood = items.filter((it) => it.type === "pick" && isMoodMask(it.mask) && !it.group && !it.hidden && !it.locked && (!only || only.has(it.id)) && pickOf.has(it.pickId));
+    const free = mood.length > 0 && (await askUser({ title: `무드보드로 맞춘 자료 ${mood.length}개가 있어요`, more: "무드보드를 풀고 다시 정리할까요?", no: "그대로 두기", yes: "풀고 정리" }));
+    const loose = items.some((it) => it.type === "pick" && !it.mask && !it.group && !it.hidden && (!only || only.has(it.id)) && pickOf.has(it.pickId));
+    if (mood.length && !free && !loose) return;
     setTidying(true);
     try {
       const { tasks } = await getSchedule(drawerId);
@@ -3110,12 +3147,14 @@ export default function Board({
       });
       await Promise.race([Promise.all(reading), new Promise((ok) => setTimeout(ok, 3000))]); // 사진이 안 열려도 3초면 정리해요
       const prev = latest.current;
-      const made = tidyBoard(prev, { picks, tasks, ratioOf, lookOf: (p) => looks.get(p.id) }, { style: how, title: name, color: inkOnPaper, look: { ...(canTilt(how) ? (tidyPrefs[how] ?? TILT_FIRST[how]) : { tilt: 0, way: "sym" as const }), gap: tidyPrefs.gaps?.[how], by: tidyPrefs.by } }, only);
+      const ids = new Set(free ? mood.map((it) => it.id) : []);
+      const made = tidyBoard(ids.size ? prev.map((it) => (it.type === "pick" && ids.has(it.id) ? outOfMood(it) : it)) : prev, { picks, tasks, ratioOf, lookOf: (p) => looks.get(p.id) }, { style: how, title: name, color: inkOnPaper, look: { ...(canTilt(how) ? (tidyPrefs[how] ?? TILT_FIRST[how]) : { tilt: 0, way: "sym" as const }), gap: tidyPrefs.gaps?.[how], by: tidyPrefs.by } }, only);
       tasksRef.current = tasks;
       setActive(null);
       setMulti([]);
       setOverview(false);
       if (!made) return showHint("정리할 자료가 없어요 · 내가 만든 구역과 묶음은 그대로 둬요", { label: "확인", run: () => setHint("") });
+      viewsBack.set(prev, { z: zoom, x: off.x, y: off.y });
       commit(made.items, prev);
       // 여러 모양을 이어서 눌러 봐도 [취소]는 맨 처음으로 돌아가요
       setTrial(trial && liveMark ? trial : { items: prev, zoom, x: off.x, y: off.y });
@@ -3335,6 +3374,10 @@ export default function Board({
   /** 그릴 도형 고르기: 모양마다 처음 값으로. 색 · 두께는 그대로 (D160) */
   const pickShape = (kind: ShapeStyle["kind"]) => setShape((s) => (s.kind === kind ? s : { ...s, kind, sides: undefined }));
 
+  useEffect(() => {
+    flyRef.current = flyTo;
+  });
+
   const hideDock = (h: boolean) => {
     setDockHidden(h);
     void setToolbarHidden(h);
@@ -3345,7 +3388,7 @@ export default function Board({
     <TidyButton
       busy={tidying}
       picked={multi.filter((id) => items.some((it) => it.id === id && it.type === "pick")).length}
-      all={items.filter((it) => it.type === "pick" && !it.mask && !it.hidden && pickOf.get(it.pickId)).length}
+      all={items.filter((it) => it.type === "pick" && (!it.mask || isMoodMask(it.mask)) && !it.hidden && pickOf.get(it.pickId)).length}
       tree={tidyPrefs.tree ?? (width < 700 ? "treeV" : "treeH")}
       by={tidyPrefs.by ?? "work"}
       bins={binsOf(items)}
@@ -4210,6 +4253,53 @@ export default function Board({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // ▶️ 하려던 일 이어 하기 (D397): 로그인하고 돌아왔거나, 로그인 안내에서 [예시로 체험하기]를 눌러 왔어요
+  const resume = async (go: GoOn) => {
+    if (!go.try && !(await authInfo().then((r) => r.me, () => null))) return; // 로그인하지 않고 돌아왔으면 또 묻지 않아요
+    document.documentElement.setAttribute("data-pointer", ""); // 저절로 열린 창에 키보드 표시(파란 테두리)가 겹치지 않게. Tab을 누르면 다시 보여요 (KeyFocus)
+    const have = latest.current;
+    const mine = go.ids?.filter((id) => have.some((it) => it.id === id)) ?? [];
+    const photos = have.filter((it): it is PickItem => it.type === "pick" && !it.hidden && canCut(it) && pickOf.get(it.pickId)?.kind === "image");
+    const photo = photos.find((it) => pickOf.get(it.pickId)?.origin?.file === "04.webp") ?? photos[0]; // 예시의 컵 사진: 배경이 가장 깔끔하게 지워져요
+    const sys = have.find((it) => it.type === "style" && !it.hidden);
+    if (go.try) {
+      if (go.do === "cut" && photo) return startCut(photo);
+      if (go.do === "mood" && sys) return askMood(sys.id);
+      if (go.do === "fx" && photo) {
+        setActive(photo.id);
+        fitBox(hullOf(photo), 120, 1);
+        return showHint("사진을 골라 뒀어요 · [꾸미기]에서 보정과 효과를 켜 보세요");
+      }
+      if (sys) {
+        fitBox(hullOf(sys as StyleItem), 48, 1);
+        return showHint("예시의 디자인 시스템이에요 · 색과 글꼴을 눌러 바꿔 보세요");
+      }
+      const made = await makeSystem(); // 예시에 아직 없으면 먼저 만들어요
+      if (made && go.do === "mood") askMood(made);
+      return;
+    }
+    if (go.do === "system") return void makeSystem();
+    if (!mine.length) return;
+    const one = have.find((it) => it.id === mine[0])!;
+    if (go.do === "cut") startCut(one);
+    else if (go.do === "mood") askMood(one.id);
+    else if (go.do === "update") askUpdate(one.id);
+    else if (go.do === "extract") void extractStyle(mine);
+    else if (go.do === "pack") void packSystem(mine);
+  };
+  const resumeRef = useRef(resume);
+  useEffect(() => {
+    resumeRef.current = resume;
+  });
+  useEffect(() => {
+    if (!goOn || !placed || onSnap) return;
+    const t = setTimeout(() => {
+      setGoOn(null);
+      void resumeRef.current(goOn);
+    }, 600); // 보드가 자리 잡은 뒤에
+    return () => clearTimeout(t);
+  }, [goOn, placed, onSnap]);
 
   if (saved === null) return <div>{tabRow?.(PAPER)}<Loading shape="rows" label="보드 불러오는 중" /></div>;
 

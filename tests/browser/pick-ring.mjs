@@ -9,8 +9,8 @@ const lum = (c) => { const [r, g, x] = c.match(/[\d.]+/g).map((v) => { const k =
 const can = page.getByRole("group", { name: "필름통 색" }).filter({ visible: true }).first(); const root = (await can.count()) ? can : page.locator("button[aria-label='크림']").filter({ visible: true }).first().locator("xpath=..");
 for (const n of ["크림", "선셋", "딥그린"]) {
   const s = root.locator(`button[aria-label='${n}']`); await s.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await s.click(); await page.waitForTimeout(200);
-  const [fill, ring] = await s.locator("circle").evaluateAll((l) => [getComputedStyle(l[0]).fill, getComputedStyle(l[1]).stroke]);
-  ok(`${n}: 테두리가 ${n === "크림" ? "반 단계 짙어요" : "반 단계 옅어요"} (${fill} → ${ring})`, n === "크림" ? lum(ring) < lum(fill) : lum(ring) > lum(fill));
+  const fill = await s.locator("circle").first().evaluate((e) => getComputedStyle(e).fill), ring = await s.locator("path[data-pick]").evaluate((e) => getComputedStyle(e).stroke), a = lum(fill), c = lum(ring);
+  ok(`${n}: ✓가 또렷해요 · 둘레 선 없음 (${fill} → ${ring})`, (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05) >= 3 && (await s.locator("circle[r='17.5']").count()) === 0);
   for (const k of ["Shift", "PrintScreen"]) { await page.keyboard.press(k); ok(`${n}: ${k}를 눌러도 파란 선 없음`, !(await blue(s))); }
 }
 const cream = root.locator("button[aria-label='크림']"); await root.locator("button[aria-label='선셋']").click(); await page.keyboard.press("Tab"); await page.waitForTimeout(150);

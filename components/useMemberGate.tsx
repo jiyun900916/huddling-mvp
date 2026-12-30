@@ -6,9 +6,14 @@
 // - 로그인을 아직 열지 않은 사이트(LOGIN_OPEN)와, 확인하지 못했을 때(인터넷 끊김)는 막지 않아요
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { authInfo, keepBack, LOGIN_OPEN, onSigned } from "@/lib/login";
+import { useRouter } from "next/navigation";
+import { authInfo, keepGoing, LOGIN_OPEN, onSigned, setEditBack, type GoOn } from "@/lib/login";
 import { listDrawers } from "@/lib/store";
-import { isMine } from "./sampleDrawer";
+import { FilesBlockedError, StorageFullError } from "@/lib/store";
+import { isMine, SampleDownloadError, sampleForTour } from "./sampleDrawer";
+import { tellUser } from "./DoneAsk";
+import { failNote } from "./failNote";
+import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { BTN_MAIN, BTN_SUB } from "./ui";
 import { useDialog } from "./useDialog";
@@ -23,8 +28,25 @@ const GAIN: Record<MemberTool, string> = {
   "분위기 바꾸기": "사진 속 색 하나를 다른 색으로 바꿔 봐요.",
 };
 
-export function MemberAsk({ tool, onClose }: { tool: MemberTool; onClose: () => void }) {
+const TRY: Record<MemberTool, GoOn["do"]> = { "보정 · 효과": "fx", "배경 지우기": "cut", "디자인 시스템": "system", "분위기 바꾸기": "mood" };
+
+export function MemberAsk({ tool, go, onClose }: { tool: MemberTool; go?: GoOn; onClose: () => void }) {
   const box = useDialog<HTMLDivElement>();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  /** 🎁 예시(모루 커피)의 보드에서 그 기능을 바로 열어요 (D397). 내 프로젝트는 그대로예요 */
+  const tryIt = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const id = await sampleForTour("moru");
+      setEditBack({ id, sel: [], go: { do: TRY[tool], try: true } });
+      router.push(`/drawer/${id}?view=board`);
+    } catch (e) {
+      setBusy(false);
+      void tellUser(e instanceof FilesBlockedError || e instanceof SampleDownloadError ? e.message : e instanceof StorageFullError ? "브라우저 저장 공간이 부족해서 예시를 열지 못했어요." : failNote("sample-try", "예시를 열지 못했어요. 잠시 뒤 다시 눌러 주세요."));
+    }
+  };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -36,13 +58,14 @@ export function MemberAsk({ tool, onClose }: { tool: MemberTool; onClose: () => 
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="member-title" aria-describedby="member-text" className="w-full rounded-t-sheet sm:max-w-sm bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-primary shadow-xl sm:rounded-2xl sm:pb-6">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="member-title" aria-describedby="member-text" className="relative w-full rounded-t-sheet sm:max-w-sm bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-primary shadow-xl sm:rounded-2xl sm:pb-6">
+        <CloseX onClose={onClose} className="tap !absolute right-4 top-4" />
         <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-2xl bg-selected text-2xl text-selected"><Icon name="person" /></span>
         <h2 id="member-title" className="mt-4 text-xl font-bold tracking-tight break-keep">{tool}{TAIL[tool]} 로그인하면 열려요</h2>
         <p id="member-text" className="mt-2 text-body text-secondary break-keep">{GAIN[tool]}<span className="mt-1 block">예시 프로젝트에서는 로그인 없이 써 볼 수 있어요.</span></p>
-        <div className="mt-6 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onClose} className={`${BTN_SUB} w-full`}>나중에</button>
-          <Link href="/login?step=login" onClick={keepBack} className={`${BTN_MAIN} w-full`}>로그인</Link>
+        <div className="mt-6 grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+          <button type="button" onClick={() => void tryIt()} disabled={busy} aria-busy={busy} className={`${BTN_SUB} w-full !px-3`}>{busy ? "여는 중" : "예시로 체험하기"}</button>
+          <Link href="/login?step=login" onClick={() => keepGoing(go)} className={`${BTN_MAIN} w-full`}>로그인</Link>
         </div>
       </div>
     </div>
@@ -50,9 +73,10 @@ export function MemberAsk({ tool, onClose }: { tool: MemberTool; onClose: () => 
 }
 
 /** can("배경 지우기")가 false면 안내 창이 떠요. ask는 화면 끝에 그려 주세요 */
-export function useMemberGate(drawerId: string): { can: (tool: MemberTool) => boolean; ask: ReactNode } {
+export function useMemberGate(drawerId: string): { can: (tool: MemberTool, go?: GoOn) => boolean; ask: ReactNode } {
   const shut = useRef(false); // 확인이 끝나기 전에는 막지 않아요
   const [tool, setTool] = useState<MemberTool | null>(null);
+  const [go, setGo] = useState<GoOn>(); // 로그인하고 오면 이어서 할 일
   useEffect(() => {
     if (!LOGIN_OPEN) return;
     let alive = true;
@@ -72,10 +96,11 @@ export function useMemberGate(drawerId: string): { can: (tool: MemberTool) => bo
     const off = onSigned(() => void look());
     return () => { alive = false; document.removeEventListener("visibilitychange", again); off(); };
   }, [drawerId]);
-  const can = useCallback((t: MemberTool) => {
+  const can = useCallback((t: MemberTool, next?: GoOn) => {
     if (!shut.current) return true;
+    setGo(next);
     setTool(t);
     return false;
   }, []);
-  return { can, ask: tool && <MemberAsk tool={tool} onClose={() => setTool(null)} /> };
+  return { can, ask: tool && <MemberAsk tool={tool} go={go} onClose={() => setTool(null)} /> };
 }

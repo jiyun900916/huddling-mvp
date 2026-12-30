@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { canInk, cleanHex, contrast } from "./color";
 
 // 🖍 형광펜 톤 (D384 · 사용자: "하이라이터 같은 느낌으로", "색이 많으면 눈이 피곤해"): 어떤 색이든 색감은 두고 밝고 옅게.
 // 저장된 색은 그대로, 보일 때만 바꿔요. 사람 눈에 같은 밝기로 보이도록 OKLCH에서 밝기를 맞춰요 (노랑만 튀거나 남색만 무겁지 않게)
@@ -64,8 +65,17 @@ export function pickRing(hex: string) {
   const to = ((deg - Math.max(0, deg - 95) * rich) * Math.PI) / 180, k = Math.min(0.105 + 0.02 * yellow, c * (4.5 - (3 - 1.1 * rich) * yellow));
   return join(Math.min(0.81 + 0.06 * yellow + 0.03 * rich, l - 0.03), Math.cos(to) * k, Math.sin(to) * k);
 }
-/** 값이 토큰일 때 (프로필 바탕): 옅은 색 규칙을 CSS로 */
-export const pickRingOf = (token: string, yellow = false) => `oklch(from var(${token}) ${yellow ? 0.87 : 0.81} min(0.105, c * ${yellow ? 1.5 : 4.5}) h)`;
-/** 색 단추: style에 pickVar, className에 PICK_RING (네모 · 동그라미) */
-export const pickVar = (hex: string) => ({ "--pick": pickRing(hex) }) as CSSProperties;
+/** 색 단추: style에 pickVar, className에 고른 것은 PICK_ON (네모 · 동그라미).
+ *  고른 색은 둘레 선 대신 칸 안의 ✓로 (D397 · 사용자: "선이 너무 많아"). ✓는 진한 색에서 흰색, 옅은 색에서 검정 말고 회색 (사용자: "검정말고 회색 흰색"). 회색이 흐려지는 중간 색에서만 한 단계씩 짙게 */
+export function checkInk(hex: string) {
+  const bg = cleanHex(hex), ink = canInk(hex);
+  if (!bg || ink === "#FFFFFF") return bg ? ink : "#626D7C";
+  return ["#626D7C", "#4B5563"].find((c) => contrast(bg, c) >= 3.5) ?? ink; // gray-600 · 700
+}
+const mark = (ink: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${ink}' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5.5 12.5l4.5 4.5L18.5 8'/></svg>`)}")`;
+export const pickVar = (hex: string) => ({ "--pick": pickRing(hex), "--pick-mark": mark(checkInk(hex)) }) as CSSProperties;
+export const PICK_ON = "pick-on ring-1 ring-inset ring-black/10";
+/** 색이 없는 칸 (색 없음 · 글상자)을 골랐을 때: 그림을 가리지 않게 하늘 바탕으로 */
+export const PICK_BLANK = "bg-selected ring-1 ring-inset ring-picked";
+/** 끌어다 놓을 자리처럼 잠깐 알리는 둘레 선 */
 export const PICK_RING = "ring-[1.5px] ring-offset-2 ring-[color:var(--pick)]";

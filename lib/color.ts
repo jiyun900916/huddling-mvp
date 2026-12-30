@@ -53,7 +53,7 @@ const light = (hex: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contrast = (a: string, b: string) => {
+export const contrast = (a: string, b: string) => {
   const [x, y] = [light(a), light(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 };

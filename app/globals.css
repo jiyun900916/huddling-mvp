@@ -380,4 +380,8 @@ body:has([data-words]) [data-news] { visibility: hidden; }
 /* 🎨 색 고르는 단추: 마우스 · 손가락으로 고른 뒤에는 고른 색 테두리만. 파란 초점 선은 키보드로 옮겨 다닐 때만 (D395).
    pickVar를 쓰는 곳은 저절로 맞아요 */
 html[data-pointer] [style*="--pick"]:focus-visible { outline: none; }
-html[data-pointer] :is(button, [role="radio"]):has(> [style*="--pick"]):focus-visible { outline: none; box-shadow: none; }
+/* ✓ 고른 색 (lib/softColor.ts의 PICK_ON). 바탕색을 style로 넣는 곳이 많아 !important가 필요해요 */
+.pick-on { background-image: var(--pick-mark) !important; background-position: center !important; background-repeat: no-repeat !important; background-size: min(18px, 62%) !important; }
+/* 색 칸이 단추 안에 든 곳: 선은 늘 하나 (D397 · 사용자: "선이 너무 많아"). 키보드로 옮겨 다닐 때는 고른 색 테두리 자리가 파란 선으로 바뀌어요 */
+:is(button, [role="radio"]):has(> [style*="--pick"]):focus-visible { outline: none; box-shadow: none; }
+html:not([data-pointer]) :is(button, [role="radio"]):focus-visible > [style*="--pick"] { outline: 2px solid var(--outline-color-focus); outline-offset: 2px; box-shadow: none; }

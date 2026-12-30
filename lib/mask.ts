@@ -36,6 +36,11 @@ export function makeMask(pick: PickItem, shape: ShapeItem): PickItem {
   return { ...pick, x, y, w, h, rotate, opacity, flipX, flipY, z: Math.max(z, pick.z), group: pick.group === group ? group : undefined, mark: undefined, mask };
 }
 
+/** 🖼 무드보드가 맞춰 놓은 틀인가요? (둥근 네모 · 선 없음 · 사진을 옮기지 않음). 내가 도형으로 자른 것은 아니에요 (D397) */
+export const isMoodMask = (m?: PickMask) => !!m && m.shape.kind === "rect" && !!m.shape.noLine && !m.shape.size && m.shape.color === "#000000" && m.k === 1 && !m.dx && !m.dy;
+/** 무드보드에서 풀기: 틀만 벗기고 자리는 그대로 */
+export const outOfMood = (it: PickItem): PickItem => ({ ...it, mask: undefined, opacity: it.mask?.opacity ?? it.opacity });
+
 /** 마스크 → 사진 + 도형 */
 export function unMask(it: PickItem, shapeId: string, z: number): [PickItem, ShapeItem] | null {
   const m = it.mask;

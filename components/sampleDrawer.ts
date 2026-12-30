@@ -168,7 +168,7 @@ async function buildSample(key: SampleKey, spec: SampleSpec, tick: () => void): 
   if (missing) throw new SampleDownloadError(missing); // 아직 아무것도 저장 안 했어요
   tick(); // 받기 끝
 
-  const d = await createDrawer(spec.name);
+  const d = await createDrawer(spec.name, true);
   makingIds.add(d.id);
   try {
     await markSampleDrawer(d.id, true); // 다 만들 때까지 '만드는 중'

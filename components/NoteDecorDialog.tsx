@@ -9,7 +9,7 @@ import type { Pick } from "@/lib/types";
 import { setPickDecor } from "@/lib/store";
 import { DropButton } from "./Dropper";
 import { BTN_MAIN, pickTile } from "./ui";
-import { pickVar } from "@/lib/softColor";
+import { PICK_ON, pickVar } from "@/lib/softColor";
 import {
   DECOR_KINDS,
   LOOK_RESET,
@@ -103,7 +103,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
     if (!next.length) setEditingMine(false);
     saveMyColors(next);
   };
-  const swatch = (on: boolean) => `block h-7 w-7 rounded-full ${on ? "outline-[1.5px] outline-offset-2 outline-[color:var(--pick)]" : ""}`;
+  const swatch = (on: boolean) => `block h-7 w-7 rounded-full ${on ? PICK_ON : "ring-1 ring-inset ring-black/10"}`;
   return (
     <div className="dim-in fixed inset-0 z-50 flex items-end justify-center bg-inverse/25 p-4 sm:items-center" onClick={onClose}>
       <div
@@ -247,7 +247,7 @@ export default function NoteDecorDialog({ pick, onClose }: { pick: Pick; onClose
                     bigX
                     className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-hover"
                   >
-                    <span style={{ background: c, ...pickVar(c) }} className={`block h-7 w-7 rounded-full ring-1 ring-black/10 ${color === c ? "outline-[1.5px] outline-offset-2 outline-[color:var(--pick)]" : ""}`} />
+                    <span style={{ background: c, ...pickVar(c) }} className={`block h-7 w-7 rounded-full ring-1 ring-black/10 ${color === c ? PICK_ON : ""}`} />
                   </ReorderChip>
                 ))}
               </div>

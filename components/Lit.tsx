@@ -1,8 +1,8 @@
 // 🔎 찾은 말에 형광펜 (2026-12-27 사용자): 카드의 제목 · 메모, 보드 글, 일정 어디서 찾았든 같은 표시
-import { isChosungOnly, stripParticle } from "@/lib/search";
+import { isChosungOnly, stripParticle, termsOf } from "@/lib/search";
 
 const wordsOf = (query: string) =>
-  [...new Set(query.trim().toLowerCase().split(/\s+/).flatMap((t) => (!t || isChosungOnly(t) ? [] : [t, stripParticle(t) ?? t])))].sort((a, b) => b.length - a.length);
+  [...new Set(termsOf(query.toLowerCase()).flatMap((t) => (!t || isChosungOnly(t) ? [] : [t, stripParticle(t) ?? t])))].sort((a, b) => b.length - a.length);
 
 export default function Lit({ text, query }: { text: string; query?: string }) {
   const words = query ? wordsOf(query) : [];

@@ -7,7 +7,7 @@
 
 import { LINK_BLUE, hasLinks, linkLook } from "@/lib/textLinks";
 import { useEffect, useRef, useState } from "react";
-import { PICK_RING, pickVar } from "@/lib/softColor";
+import { PICK_BLANK, pickVar } from "@/lib/softColor";
 import {
   FONTS,
   FONT_GROUPS,
@@ -560,7 +560,7 @@ export function TextBar({
                   aria-pressed={item.bg === null}
                   title="글상자 (종이 없음)"
                   onClick={() => onBg(null)}
-                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? PICK_RING : "ring-1 ring-black/10"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md font-serif text-sm ${item.bg === null ? PICK_BLANK : "bg-white ring-1 ring-black/10"}`}
                   style={pickVar("#ffffff")}
                 >
                   T

@@ -37,7 +37,27 @@ export function onSigned(run: () => void): () => void {
 
 // 로그인하고 하던 곳으로 (D376). 이 탭에만 적어 두고 한 번 쓰면 지워요
 const BACK = "repick-login-back";
-export const keepBack = () => { try { sessionStorage.setItem(BACK, window.location.pathname + window.location.search); } catch {} };
+/** ✏️ 지금 편집 중인 보드의 프로젝트 (D397). 로그인하러 가면 적어 두고, 돌아오면 편집 그대로 이어요 */
+/** 하려던 일 (D397): 로그인하고 오면 · 예시로 체험하러 가면 그 기능을 바로 열어요. ids = 그 칸들 */
+export type GoOn = { do: "cut" | "mood" | "system" | "extract" | "pack" | "update" | "fx"; ids?: string[]; try?: boolean };
+type EditAt = { id: string; sel: string[]; go?: GoOn }; // sel = 고르던 칸
+export const editNow: { at: EditAt | null } = { at: null };
+const EDIT_BACK = "repick:edit-back";
+/** 다음에 그 프로젝트의 보드를 열면 편집으로 열고 하려던 일까지 이어요 */
+export const setEditBack = (at: EditAt) => { try { sessionStorage.setItem(EDIT_BACK, JSON.stringify(at)); } catch {} };
+/** 로그인하러 가기 직전: 돌아올 곳과 하려던 일을 같이 적어요 */
+export const keepGoing = (go?: GoOn) => { keepBack(); if (editNow.at && go) setEditBack({ ...editNow.at, go }); };
+export function takeEdit(drawerId: string): EditAt | null {
+  try {
+    const was = JSON.parse(sessionStorage.getItem(EDIT_BACK) ?? "null") as EditAt | null;
+    if (was?.id !== drawerId) return null;
+    sessionStorage.removeItem(EDIT_BACK);
+    return was;
+  } catch {
+    return null;
+  }
+}
+export const keepBack = () => { try { if (editNow.at) sessionStorage.setItem(EDIT_BACK, JSON.stringify(editNow.at)); else sessionStorage.removeItem(EDIT_BACK); sessionStorage.setItem(BACK, window.location.pathname + window.location.search); } catch {} };
 export const dropBack = () => { try { sessionStorage.removeItem(BACK); } catch {} };
 export function takeBack(): string {
   try {

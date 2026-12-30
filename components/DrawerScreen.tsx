@@ -39,7 +39,9 @@ import { BoardStart, NoneBox } from "./NoneYet";
 import Loading from "./Loading";
 import { stageOf } from "./PickInfo";
 import { DocCards, docLinkKind, isDoc } from "./DocFile";
-import { toPickableUrl } from "@/lib/url";
+import { findUrl, toPickableUrl } from "@/lib/url";
+import { isImageFile } from "@/lib/image";
+import PickDialog, { type Incoming } from "./PickDialog";
 /** 📄 서류는 따로 (D60) */
 const kindOf = (p: Pick): StageFilter => (isDoc(p) ? "doc" : stageOf(p));
 import { ConfirmNotes, FinalVersions, JustifiedGroup, RefGroups, StageBar, StageHead, StageSection, type StageFilter } from "./StageViews";
@@ -101,6 +103,23 @@ export default function DrawerScreen({ id }: { id: string }) {
   const wide = useWide();
   const [editInfo, setEditInfo] = useState(false); // ✏️ 프로젝트 정보 (D35)
   const [adding, setAdding] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
+  // 📋 자료 화면 어디서나 Ctrl+V (D397): 홈처럼 캡처 · 링크를 이 프로젝트에. 보드는 보드 위에 놓는 붙여넣기가 따로 있어요
+  const [pasted, setPasted] = useState<Incoming | null>(null);
+  const canPaste = !onBoard && !onPlan && !!drawer && !pasted;
+  useEffect(() => {
+    if (!canPaste) return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || document.querySelector("[aria-modal]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], [data-paste-hand]")) return;
+      const file = [...(e.clipboardData?.files ?? [])].find(isImageFile);
+      const link = file ? null : findUrl(e.clipboardData?.getData("text") ?? "");
+      if (!file && !link) return;
+      e.preventDefault();
+      setPasted(file ? { kind: "image", file } : { kind: "link", url: link!.url, memo: link!.note });
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [canPaste]);
   const [makeOwn, setMakeOwn] = useState(false); // 🌉 예시 안내의 [내 프로젝트 만들기]
   const [stage, setStage] = useState<StageFilter>("all"); // 🏷️ 자료 종류로 보기 (D53)
   useTourReset(() => setStage("all")); // 🧭 따라 하기 시작: 종류 거르기를 풀어요 (D239)
@@ -393,6 +412,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       {others && <SampleDialog currentId={id} onClose={() => setOthers(false)} />}
       {makeOwn && <NewProjectDialog onClose={() => setMakeOwn(false)} />}
       {adding && <AddDialog drawerId={id} stage={onBoard || onPlan ? "ref" : stage} onClose={() => setAdding(false)} />}
+      {pasted && <PickDialog incoming={pasted} into={id} onClose={() => setPasted(null)} onSaved={() => setPasted(null)} />}
       {editInfo && <ProjectInfoEditor drawer={drawer} picks={picks} onClose={() => setEditInfo(false)} />}
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}

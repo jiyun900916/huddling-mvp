@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BackupError, type BackupFile, type RestoreCount } from "@/lib/backup";
 import { BackupBroken, FilesBlockedError, StorageFullError, countPicks, listDrawers, openBackup, previewRestore, restoreBackup } from "@/lib/store";
+import { countBoards } from "@/lib/boards";
 import Icon from "./Icon";
 import { downloadBackup } from "./backupFile";
 import { fillSampleOrigins } from "./sampleDrawer";
@@ -220,7 +221,7 @@ export default function RestoreDialog({ file, onClose }: { file: File; onClose: 
           <>
             <div>
               <p className="font-medium">
-                자료 {backup.picks.length}개 · 프로젝트 {backup.drawers.length}개 · 보드 {backup.boards.length}개
+                자료 {backup.picks.length}개 · 프로젝트 {backup.drawers.length}개 · 보드 {countBoards(backup.boards)}개
               </p>
               <p className="mt-0.5 text-xs text-tertiary">{whenText(backup.at)}에 만든 백업</p>
             </div>

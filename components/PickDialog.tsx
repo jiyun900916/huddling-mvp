@@ -19,7 +19,7 @@ import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
 import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } from "@/lib/image";
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, liveBlob, savePick, setPickLookHash, FilesBlockedError, StorageFullError } from "@/lib/store";
-import { isChosungOnly, toChosung } from "@/lib/search";
+import { hasChosung, isChosungOnly } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
 import { MEMO_MAX, isDone } from "@/lib/types";
 import LenHint from "./LenHint";
@@ -32,7 +32,7 @@ const usedAt = (d: Drawer) => d.lastUsedAt ?? d.createdAt;
 function nameMatches(name: string, q: string) {
   const n = name.toLowerCase();
   const t = q.toLowerCase();
-  return n.includes(t) || (isChosungOnly(t) && toChosung(n).includes(t));
+  return n.includes(t) || (isChosungOnly(t) && hasChosung(n, t));
 }
 
 /** 큰 창으로 들어온 것: 링크 · 사진(캡처) · 문서 파일들 */

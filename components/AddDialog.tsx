@@ -19,7 +19,7 @@ import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
 import { failNote } from "./failNote";
 import { tourRunning } from "./tourReset";
 import { isImageFile } from "@/lib/image";
-import { isChosungOnly, toChosung } from "@/lib/search";
+import { hasChosung, isChosungOnly } from "@/lib/search";
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, savePick } from "@/lib/store";
 import { MEMO_MAX, PICK_STAGES, isDone, type Drawer, type PickStage } from "@/lib/types";
 import { findUrl, siteNameOf } from "@/lib/url";
@@ -30,7 +30,7 @@ const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${M
 const matches = (name: string, q: string) => {
   const n = name.toLowerCase();
   const t = q.trim().toLowerCase();
-  return !t || n.includes(t) || (isChosungOnly(t) && toChosung(n).includes(t));
+  return !t || n.includes(t) || (isChosungOnly(t) && hasChosung(n, t));
 };
 let seq = 0;
 /** 예시는 이름 앞 "예시 · "를 빼고 옆에 [예시]로만 */
@@ -124,6 +124,32 @@ export default function AddDialog({
       }),
     ]);
   };
+
+  // 📋 창이 열려 있을 때 Ctrl+V (D397): 캡처는 파일 목록에, 링크는 링크 칸에
+  const paste = useRef<(e: ClipboardEvent) => void>(() => {});
+  useEffect(() => {
+    paste.current = (e) => {
+      if (bring || busy || e.defaultPrevented) return;
+      const images = [...(e.clipboardData?.files ?? [])].filter(isImageFile);
+      if (images.length) {
+        e.preventDefault();
+        setTab("file");
+        return put(images);
+      }
+      if (e.target instanceof Element && e.target.closest("input, textarea")) return; // 글 칸에는 그대로 붙어요
+      const link = findUrl(e.clipboardData?.getData("text") ?? "");
+      if (!link) return;
+      e.preventDefault();
+      setTab("link");
+      setUrl(link.url);
+      setError("");
+    };
+  });
+  useEffect(() => {
+    const on = (e: ClipboardEvent) => paste.current(e);
+    document.addEventListener("paste", on);
+    return () => document.removeEventListener("paste", on);
+  }, []);
 
   async function makeProject() {
     const name = newName.trim();
@@ -350,6 +376,7 @@ export default function AddDialog({
                   <button type="button" onClick={() => pickFile("add-any")} className="min-h-11 rounded-lg px-3 font-semibold text-primary underline-offset-4 hover:underline">
                     파일 선택
                   </button>
+                  <span className="text-xs text-tertiary">캡처는 Ctrl+V로 붙여 넣어요</span>
                 </>
               )}
               <input id="add-photo" type="file" accept="image/*" multiple hidden aria-label="사진 고르기" onChange={(e) => (put(e.target.files), (e.target.value = ""))} />
@@ -417,9 +444,16 @@ export default function AddDialog({
                 className={BTN_SUB}
                 onClick={async () => {
                   try {
+                    // 캡처가 복사돼 있으면 파일로 담아요 (폰에서도)
+                    for (const one of (await navigator.clipboard.read?.().catch(() => [])) ?? []) {
+                      const type = one.types.find((t) => t.startsWith("image/"));
+                      if (!type) continue;
+                      put([new File([await one.getType(type)], `캡처.${type.split("/")[1]}`, { type })]);
+                      return setTab("file");
+                    }
                     const got = findUrl(await navigator.clipboard.readText(), true);
                     if (got) setUrl(got.url);
-                    else setError("복사한 글에 링크가 없어요.");
+                    else setError("복사한 것에 링크나 캡처가 없어요.");
                   } catch {
                     setError("붙여넣기를 쓸 수 없어요. 칸을 누르고 Ctrl+V 해 주세요.");
                   }

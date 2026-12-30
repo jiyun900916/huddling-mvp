@@ -41,7 +41,7 @@ await pick("촬영"); ok("돌아오면 완료 표시도 그대로", (await side.
 const d = (w, e) => side.getByLabel(`${w} ${e}`); await side.getByRole("button", { name: /실제 추가/ }).click(); await page.waitForTimeout(400);
 for (const [w, k] of [["계획", "plan"], ["실제", "actual"]]) {
   await d(w, "시작일").fill("2026-12-30"); await d(w, "종료일").fill("2026-12-31"); await page.waitForTimeout(400); const was = JSON.stringify((await task("촬영 하루"))[k]);
-  await d(w, "종료일").fill("2026-12-29"); await page.waitForTimeout(400); ok(`${w}: 거꾸로면 이유가 보임`, (await side.getByText("종료일은 시작일과 같거나 뒤여야 해요").count()) === 1); ok(`${w}: 저장 안 됨`, JSON.stringify((await task("촬영 하루"))[k]) === was, was);
+  await d(w, "종료일").fill("2026-12-29"); await page.waitForTimeout(400); ok(`${w}: 거꾸로면 이유가 보임`, (await side.getByText("종료일은 시작일과 같거나 뒤여야 해요. 아직 저장되지 않았어요").count()) === 1); ok(`${w}: 저장 안 됨`, JSON.stringify((await task("촬영 하루"))[k]) === was, was);
   if (k === "plan") { await d(w, "종료일").scrollIntoViewIfNeeded(); await shot("wrong"); }
   await d(w, "종료일").fill("2026-12-30"); await page.waitForTimeout(400); const t = (await task("촬영 하루"))[k]; ok(`${w}: 하루짜리는 저장`, t.start === "2026-12-30" && t.end === "2026-12-30" && !(await side.getByText("종료일은 시작일과").count()));
 }

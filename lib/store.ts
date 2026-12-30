@@ -4,7 +4,7 @@
 
 import { cleanWords } from "./projectWords";
 import { fillRoles } from "./fonts";
-import { BOARD_MAX, FIRST_NAME, boardKey, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
+import { BOARD_MAX, FIRST_NAME, boardKey, countBoards, freeName, splitKey, tabsOf, type BoardTab } from "./boards";
 import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, DecorPreset, Drawer, Kit, PenStyle, Pick, Profile, RoleStyles, SampleOrigin, Schedule, StampStyle, Talk, TextStyle, TidyBy, TidyMark } from "./types";
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, findSame, labelOf, mergeBackup, packChecked, readBackup, safeCopy, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
@@ -302,11 +302,12 @@ export async function listDrawers(): Promise<Drawer[]> {
 }
 
 /** 새 드로어를 만들어요. 같은 이름이 이미 있으면 그걸 돌려줘요. */
-export async function createDrawer(rawName: string): Promise<Drawer> {
+/** forSample = 예시를 만들 때: 이름이 같은 내 프로젝트(백업에서 불러온 예시 등)에 섞지 않고 새로 만들어요 (D397) */
+export async function createDrawer(rawName: string, forSample = false): Promise<Drawer> {
   const name = rawName.trim().slice(0, 40);
   if (!name) throw new Error("프로젝트 이름을 적어 주세요.");
   const drawers = await listDrawers();
-  const same = drawers.find((d) => d.name.toLowerCase() === name.toLowerCase());
+  const same = drawers.find((d) => d.name.toLowerCase() === name.toLowerCase() && (!forSample || !!d.sample));
   if (same) return same;
 
   const t = now();
@@ -1326,7 +1327,7 @@ export async function backupSummary(only?: string[]): Promise<BackupSummary> {
     images: ps.filter((p) => p.kind === "image").length,
     docs: ps.filter((p) => p.kind === "file").length,
     links: ps.filter((p) => p.kind === "link").length,
-    boards: boards.filter((b) => ds.some((d) => d.id === b.drawerId)).reduce((n, b) => n + ((b.items?.length ?? 0) > 0 ? 1 : 0) + (b.more?.length ?? 0), 0),
+    boards: countBoards(boards.filter((b) => ds.some((d) => d.id === b.drawerId))),
     schedules: scheds.filter((x) => x && ((x.tasks?.length ?? 0) > 0 || Object.keys(x.days ?? {}).length > 0)).length,
     samples: ps.filter((p) => p.origin).length,
     bytes, // 원본 그대로 담아서 거의 같아요 (D366)

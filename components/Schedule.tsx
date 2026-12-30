@@ -13,7 +13,7 @@ import CloseX from "./CloseX";
 import FieldError from "./FieldError";
 import { BADGE, BTN_SUB_SM, BTN_TEXT_SM, FIELD, NOTICE, SEG, SEG_ITEM, SEG_OFF, SEG_ON, chip } from "./ui";
 import { END_FIRST, isFlipped, isTyping } from "@/lib/dateRange";
-import { FILL, fillVars, pickRing, softDash, softEdge, softFill, softPlan } from "@/lib/softColor";
+import { FILL, fillVars, PICK_ON, pickVar, softDash, softEdge, softFill, softPlan } from "@/lib/softColor";
 import Icon from "./Icon";
 import { ColorMaker, RAINBOW, usePalettes } from "./NoteColors";
 import Loading from "./Loading";
@@ -1227,7 +1227,7 @@ function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => v
   const plus = useRef<HTMLButtonElement>(null);
   const mine = !TASK_COLORS.includes(value.toLowerCase()); // 직접 고른 색을 쓰는 중
   const dot = "key-focus:!outline-focus relative h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"; // 손가락은 44px까지 눌려요
-  const picked = (c: string) => ({ ...fillVars(c), outline: `1.5px solid ${pickRing(softFill(c))}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
+  const picked = (c: string) => ({ ...fillVars(c), ...pickVar(softFill(c)) }); // 고른 색은 ✓로
   const close = () => {
     setAt(null);
     requestAnimationFrame(() => plus.current?.focus());
@@ -1235,9 +1235,9 @@ function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => v
   return (
     <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-5" role="group" aria-label="색">
       {PALETTE.map(([c, name]) => (
-        <button key={c} type="button" title={name} aria-label={`${name} 색`} aria-pressed={value === c} onClick={() => onPick(c)} className={`${dot} ${FILL}`} style={value === c ? picked(c) : fillVars(c)} />
+        <button key={c} type="button" title={name} aria-label={`${name} 색`} aria-pressed={value === c} onClick={() => onPick(c)} className={`${dot} ${FILL} ${value === c ? PICK_ON : ""}`} style={value === c ? picked(c) : fillVars(c)} />
       ))}
-      {mine && <button type="button" title={`내가 고른 색 ${value.toUpperCase()}`} aria-label={`내가 고른 색 ${value.toUpperCase()}`} aria-pressed onClick={() => plus.current?.click()} className={`${dot} ${FILL}`} style={picked(value)} />}
+      {mine && <button type="button" title={`내가 고른 색 ${value.toUpperCase()}`} aria-label={`내가 고른 색 ${value.toUpperCase()}`} aria-pressed onClick={() => plus.current?.click()} className={`${dot} ${FILL} ${PICK_ON}`} style={picked(value)} />}
       <button ref={plus} type="button" title="색 직접 고르기" aria-label="색 직접 고르기" aria-haspopup="dialog" aria-expanded={!!at} onClick={() => plus.current && setAt(plus.current.getBoundingClientRect())} className={`${dot} grid place-items-center p-1 ring-1 ring-black/10`} style={{ background: RAINBOW }}>
         <span aria-hidden className="grid h-full w-full place-items-center rounded-full bg-surface text-xs leading-none text-primary">
           ＋

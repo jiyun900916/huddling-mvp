@@ -14,7 +14,7 @@ import { useAutoPlay } from "./LandingDemos";
 import { InfoList, InfoRow, StatusText } from "./ProjectInfo";
 import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip, chipBig, pickTile } from "./ui";
 import { FIT_NONE, placesOf, useCoverFit } from "@/lib/coverFit";
-import { pickRing } from "@/lib/softColor";
+import { checkInk, pickRing } from "@/lib/softColor";
 import { holdHandlers } from "./hold";
 
 type Demo = { key: string; name: string; color: string; photos: string[] };
@@ -224,7 +224,8 @@ function Swatches({ label, base, at, onPick }: { label: string; base: string; at
           {/* 색과 고른 표시를 SVG 한 장에: 겹쳐 그리면(바탕 + 그림자 선 + 흰 띠) 가장자리가 자글거리고 가운데도 어긋나요 (2026-12-28 사용자) */}
           <svg aria-hidden viewBox="0 0 40 40" className="size-10">
             <circle cx="20" cy="20" r="13" style={{ fill: fill(hex) }} />
-            {at === i ? <circle cx="20" cy="20" r="17.5" fill="none" strokeWidth="1.5" style={{ stroke: pickRing(hex ?? base) }} /> : light(hex) && <circle cx="20" cy="20" r="12.25" fill="none" stroke="#000" strokeOpacity="0.16" strokeWidth="1.5" />}
+            {at === i && <path data-pick d="M14.5 20.5l3.8 3.8 7.2-7.8" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" stroke={checkInk(hex ?? "")} />}
+            {light(hex) && <circle cx="20" cy="20" r="12.25" fill="none" stroke="#000" strokeOpacity="0.16" strokeWidth="1.5" />}
           </svg>
         </button>
       ))}
