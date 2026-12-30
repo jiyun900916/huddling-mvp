@@ -28,7 +28,7 @@ await email().fill("minji@gmial.com"); await pw().fill("moru2026coffee");
 await page.getByRole("button", { name: "비밀번호 보기" }).click(); ok("비밀번호 보기", (await pw().getAttribute("type")) === "text");
 await page.getByLabel("모두 동의해요").check(); ok("모두 동의 → 넷 다", (await page.getByRole("checkbox", { checked: true }).count()) === 5);
 await page.getByLabel(/새 기능 소식/).uncheck(); ok("선택을 끄면 모두 동의도 꺼짐", !(await page.getByLabel("모두 동의해요").isChecked()));
-await page.getByRole("button", { name: "이용약관 보기" }).click(); ok("약관 펼치기", await page.getByText("무료 서비스라 바뀌거나").isVisible());
+await page.getByRole("button", { name: "이용약관 보기" }).click(); ok("약관 펼치기", await page.getByText("원래의 권리자에게 있으며").isVisible());
 await btn("가입하기").click(); ok("오타가 있으면 먼저 물어봄", (await h1("이메일로 가입하기")) && (await btn("네, 고칠게요").evaluate((e) => e === document.activeElement)));
 await shot("3");
 await btn("네, 고칠게요").click(); ok("오타 고침", (await email().inputValue()) === "minji@gmail.com");

@@ -75,7 +75,7 @@ const H = ({ children, sub }: { children: ReactNode; sub?: ReactNode }) => (
     <><h1 tabIndex={-1} className="text-center text-[1.625rem] lg:text-[2rem] font-bold leading-[1.35] tracking-[-0.03em] text-primary outline-none">{children}</h1>{sub && <p className="mt-2 text-center text-body text-secondary break-keep">{sub}</p>}</>
 );
 
-export default function Login() {
+export default function Login({ open = null }: { open?: Way[] | null }) {
   const q = useSearchParams();
   const raw = q.get("step") ?? "start";
   const step: Step = raw in STEPS ? (raw as Step) : "start";
@@ -95,8 +95,11 @@ export default function Login() {
   const [moved, setMoved] = useState(0);
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
-  const [ways, setWays] = useState<Way[] | "off" | null>(look ? ["google", "kakao", "email"] : null); // null = 물어보는 중
+  const [ways, setWays] = useState<Way[] | "off" | null>(look ? ["google", "kakao", "email"] : open); // null = 물어보는 중
   const social = Array.isArray(ways) && ways.some((w) => w !== "email"); // Google · 카카오를 켰을 때만 그 안내를 보여요
+  // 방법이 이메일 하나뿐이면 고르는 화면을 건너뛰어요 (D393). Google · 카카오를 켜면 저절로 다시 나와요
+  const solo = Array.isArray(ways) && ways.length === 1 && ways[0] === "email";
+  const shown: Step = solo && step === "login" ? "signin" : solo && step === "start" ? "signup" : step;
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -132,7 +135,7 @@ export default function Login() {
   const home = () => (look ? go("end") : router.push(takeBack()));
 
   // 켜 둔 방법과 지금 누구인지 물어봐요. 이미 로그인했으면 고르는 화면 대신 내 프로필로
-  const ask0 = useCallback(() => authInfo().then(({ me, ways: w }) => { setWays(w); return me; }, () => { setWays("off"); return null; }), []);
+  const ask0 = useCallback(() => authInfo().then(({ me, ways: w }) => { setWays(w); return me; }, () => { setWays((now) => now ?? "off"); return null; }), []);
   useEffect(() => {
     if (look) return;
     let alive = true;
@@ -217,6 +220,7 @@ export default function Login() {
       </div>
     ) : <WayButtons verb={verb} ways={ways} last={seen0} onPick={(w) => pickWay(w, step2)} />;
   const oops = q.get("oops");
+  const oopsBox = oops && <p role="alert" className="mt-5 rounded-xl bg-warning px-3.5 py-3 text-body text-primary">{oops === "used" ? "이미 확인했거나 오래된 링크예요. 로그인해 보세요." : oops === "other" ? "메일을 부탁한 브라우저가 아니에요. 가입 확인은 끝났으니 여기서 로그인해 주세요. 비밀번호를 바꾸던 중이면 메일을 새로 받아 주세요." : "로그인하지 못했어요. 다시 해 주세요."}</p>;
   const again = (act: "resend" | "forgot") => (
     <>
       <button type="button" disabled={busy || (!look && !email)} aria-busy={busy} className={`${BTN_SUB_LG} mt-6 w-full`} onClick={() => { setNote(""); void send(act, () => setNote("메일을 다시 보냈어요.")); }}>{busy ? "보내는 중" : "메일 다시 보내기"}</button>
@@ -224,6 +228,7 @@ export default function Login() {
       <p role="status" className="mt-2 min-h-5 text-center text-caption text-success">{note}</p>
     </>
   );
+  const later = <p className="text-center text-ui"><Link href="/" onClick={dropBack} className="inline-flex min-h-11 items-center px-3 text-tertiary hover:text-primary hover:underline">나중에 하기</Link></p>;
   const pct = total ? Math.round((moved / total) * 100) : 0;
 
   const view: Record<Step, () => ReactNode> = {
@@ -243,19 +248,20 @@ export default function Login() {
         )}
         <div className="mt-6">{wayList("계속하기", "signup")}</div>
         <div className="mt-2">{ask("이미 가입했나요?", "로그인", "login")}</div>
-        <p className="text-center text-ui"><Link href="/" onClick={dropBack} className="inline-flex min-h-11 items-center px-3 text-tertiary hover:text-primary hover:underline">나중에 하기</Link></p>
+        {later}
       </>
     ),
     signup: () => (
       <form noValidate method="post" onSubmit={submit(["email", "pw", "agree"], () => void send("signup", () => { remember("email"); go("verify"); }), true)}>
-        {back("다른 방법으로", "start")}
-        <H>이메일로 가입하기</H>
+        {!solo && back("다른 방법으로", "start")}
+        <H>{solo ? "회원가입" : "이메일로 가입하기"}</H>
         <div className="mt-6 grid gap-5">
           {emailBox("로그인할 때 써요.")}
           {newPw()}
           <AgreeList value={agree} onChange={(a) => { setAgree(a); setErr((x) => ({ ...x, agree: undefined })); }} error={err.agree} />
         </div>
         {main("가입하기", "보내는 중", "mt-5")}
+        {solo && <>{ask("이미 가입했나요?", "로그인", "login")}{later}</>}
       </form>
     ),
     agree: () => (
@@ -291,15 +297,16 @@ export default function Login() {
     login: () => (
       <>
         <H sub="가입할 때 쓴 방법을 골라 주세요.">로그인</H>
-        {oops && <p role="alert" className="mt-5 rounded-xl bg-warning px-3.5 py-3 text-body text-primary">{oops === "used" ? "이미 확인했거나 오래된 링크예요. 로그인해 보세요." : oops === "other" ? "메일을 부탁한 브라우저가 아니에요. 가입 확인은 끝났으니 여기서 로그인해 주세요. 비밀번호를 바꾸던 중이면 메일을 새로 받아 주세요." : "로그인하지 못했어요. 다시 해 주세요."}</p>}
+        {oopsBox}
         <div className="mt-8">{wayList("로그인", "signin", last)}</div>
         <div className="mt-2">{ask("처음인가요?", "가입하기", "start")}</div>
       </>
     ),
     signin: () => (
       <form noValidate method="post" onSubmit={submit(["email", "pw"], () => void send("signin", () => { remember("email"); home(); }))}>
-        {back("다른 방법으로", "login")}
-        <H>이메일로 로그인</H>
+        {!solo && back("다른 방법으로", "login")}
+        <H>{solo ? "로그인" : "이메일로 로그인"}</H>
+        {step === "login" && oopsBox}
         <div className="mt-6 grid gap-5">{emailBox()}<PasswordField value={pw} onChange={typePw} error={err.pw} /></div>
         <p className="mt-1 text-right text-ui"><button type="button" onClick={() => go("forgot")} className={LINK}>비밀번호를 잊었어요</button></p>
         {main("로그인", "로그인하는 중", "mt-2")}
@@ -366,7 +373,7 @@ export default function Login() {
         <main className={`flex flex-1 justify-center px-5 py-8 lg:items-center lg:px-10 lg:py-10 ${step === "start" || step === "login" ? "items-center pt-[112px]! sm:pt-[92px]! lg:pt-10!" : ""}`}>
           <div className="w-full max-w-[400px]">
             <Link href="/" aria-label="리픽 홈" className="mx-auto mb-8 hidden w-fit rounded-lg lg:block"><img src="/brand/repick-horizontal.svg" alt="" className="h-8" /></Link>
-            <div ref={body} key={step} className="soft-in">{view[step]()}</div>
+            <div ref={body} key={step} className="soft-in">{view[shown]()}</div>
           </div>
         </main>
         </div>

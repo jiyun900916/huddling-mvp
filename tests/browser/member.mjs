@@ -63,6 +63,9 @@ if (!phone) {
   ok("같은 사진 고름", await choose()); await fxBtn("노이즈").click(); ok("로그인 전: 효과 켜기 → 안내", (await asked()) && !(await fxOn("노이즈"))); await later();
   ok("안내를 닫아도 고른 것이 그대로", await fxBtn().isVisible());
   await fxBtn().click(); await W(500); ok("로그인 전: 켜 둔 효과는 끌 수 있음", !(await fxOn()) && !(await ask.count()));
+  await btn("자르기").click(); ok("로그인 전: 자르기는 그냥 됨", (await page.getByRole("toolbar", { name: "자르기" }).waitFor({ timeout: 4000 }).then(() => true, () => false)) && !(await ask.count())); await page.keyboard.press("Escape"); await W(400);
+  for (const n of ["스타일 추출", "틀로 정리"]) { await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await W(300); await page.keyboard.press("Control+a"); await W(700); await btn(n).click(); ok(`로그인 전: ${n} → 안내`, (await asked()) && (await systems()) === n0); await later(); }
+  const up = page.locator('[data-board-type="style"]').getByRole("button", { name: "업데이트" }).first(); await page.keyboard.press("Escape"); await up.evaluate((e) => e.click()).catch(() => {}); ok("로그인 전: 디자인 시스템 업데이트 → 안내", await asked()); await later(); await page.reload(); await board(); await W(800);
 }
 ok("사진 찾음", await cutMenu()); ok("로그인 전: 배경 지우기 → 안내", (await asked()) && !(await page.locator("[data-cut]").count()));
 await shot("cut");
@@ -74,7 +77,9 @@ await page.getByLabel("모두 동의해요").check(); await press(page.getByRole
 ok("로그인하면 하던 프로젝트로", await page.waitForURL(new RegExp(`drawer/${id}`)).then(() => true, () => false), page.url());
 await W(2500); ok("보드로 돌아옴", (await page.locator("[data-board-item]").count()) > 0); await board();
 await press(btn("분위기 바꾸기")); ok("로그인 뒤: 분위기 열림", (await page.locator("[data-mood-pick]").waitFor().then(() => true, () => false)) && !(await ask.count()));
-await page.reload(); await board(); ok("사진 찾음 2", await cutMenu()); ok("로그인 뒤: 배경 지우기 열림", await page.locator("[data-cut]").waitFor().then(() => true, () => false)); await shot("open");
+await page.reload(); await board(); await W(800);
+if (!phone) { const n1 = await systems(); ok("로그인 뒤: 사진 고름", await choose()); await fxBtn().click(); await W(600); ok("로그인 뒤: 효과 켜짐", (await fxOn()) && !(await ask.count())); await page.keyboard.press("Escape"); await btn("디자인 시스템").click(); await W(3500); ok("로그인 뒤: 디자인 시스템 만들어짐", (await systems()) > n1 && !(await ask.count()), `${n1} → ${await systems()}`); await page.reload(); await board(); await W(800); }
+ok("사진 찾음 2", await cutMenu()); ok("로그인 뒤: 배경 지우기 열림", await page.locator("[data-cut]").waitFor().then(() => true, () => false)); await shot("open");
 
 await page.goto(URL0 + "/profile"); const sw = page.getByRole("switch", { name: /소식/ }); await sw.waitFor();
 const was = await sw.getAttribute("aria-checked"); await press(sw); await page.getByText(/보내지 않을게요|이메일로 보낼게요/).waitFor(); await shot("news");

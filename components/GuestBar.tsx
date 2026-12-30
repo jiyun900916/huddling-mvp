@@ -12,6 +12,7 @@ import StorageNote, { agoText } from "./StorageNote";
 import CloseX from "./CloseX";
 import Icon from "./Icon";
 import { downloadBackup, onRepickFile } from "./backupFile";
+import AccountLink from "./Account";
 import BackupMenu from "./BackupMenu";
 import RestoreDialog from "./RestoreDialog";
 
@@ -94,7 +95,9 @@ export default function GuestBar() {
         </Link>
         {/* 폰은 자리가 좁아 초록 점만 — 누르면 저장 안내가 열려요 (D240) */}
         <StorageNote busy={busy} onBackup={() => void download()} />
-        <BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} />
+        {/* 폰은 저장 점 · 로그인 · 메뉴(☰) 차례, PC는 로그인이 맨 오른쪽 (D393 · 사용자) */}
+        <div className="max-sm:order-1"><BackupMenu busy={busy} onDownload={(ids) => void download(ids)} onRestore={() => fileRef.current?.click()} /></div>
+        <AccountLink />
         <input
           ref={fileRef}
           type="file"

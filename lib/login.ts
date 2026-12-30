@@ -13,7 +13,26 @@ export type AuthAct = "signup" | "resend" | "signin" | "forgot" | "reset" | "agr
 export async function authInfo(): Promise<AuthInfo> {
   const r = await fetch("/api/auth", { cache: "no-store" });
   if (!r.ok) throw new Error("auth");
-  return r.json() as Promise<AuthInfo>;
+  const info = (await r.json()) as AuthInfo;
+  setSigned(!!info.me);
+  return info;
+}
+
+// 이 브라우저가 로그인해 있는지 (D393). "1" · "0"만 적어요: 메뉴가 [로그인] · [내 프로필]을 바로 고르는 데만 쓰고, 권한은 늘 서버가 확인해요
+const SIGNED = "repick-signed";
+const SIGNED_EVENT = "repick:signed";
+function setSigned(on: boolean) {
+  try {
+    if (localStorage.getItem(SIGNED) === (on ? "1" : "0")) return;
+    localStorage.setItem(SIGNED, on ? "1" : "0");
+  } catch {}
+  window.dispatchEvent(new Event(SIGNED_EVENT));
+}
+export const readSigned = (): string | null => { try { return localStorage.getItem(SIGNED); } catch { return null; } };
+export function onSigned(run: () => void): () => void {
+  window.addEventListener(SIGNED_EVENT, run);
+  window.addEventListener("storage", run); // 다른 탭에서 로그인 · 로그아웃했을 때
+  return () => { window.removeEventListener(SIGNED_EVENT, run); window.removeEventListener("storage", run); };
 }
 
 // 로그인하고 하던 곳으로 (D376). 이 탭에만 적어 두고 한 번 쓰면 지워요
@@ -32,7 +51,11 @@ export function takeBack(): string {
 export async function auth(act: AuthAct, more: { email?: string; password?: string; next?: string; news?: boolean } = {}): Promise<AuthFail | null> {
   try {
     const r = await fetch("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ act, ...more }) });
-    if (r.ok) return null;
+    if (r.ok) {
+      if (act === "signin") setSigned(true);
+      else if (act === "logout" || act === "leave") setSigned(false);
+      return null;
+    }
     return ((await r.json()) as { why?: AuthFail }).why ?? "fail";
   } catch {
     return "fail";

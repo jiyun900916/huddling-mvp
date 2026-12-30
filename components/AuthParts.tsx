@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import Icon from "./Icon";
 import { BTN_SUB_LG, BTN_SUB_SM, INPUT } from "./ui";
 import { fixEmail } from "@/lib/email";
+import { TERMS } from "@/lib/policy";
 
 export type Way = "google" | "kakao" | "email";
 export const WAY_NAME: Record<Way, string> = { google: "Google", kakao: "카카오", email: "이메일" };
@@ -90,11 +91,11 @@ export type Agree = { age: boolean; terms: boolean; privacy: boolean; news: bool
 export const NO_AGREE: Agree = { age: false, terms: false, privacy: false, news: false };
 export const agreedAll = (a: Agree) => a.age && a.terms && a.privacy;
 
-// 가입 화면의 짧은 글. 전체 글은 lib/policy.ts (D391)
+// 가입 화면의 짧은 글. 펼친 요약은 약관과 같은 문체로 (D393). 전체 글은 lib/policy.ts (D391)
 const ROWS: { key: keyof Agree; name: string; need: boolean; hint?: string; more?: string[]; full?: string }[] = [
   { key: "age", name: "만 14세 이상이에요", need: true },
-  { key: "terms", name: "이용약관", need: true, full: "/terms", more: ["담은 자료는 이 브라우저에만 저장돼요. 중요한 자료는 백업해 주세요.", "담은 사진과 글의 권리는 원래 주인에게 있어요.", "무료 서비스라 바뀌거나 멈출 수 있어요."] },
-  { key: "privacy", name: "개인정보 수집 · 이용", need: true, hint: "이메일을 로그인과 계정 안내에만 써요.", full: "/privacy", more: ["수집 항목: 이메일, 비밀번호, 만 14세 이상 확인, 약관 동의 일시, IP 주소, 브라우저 정보", "이용 목적: 로그인, 이메일 인증, 비밀번호 재설정, 주요 안내", "보유기간: 회원 탈퇴 시까지", "동의하지 않으면 가입할 수 없지만, 로그인 없이 쓸 수 있어요."] },
+  { key: "terms", name: "이용약관", need: true, full: "/terms", more: TERMS.lead },
+  { key: "privacy", name: "개인정보 수집 · 이용", need: true, hint: "이메일을 로그인과 계정 안내에만 써요.", full: "/privacy", more: ["수집 항목: 이메일, 비밀번호, 만 14세 이상 확인, 약관 동의 일시, IP 주소, 브라우저 정보", "이용 목적: 로그인, 이메일 인증, 비밀번호 재설정, 주요 안내", "보유기간: 회원 탈퇴 시까지", "동의하지 않는 경우 가입이 제한되지만, 로그인 없이 제공되는 기능은 이용할 수 있습니다."] },
   { key: "news", name: "새 기능 소식 받기", need: false, hint: "가끔 이메일로 보내요. 내 프로필에서 언제든 꺼요." },
 ];
 export const BOX = "size-[22px] shrink-0 cursor-pointer accent-selected";

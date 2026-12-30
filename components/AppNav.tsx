@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "reac
 import { DEFAULT_USE_PALETTES, homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
 import type { Drawer } from "@/lib/types";
 import { LOGIN_OPEN } from "@/lib/login";
+import { useAccount } from "./Account";
 import Icon, { type IconName } from "./Icon";
 import { NewProjectDialog } from "./NewProject";
 import AddDialog from "./AddDialog";
@@ -113,6 +114,7 @@ export default function AppNav() {
     };
   }, [shown]);
 
+  const account = useAccount(); // 폰 [더 보기]의 [로그인] · [내 프로필]. PC는 오른쪽 위에 있어요 (D393)
   const [making, setMaking] = useState(false); // ＋ 새 프로젝트 창
   const [more, setMore] = useState(false); // 폰 [더 보기]
   const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기 (예전 메뉴 · 지금은 창으로)
@@ -256,7 +258,6 @@ export default function AppNav() {
           <button type="button" onClick={() => window.dispatchEvent(new Event(NAV_EVENT.backup))} className={sideOn(false)}>
             <Icon name="box" /> 설정 · 백업
           </button>
-          {LOGIN_OPEN && <Link href="/profile" className={sideOn(false)}><Icon name="person" /> 내 프로필</Link>}
         </div>
       </nav>
 
@@ -333,7 +334,7 @@ export default function AppNav() {
                   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 소개 페이지는 public/about 정적 파일이에요
                   ["info", "리픽 소개", () => (setMore(false), (window.location.href = "/about"))],
                   ["box", "설정 · 백업", () => (setMore(false), window.dispatchEvent(new Event(NAV_EVENT.backup)))],
-                  ...(LOGIN_OPEN ? ([["person", "내 프로필", () => (setMore(false), router.push("/profile"))]] as [IconName, string, () => void][]) : []),
+                  ...(LOGIN_OPEN ? ([["person", account.label, () => (setMore(false), account.before?.(), router.push(account.href))]] as [IconName, string, () => void][]) : []),
                 ] as [IconName, string, () => void][])
             ).map(([icon, label, run]) => (
               <button key={label} type="button" role="menuitem" onClick={run} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-body text-primary hover:bg-hover">

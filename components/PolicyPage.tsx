@@ -1,4 +1,5 @@
 // 🧾 이용약관 · 개인정보 처리방침 화면 (D391). 글은 lib/policy.ts
+import PageStyle from "./PageStyle";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import PolicyFolds from "./PolicyFolds";
@@ -38,7 +39,7 @@ export default function PolicyPage({ policy }: { policy: Policy }) {
   const shown = policy.parts.filter((p) => p.show), folded = policy.parts.filter((p) => !p.show);
   return (
     <>
-      <style>{"[data-guestbar],[data-remote]{display:none!important}"}</style>
+      <PageStyle css="[data-guestbar],[data-remote]{display:none!important}" />
       <div className="flex flex-1 flex-col">
         <div className="flex h-14 shrink-0 items-center border-b border-subtle bg-surface px-5"><Link href="/" aria-label="리픽 홈" className="flex min-h-11 items-center rounded-lg"><img src="/brand/repick-horizontal.svg" alt="" className="h-6" /></Link></div>
         <main className="mx-auto w-full max-w-[840px] break-keep px-5 pb-20 pt-10 text-body leading-[1.7] text-secondary md:text-body-lg md:leading-[1.7] [overflow-wrap:anywhere]">
