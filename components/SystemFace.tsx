@@ -146,7 +146,7 @@ export default function SystemFace({
   };
 
   /** 자동으로 채운 자리 표시 글 (없으면 null) */
-  const noteOf = (part: SystemPart) => (drafted.has(part) ? `자동으로 채움${item.from?.[part] ? ` · ${item.from[part]}에서` : ""}` : null);
+  const noteOf = (part: SystemPart) => (drafted.has(part) ? `자동으로 채움${item.from?.[part] ? ` · ${item.from[part].replace(/^.* 외 (?=사진 \d+장$)/, "")}에서` : ""}` : null);
 
   return (
     <div className="absolute left-0 top-0" style={{ width: item.w, transform: `scale(${scale})`, transformOrigin: "0 0" }}>

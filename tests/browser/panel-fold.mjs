@@ -21,9 +21,9 @@ const win = page.locator('[data-float="mood"]');
 await mood.waitFor();
 await W(900);
 ok("폰 세로: 아래 창이고 떼는 단추가 없음", (await mood.getAttribute("role")) === "dialog" && !(await page.getByRole("button", { name: /창으로 떼기/ }).count()));
-await mood.getByRole("button", { name: /으로 칠하기$/ }).first().tap();
+await mood.getByRole("button", { name: /로 칠하기$/ }).first().tap();
 await W(500);
-const picked = () => mood.getByRole("button", { name: /으로 칠하기$/ }).first().getAttribute("aria-pressed");
+const picked = () => mood.getByRole("button", { name: /로 칠하기$/ }).first().getAttribute("aria-pressed");
 for (const [name, width, height] of [["폴더폰 펼침 세로", 690, 829], ["폴더폰 펼침 가로", 829, 690], ["폰 가로", 844, 390]]) {
   await page.setViewportSize({ width, height });
   await W(1200);

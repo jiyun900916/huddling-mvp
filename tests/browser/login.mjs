@@ -40,7 +40,7 @@ await btn("이메일 주소 고치기").click(); ok("돌아가도 이메일은 �
 await openLogin(); await btn("Google로 계속하기").click(); ok("Google 동의", await h1("동의하면 가입돼요"));
 await btn("동의하고 가입하기").click(); ok("동의 없이는 못 감", await page.getByText("필수 항목에 모두").isVisible());
 for (const n of [/만 14세/, /필수이용약관|필수 ?이용약관/, /개인정보 수집/]) await page.getByRole("checkbox", { name: n }).check();
-await shot("5"); await btn("동의하고 가입하기").click(); ok("담은 게 없으면 옮기기를 건너뜀", await h1("미리 보기는 여기까지예요"));
+await shot("5"); await btn("동의하고 가입하기").click(); ok("가입 끝 안내", await h1("가입이 끝났어요")); await shot("joined"); await btn("시작하기").click(); ok("담은 게 없으면 옮기기를 건너뜀", await h1("미리 보기는 여기까지예요"));
 await openLogin("?step=login"); ok("지난번에 쓴 방법 = Google", await page.getByRole("button", { name: /Google로 로그인.*지난번에 쓴 방법/ }).waitFor({ timeout: 5000 }).then(() => true, () => false)); await shot("6");
 // 비밀번호 찾기
 await btn("이메일로 로그인").click(); await email().fill("a@b.com"); await btn("비밀번호를 잊었어요").click();
@@ -85,7 +85,7 @@ if (who === "iphone" || who === "android") {
 // 크기: 너비 320 · 누르는 칸 44
 const touch = who === "iphone" || who === "android";
 await page.setViewportSize({ width: 320, height: 700 });
-for (const s of ["start", "signup", "agree", "verify", "login", "signin", "forgot", "sent", "reset", "done", "expired"]) {
+for (const s of ["start", "signup", "agree", "verify", "login", "signin", "forgot", "sent", "reset", "done", "expired", "joined"]) {
   await scene.selectOption(s); await page.waitForTimeout(150);
   const small = !touch ? [] : await page.evaluate(() => [...document.querySelectorAll("main button, main input:not([type=checkbox]):not([type=hidden])")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.name));
   ok(`320px ${s}`, (await fits()) && !small.length, small.join());

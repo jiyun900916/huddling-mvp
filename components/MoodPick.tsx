@@ -11,6 +11,7 @@ import { DropButton, type Drop } from "./Dropper";
 import { BTN_MAIN_SM, BTN_SUB_SM, BTN_TEXT_SM, CAPTION, GROUP_TITLE, POPOVER, SEG } from "./ui";
 import { moodBlob, useMood } from "./useMood";
 import { useObjectUrl } from "./useObjectUrl";
+import { ro } from "./FixNote";
 import { colorName, shownName } from "@/lib/colorNames";
 import { canPaint, moodKey, moodOf, type Mood, type Touch, type Wide } from "@/lib/mood";
 import MoodTouch from "./MoodTouch";
@@ -212,8 +213,8 @@ export default function MoodPick({ item, photos: all, nameOf, area, slot, onLive
           <div role="group" aria-label="새 색" className="flex flex-col gap-1.5">
             <p className={GROUP_TITLE}>새 색</p>
             <div className="grid grid-cols-4 gap-1">
-              {colors.filter((c) => c !== from).map((c) => chip(c, c === to, () => setTo(c), `${name(c)}으로 칠하기`))}
-              {custom && chip(custom, true, () => {}, `${colorName(custom)}으로 칠하기`)}
+              {colors.filter((c) => c !== from).map((c) => chip(c, c === to, () => setTo(c), `${name(c)}${ro(name(c))} 칠하기`))}
+              {custom && chip(custom, true, () => {}, `${colorName(custom)}${ro(colorName(custom))} 칠하기`)}
             </div>
             <div className="flex gap-2">
               <DropButton was={to} what="새 색" onDrop={(d) => setTo(d.hex)} label="스포이드" className={`${BTN_SUB_SM} flex-1`} />

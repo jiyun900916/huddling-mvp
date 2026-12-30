@@ -17,7 +17,7 @@ import { isEmail } from "@/lib/types";
 
 const STEPS = {
   start: "처음 화면", signup: "이메일로 가입", agree: "Google · 카카오 동의", verify: "가입 메일 확인", move: "자료 옮기기",
-  login: "로그인", signin: "이메일로 로그인", forgot: "비밀번호 찾기", sent: "비밀번호 메일 확인", reset: "새 비밀번호", done: "바꾼 뒤", expired: "오래된 링크", end: "미리 보기 끝",
+  login: "로그인", signin: "이메일로 로그인", forgot: "비밀번호 찾기", sent: "비밀번호 메일 확인", reset: "새 비밀번호", done: "바꾼 뒤", expired: "오래된 링크", joined: "가입 끝", end: "미리 보기 끝",
 } as const;
 type Step = keyof typeof STEPS;
 const LAST = "repick-last-login"; // 이 기기에서 지난번에 쓴 방법 (방법 이름만, 주소는 적지 않아요)
@@ -110,7 +110,7 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
 
   useEffect(() => {
     if (look) return;
-    if (step === "done" || step === "end") return mailTo.drop();
+    if (step === "done" || step === "joined" || step === "end") return mailTo.drop();
     const v = mailTo.read();
     if (v) void Promise.resolve().then(() => setEmail((now) => now || v)); // 벌써 적기 시작했으면 그대로
   }, [look, step]);
@@ -133,6 +133,8 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
   const remember = (w: Way) => { try { localStorage.setItem(LAST, w); } catch {} };
   const enter = (w: Way) => { remember(w); go(total ? "move" : "end"); };
   const home = () => (look ? go("end") : router.push(takeBack()));
+  // 가입을 마치면 하던 곳으로, 없으면 홈으로. 뒤로 가기로 다시 보이지 않게 바꿔 넣어요
+  const begin = () => { if (look) return go("end"); const to = takeBack(); router.replace(to === "/profile" ? "/" : to); };
 
   // 켜 둔 방법과 지금 누구인지 물어봐요. 이미 로그인했으면 고르는 화면 대신 내 프로필로
   const ask0 = useCallback(() => authInfo().then(({ me, ways: w }) => { setWays(w); return me; }, () => { setWays((now) => now ?? "off"); return null; }), []);
@@ -140,7 +142,7 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
     if (look) return;
     let alive = true;
     void ask0().then((me) => { if (alive && me?.agreed && ["start", "login", "signin", "signup", "end"].includes(new URLSearchParams(window.location.search).get("step") ?? "start")) router.replace(takeBack());
-      else if (alive && !me && new URLSearchParams(window.location.search).get("step") === "end") router.replace("/login?step=login"); });
+      else if (alive && !me && ["joined", "end"].includes(new URLSearchParams(window.location.search).get("step") ?? "")) router.replace("/login?step=login"); });
     return () => { alive = false; };
   }, [look, ask0, router]);
 
@@ -265,7 +267,7 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
       </form>
     ),
     agree: () => (
-      <form noValidate method="post" onSubmit={submit(["agree"], () => (look ? enter(by) : void send("agree", home)))}>
+      <form noValidate method="post" onSubmit={submit(["agree"], () => (look && total ? enter(by) : void send("agree", () => { if (look) remember(by); go("joined"); })))}>
         {look && back("다른 방법으로", "start")}
         <H sub="처음 한 번만 물어봐요.">동의하면 가입돼요</H>
         {look ? <p className="my-5 rounded-xl border border-subtle bg-surface p-3.5 text-body">{WAY_NAME[by]} 계정으로 가입해요.</p> : <div className="mt-6" />}
@@ -348,6 +350,9 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
         <p className="mt-2 flex flex-wrap justify-center gap-x-5 text-ui">{email && <button type="button" onClick={() => go("forgot")} className={LINK}>다른 주소로 받기</button>}<button type="button" onClick={() => go("login")} className={LINK}>로그인으로</button></p>
       </>
     ),
+    // 가입을 마친 바로 뒤 한 번 (D394): 무엇이 열렸는지 + 자료는 계정이 아니라 이 브라우저에 있다는 것
+    // 층을 세 덩이로만 (사용자: "탑 같아"): PC는 로고가 바로 위라 체크 그림을 빼고, 안내는 상자 없이 설명에 이어요
+    joined: () => <><div className="lg:hidden">{mark("ok")}</div><H sub={<>이제 모든 기능을 쓸 수 있어요.<span className="mt-1 block">자료는 <b className="font-semibold text-primary">이 브라우저에만</b> 있으니 <b className="bg-[linear-gradient(transparent_62%,var(--color-yellow-500)_62%)] px-0.5 font-semibold text-primary">백업</b>해 주세요.</span></>}>가입이 끝났어요</H><button type="button" onClick={begin} className={`${BTN_MAIN_LG} mt-7 w-full`}>시작하기</button></>,
     end: () => !look ? <><H sub="잠깐만 기다려 주세요.">여는 중</H></> : <>{mark("ok")}<H sub="실제로는 여기서 내 프로필로 가요.">미리 보기는 여기까지예요</H><button type="button" onClick={() => go("start")} className={`${BTN_SUB_LG} mt-7 w-full`}>처음부터 보기</button><p className="mt-2 text-center text-ui"><Link href="/profile" className={LINK}>내 프로필 보기</Link></p></>,
   };
 
@@ -369,8 +374,8 @@ export default function Login({ open = null }: { open?: Way[] | null }) {
         <aside className="hidden flex-col bg-blue-100 p-10 lg:flex"><LoginShow /></aside>
         <div className="flex flex-1 flex-col">
         <div className="flex h-14 items-center border-b border-subtle bg-surface px-5 lg:hidden"><Link href="/" aria-label="리픽 홈" className="flex min-h-11 items-center rounded-lg"><img src="/brand/repick-horizontal.svg" alt="" className="h-6" /></Link></div>
-        {/* 고르기만 하는 두 화면은 폰에서도 한가운데 (위쪽 여백은 아래 약관 줄 높이만큼 더). 적는 화면은 키보드가 올라와서 위에서 시작해요 */}
-        <main className={`flex flex-1 justify-center px-5 py-8 lg:items-center lg:px-10 lg:py-10 ${step === "start" || step === "login" ? "items-center pt-[112px]! sm:pt-[92px]! lg:pt-10!" : ""}`}>
+        {/* 끝난 화면(가입 · 비밀번호)은 폰에서 가운데보다 조금 위. 고르기만 하는 두 화면은 폰에서도 한가운데 (위쪽 여백은 아래 약관 줄 높이만큼 더). 적는 화면은 키보드가 올라와서 위에서 시작해요 */}
+        <main className={`flex flex-1 justify-center px-5 py-8 lg:items-center lg:px-10 lg:py-10 ${step === "start" || step === "login" ? "items-center pt-[112px]! sm:pt-[92px]! lg:pt-10!" : step === "joined" || step === "done" ? "items-center pb-20! lg:pb-10!" : ""}`}>
           <div className="w-full max-w-[400px]">
             <Link href="/" aria-label="리픽 홈" className="mx-auto mb-8 hidden w-fit rounded-lg lg:block"><img src="/brand/repick-horizontal.svg" alt="" className="h-8" /></Link>
             <div ref={body} key={step} className="soft-in">{view[shown]()}</div>

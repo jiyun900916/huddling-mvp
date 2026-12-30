@@ -17,7 +17,7 @@ export async function GET(req: Request) {
       if (error) return to(error.status && error.status < 500 && error.status !== 429 ? again : "/login?step=login&oops=1");
       if (!data.session) return to(again);
       await keepSession(data.session);
-      return to(type === "recovery" ? "/login?step=reset" : meOf(data.session.user).agreed ? "/login?step=end" : "/login?step=agree");
+      return to(type === "recovery" ? "/login?step=reset" : meOf(data.session.user).agreed ? "/login?step=joined" : "/login?step=agree");
     } catch {
       return to("/login?step=login&oops=1");
     }

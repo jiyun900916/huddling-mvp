@@ -13,12 +13,13 @@ import { AfterCard, CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDe
 import { CardsDemo, RowsDemo } from "./LandingFilm";
 import { FindTabs } from "./LandingFind";
 import PencilArrow from "./PencilArrow";
+import LandingGain from "./LandingGain";
 
 /** 대문에서 눌러 보는 예시 검색어 — 기본 예시 3개에서 결과가 나오는 말만 */
 export const DEMO_WORDS = ["오렌지", "로고", "견적서", "크라프트", "포스터"] as const;
 
-/** samples = 예시가 담겨 있어요 (다 지운 빈 화면이면 false → 아랫줄만 바꿔요 · 2026-12-24 대문 하나로) */
-export function LandingHero({ samples = true }: { samples?: boolean }) {
+/** 설명은 예시가 있든 없든 같아요: 예시를 열기 전(검색창 없음)과 뒤에 글이 달라지지 않게 (D394) */
+export function LandingHero() {
   // 대문이 보이는 동안만 표시해요: 스크롤바를 숨겨요 (globals.css). 다른 화면으로 가도 대문이 숨은 채 남아서 :has로는 못 가려요 (D386)
   useLayoutEffect(() => {
     document.documentElement.dataset.landing = "";
@@ -32,13 +33,7 @@ export function LandingHero({ samples = true }: { samples?: boolean }) {
         그 자료, <span className="bg-[linear-gradient(transparent_62%,var(--color-yellow-500)_62%)] px-0.5">한마디면</span> 찾아요.
       </h2>
       <p className="text-body text-tertiary sm:text-lg">
-        {samples ? (
-          "먼저 예시 자료로 찾아보세요."
-        ) : (
-          <>
-            이미지 · 문서 · 링크를 프로젝트별로 모아 두고 <span className="inline-block">한마디로 찾아요.</span>
-          </>
-        )}
+        흩어진 자료를 모으고, <span className="inline-block">시안부터 일정까지 한곳에서.</span>
       </p>
     </section>
   );
@@ -191,6 +186,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
       </section>
       {/* 🎁 예시 프로젝트: 쓰는 방법을 모두 본 뒤에 둘러보게 */}
       {samples && <div className={`flex w-full flex-col items-center text-center ${SAME_BG}`}>{samples}</div>}
+      <LandingGain className={SAME_BG} />
       {/* 끝 · 시작 버튼 (사용성 평가 U-07) · 내 자료가 없을 때 [전체 자료]도 여기로 (U-11) */}
       <section data-start className={`flex scroll-mt-6 flex-col items-center gap-4 text-center ${SAME_BG}`}>
         <h2 className="text-[24px] font-bold tracking-tight text-primary sm:text-[30px]">내 프로젝트 담기 시작</h2>

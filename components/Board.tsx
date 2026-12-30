@@ -2447,7 +2447,7 @@ export default function Board({
       if (colors.length) {
         out.colors = colors;
         out.names = colors.map(colorName);
-        mark("colors", shots[0] && `${pickLabel(shots[0])} 외 사진 ${shots.length}장`);
+        mark("colors", `사진 ${shots.length}장`);
       }
     }
     if (want("images") && shots.length) {

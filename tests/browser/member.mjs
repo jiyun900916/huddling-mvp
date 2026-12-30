@@ -73,7 +73,7 @@ await press(ask.getByRole("link", { name: "로그인" })); await page.waitForURL
 await press(page.getByRole("button", { name: /Google로 로그인/ }));
 await page.waitForURL(/step=agree/);
 await page.waitForFunction(() => { const e = document.querySelector("main button"); return e && Object.keys(e).some((k) => k.startsWith("__reactProps")); }); await W(500); // 화면이 움직일 준비가 된 뒤에
-await page.getByLabel("모두 동의해요").check(); await press(page.getByRole("button", { name: "동의하고 가입하기" })); await W(1500); await shot("agreed");
+await page.getByLabel("모두 동의해요").check(); await press(page.getByRole("button", { name: "동의하고 가입하기" })); await page.getByRole("heading", { name: "가입이 끝났어요" }).waitFor(); await shot("agreed"); await press(page.getByRole("button", { name: "시작하기" }));
 ok("로그인하면 하던 프로젝트로", await page.waitForURL(new RegExp(`drawer/${id}`)).then(() => true, () => false), page.url());
 await W(2500); ok("보드로 돌아옴", (await page.locator("[data-board-item]").count()) > 0); await board();
 await press(btn("분위기 바꾸기")); ok("로그인 뒤: 분위기 열림", (await page.locator("[data-mood-pick]").waitFor().then(() => true, () => false)) && !(await ask.count()));
@@ -81,6 +81,11 @@ await page.reload(); await board(); await W(800);
 if (!phone) { const n1 = await systems(); ok("로그인 뒤: 사진 고름", await choose()); await fxBtn().click(); await W(600); ok("로그인 뒤: 효과 켜짐", (await fxOn()) && !(await ask.count())); await page.keyboard.press("Escape"); await btn("디자인 시스템").click(); await W(3500); ok("로그인 뒤: 디자인 시스템 만들어짐", (await systems()) > n1 && !(await ask.count()), `${n1} → ${await systems()}`); await page.reload(); await board(); await W(800); }
 ok("사진 찾음 2", await cutMenu()); ok("로그인 뒤: 배경 지우기 열림", await page.locator("[data-cut]").waitFor().then(() => true, () => false)); await shot("open");
 
+// 다른 탭에서 로그아웃 · 다시 로그인하면 열어 둔 보드도 바로 따라가요 (D394)
+await page.reload(); await board(); await W(800);
+const jar = await ctx.cookies(), tab = await ctx.newPage(); await tab.goto(URL0 + "/profile"); await tab.getByRole("button", { name: "로그아웃" }).filter({ visible: true }).first().click(); await tab.waitForFunction(() => localStorage.getItem("repick-signed") === "0"); await W(800);
+await press(btn("분위기 바꾸기")); ok("다른 탭에서 로그아웃 → 안내", (await asked()) && !(await page.locator("[data-mood-pick]").count())); await later();
+await ctx.addCookies(jar); await tab.reload(); await tab.waitForFunction(() => localStorage.getItem("repick-signed") === "1").catch(() => {}); await W(800); await tab.close();
 await page.goto(URL0 + "/profile"); const sw = page.getByRole("switch", { name: /소식/ }); await sw.waitFor();
 const was = await sw.getAttribute("aria-checked"); await press(sw); await page.getByText(/보내지 않을게요|이메일로 보낼게요/).waitFor(); await shot("news");
 ok("소식 받기가 바뀌고 저장됨", (await sw.getAttribute("aria-checked")) !== was && String(mock.users.get("minji@example.com").meta.news) === (await sw.getAttribute("aria-checked")));

@@ -498,7 +498,7 @@ export default function HomeScreen() {
       <h1 className="sr-only">리픽</h1>
 
       {/* 🚪 내 프로젝트가 없으면 늘 같은 대문 (2026-12-24 흐름도 개선 4: 빈 첫 화면 · 예시만 있는 화면도) */}
-      {(blank || noMine) && <LandingHero samples={!blank} />}
+      {(blank || noMine) && <LandingHero />}
       {!blank && <BigBox example={demo} query={query} onQuery={typeQuery} onClear={clearSearch} onDig={rememberDig} onUrl={onUrl} drawers={drawers} scope={scope} onScope={setScope} recent={recentDigs} ideas={landing ? [] : ideas} onDrop={dropDig} />}
       {landing && <LandingWords now={query} onPick={pickWord} />}
       {/* 🔎 찾은 것 좁히기 (D211): 종류 · 정확히 일치만 */}
