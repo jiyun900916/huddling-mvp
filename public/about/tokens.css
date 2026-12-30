@@ -148,6 +148,7 @@
   --ring-color-hover: var(--border-color-control-hover);
   --ring-color-today: var(--color-blue-200);
   --ring-color-control: var(--border-color-control);
+  --ring-color-picked: var(--border-color-picked);
   --ring-color-mark: var(--color-gray-500);
   --ring-color-strong: var(--color-gray-900);
   --ring-color-selected: var(--color-blue-600);

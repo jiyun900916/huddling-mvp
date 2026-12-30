@@ -433,7 +433,7 @@ export function StageDemo() {
     <div ref={playRef} data-panel className="flex w-full flex-col gap-5 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-6 sm:p-8">
       <ol aria-label="시안 흐름" className="relative flex justify-between">
         <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-gray-200" />
-        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-selected-strong transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
+        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-blue-200 transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
         {STAGES.map((x, i) => (
           <li key={x.tag} className="relative flex min-w-10 shrink flex-col items-center gap-1.5">
             <button
@@ -441,7 +441,7 @@ export function StageDemo() {
               aria-current={i === at ? "step" : undefined}
               aria-label={`${x.tag} · ${x.when}`}
               onClick={() => setAt(i)}
-              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none transition-shadow duration-500 focus-visible:ring-4 motion-reduce:transition-none ${i === at ? "ring-selected" : i < at ? "ring-selected/40" : "ring-subtle"}`}
+              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none transition-shadow duration-500 focus-visible:ring-4 motion-reduce:transition-none ${i === at ? "ring-picked" : i < at ? "ring-blue-200" : "ring-subtle"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
               <img src={IMG(x.f)} alt="" loading="lazy" className="h-full w-full object-cover" />

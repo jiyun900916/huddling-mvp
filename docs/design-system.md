@@ -230,6 +230,7 @@
 | `--ring-color-hover` | `border-color-control-hover` #A9C4E3 | 위와 같은 옅은 선 |
 | `--ring-color-today` | `color-blue-200` #C2DCFB | 달력의 오늘: 튀지 않는 옅은 선 |
 | `--ring-color-control` | `border-color-control` #DCE1E8 |  |
+| `--ring-color-picked` | `border-color-picked` #8EC6FF | 고른 것을 두르는 연한 하늘 |
 | `--ring-color-mark` | `color-gray-500` #8791A0 |  |
 | `--ring-color-strong` | `color-gray-900` #20242C |  |
 | `--ring-color-selected` | `color-blue-600` #2563C5 |  |
