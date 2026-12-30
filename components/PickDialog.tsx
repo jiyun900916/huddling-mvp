@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT, chip } from "./ui";
 
 // 픽하기 창 (slices S1 · S7, decisions D24 · D25)
 // 주소 또는 캡처 미리보기 · 드로어 칩(마지막 ✓, 최근 순 8개 + [더보기], [＋] 걸러 보기·새 드로어) · 📝 한 줄 메모(선택) · [저장] [닫기]
@@ -422,9 +422,7 @@ export default function PickDialog({
                   type="button"
                   aria-pressed={on}
                   onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
-                  className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                    on ? "border-selected bg-selected text-selected" : "border-default hover:text-selected"
-                  }`}
+                  className={`${chip(on)} max-w-full`}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">

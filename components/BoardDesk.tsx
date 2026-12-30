@@ -14,7 +14,7 @@ import { TIP } from "./look";
 import Pop, { POP_ITEM } from "./Pop";
 import { showUndo } from "./Undo";
 import { useDialog } from "./useDialog";
-import { BTN_DANGER, BTN_TEXT } from "./ui";
+import { BTN_DANGER, BTN_TEXT, pickTile } from "./ui";
 import { BOARD_MAX, FIRST_NAME, boardKey, nextName, packOf, putPack, splitKey, type BoardTab } from "@/lib/boards";
 import { fillRoles } from "@/lib/fonts";
 import { addBoard, exportBoard, getBoard, getDrawerTextRoles, getTextRoles, importBoard, listBoards, moveBoard, onStoreChange, openBoardFile, putBackBoard, removeBoard, renameBoard, StorageFullError } from "@/lib/store";
@@ -328,7 +328,7 @@ function MakeRoom({ name, first, tabs, busy, onClose, onPick }: { name: string; 
             <span className="text-xs">못 지워요</span>
           </p>
           {tabs.map((t) => (
-            <label key={t.key} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-sm has-focus-visible:ring-2 has-focus-visible:ring-focus ${key === t.key ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-primary hover:bg-hover"}`}>
+            <label key={t.key} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm has-focus-visible:ring-2 has-focus-visible:ring-focus ${pickTile(key === t.key)}`}>
               <input type="radio" name="drop-board" checked={key === t.key} onChange={() => setKey(t.key)} className="accent-current outline-none" />
               <span className="min-w-0 flex-1 truncate">{t.name}</span>
               <span className="text-xs font-normal text-secondary">{t.items.filter((it) => !it.hidden && it.type !== "link").length}개</span>

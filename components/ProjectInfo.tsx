@@ -591,9 +591,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   type="button"
                   aria-pressed={status === k}
                   onClick={() => setStatus(status === k ? null : k)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"
-                  }`}
+                  className={chip(status === k)}
                 >
                   <StateIcon state={k} bright />
                   <span>{name}</span>
@@ -722,9 +720,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(kind === k ? null : k)}
-                  className={`rounded-full border px-3 py-1 text-sm ${
-                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"
-                  }`}
+                  className={chip(kind === k)}
                 >
                   {k}
                 </button>

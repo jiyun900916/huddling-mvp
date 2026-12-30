@@ -12,7 +12,7 @@ import { FilmCan, FilmCanister, FilmStrip, spotColor } from "./Film";
 import Icon, { type IconName } from "./Icon";
 import { useAutoPlay } from "./LandingDemos";
 import { InfoList, InfoRow, StatusText } from "./ProjectInfo";
-import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip, chipBig } from "./ui";
+import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip, chipBig, pickTile } from "./ui";
 import { FIT_NONE, placesOf, useCoverFit } from "@/lib/coverFit";
 import { pickRing } from "@/lib/softColor";
 import { holdHandlers } from "./hold";
@@ -593,7 +593,7 @@ export function CardsDemo() {
                 <p className={`${MENU_TITLE} mt-1 border-t border-subtle`}>보이는 위치</p>
                 <div role="group" aria-label="보이는 위치" className="flex gap-1 px-2 pb-1">
                   {places.map(([x], i) => (
-                    <button key={x} type="button" role="menuitemradio" aria-checked={y === i * 50} onClick={() => { setY(i * 50); setSheet(null); }} className={`min-h-9 flex-1 rounded-lg border text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 ${y === i * 50 ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-primary hover:bg-hover"}`}>{x}</button>
+                    <button key={x} type="button" role="menuitemradio" aria-checked={y === i * 50} onClick={() => { setY(i * 50); setSheet(null); }} className={`min-h-9 flex-1 rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 ${pickTile(y === i * 50)}`}>{x}</button>
                   ))}
                 </div>
                 <button type="button" role="menuitem" onClick={() => { setPeekOn(false); setMoving(true); setSheet(null); }} className={MENU_ITEM}><span><Icon name="move" /> 직접 끌어서 맞추기</span></button>

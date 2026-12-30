@@ -357,7 +357,7 @@ body:has([data-words]) [data-news] { visibility: hidden; }
    색은 tokens.css의 --border-color-control 세 줄. 화면마다 hover · focus 선을 따로 적지 않아요.
    카드 · 사진(hover:border-hover를 쓰는 것)과 칸 사이 줄(border-l · border-b · border-t)은 빼요 */
 @layer base {
-  :where(button, a, summary, label, select, input, textarea):where(.border-default, .ring-default, .border-control, .ring-control):where(:not(.border-dashed, .border-l, .border-b, .border-t)) { background-color: var(--background-color-surface); }
+  :is(button, a, summary, label, select, input, textarea):where(.border-default, .ring-default, .border-control, .ring-control):where(:not(.border-dashed, .border-l, .border-b, .border-t)) { background-color: var(--background-color-surface); }
 }
 :is(button, a, summary, label, select, input, textarea, .border-control, .ring-control):is(.border-default, .ring-default, .border-control, .ring-control):not(.hover\:border-hover, .hover\:ring-hover, .border-l, .border-b, .border-t, .ring-yellow-500, .border-error, [aria-invalid="true"], [readonly], :disabled, [aria-disabled="true"]) {
   --line: var(--border-color-control);

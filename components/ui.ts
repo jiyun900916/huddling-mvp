@@ -28,6 +28,11 @@ export const chip = (on: boolean) => `relative inline-flex min-h-9 items-center 
 /** 대문의 체험 버튼: chip과 같은 크기. 하늘 바탕에서도 고른 것이 보이게 선택 바탕만 한 단계 진해요 (D395) */
 export const chipBig = (on: boolean) => `${chip(on)} shrink-0 justify-center ${on ? "!bg-selected" : ""}`;
 
+/** 여럿 중 고르는 네모 버튼 (분위기 색 · 보이는 위치 · 꾸밈 종류): 평소엔 흰 바탕 + 옅은 회색 실선, 올리면 회색과 하늘 중간의 연한 색.
+ *  고르면 하늘 바탕 + 그 하늘을 반 단계 짙게 한 실선 (D396). 크기와 모서리는 쓰는 곳에서 */
+export const pickTile = (on: boolean) =>
+  `border transition-colors ${on ? "border-picked bg-selected font-semibold text-selected" : "border-control bg-surface text-secondary hover:text-selected"}`;
+
 /** 상태 배지: 색은 WorkState의 statePill. 그림자 · 투명도 · 선 없이. 기본은 md */
 export const BADGE = {
   sm: "inline-flex items-center gap-1 rounded-badge px-2 py-1 text-xs font-medium leading-[1.4]",

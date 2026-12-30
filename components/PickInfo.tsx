@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MAIN, BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT, pickTile } from "./ui";
 
 // 🏷️ 자료 정보 (decisions D53 · slices S26b)
 // 사진 [⋮] → [🏷️ 자료 정보]: 종류(📌 레퍼런스 · ✅ 컨펌 자료 · 🏁 최종본) · 주제 제목 · 어떤 작업(📅 일정의 일) · 날짜·시간(초까지)
@@ -109,7 +109,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 type="button"
                 aria-pressed={stage === k}
                 onClick={() => setStage(k)}
-                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"}`}
+                className={`rounded-xl px-2 py-2 text-sm ${pickTile(stage === k)}`}
               >
                 <Icon name={icon} /> {name}
               </button>

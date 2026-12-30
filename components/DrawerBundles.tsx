@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { CAN_GRAY, CAN_NONE, spotColor } from "./Film";
 import Icon, { IconText } from "./Icon";
-import { BTN_MAIN } from "./ui";
+import { BTN_MAIN, pickTile } from "./ui";
 import { holdHandlers } from "./hold";
 import { pickLabel } from "./PickTile";
 import NoneYet from "./NoneYet";
@@ -409,7 +409,7 @@ function BundleMenu({ drawer, picks, onClose, onEdit, onAdjust, onCard }: { draw
                     onClose();
                     void setDrawerCoverPos(drawer.id, p.x === 50 && p.y === 50 ? null : p);
                   }}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus ${on ? "border-selected bg-selected text-selected" : "border-default text-primary hover:bg-hover"}`}
+                  className={`min-h-9 flex-1 rounded-lg px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 ${pickTile(on)}`}
                 >
                   {label}
                 </button>

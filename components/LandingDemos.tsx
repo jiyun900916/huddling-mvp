@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { LOGIN_OPEN } from "@/lib/login";
 import { cropStyle } from "@/lib/crop";
 import type { PickCrop } from "@/lib/types";
-import { BTN_TEXT, chipBig } from "./ui";
+import { BTN_TEXT, chipBig, pickTile } from "./ui";
 import { FX_ICON, FxToggle } from "./EffectsPanel";
 
 const IMG = (f: string) => `/samples/moru/${f}.webp`;
@@ -676,7 +676,7 @@ export function MoodDemo() {
       </div>
       <div role="group" aria-label="분위기 색" className="grid grid-cols-4 gap-2">
         {MOODS.map((m, i) => (
-          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected"}`}>
+          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${pickTile(now === i)}`}>
             <span aria-hidden className={`size-6 shrink-0 rounded-full ${now === i ? PICK_RING : "ring-1 ring-inset ring-black/10"}`} style={{ background: m.hex, ...pickVar(m.hex) }} />
             {m.name}
           </button>

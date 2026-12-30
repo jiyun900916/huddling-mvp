@@ -215,18 +215,19 @@
 | `--border-color-subtle` | `color-gray-200` #E8EBF0 | 장식용 구분선 |
 | `--border-color-default` | `color-gray-300` #DCE1E8 | 카드, 보조 버튼 |
 | `--border-color-control` | `color-gray-300` #DCE1E8 | 평소. 흰 바탕과 함께 |
-| `--border-color-control-hover` | `color-gray-500` #8791A0 | 마우스를 올렸을 때 |
+| `--border-color-control-hover` | `#A9C4E3` | 마우스를 올렸을 때: 회색과 하늘의 중간인 연한 색 (D396 사용자) |
 | `--border-color-control-on` | `color-gray-500` #8791A0 | 누르는 중 · 쓰는 중 · 펼쳤을 때 |
 | `--border-color-mark` | `color-gray-500` #8791A0 | 체크 상자, 끌어 놓을 자리, 색 없음 표시 |
 | `--border-color-strong` | `color-gray-900` #20242C | 꼭 도드라져야 하는 고른 것 |
 | `--border-color-disabled` | `color-silver-200` #D8DCE5 | 사용할 수 없는 것 |
 | `--border-color-readonly` | `color-gray-300` #DCE1E8 | 읽기 전용 칸 |
-| `--border-color-hover` | `color-blue-200` #C2DCFB | 마우스를 올렸을 때 선. 시선을 뺏지 않게 옅게, 모든 화면 공통 |
+| `--border-color-hover` | `border-color-control-hover` #A9C4E3 | 마우스를 올렸을 때 선. 시선을 뺏지 않게 옅게, 모든 화면 공통 |
+| `--border-color-picked` | `#8EC6FF` | 고르는 네모 버튼에서 고른 것: 하늘 바탕을 이어 가는 반 단계 짙은 하늘 (D396) |
 | `--border-color-selected` | `color-blue-600` #2563C5 | 고른 것 |
 | `--border-color-error` | `color-state-urgent` #CC1148 | 오류 입력칸 |
 | `--ring-color-subtle` | `color-gray-200` #E8EBF0 |  |
 | `--ring-color-default` | `color-gray-300` #DCE1E8 |  |
-| `--ring-color-hover` | `color-blue-200` #C2DCFB | 위와 같은 옅은 선 |
+| `--ring-color-hover` | `border-color-control-hover` #A9C4E3 | 위와 같은 옅은 선 |
 | `--ring-color-today` | `color-blue-200` #C2DCFB | 달력의 오늘: 튀지 않는 옅은 선 |
 | `--ring-color-control` | `border-color-control` #DCE1E8 |  |
 | `--ring-color-mark` | `color-gray-500` #8791A0 |  |
@@ -394,6 +395,7 @@
 | 작은 버튼 | `…_SM` | 32px, 손가락 화면 36px · 13px · 모서리 6. 눌리는 높이는 44px (D395) |
 | 큰 버튼 | `…_LG` | 48px · 16px · 모서리 10 |
 | 입력칸 | `INPUT` `TEXTAREA` `FIELD` | 44px (폰 48px) · 16px · 모서리 8 · 경계 `border-control` |
+| 고르는 네모 버튼 | `pickTile()` | 흰 바탕 + 옅은 회색 실선, 고르면 하늘 바탕 + 하늘 실선. 크기 · 모서리는 쓰는 곳에서 (D396) |
 | 칩 · 작은 판 · 스위치 | `chip()` `SEG` `Switch` | 칩은 어디서나 36px, 손가락 화면은 44px까지 눌려요. 고른 것은 하늘 바탕 + 파랑 굵은 글자(테두리 없음), 나머지는 흰 바탕 + 회색 선. 대문의 체험 버튼은 `chipBig()` — 크기는 같고 고른 바탕만 진해요 (D395) |
 | 안내 칸 | `NOTICE` | 정보 · 주의 · 오류 · 잘 됨. 아이콘과 문장을 함께 |
 | 창 | `useDialog` | 모서리 16, 폰은 아래 시트 20. 초점을 가두고 닫으면 돌려줘요 |
