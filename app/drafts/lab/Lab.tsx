@@ -1,19 +1,20 @@
 "use client";
 
-// 🧪 실험실 견본 (상태 색 함수가 화면 쪽 코드라 여기서 그려요)
+// 🧪 실험실 견본 (상태 색 함수가 화면 쪽 코드라 여기서 그려요). 버튼 · 칩 · 배지는 실제 부품을 그대로 써서 화면과 어긋나지 않게 해요
 import Icon from "@/components/Icon";
-import { StateIcon, statePill, stateName } from "@/components/WorkState";
+import { BTN_MAIN, BTN_SUB, BTN_TEXT, chip } from "@/components/ui";
+import { StateBadge } from "@/components/WorkState";
 
 // 지금까지 고른 값 (submit/design-answers.txt · 바꾸면 여기와 design.md를 같이)
 const PICKED = [
   ["1 여백", "보통 — 카드 안쪽 16 · 칸 사이 8 · 묶음 사이 24"],
   ["2 묶는 방법", "테두리(선) — 흰 바탕 + 1px 선"],
-  ["3 모서리", "약간 둥글게 — 버튼·사진 칸 8 · 카드 12 · 창 16 · 칩 알약"],
-  ["4 글자 크기", "중간 — 화면 제목 20 · 묶음 제목 16 · 본문 14 · 보조 13"],
+  ["3 모서리", "약간 둥글게 — 버튼·사진 칸 8 · 카드 12 · 창 16 · 칩 알약 · 상태 배지 6"],
+  ["4 글자 크기", "중간 — 화면 제목 20 · 묶음 제목 16 · 본문 14 · 보조 13 (프로젝트 제목은 PC 24 · 폰 16)"],
   ["5 숫자", "줄 안의 숫자는 단위와 같은 크기 · 요약 칸만 숫자 크게(20 굵게)"],
-  ["6 주색", "핵심 버튼 + 선택된 것(칩·탭·칸) · 완료는 상태 색"],
+  ["6 색 쓰는 곳", "남색은 핵심 버튼 · 하늘과 파랑은 선택된 것 · 완료는 상태 색"],
   ["7 보조 버튼", "혼자면 테두리 · 핵심 버튼 옆([취소])은 글자만"],
-  ["8 진행 표시", "색 알약 + 아이콘 + 글자"],
+  ["8 진행 표시", "색 배지 + 아이콘 + 글자"],
   ["9 결과 알림", "아래 토스트 · [되돌리기]도 여기"],
 ];
 
@@ -28,26 +29,22 @@ function ProjectScreen() {
       <header className="flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5">
         <span className="flex h-6 items-center px-1 text-secondary"><Icon name="prev" /></span>
         <span className="h-4 w-4 shrink-0 rounded-[4px] bg-[#9bb3dd]" />
-        <h3 className="min-w-0 truncate text-base font-semibold leading-6 max-sm:flex-1">모루 커피 리뉴얼</h3>
-        <div className="flex h-6 shrink-0 items-center gap-2 sm:ml-2 sm:flex-1 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
+        <h3 className="min-w-0 truncate text-base font-semibold leading-6 max-sm:flex-1 sm:text-2xl sm:font-bold sm:leading-8">모루 커피 리뉴얼</h3>
+        <div className="flex h-6 shrink-0 items-center gap-2 sm:ml-2 max-sm:order-last max-sm:basis-full max-sm:pl-[54px]">
           <span className="rounded border border-default px-1.5 py-px text-[11px] font-medium leading-4 text-secondary">예시</span>
           <span className="text-caption text-tertiary">자료 27개</span>
-          <span className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium sm:ml-auto ${statePill("fixing")}`}>
-            <StateIcon state="fixing" size={12} /> {stateName("fixing")}
-          </span>
+          <span className="sm:order-first"><StateBadge state="fixing" /></span>
         </div>
-        <span className="mx-2 h-4 w-px bg-[#E5E8EB] max-sm:hidden" />
-        <span className="flex h-9 w-9 items-center justify-center text-[18px] text-secondary"><Icon name="down" /></span>
-        <span className="-ml-2 flex h-9 w-9 items-center justify-center text-[18px] text-secondary"><Icon name="info" /></span>
+        <span className="flex h-9 w-9 items-center justify-center text-[18px] text-secondary"><Icon name="info" /></span>
       </header>
       <div className="flex border-b border-default text-sm">
         {["자료", "보드", "일정"].map((t, i) => (
-          <span key={t} className={`flex-1 py-2.5 text-center ${i === 0 ? "border-b-2 border-selected font-semibold" : "text-tertiary"}`}>{t}</span>
+          <span key={t} className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-center text-body max-sm:flex-1 ${i === 0 ? "border-selected font-medium text-primary" : "border-transparent text-tertiary"}`}>{t}</span>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {["전체 27", "레퍼런스 12", "시안 9", "최종본 6"].map((t, i) => (
-          <span key={t} className={`inline-flex h-8 items-center rounded-full px-3 text-sm ${i === 3 ? "bg-selected text-selected" : "border border-default text-secondary"}`}>{t}</span>
+          <span key={t} className={chip(i === 3)}>{t}</span>
         ))}
       </div>
       <section className="flex flex-col gap-3">
@@ -59,7 +56,7 @@ function ProjectScreen() {
         </div>
       </section>
       <div className="flex justify-end gap-2">
-        <button type="button" className="h-10 rounded-lg border border-default bg-white px-4 text-sm text-secondary hover:bg-hover">＋ 추가하기</button>
+        <button type="button" className={BTN_SUB}>＋ 추가하기</button>
       </div>
       <div className="mx-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-inverse px-4 py-3 text-sm text-white">
         <span className="flex-1">사진 1장을 삭제했어요</span>
@@ -107,7 +104,7 @@ export default function Lab() {
         <h2 className="text-base font-semibold">숫자 (5)</h2>
         <p className="text-caption text-tertiary">(가) 줄 안의 숫자 — 단위와 같은 크기</p>
         <p className="text-sm">자료 27개 · ‘로고’ 15개 · 이미지 12</p>
-        <p className="text-caption text-tertiary">(나) 숫자가 내용인 요약 칸 — 작은 이름 위, 큰 숫자 아래, 주색 안 씀</p>
+        <p className="text-caption text-tertiary">(나) 숫자가 내용인 요약 칸 — 작은 이름 위, 큰 숫자 아래, 색 안 씀</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([["이미지", "12", "개"], ["문서", "5", "개"], ["링크", "10", "개"], ["저장 공간", "38", "MB"]] as const).map(([k, n, u]) => (
             <div key={k} className={card}>
@@ -122,15 +119,15 @@ export default function Lab() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">주색 — 선택된 것 (6)</h2>
+        <h2 className="text-base font-semibold">선택된 것 (6)</h2>
         <div className="flex flex-wrap items-center gap-1.5">
           {["모두 6", "자료 3", "보드 2", "일정 1"].map((t, i) => (
-            <span key={t} className={`inline-flex h-8 items-center rounded-full px-3 text-sm ${i === 0 ? "bg-selected text-selected" : "border border-default text-secondary"}`}>{t}</span>
+            <span key={t} className={chip(i === 0)}>{t}</span>
           ))}
         </div>
         <div className="flex border-b border-default text-sm">
           {["자료", "보드", "일정"].map((t, i) => (
-            <span key={t} className={`flex-1 py-2 text-center ${i === 0 ? "border-b-2 border-selected font-semibold" : "text-tertiary"}`}>{t}</span>
+            <span key={t} className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-center text-body max-sm:flex-1 ${i === 0 ? "border-selected font-medium text-primary" : "border-transparent text-tertiary"}`}>{t}</span>
           ))}
         </div>
       </section>
@@ -138,12 +135,12 @@ export default function Lab() {
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-secondary">버튼</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="h-10 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover">＋ 새 프로젝트</button>
-          <button type="button" className="h-10 rounded-lg border border-default bg-white px-4 text-sm text-secondary hover:bg-hover">추가하기</button>
-          <span className="ml-2 text-caption text-disabled">창 아래 →</span>
-          <button type="button" className="h-10 rounded-lg px-3 text-sm text-secondary hover:bg-hover">취소</button>
-          <button type="button" className="h-10 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover">만들기</button>
-          <button type="button" disabled className="h-10 rounded-lg bg-muted px-4 text-sm text-disabled">비활성</button>
+          <button type="button" className={BTN_MAIN}>＋ 새 프로젝트</button>
+          <button type="button" className={BTN_SUB}>추가하기</button>
+          <span className="ml-2 text-caption text-tertiary">창 아래 →</span>
+          <button type="button" className={BTN_TEXT}>취소</button>
+          <button type="button" className={BTN_MAIN}>만들기</button>
+          <button type="button" disabled className={BTN_MAIN}>비활성</button>
         </div>
       </section>
 
@@ -176,25 +173,21 @@ export default function Lab() {
             <li key={t} className="flex items-center gap-3 px-4 py-3 text-sm">
               <span className="w-12 shrink-0 text-tertiary">{d}</span>
               <span className="min-w-0 flex-1 truncate">{t}</span>
-              <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${statePill(s)}`}>
-                <StateIcon state={s} size={12} /> {stateName(s)}
-              </span>
+              <span className="shrink-0"><StateBadge state={s} size="sm" /></span>
             </li>
           ))}
         </ul>
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-secondary">배지</h2>
+        <h2 className="text-sm font-semibold text-secondary">배지 · 칩</h2>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded border border-default px-1.5 py-px text-[11px] font-medium text-secondary">예시</span>
           {(["todo", "doing", "fixing", "review", "done"] as const).map((s) => (
-            <span key={s} className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${statePill(s)}`}>
-              <StateIcon state={s} size={12} /> {stateName(s)}
-            </span>
+            <StateBadge key={s} state={s} />
           ))}
-          <span className="inline-flex h-6 items-center rounded-full bg-action px-2.5 text-xs font-medium text-on-action">고른 칩</span>
-          <span className="inline-flex h-6 items-center rounded-full border border-default px-2.5 text-xs text-secondary">안 고른 칩</span>
+          <span className={chip(true)}>고른 칩</span>
+          <span className={chip(false)}>안 고른 칩</span>
         </div>
       </section>
     </main>

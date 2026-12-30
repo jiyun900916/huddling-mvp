@@ -417,7 +417,7 @@ export default function DrawerScreen({ id }: { id: string }) {
 
       {/* 🧱 모아 보기 · 🗺️ 보드 (D28 · D38) */}
       <div className="flex items-end gap-3 border-b border-default">
-      <div role="tablist" aria-label="프로젝트 보기" className="flex shrink-0 gap-1">
+      <div role="tablist" aria-label="프로젝트 보기" className="flex shrink-0 gap-1 max-sm:flex-1 max-sm:gap-0">
         {(
           [
             ["grid", "[:grid:] 자료", `/drawer/${id}`],
@@ -431,7 +431,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             role="tab"
             aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
             onClick={() => router.replace(key === "board" ? boardHref(id) : href, { scroll: false })}
-            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-body ${
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-body max-sm:flex-1 ${
               (onPlan ? "plan" : onBoard ? "board" : "grid") === key
                 ? "border-selected font-medium text-primary"
                 : "border-transparent text-tertiary hover:text-primary"
