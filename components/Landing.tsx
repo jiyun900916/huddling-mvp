@@ -7,7 +7,7 @@
  * 디자인은 초안이에요. 색 · 크기는 ui.ts · design.md 값만 써요.
  */
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { BTN_MAIN, BTN_TEXT } from "./ui";
+import { BTN_MAIN, BTN_TEXT, chipBig } from "./ui";
 import { ToolArrow } from "./ToolSelect";
 import { AfterCard, CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 import { CardsDemo, RowsDemo } from "./LandingFilm";
@@ -42,7 +42,7 @@ export function LandingHero() {
 /** 검색창 아래 예시 말 칩: 누르면 바로 그 말로 찾아요 */
 export function LandingWords({ now, onPick }: { now: string; onPick: (w: string) => void }) {
   return (
-    <div className="-mt-2 flex flex-wrap items-center justify-center gap-2" role="group" aria-labelledby="landing-words">
+    <div className="-mt-2 flex flex-wrap items-center justify-center gap-2 max-[399px]:gap-x-1.5" role="group" aria-labelledby="landing-words">
       {/* 왜 있는 낱말인지 짐작하지 않게 이름을 붙여요 (2026-12-27 사용자) */}
       <span id="landing-words" className="mr-1 text-sm font-semibold text-secondary max-sm:mr-0 max-sm:w-full max-sm:text-center">추천 검색어</span>
       {DEMO_WORDS.map((w) => {
@@ -54,7 +54,7 @@ export function LandingWords({ now, onPick }: { now: string; onPick: (w: string)
             aria-pressed={on}
             onMouseDown={(e) => e.preventDefault()} // 마우스로 누르면 초점 선이 안 남게 (키보드로 오면 얇게 보여요)
             onClick={() => onPick(w)}
-            className={`min-h-11 rounded-full border px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "border-transparent bg-chip-on font-semibold text-selected" : "border-default bg-surface text-secondary hover:border-hover hover:text-selected"}`}
+            className={`${chipBig(on)} max-[399px]:!px-2.5`}
           >
             {w}
           </button>

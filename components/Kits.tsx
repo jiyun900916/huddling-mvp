@@ -41,7 +41,7 @@ function KitPeek({ items, w, h }: { items: BoardItem[]; w: number; h: number }) 
         if (it.type === "link" || it.type === "pick") return null;
         const box: React.CSSProperties = { left: it.x * s, top: it.y * s, width: it.w * s, height: it.h * s, transform: it.rotate ? `rotate(${it.rotate}deg)` : undefined };
         return (
-          <span key={it.id} className={`absolute block ${it.type === "frame" ? "rounded-sm border border-dashed border-control" : ""}`} style={box}>
+          <span key={it.id} className={`absolute block ${it.type === "frame" ? "rounded-sm border border-dashed border-mark" : ""}`} style={box}>
             {it.type === "text" && (
               <span className="block h-full w-full overflow-hidden whitespace-pre-wrap rounded-[1px]" style={{ background: it.bg && it.bg !== "none" ? it.bg : undefined, color: it.color, fontSize: it.size * s, fontWeight: it.weight, lineHeight: 1.35, textAlign: it.align, padding: (it.bg ? 16 : 4) * s }}>
                 {it.text}
@@ -149,7 +149,7 @@ export function KitTab({ onKit }: { onKit: (k: Kit) => void }) {
                     if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     if (e.key === "Escape") setNaming(null);
                   }}
-                  className="h-7 w-full min-w-0 rounded-md border border-control px-2 text-xs outline-none focus:border-strong max-sm:text-base"
+                  className="h-7 w-full min-w-0 rounded-md border border-control bg-surface px-2 text-xs outline-none max-sm:text-base"
                 />
               ) : (
                 <button type="button" onClick={() => setNaming(k.id)} title="이름 바꾸기" aria-label={`${k.name} 이름 바꾸기`} className="flex h-7 min-w-0 items-center justify-center gap-1 text-xs text-secondary hover:text-primary">
@@ -227,7 +227,7 @@ export function KitSave({ items, left, onClose, onDone }: { items: BoardItem[]; 
           maxLength={KIT_NAME_MAX}
           onChange={(e) => setName(e.target.value)}
           placeholder="이름 (예: 주간 회의)"
-          className="h-11 rounded-xl border border-control px-4 text-base outline-none focus:border-strong sm:text-sm"
+          className="h-11 rounded-xl border border-control bg-surface px-4 text-base outline-none sm:text-sm"
         />
         <p className={`text-xs ${fail ? "text-error" : "text-tertiary"}`}>{fail ? "저장하지 못했어요. 다시 눌러 주세요." : left ? `자료(사진 · 링크) ${left}개는 빼고 저장해요` : "다른 프로젝트 보드에서도 꺼내 쓸 수 있어요"}</p>
         <div className="flex justify-end gap-2">
@@ -268,7 +268,7 @@ export function AddMine({ label, accept = MY_FILES, onAdded, className }: { labe
         type="button"
         disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
-        className={className ?? "h-9 w-full rounded-lg border border-dashed border-default text-sm text-secondary hover:border-hover hover:text-primary"}
+        className={className ?? "h-9 w-full rounded-lg border border-dashed border-default text-sm text-secondary hover:text-primary"}
       >
         {busy ? "넣는 중…" : label}
       </button>

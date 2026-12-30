@@ -149,7 +149,8 @@ export default function NoteColors({
           title="색 없음"
           aria-pressed={none}
           onClick={onNone}
-          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? "ring-2 ring-control ring-offset-1" : "ring-1 ring-black/10"}`}
+          className={`relative ${size} shrink-0 overflow-hidden bg-white ${ink ? "rounded-full" : "rounded-md"} ${none ? PICK_RING : "ring-1 ring-black/10"}`}
+          style={pickVar("#ffffff")}
         >
           <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-state-urgent" aria-hidden />
         </button>
@@ -424,7 +425,7 @@ export function ColorMaker({
     setNameText("");
   };
   const selHex = sel ? sets[sel.set]?.colors[sel.i] : undefined;
-  const small = "h-7 rounded-full border border-default px-2.5 text-xs hover:border-hover";
+  const small = "h-7 rounded-full border border-default px-2.5 text-xs";
 
   const rad = (hsv.h * Math.PI) / 180;
   const far = (hsv.s / 100) * (WHEEL / 2);
@@ -554,7 +555,7 @@ export function ColorMaker({
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
-            className={`${field} ${badHex ? "border-error" : "border-default focus:border-control"}`}
+            className={`${field} ${badHex ? "border-error" : "border-default"}`}
           />
           HEX
         </label>
@@ -571,7 +572,7 @@ export function ColorMaker({
                 setTyped(null);
                 setRgb(next);
               }}
-              className={`${field} border-default focus:border-control`}
+              className={`${field} border-default`}
             />
             {k}
           </label>
@@ -644,7 +645,7 @@ export function ColorMaker({
                           setNameText("");
                         }
                       }}
-                      className="h-7 min-w-0 flex-1 rounded-md border border-default px-2 text-xs text-primary outline-none placeholder:text-tertiary focus:border-control max-sm:text-base"
+                      className="h-7 min-w-0 flex-1 rounded-md border border-default px-2 text-xs text-primary outline-none placeholder:text-tertiary max-sm:text-base"
                     />
                     <button type="button" onClick={() => setName(si, nameText)} className="h-7 shrink-0 rounded-full bg-surface ring-1 ring-inset ring-default px-2.5 text-xs text-primary hover:bg-hover">
                       {s.name ? "저장" : "만들기"}
@@ -735,7 +736,7 @@ export function ColorMaker({
                     aria-label="내 팔레트에 지금 색 담기"
                     title="지금 색 담기"
                     onClick={() => putIn(si)}
-                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-default text-xs leading-none text-tertiary hover:border-hover hover:text-primary"
+                    className="h-6 w-6 shrink-0 rounded-md border border-dashed border-default text-xs leading-none text-tertiary hover:text-primary"
                   >
                     ＋
                   </button>
@@ -790,12 +791,12 @@ export function ColorMaker({
             type="button"
             onClick={drop}
             title="화면에서 색 찍기"
-            className="h-9 flex-1 whitespace-nowrap rounded-full border border-default text-sm hover:border-hover"
+            className="h-9 flex-1 whitespace-nowrap rounded-full border border-default text-sm"
           >
             <Icon name="drop" /> 스포이드
           </button>
         )}
-        <button type="button" onClick={() => onUse(hex)} className="h-9 flex-1 whitespace-nowrap rounded-lg bg-action text-sm font-medium text-on-action hover:bg-action-hover">
+        <button type="button" onClick={() => onUse(hex)} className="tap h-9 flex-1 whitespace-nowrap rounded-lg bg-action text-sm font-medium text-on-action hover:bg-action-hover">
           이 색 쓰기
         </button>
       </div>

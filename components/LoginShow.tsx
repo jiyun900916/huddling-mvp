@@ -36,7 +36,7 @@ export default function LoginShow() {
       <p key={at} className="soft-in mt-2 text-center text-body-lg text-secondary break-keep">{SCENES[at].text}</p>
       <div className="mt-6 flex items-center gap-1">
         {SCENES.map((s, i) => (
-          <button key={s.f} type="button" aria-pressed={at === i} onClick={() => { setAt(i); setRun(false); }} className={`h-9 rounded-full px-4 text-ui pointer-coarse:h-11 ${at === i ? "bg-surface font-semibold text-selected shadow-sm" : "text-secondary hover:text-primary"}`}>{s.name}</button>
+          <button key={s.f} type="button" aria-pressed={at === i} onClick={() => { setAt(i); setRun(false); }} className={`relative h-9 rounded-full px-3.5 text-ui pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 ${at === i ? "bg-surface font-semibold text-selected shadow-sm" : "text-secondary hover:text-primary"}`}>{s.name}</button>
         ))}
         <button type="button" aria-label={run ? "넘김 멈추기" : "넘김 다시 하기"} title={run ? "멈추기" : "다시 하기"} onClick={() => setRun(!run)} className="grid size-9 shrink-0 place-items-center rounded-full text-secondary hover:text-primary pointer-coarse:size-11">
           <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">{run ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" /> : <path d="M8 5l11 7-11 7z" />}</svg>

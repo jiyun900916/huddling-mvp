@@ -50,16 +50,22 @@ export const softDash = (hex: string) => tone(hex, 0.8, 0.09);
 export const softEdge = (hex: string) => tone(hex, 0.87, 0.085);
 
 /** 고른 색 둘레 선: 그 색을 이어 가되 연하고 맑게 (D386 · 사용자: "선택한 색상의 연장선으로", "탁하지 않았으면해", "더깨끗하게 그리고 너무진해").
- *  진한 색은 그 색 그대로 (사용자: "강렬한색상은 테두리색 그대로가고"). 연한 색만 같은 밝기로 맞추고, 노랑은 조금 더 밝게 (짙으면 올리브 · 갈색이 돼요) */
+ *  색을 고르는 곳은 모두 이걸 써요 (D395 · 사용자: "색상 선택 기본으로 다 동일하게").
+ *  진한 색은 그 색에서 반 단계 옅게("진한색일때 반단계 옅게"), 옅은 색은 반 단계 짙게. 노랑은 조금 더 밝게 (짙으면 올리브 · 갈색이 돼요) */
 export function pickRing(hex: string) {
   if (!/^#[0-9a-f]{6}/i.test(hex)) return "var(--color-gray-400)";
   const [l, a, b] = split(hex), c = Math.hypot(a, b);
-  if (l <= 0.7) return hex.slice(0, 7); // 딥그린 · 선셋처럼 진한 색은 그 색 그대로
+  if (l <= 0.8) return join(l + (1 - l) * 0.25, a, b); // 딥그린 · 선셋처럼 진한 색
   if (c < 0.01) return join(0.78, a, b);
   const deg = (Math.atan2(b, a) * 180) / Math.PI, yellow = Math.max(0, Math.cos(((deg - 95) * Math.PI) / 180)) ** 8;
-  const to = ((deg - 8 * yellow) * Math.PI) / 180, k = Math.min(0.105 + 0.02 * yellow, c * 4.5);
-  return join(0.81 + 0.06 * yellow, Math.cos(to) * k, Math.sin(to) * k);
+  // 노랑 · 크림은 색감을 덜 올려요. 세게 올리면 크림 테두리가 주황처럼 보여요 (D395 · 사용자)
+  // 크림보다 또렷한 노랑(rich)은 밝고 맑게. 크림처럼 낮추면 올리브처럼 탁해요
+  const rich = yellow * Math.min(1, Math.max(0, (c - 0.035) / 0.02));
+  const to = ((deg - Math.max(0, deg - 95) * rich) * Math.PI) / 180, k = Math.min(0.105 + 0.02 * yellow, c * (4.5 - (3 - 1.1 * rich) * yellow));
+  return join(Math.min(0.81 + 0.06 * yellow + 0.03 * rich, l - 0.03), Math.cos(to) * k, Math.sin(to) * k);
 }
+/** 값이 토큰일 때 (프로필 바탕): 옅은 색 규칙을 CSS로 */
+export const pickRingOf = (token: string, yellow = false) => `oklch(from var(${token}) ${yellow ? 0.87 : 0.81} min(0.105, c * ${yellow ? 1.5 : 4.5}) h)`;
 /** 색 단추: style에 pickVar, className에 PICK_RING (네모 · 동그라미) */
 export const pickVar = (hex: string) => ({ "--pick": pickRing(hex) }) as CSSProperties;
 export const PICK_RING = "ring-[1.5px] ring-offset-2 ring-[color:var(--pick)]";

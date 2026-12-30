@@ -349,7 +349,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-lg bg-action px-3 py-1.5 text-sm font-medium text-on-action hover:bg-action-hover"
+                      className="tap shrink-0 rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-sm font-medium text-on-action hover:bg-action-hover"
                     >
                       바로 가기 <Icon name="next" />
                     </button>
@@ -371,7 +371,7 @@ export default function PickDialog({
                   setSaveAnyway(true);
                   setTimeout(() => saveRef.current?.focus(), 0);
                 }}
-                className="rounded-lg border border-default px-4 py-2 text-sm hover:border-hover"
+                className="tap rounded-lg border border-default px-4 h-10 text-sm"
               >
                 그래도 새로 담기
               </button>
@@ -398,7 +398,7 @@ export default function PickDialog({
                         router.push(`/drawer/${drawer.id}?pick=${pick.id}`);
                         onClose();
                       }}
-                      className="shrink-0 rounded-full border border-default px-2.5 py-0.5 text-xs hover:border-hover"
+                      className="shrink-0 rounded-full border border-default px-2.5 py-0.5 text-xs"
                     >
                       보기 <Icon name="next" />
                     </button>
@@ -423,7 +423,7 @@ export default function PickDialog({
                   aria-pressed={on}
                   onClick={() => (filterText ? pickExisting(d) : (setSelectedId(d.id), setError("")))}
                   className={`flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                    on ? "border-selected bg-selected text-selected" : "border-default hover:border-hover hover:text-selected"
+                    on ? "border-selected bg-selected text-selected" : "border-default hover:text-selected"
                   }`}
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
@@ -449,7 +449,7 @@ export default function PickDialog({
                 type="button"
                 onClick={() => setAdding(true)}
                 aria-label="새 프로젝트 만들기"
-                className="rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-secondary hover:bg-hover"
+                className="tap rounded-lg border border-dashed border-control px-3 h-8 pointer-coarse:h-9 text-sm text-secondary hover:bg-hover"
               >
                 ＋
               </button>
@@ -485,14 +485,14 @@ export default function PickDialog({
               }}
               placeholder={noDrawers ? "첫 프로젝트 이름을 지어 주세요" : "프로젝트 찾기 또는 새 이름"}
               aria-label="새 프로젝트 이름"
-              className="min-w-0 flex-1 rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
+              className="min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 py-2 text-sm outline-none"
             />
             <LenHint value={newName} kind="title" />
             {!noDrawers && filterText && !exact && (
               <button
                 type="button"
                 onClick={() => void addDrawer()}
-                className="self-start rounded-lg border border-dashed border-control px-3 py-1.5 text-sm text-primary hover:bg-hover"
+                className="tap self-start rounded-lg border border-dashed border-control px-3 h-8 pointer-coarse:h-9 text-sm text-primary hover:bg-hover"
               >
                 ＋ 새 프로젝트 ‘{filterText}’ 만들기
               </button>
@@ -515,7 +515,7 @@ export default function PickDialog({
             }
           }}
           placeholder="왜 좋았는지 한 줄 (안 적어도 돼요)"
-          className="mt-2 w-full rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
+          className="mt-2 w-full rounded-lg border border-control bg-surface px-3 py-2 text-sm outline-none"
         />
 
         <p className="mt-2 min-h-5 text-sm text-error" role="alert">

@@ -378,7 +378,7 @@ export default function StyleGuideFace({
             {/* + 항목 추가 */}
             {missing.length > 0 && (
               <div className="relative mt-1">
-                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:border-hover hover:bg-hover hover:text-primary">
+                <button type="button" onPointerDown={stop} onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:bg-hover hover:text-primary">
                   <span aria-hidden>＋</span> 항목 추가
                 </button>
                 {menu && (

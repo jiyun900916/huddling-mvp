@@ -42,7 +42,7 @@ function Mini({ decor, color, size = "sm" }: { decor: Decor | null; color: TapeC
 
 const TILE = "flex flex-col items-center gap-1 rounded-lg border p-1.5 pb-2 text-xs";
 const tileOn = (on: boolean) =>
-  on ? "border-selected bg-page font-medium text-primary" : "border-default text-secondary hover:border-hover hover:bg-hover";
+  on ? "border-selected bg-page font-medium text-primary" : "border-default text-secondary hover:bg-hover";
 const H3 = "text-xs font-medium text-tertiary";
 /** 종류 · 모양 칸은 늘 윗변 가운데에 걸친 모습으로 보여 줘요 — 지금 위치(직접 배치 등)를 따르면 칸 밖으로 삐져나와서 (사용자 2026-12-22) */
 const TILE_SPOT: Omit<Decor, "kind" | "variant"> = { place: "center", side: "top", corners: [], at: { x: 50, y: 0 }, size: 1, turn: 0, flipX: false, flipY: false };

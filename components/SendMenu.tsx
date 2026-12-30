@@ -15,13 +15,13 @@ export default function SendMenu({ tabs, full, taken, count, onSend, onTake }: {
   const fresh = nextName(taken);
   return (
     <>
-      <button type="button" aria-haspopup="menu" aria-expanded={!!by} onClick={(e) => setBy(by ? null : e.currentTarget)} title="고른 것을 다른 보드로 옮겨요" className={`flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover pointer-coarse:h-11 ${by ? "bg-muted" : ""}`}>
+      <button type="button" aria-haspopup="menu" aria-expanded={!!by} onClick={(e) => setBy(by ? null : e.currentTarget)} title="고른 것을 다른 보드로 옮겨요" className={`tap flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover pointer-coarse:h-9 ${by ? "bg-muted" : ""}`}>
         <Icon name="board" /> 보드로 보내기
       </button>
       {by && (
         <Pop by={by} label="보드로 보내기" onClose={() => setBy(null)}>
           <button type="button" role="menuitemcheckbox" aria-checked={stay} onClick={() => setStay(!stay)} className={POP_ITEM}>
-            <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-badge border text-xs ${stay ? "border-selected bg-selected text-selected" : "border-control"}`}>{stay && <Icon name="check" />}</span>
+            <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-badge border text-xs ${stay ? "border-selected bg-selected text-selected" : "border-mark"}`}>{stay && <Icon name="check" />}</span>
             여기에도 남기기
           </button>
           <div className="my-1 border-t border-subtle" />

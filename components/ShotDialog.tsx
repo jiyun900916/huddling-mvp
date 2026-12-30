@@ -159,7 +159,7 @@ export default function ShotDialog({ name, shoot, onClose, samples = 0 }: { name
           <button type="button" disabled={busy || !shot} title={!shot ? "이미지를 만드는 중이에요" : undefined} aria-busy={busy} onClick={() => void copy()} className={side}>
             복사
           </button>
-          <button type="button" disabled={busy || !shot} title={!shot ? "이미지를 만드는 중이에요" : undefined} aria-busy={busy} onClick={download} className="flex-1 rounded-lg bg-action py-2.5 font-medium text-on-action hover:bg-action-hover">
+          <button type="button" disabled={busy || !shot} title={!shot ? "이미지를 만드는 중이에요" : undefined} aria-busy={busy} onClick={download} className="tap flex-1 rounded-lg bg-action h-10 font-medium text-on-action hover:bg-action-hover">
             이미지 저장
           </button>
         </div>

@@ -490,7 +490,7 @@ export default function HomeScreen() {
       onDrop={onDrop}
     >
       {dragging && (
-        <p aria-hidden className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-3xl border-2 border-dashed border-control bg-white/80 text-lg font-medium text-secondary">
+        <p aria-hidden className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-3xl border-2 border-dashed border-mark bg-white/80 text-lg font-medium text-secondary">
           여기에 놓으면 담겨요
         </p>
       )}
@@ -652,7 +652,7 @@ export default function HomeScreen() {
                     key={q}
                     type="button"
                     onClick={() => typeQuery(q)}
-                    className="rounded-lg border border-default px-3 py-1 text-sm hover:border-hover"
+                    className="tap rounded-lg border border-default px-3 h-8 pointer-coarse:h-9 text-sm"
                   >
                     {q}
                   </button>

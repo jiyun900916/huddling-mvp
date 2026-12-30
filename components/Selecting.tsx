@@ -92,7 +92,7 @@ export function SelectButton({ className = "", label = "선택", bring = false }
       type="button"
       aria-pressed={on}
       onClick={() => (on ? stop() : start(undefined, bring))}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${on ? "bg-blue-600 font-medium text-white" : "text-secondary hover:bg-hover hover:text-primary"} ${className}`}
+      className={`relative shrink-0 rounded-full px-3 py-1.5 text-sm pointer-coarse:min-h-9 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 ${on ? "bg-blue-600 font-medium text-white" : "text-secondary hover:bg-hover hover:text-primary"} ${className}`}
     >
       {on ? "✓ 선택 중" : <><Icon name="select" />{` ${label}`}</>}
     </button>
@@ -341,7 +341,7 @@ function SelectBar() {
               maxLength={40}
               onChange={(e) => setName(e.target.value)}
               placeholder="＋ 새 프로젝트 이름"
-              className="h-10 min-w-0 flex-1 rounded-lg border border-default px-3 text-base outline-none focus:border-strong sm:text-sm"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-default px-3 text-base outline-none sm:text-sm"
             />
             <button type="submit" disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적어 주세요" : undefined} aria-busy={busy} className="whitespace-nowrap rounded-lg bg-action px-3 text-sm text-on-action">
               만들고 {mode === "move" ? "이동" : bring ? "담기" : "복사"}

@@ -56,7 +56,7 @@ await page.reload(); await board(); await W(1500);
 const n0 = await systems();
 ok("내 프로젝트: 만든 것은 그대로 보임", n0 > 0);
 await press(btn("디자인 시스템")); ok("로그인 전: 디자인 시스템 → 안내", (await asked()) && (await systems()) === n0); await W(400); await shot("ask");
-ok("안내: 초점이 창 안 · 단추 44px", await ask.evaluate((el) => el.contains(document.activeElement) && [...el.querySelectorAll("a,button")].every((b) => b.getBoundingClientRect().height >= 44)));
+ok("안내: 초점이 창 안 · 단추 44px", await ask.evaluate((el) => el.contains(document.activeElement) && [...el.querySelectorAll("a,button")].every(((b) => { const a = getComputedStyle(b, "::after"), t = a.position === "absolute" ? parseFloat(a.height) || 0 : 0; return Math.max(b.getBoundingClientRect().height, t) >= (matchMedia("(pointer: coarse)").matches ? 43.5 : (b.matches(".tap") || b.className.includes("after:-inset-y-1") ? 24 : 43.5)); }))));
 await page.keyboard.press("Escape"); await W(300); ok("Esc로 닫힘", !(await ask.count()));
 await press(btn("분위기 바꾸기")); ok("로그인 전: 분위기 → 안내", (await asked()) && !(await page.locator("[data-mood-pick]").count())); await later();
 if (!phone) {

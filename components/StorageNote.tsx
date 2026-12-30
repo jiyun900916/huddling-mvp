@@ -60,7 +60,7 @@ export default function StorageNote({ busy, onBackup }: { busy: boolean; onBacku
           <span className="rounded-lg border border-default bg-white px-3 py-2 text-caption">
             {!info ? "확인하는 중…" : info.lastAt ? <>마지막 백업: <b className="font-medium text-primary">{agoText(info.lastAt)}</b>{info.changed > 0 && <> · 그 뒤로 바뀐 자료 {info.changed}개</>}</> : "아직 백업한 적이 없어요"}
           </span>
-          <button type="button" disabled={busy} aria-busy={busy} onClick={onBackup} className="self-end rounded-lg bg-action px-4 py-1.5 font-medium text-on-action hover:bg-action-hover">
+          <button type="button" disabled={busy} aria-busy={busy} onClick={onBackup} className="tap self-end rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 font-medium text-on-action hover:bg-action-hover">
             {busy ? "만드는 중…" : "프로젝트 백업"}
           </button>
         </span>

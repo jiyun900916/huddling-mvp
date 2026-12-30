@@ -3,6 +3,7 @@
   --color-brand-50: #F3EFFF;
   --color-brand-500: #C4B5FD;
   --color-brand-700: #6841B7;
+  --color-pencil: #D3B4FB;
   --color-navy-700: #303A4D;
   --color-navy-900: #19212D;
   --color-navy-950: #121925;
@@ -25,7 +26,7 @@
   --color-gray-300: #DCE1E8;
   --color-gray-250: #E0E8F3;
   --color-gray-400: #9AA4B2;
-  --color-gray-500: #758090;
+  --color-gray-500: #8791A0;
   --color-gray-600: #626D7C;
   --color-gray-700: #4B5563;
   --color-gray-800: #343B47;
@@ -131,7 +132,10 @@
   --background-color-success: var(--color-state-done-bg);
   --border-color-subtle: var(--color-gray-200);
   --border-color-default: var(--color-gray-300);
-  --border-color-control: var(--color-gray-500);
+  --border-color-control: var(--color-gray-300);
+  --border-color-control-hover: var(--color-gray-500);
+  --border-color-control-on: var(--color-gray-500);
+  --border-color-mark: var(--color-gray-500);
   --border-color-strong: var(--color-gray-900);
   --border-color-disabled: var(--color-silver-200);
   --border-color-readonly: var(--color-gray-300);
@@ -142,7 +146,8 @@
   --ring-color-default: var(--color-gray-300);
   --ring-color-hover: var(--color-blue-200);
   --ring-color-today: var(--color-blue-200);
-  --ring-color-control: var(--color-gray-500);
+  --ring-color-control: var(--border-color-control);
+  --ring-color-mark: var(--color-gray-500);
   --ring-color-strong: var(--color-gray-900);
   --ring-color-selected: var(--color-blue-600);
   --ring-color-focus: var(--color-blue-500);

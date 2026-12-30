@@ -41,7 +41,7 @@ export default function AccountLink() {
     );
   // 폰은 사람 아이콘 (자리가 좁고 옆 메뉴와 어울리게 · 사용자), 태블릿 · PC는 글자
   return (
-    <Link data-account href={href} onClick={before} title={label} className={`${BTN_SUB_SM} shrink-0 pointer-coarse:min-h-11 max-sm:size-11! max-sm:rounded-full! max-sm:border-transparent! max-sm:bg-transparent! max-sm:px-0! max-sm:active:bg-press! ${member === null ? "invisible" : ""}`}>
+    <Link data-account href={href} onClick={before} title={label} className={`${BTN_SUB_SM} shrink-0 max-sm:size-11! max-sm:rounded-full! max-sm:border-transparent! max-sm:bg-transparent! max-sm:px-0! max-sm:active:bg-press! ${member === null ? "invisible" : ""}`}>
       <Icon name="person" className="text-xl sm:hidden" />
       <span className="max-sm:sr-only">{label}</span>
     </Link>

@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { saveFile } from "@/lib/save";
 import Icon from "./Icon";
 import Switch from "./Switch";
-import { BTN_MAIN_SM, BTN_SUB, BTN_MAIN, BTN_TEXT, BTN_SUB_SM, CAPTION, NOTICE, SEG } from "./ui";
+import { BTN_MAIN_SM, BTN_SUB, BTN_MAIN, BTN_TEXT, BTN_SUB_SM, CAPTION, NOTICE, SEG, chip } from "./ui";
 import { openCut, pngSize, type CutDesk } from "./useCut";
 import { useDialog } from "./useDialog";
 import { pickVar } from "@/lib/softColor";
@@ -478,7 +478,7 @@ export default function CutDialog({ image, name, size, cut, onApply, onClose }: 
           <div className="flex min-h-9 items-center justify-between gap-2">
             <div role="group" aria-label="깔아 볼 색" className={`flex items-center gap-2 ${fix ? "max-md:hidden" : ""}`}>
               {BACKS.map(([v, n]) => (
-                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative h-7 w-7 rounded-full outline-none ring-offset-2 before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:ring-2 focus-visible:ring-focus ${back === v ? "ring-[1.5px] ring-[color:var(--pick)]" : "ring-1 ring-control"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px`, ...pickVar(v) }} />
+                <button key={n} type="button" aria-pressed={back === v} aria-label={`${n} 위에 보기`} title={`${n} 위에 보기`} onClick={() => setBack(v)} className={`relative h-7 w-7 rounded-full outline-none ring-offset-2 before:absolute before:-inset-x-1 before:-inset-y-2 key-focus:ring-2 key-focus:ring-focus ${back === v ? "ring-[1.5px] ring-[color:var(--pick)]" : "ring-1 ring-mark"}`} style={{ background: v || `${CHECKER} 0 0 / 10px 10px`, ...pickVar(v) }} />
               ))}
             </div>
             <div role="group" aria-label="확대" className={`ml-auto flex items-center gap-1 ${fix ? "" : "max-md:hidden"}`}>
@@ -542,9 +542,9 @@ export default function CutDialog({ image, name, size, cut, onApply, onClose }: 
               )}
               <p role="status" className={CAPTION}>{busy ? "찾는 중…" : tip}</p>
               {marks.length > 0 && (
-                <div role="group" aria-label="고친 곳" className="flex gap-1.5 overflow-x-auto p-0.5">
+                <div role="group" aria-label="고친 곳" className="flex gap-1.5 overflow-x-auto p-0.5 pointer-coarse:py-1.5">
                   {marks.map((m, i) => (
-                    <button key={i} type="button" aria-pressed={i === on} onClick={() => { setSel(i === on ? -1 : i); if (i !== on) { if (mode === "edge") setEdge(m.kind as CutEdge["kind"]); else setShade(m.kind as CutShade["kind"]); } }} className={`h-8 shrink-0 rounded-full px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:h-11 ${i === on ? "bg-chip-on font-semibold text-selected" : "text-secondary ring-1 ring-inset ring-default"}`}>
+                    <button key={i} type="button" aria-pressed={i === on} onClick={() => { setSel(i === on ? -1 : i); if (i !== on) { if (mode === "edge") setEdge(m.kind as CutEdge["kind"]); else setShade(m.kind as CutShade["kind"]); } }} className={`${chip(i === on)} shrink-0`}>
                       {i + 1} {NAMES[m.kind]}{m.kind === "cut" ? "" : ` ${m.amt}%`}
                     </button>
                   ))}

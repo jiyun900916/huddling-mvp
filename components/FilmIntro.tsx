@@ -224,7 +224,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
   const pad = 6;
   const top = box ? box.top + box.height / 2 > window.innerHeight / 2 : false; // 짚은 곳이 아래쪽이면 말풍선은 위에
   const moving = auto && playing && ready && !over;
-  const btn = "min-h-11 rounded-lg px-4 text-sm text-secondary hover:bg-hover";
+  const btn = "tap min-h-10 rounded-lg px-4 text-sm text-secondary hover:bg-hover";
   return (
     <div data-tour-ui className="fixed inset-0 z-[200]">
       {/* 바깥을 눌러도 아무 일 없어요 (실수로 닫히지 않게) */}
@@ -314,7 +314,7 @@ export default function FilmIntro({ drawers, onStart }: { drawers: Drawer[]; onS
             ref={nextRef}
             type="button"
             onClick={() => (last ? end() : goStep(run.step + 1))}
-            className="min-h-11 rounded-lg bg-action px-5 text-sm text-on-action hover:bg-action-hover"
+            className="tap min-h-10 rounded-lg bg-action px-5 text-sm text-on-action hover:bg-action-hover"
           >
             {last ? "다 봤어요" : "다음"}
           </button>

@@ -155,7 +155,7 @@ export default function MyWordsLine({
         {picks.length > 0 && <span className="mr-0.5 text-tertiary">추천검색어</span>}
         {picks.map((x) => (
           <span key={x.word} className="group relative inline-flex">
-            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-default bg-white text-primary hover:border-hover`}>
+            <button type="button" onClick={() => onPick(x.word)} className={`${chip} border-default bg-white text-primary`}>
               {x.word}
               <span className="text-tertiary">{x.n}</span>
             </button>
@@ -205,7 +205,7 @@ export default function MyWordsLine({
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             placeholder="같이 찾을 단어를 넣어 주세요"
             aria-label={`‘${word}’의 유사어`}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-default bg-white px-3 text-base outline-none placeholder:text-tertiary focus:border-strong sm:h-10 sm:text-sm"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-default bg-white px-3 text-base outline-none placeholder:text-tertiary sm:h-10 sm:text-sm"
           />
           <span aria-hidden className="h-0 basis-full sm:hidden" />{/* 폰: 버튼은 다음 줄로 → 입력칸 넓게 */}
           <button type="submit" disabled={!text.trim()} title={!text.trim() ? "단어를 적으면 등록할 수 있어요" : undefined} className={BTN_MAIN}>

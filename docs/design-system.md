@@ -60,6 +60,7 @@
 | `--color-brand-50` | `#F3EFFF` | 옅은 연보라: 강조 바탕 |
 | `--color-brand-500` | `#C4B5FD` | 연보라 강조: 작은 표시. 버튼에는 쓰지 않아요 |
 | `--color-brand-700` | `#6841B7` | 연보라 계열 글자 |
+| `--color-pencil` | `#D3B4FB` | 작은 제목 뒤 색연필 칠: 분홍이 조금 섞인 보라 (D395 사용자 선택). 옅게 비치게 써요 (PencilMark) |
 | `--color-navy-700` | `#303A4D` | 핵심 버튼에 올렸을 때 |
 | `--color-navy-900` | `#19212D` | 로고의 남색. 핵심 버튼 |
 | `--color-navy-950` | `#121925` | 핵심 버튼을 누르는 동안 |
@@ -82,7 +83,7 @@
 | `--color-gray-300` | `#DCE1E8` | 일반 영역 구분 |
 | `--color-gray-250` | `#E0E8F3` | [파생] 누르는 동안, 진행 막대의 빈 길. 실버와 헷갈리지 않게 푸른 쪽으로 |
 | `--color-gray-400` | `#9AA4B2` | [파생] 장식용 옅은 기호. 글자에는 쓰지 않아요 |
-| `--color-gray-500` | `#758090` | 입력칸과 조작 경계 |
+| `--color-gray-500` | `#8791A0` | 체크 상자처럼 선으로 알아보는 것. 3 : 1을 지키는 가장 밝은 회색 (D395) |
 | `--color-gray-600` | `#626D7C` | 날짜, 보조 정보 |
 | `--color-gray-700` | `#4B5563` | 본문, 설명 |
 | `--color-gray-800` | `#343B47` | [파생] 어두운 막대의 올림 바탕 |
@@ -213,8 +214,11 @@
 | --- | --- | --- |
 | `--border-color-subtle` | `color-gray-200` #E8EBF0 | 장식용 구분선 |
 | `--border-color-default` | `color-gray-300` #DCE1E8 | 카드, 보조 버튼 |
-| `--border-color-control` | `color-gray-500` #758090 | 입력칸, 체크 상자 |
-| `--border-color-strong` | `color-gray-900` #20242C | 쓰는 중인 입력칸 |
+| `--border-color-control` | `color-gray-300` #DCE1E8 | 평소. 흰 바탕과 함께 |
+| `--border-color-control-hover` | `color-gray-500` #8791A0 | 마우스를 올렸을 때 |
+| `--border-color-control-on` | `color-gray-500` #8791A0 | 누르는 중 · 쓰는 중 · 펼쳤을 때 |
+| `--border-color-mark` | `color-gray-500` #8791A0 | 체크 상자, 끌어 놓을 자리, 색 없음 표시 |
+| `--border-color-strong` | `color-gray-900` #20242C | 꼭 도드라져야 하는 고른 것 |
 | `--border-color-disabled` | `color-silver-200` #D8DCE5 | 사용할 수 없는 것 |
 | `--border-color-readonly` | `color-gray-300` #DCE1E8 | 읽기 전용 칸 |
 | `--border-color-hover` | `color-blue-200` #C2DCFB | 마우스를 올렸을 때 선. 시선을 뺏지 않게 옅게, 모든 화면 공통 |
@@ -224,7 +228,8 @@
 | `--ring-color-default` | `color-gray-300` #DCE1E8 |  |
 | `--ring-color-hover` | `color-blue-200` #C2DCFB | 위와 같은 옅은 선 |
 | `--ring-color-today` | `color-blue-200` #C2DCFB | 달력의 오늘: 튀지 않는 옅은 선 |
-| `--ring-color-control` | `color-gray-500` #758090 |  |
+| `--ring-color-control` | `border-color-control` #DCE1E8 |  |
+| `--ring-color-mark` | `color-gray-500` #8791A0 |  |
 | `--ring-color-strong` | `color-gray-900` #20242C |  |
 | `--ring-color-selected` | `color-blue-600` #2563C5 |  |
 | `--ring-color-focus` | `color-blue-500` #2F6FD4 | 키보드 초점 |
@@ -322,8 +327,8 @@
 | 안내 칸: 주의 | `--text-color-primary` | `--background-color-warning` | 14.88 : 1 | 4.5 : 1 |
 | 안내 칸: 오류 | `--text-color-primary` | `--background-color-danger` | 13.37 : 1 | 4.5 : 1 |
 | 안내 칸: 잘 됨 | `--text-color-primary` | `--background-color-success` | 14.53 : 1 | 4.5 : 1 |
-| 입력칸 경계 | `--border-color-control` | `--background-color-surface` | 4.00 : 1 | 3 : 1 |
-| 입력칸 경계 | `--border-color-control` | `--background-color-page` | 3.80 : 1 | 3 : 1 |
+| 체크 상자 경계 | `--border-color-mark` | `--background-color-surface` | 3.19 : 1 | 3 : 1 |
+| 체크 상자 경계 | `--border-color-mark` | `--background-color-page` | 3.03 : 1 | 3 : 1 |
 | 선택 테두리 | `--border-color-selected` | `--background-color-surface` | 5.72 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-page` | 4.59 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-action` | 3.35 : 1 | 3 : 1 |
@@ -385,11 +390,11 @@
 | 부품 | 코드 | 모양 |
 |---|---|---|
 | 상태 배지 | `StateBadge` | 작게 12px · 기본 13px · 크게 14px. 그림자 · 투명도 없이 |
-| 버튼 | `BTN_MAIN` `BTN_SUB` `BTN_TEXT` `BTN_DANGER` | 40px · 14px · 모서리 8. 손가락 화면은 44px |
-| 작은 버튼 | `…_SM` | 32px · 13px · 모서리 6. 손가락 화면은 44px |
+| 버튼 | `BTN_MAIN` `BTN_SUB` `BTN_TEXT` `BTN_DANGER` | 어디서나 40px · 14px · 모서리 8. 손가락 화면은 보이지 않는 칸(`tap`)으로 44px까지 눌려요 (D395) |
+| 작은 버튼 | `…_SM` | 32px, 손가락 화면 36px · 13px · 모서리 6. 눌리는 높이는 44px (D395) |
 | 큰 버튼 | `…_LG` | 48px · 16px · 모서리 10 |
 | 입력칸 | `INPUT` `TEXTAREA` `FIELD` | 44px (폰 48px) · 16px · 모서리 8 · 경계 `border-control` |
-| 칩 · 작은 판 · 스위치 | `chip()` `SEG` `Switch` | 고른 것은 선택 바탕 + 파랑 굵은 글자. 테두리는 없어요 (2026-12-27 사용자) |
+| 칩 · 작은 판 · 스위치 | `chip()` `SEG` `Switch` | 칩은 어디서나 36px, 손가락 화면은 44px까지 눌려요. 고른 것은 하늘 바탕 + 파랑 굵은 글자(테두리 없음), 나머지는 흰 바탕 + 회색 선. 대문의 체험 버튼은 `chipBig()` — 크기는 같고 고른 바탕만 진해요 (D395) |
 | 안내 칸 | `NOTICE` | 정보 · 주의 · 오류 · 잘 됨. 아이콘과 문장을 함께 |
 | 창 | `useDialog` | 모서리 16, 폰은 아래 시트 20. 초점을 가두고 닫으면 돌려줘요 |
 | 도구 패널 | `DockPanel` `EdgePanel` | 넓은 화면은 옆에 붙고, 폰은 밀어서 꺼내요 |

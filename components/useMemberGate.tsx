@@ -41,8 +41,8 @@ export function MemberAsk({ tool, onClose }: { tool: MemberTool; onClose: () => 
         <h2 id="member-title" className="mt-4 text-xl font-bold tracking-tight break-keep">{tool}{TAIL[tool]} 로그인하면 열려요</h2>
         <p id="member-text" className="mt-2 text-body text-secondary break-keep">{GAIN[tool]}<span className="mt-1 block">예시 프로젝트에서는 로그인 없이 써 볼 수 있어요.</span></p>
         <div className="mt-6 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onClose} className={`${BTN_SUB} min-h-11 w-full`}>나중에</button>
-          <Link href="/login?step=login" onClick={keepBack} className={`${BTN_MAIN} min-h-11 w-full`}>로그인</Link>
+          <button type="button" onClick={onClose} className={`${BTN_SUB} w-full`}>나중에</button>
+          <Link href="/login?step=login" onClick={keepBack} className={`${BTN_MAIN} w-full`}>로그인</Link>
         </div>
       </div>
     </div>

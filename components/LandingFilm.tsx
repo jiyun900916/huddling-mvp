@@ -6,13 +6,13 @@
  * - 누르는 곳마다 앱과 똑같이 (2026-12-27 사용자): 필름 안 사진 = 크게 보기 · 필름통/카드 = 프로젝트 열기 · 연필 = 이름표 고치기 · ⋮(폰은 꾹) = 카드 메뉴
  * - 필름통 · 필름 띠는 실제 부품(Film.tsx)을 그대로 써요. 카드 모양은 DrawerBundles의 Cover와 같게
  */
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import PencilMark from "./PencilMark";
 import { FilmCan, FilmCanister, FilmStrip, spotColor } from "./Film";
 import Icon, { type IconName } from "./Icon";
 import { useAutoPlay } from "./LandingDemos";
 import { InfoList, InfoRow, StatusText } from "./ProjectInfo";
-import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip } from "./ui";
+import { BTN_MAIN_SM, BTN_TEXT, FIELD, GROUP_TITLE, POPOVER, chip, chipBig } from "./ui";
 import { FIT_NONE, placesOf, useCoverFit } from "@/lib/coverFit";
 import { pickRing } from "@/lib/softColor";
 import { holdHandlers } from "./hold";
@@ -69,8 +69,6 @@ const MENU_ITEM = "flex min-h-9 w-full items-center justify-between rounded-lg p
 /** 누르면 커지는 사진 */
 const PIC = "block shrink-0 rounded-lg outline-none transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1";
 const TURN = "grid size-11 shrink-0 place-items-center rounded-full text-primary outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus";
-const TAB = (on: boolean) =>
-  `flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-4 text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${on ? "bg-selected font-semibold text-selected" : "text-secondary hover:bg-hover"}`;
 export const LAYER = (on: boolean) =>
   `col-start-1 row-start-1 min-w-0 transition-[opacity,transform] duration-700 motion-reduce:transition-none ${on ? "" : "pointer-events-none translate-y-2 opacity-0"}`;
 
@@ -222,7 +220,7 @@ function Swatches({ label, base, at, onPick }: { label: string; base: string; at
   return (
     <div role="group" aria-label={label} className="flex items-center">
       {COLORS.map(([name, hex], i) => (
-        <button key={name} type="button" aria-label={name} title={name} aria-pressed={at === i} onClick={() => onPick(i)} className="grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus">
+        <button key={name} type="button" aria-label={name} title={name} aria-pressed={at === i} onClick={() => onPick(i)} className="grid size-11 place-items-center rounded-full !outline-none key-focus:ring-2 key-focus:ring-inset key-focus:ring-focus">
           {/* 색과 고른 표시를 SVG 한 장에: 겹쳐 그리면(바탕 + 그림자 선 + 흰 띠) 가장자리가 자글거리고 가운데도 어긋나요 (2026-12-28 사용자) */}
           <svg aria-hidden viewBox="0 0 40 40" className="size-10">
             <circle cx="20" cy="20" r="13" style={{ fill: fill(hex) }} />
@@ -264,7 +262,7 @@ function InfoSheet({ name, onName, auto, part, className, onClose, children }: {
         <input value={name} maxLength={16} onChange={(e) => onName(e.target.value)} className={`${FIELD} min-h-11 w-full px-3`} />
       </label>
       {children}
-      <button type="button" onClick={onClose} className={`${BTN_MAIN_SM} min-h-11 self-end`}>완료</button>
+      <button type="button" onClick={onClose} className={`${BTN_MAIN_SM} self-end`}>완료</button>
     </Sheet>
   );
 }
@@ -343,7 +341,7 @@ function Panel({ box, list, icon, tag, title, tools, note, look, wide, cans, tap
       <div className={`flex min-h-11 flex-col justify-center ${wide ? "" : "sm:min-h-[98px]"}`}>{/* 고르는 칸이 두 줄인 판은 열어도 같은 높이 */}
         {shown ? (
           <div className="flex min-h-11 items-center justify-between gap-4">
-            <button ref={back} type="button" onClick={close} className={`${BTN_TEXT} min-h-11`}>‹ 돌아가기</button>
+            <button ref={back} type="button" onClick={close} className={BTN_TEXT}>‹ 돌아가기</button>
             <div className="flex min-w-0 items-center gap-1">
               <p role="status" className="flex min-w-0 items-center gap-2 text-body font-semibold text-primary">
                 <FilmCan {...look(at!)} size="sq" /> <span className="truncate">{shown.name}</span>
@@ -438,6 +436,7 @@ export function RowsDemo() {
     [1500, () => { setShape(2); show("photo"); }],
     [1700, () => { setTint(1); show("color"); }],
     [1200, () => { setTint(2); show("color"); }],
+    [1200, () => { setTint(3); show("color"); }],
     [1800, () => openPen(false)],
   ]);
   const lookOf = (i: number) => ({ own: i === 0 && tint > 0, color: (i === 0 && COLORS[tint][1]) || PROJECTS[i].color });
@@ -456,7 +455,7 @@ export function RowsDemo() {
             <div className="flex flex-wrap gap-1.5">
               {[{ key: "photo", name: "대표 사진" }, ...FACTS].map((f) => {
                 const on = f.key === "photo" ? shape === 2 : shape > 0 && facts.includes(f.key);
-                return <button key={f.key} type="button" aria-pressed={on} onClick={() => { if (f.key === "photo") setShape(on ? 1 : 2); else flip(f.key); show(f.key === "photo" ? "photo" : "info"); }} className={`${chip(on)} border ${on ? "border-transparent" : "border-default"}`}>{f.name}</button>;
+                return <button key={f.key} type="button" aria-pressed={on} onClick={() => { if (f.key === "photo") setShape(on ? 1 : 2); else flip(f.key); show(f.key === "photo" ? "photo" : "info"); }} className={chip(on)}>{f.name}</button>;
               })}
             </div>
           </div>
@@ -503,7 +502,7 @@ export function RowsDemo() {
         <div className="flex flex-col gap-3">
           {list.map((p, i) => (
             <div key={p.key} className={`flex ${i === 2 ? "max-sm:hidden" : i ? "" : "max-sm:min-h-[126px]"}`}>{/* 이름이 두 줄이 돼도 판 높이가 그대로 */}
-              <div data-part={i === 0 ? mark?.part : undefined} data-beat={i === 0 && mark ? mark.beat % 2 : undefined} className="relative z-[1] flex [&_[data-film-can]]:transition-colors [&_[data-film-can]]:duration-500">
+              <div data-part={i === 0 ? mark?.part : undefined} style={i === 0 && mark?.part === "color" ? ({ "--part-line": pickRing(lookOf(0).color) } as CSSProperties) : undefined} data-beat={i === 0 && mark ? mark.beat % 2 : undefined} className="relative z-[1] flex [&_[data-film-can]]:transition-colors [&_[data-film-can]]:duration-500">
                 <div className="flex"><FilmCanister
                     name={p.name}
                     {...lookOf(i)}
@@ -613,10 +612,10 @@ export function CardsDemo() {
               <div className="flex items-center justify-between gap-x-4">
                 <Radios label="바닷빛 문화축제 표지" name="landing-film-cover" items={COVERS.map((c) => c.name)} at={cover} onPick={pickCover} className="max-sm:flex-wrap max-sm:gap-x-3 max-sm:pl-0" />
                 {/* 마우스를 올려야 보이는 것이라 넓은 화면에만 */}
-                <div role="group" aria-label="마우스를 올리면 보이는 것" className="flex shrink-0 items-center gap-1 max-lg:hidden">
+                <div role="group" aria-label="마우스를 올리면 보이는 것" className="flex shrink-0 items-center gap-1.5 max-lg:hidden">
                   <span aria-hidden className="mr-1 text-sm text-secondary">마우스 올리면</span>
                   {PEEKS.map((x, i) => (
-                    <button key={x.name} type="button" aria-pressed={peek === i && peekOn} onClick={() => { setPeekOn(!(peek === i && peekOn)); setPeek(i); }} className={TAB(peek === i && peekOn)}>{x.name}</button>
+                    <button key={x.name} type="button" aria-pressed={peek === i && peekOn} onClick={() => { setPeekOn(!(peek === i && peekOn)); setPeek(i); }} className={chipBig(peek === i && peekOn)}>{x.name}</button>
                   ))}
                 </div>
               </div>
@@ -656,7 +655,7 @@ export function CardsDemo() {
                       }}
                       className="absolute inset-0 cursor-grab touch-none rounded-xl outline-none ring-2 ring-focus active:cursor-grabbing"
                     />
-                    <button type="button" onClick={() => setMoving(false)} className={`${BTN_MAIN_SM} absolute bottom-2 right-2 min-h-11`}>완료</button>
+                    <button type="button" onClick={() => setMoving(false)} className={`${BTN_MAIN_SM} absolute bottom-2 right-2`}>완료</button>
                   </div>
                 )}
               </div>
@@ -681,18 +680,18 @@ export function CardsDemo() {
               </p>
             )}
             {cover === FOUR && (
-              <div role="group" aria-label="담은 사진 수" className="flex items-center gap-1 sm:ml-auto">
+              <div role="group" aria-label="담은 사진 수" className="flex items-center min-h-11 gap-1.5 sm:ml-auto">
                 <span aria-hidden className="mr-1 text-sm text-secondary">담은 사진</span>
                 {COUNTS.map((n) => (
-                  <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)} className={`${TAB(count === n)} max-sm:px-3`}>{n === 4 ? "4장 이상" : `${n}장`}</button>
+                  <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)} className={chipBig(count === n)}>{n === 4 ? "4장 이상" : `${n}장`}</button>
                 ))}
               </div>
             )}
             {cover !== FOUR && (
-              <div role="group" aria-label="보이는 위치" className="flex items-center gap-1 sm:ml-auto">
+              <div role="group" aria-label="보이는 위치" className="flex items-center min-h-11 gap-1.5 sm:ml-auto">
                 <span aria-hidden={!!fit} className="mr-1 text-sm text-secondary">{fit ? "보이는 위치" : FIT_NONE}</span>
                 {fit && places.map(([name], i) => (
-                  <button key={name} type="button" aria-pressed={y === i * 50} onClick={() => setY(i * 50)} className={`${TAB(y === i * 50)} max-sm:px-3`}>{name}</button>
+                  <button key={name} type="button" aria-pressed={y === i * 50} onClick={() => setY(i * 50)} className={chipBig(y === i * 50)}>{name}</button>
                 ))}
               </div>
             )}

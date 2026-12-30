@@ -8,6 +8,7 @@ import type { Pick, ProfilePicture, ProfileTone } from "@/lib/types";
 import CloseX from "./CloseX";
 import ProfilePic, { DEFAULT_PIC, FACES, PIC_ICONS, TONES } from "./ProfilePic";
 import { BTN_MAIN_LG, BTN_SUB, BTN_TEXT, SEG } from "./ui";
+import { pickRingOf } from "@/lib/softColor";
 import { useDialog } from "./useDialog";
 import { useObjectUrl } from "./useObjectUrl";
 
@@ -19,7 +20,7 @@ const MAX_ZOOM = 3;
 
 function Radio({ group, name, on, onPick, className, children }: { group: string; name: string; on: boolean; onPick: () => void; className: string; children: ReactNode }) {
   return (
-    <label className={`relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 ${className}`}>
+    <label className={`relative cursor-pointer [html:not([data-pointer])_&]:has-focus-visible:ring-2 [html:not([data-pointer])_&]:has-focus-visible:ring-focus [html:not([data-pointer])_&]:has-focus-visible:ring-offset-2 ${className}`}>
       <input type="radio" name={group} aria-label={name} checked={on} onChange={onPick} className="absolute inset-0 size-full cursor-pointer opacity-0" />
       {children}
     </label>
@@ -141,7 +142,7 @@ export default function PicDialog({ now = DEFAULT_PIC, onSave, onClose }: { now?
               </fieldset>
               <fieldset className="mt-4 min-w-0"><legend className="mb-1 text-ui font-semibold">바탕색</legend>
                 <div className="flex justify-between">
-                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`size-8 rounded-full border border-default ${TONES[t].cls} ${cur.tone === t ? "outline-[1.5px] outline-offset-2 outline-current/50" : ""}`} /></Radio>)}
+                  {(Object.keys(TONES) as ProfileTone[]).map((t) => <Radio key={t} group={`pic-tone-${kind}`} name={TONES[t].name} on={cur.tone === t} onPick={() => setCur({ ...cur, tone: t })} className="grid h-11 w-10 place-items-center rounded-full"><span className={`size-8 rounded-full border border-default ${TONES[t].cls} ${cur.tone === t ? "outline-[1.5px] outline-offset-2" : ""}`} style={cur.tone === t ? { outlineColor: t === "gray" ? "var(--color-gray-400)" : pickRingOf(`--color-avatar-${t}`, t === "lemon") } : undefined} /></Radio>)}
                 </div>
               </fieldset>
             </>

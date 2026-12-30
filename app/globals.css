@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css"; /* 색 · 글자 · 모서리 · 그림자 · 움직임의 원본 (D332) */
+@custom-variant key-focus (html:not([data-pointer]) &:focus-visible); /* 키보드로 옮겨 다닐 때만 (components/KeyFocus.tsx) */
 
 @theme inline {
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; /* 앱 전체 기본 글꼴 (D121) */
@@ -272,7 +273,7 @@ label:has(> select:disabled) {
 
 /* 📱 손가락으로 쓰는 화면: 막대의 버튼 · 칸을 44칸으로 (2026-12-27 폴더폰 의견). 막대에서 여는 창 속은 건드리지 않아요 */
 @media (pointer: coarse) {
-  .touch-row > :is(button, label), .touch-row > div > :is(button, label) { min-height: 44px; min-width: 44px; }
+  .touch-row > :is(button, label):not(.tap), .touch-row > div > :is(button, label):not(.tap) { min-height: 44px; min-width: 44px; }
 }
 
 /* 🧭 따라 하기: 다른 곳을 누르면 누른 자리 → 눌러야 할 곳으로 점이 날아가고, 여백의 말풍선과 점선이 그 자리를 가리켜요 (2026-12-27) */
@@ -337,7 +338,8 @@ body:has([data-select-bar]) [data-app-tabs] {
 [data-part="info"] [data-film-can] dl { outline: 1px solid transparent; outline-offset: 2px; border-radius: 4px; animation: part-0 1.6s ease-in-out; }
 [data-part="info"] [data-film-can] dl { outline-width: 0; }
 [data-part="photo"] [data-film-can] img { outline: 1px solid transparent; outline-offset: 2px; animation: part-line-0 1.6s ease-in-out; }
-[data-part="color"] [data-film-can] { outline: 1px solid transparent; outline-offset: 3px; animation: part-line-0 1.6s ease-in-out; }
+/* 색은 고른 색 테두리와 같은 규칙 (LandingFilm이 --part-line에 pickRing을 넣어요, D395) */
+[data-part="color"] [data-film-can] { outline: 1.5px solid transparent; outline-offset: 2px; animation: part-line-0 1.6s ease-in-out; }
 [data-beat="1"][data-part] [data-film-can] :is(p, dl) { animation-name: part-1; }
 [data-beat="1"][data-part="photo"] [data-film-can] img, [data-beat="1"][data-part="color"] [data-film-can] { animation-name: part-line-1; }
 [data-part="pen"] [data-pen] { animation: pen-press 0.9s ease-in-out; }
@@ -350,3 +352,32 @@ body:has([data-select-bar]) [data-app-tabs] {
 
 /* 최근 · 추천 검색어를 고르는 동안은 새 소식 카드가 가리지 않게 잠깐 숨겨요 */
 body:has([data-words]) [data-news] { visibility: hidden; }
+
+/* 🎛️ 선으로 된 조작 칸 (D395 · 사용자): 입력칸 · 날짜 · 고르는 칸 · 회색 선 버튼의 선을 한 번에 정해요.
+   색은 tokens.css의 --border-color-control 세 줄. 화면마다 hover · focus 선을 따로 적지 않아요.
+   카드 · 사진(hover:border-hover를 쓰는 것)과 칸 사이 줄(border-l · border-b · border-t)은 빼요 */
+@layer base {
+  :where(button, a, summary, label, select, input, textarea):where(.border-default, .ring-default, .border-control, .ring-control):where(:not(.border-dashed, .border-l, .border-b, .border-t)) { background-color: var(--background-color-surface); }
+}
+:is(button, a, summary, label, select, input, textarea, .border-control, .ring-control):is(.border-default, .ring-default, .border-control, .ring-control):not(.hover\:border-hover, .hover\:ring-hover, .border-l, .border-b, .border-t, .ring-yellow-500, .border-error, [aria-invalid="true"], [readonly], :disabled, [aria-disabled="true"]) {
+  --line: var(--border-color-control);
+  border-color: var(--line);
+  &:is(.ring-default, .ring-control) { --tw-ring-color: var(--line); }
+  @media (hover: hover) { &:hover { --line: var(--border-color-control-hover); } }
+  &:active, &[aria-expanded="true"], &:is(input, textarea, select):focus, &:not(button, a, summary):focus-within { --line: var(--border-color-control-on); }
+  /* 키보드로 고른 버튼은 파란 초점 테두리가 먼저 */
+  &:is(button, a, summary):focus-visible { --tw-ring-color: var(--ring-color-focus); }
+}
+
+/* 👆 글자 버튼: 보이는 높이는 36 · 40이어도 손가락 화면에서는 위아래로 44까지 눌려요 (D395). 자리(absolute 등)를 따로 준 버튼은 그쪽을 따라요 */
+@layer components {
+  .tap { position: relative; }
+  @media (pointer: coarse) {
+    .tap::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+  }
+}
+
+/* 🎨 색 고르는 단추: 마우스 · 손가락으로 고른 뒤에는 고른 색 테두리만. 파란 초점 선은 키보드로 옮겨 다닐 때만 (D395).
+   pickVar를 쓰는 곳은 저절로 맞아요 */
+html[data-pointer] [style*="--pick"]:focus-visible { outline: none; }
+html[data-pointer] :is(button, [role="radio"]):has(> [style*="--pick"]):focus-visible { outline: none; box-shadow: none; }

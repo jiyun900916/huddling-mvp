@@ -88,7 +88,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         disabled={busy} aria-busy={busy}
         onClick={toggle}
         aria-label="프로젝트 백업"
-        className={`flex h-8 items-center gap-1 pointer-coarse:h-11 max-sm:pointer-coarse:-mr-2 max-sm:pointer-coarse:w-11 rounded-lg border px-3 font-medium text-secondary sm:bg-white sm:hover:border-hover max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
+        className={`flex h-8 items-center gap-1 pointer-coarse:h-11 max-sm:pointer-coarse:-mr-2 max-sm:pointer-coarse:w-11 rounded-lg border px-3 font-medium text-secondary sm:bg-white max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
       >
         {busy ? (
           <>
@@ -136,7 +136,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={!on.length} title={!on.length ? "백업할 프로젝트를 골라 주세요" : undefined} onClick={() => go(on)} className="mt-2 w-full rounded-lg bg-action py-2.5 font-medium text-on-action hover:bg-action-hover">
+              <button type="button" disabled={!on.length} title={!on.length ? "백업할 프로젝트를 골라 주세요" : undefined} onClick={() => go(on)} className="tap mt-2 w-full rounded-lg bg-action h-10 font-medium text-on-action hover:bg-action-hover">
                 {on.length ? `${on.length}개 백업` : "프로젝트를 선택해 주세요"}
               </button>
             </div>

@@ -239,7 +239,7 @@ export function NewProjectInline({ title, sub, aside }: { title: ReactNode; sub?
                 <button
                   type="button"
                   onClick={() => setMore(true)}
-                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:border-hover hover:text-primary"
+                  className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-default text-caption text-secondary hover:text-primary"
                 >
                   <span className="text-lg leading-none">＋</span>더 추가
                 </button>

@@ -91,7 +91,7 @@ export default function PasteItem({ onUrl, onImage, className, helpClass = "", l
                   if (tryText(e.clipboardData.getData("text"))) e.preventDefault();
                 }}
                 onChange={(e) => setTyped(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-control px-3 py-2 text-base text-primary outline-none focus:border-strong"
+                className="min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 py-2 text-base text-primary outline-none"
               />
               <button type="submit" disabled={!typed.trim()} title={!typed.trim() ? "내용을 넣으면 담을 수 있어요" : undefined} className="h-[42px] shrink-0 rounded-lg bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">
                 담기

@@ -208,7 +208,7 @@ function Ideas({ ideas, named, onPick }: { ideas: Idea[]; named?: boolean; onPic
     <span role="group" aria-label="추천 할 일" className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-tertiary">추천</span>
       {ideas.slice(0, 3).map((i) => (
-        <button key={(i.task?.id ?? "") + i.text} type="button" onClick={() => onPick(i)} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-dashed border-default px-2.5 text-xs text-secondary hover:border-hover hover:text-primary">
+        <button key={(i.task?.id ?? "") + i.text} type="button" onClick={() => onPick(i)} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-dashed border-default px-2.5 text-xs text-secondary hover:text-primary">
           {named && i.task && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(i.task.color) }} />}
           <span className="truncate">{named && i.task ? `${i.task.name} · ${i.text}` : i.text}</span>
         </button>
@@ -246,10 +246,10 @@ export function QuickAdd({ ideas, tasks, taskId, onAdd }: { ideas: Idea[]; tasks
           if (!e.target.value) setFrom(null);
         }}
         placeholder={ideas[0] ? `예: ${ideas[0].text}` : "할 일을 적어 주세요"}
-        className="w-full rounded-lg border border-control px-3 py-1.5 text-base outline-none focus:border-strong sm:text-sm"
+        className="w-full rounded-lg border border-control bg-surface px-3 py-1.5 text-base outline-none sm:text-sm"
       />
       {text.trim() ? (
-        <button type="submit" className="h-8 w-fit rounded-lg bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">추가</button>
+        <button type="submit" className="tap h-8 pointer-coarse:h-9 w-fit rounded-lg bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">추가</button>
       ) : (
         <Ideas
           ideas={ideas}
@@ -409,7 +409,7 @@ export function TodoBoard({
   }, [fresh, focus]);
 
   const tab = (on: boolean) => `h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm ${on ? "bg-white font-medium shadow-sm" : "text-secondary hover:text-primary"}`;
-  const field = "h-9 rounded-lg border border-control bg-white px-2 text-sm outline-none focus:border-strong";
+  const field = "h-9 rounded-lg border border-control bg-white px-2 text-sm outline-none";
   const go = (to: string) => {
     setAt(to);
     setDay(to); // 보고 있는 날에 바로 적게
@@ -448,7 +448,7 @@ export function TodoBoard({
             <button type="button" aria-label="이전" onClick={() => go(stepSpan(span, at, -1))} className="h-8 w-8 rounded-full hover:bg-hover">◀</button>
             <p aria-live="polite" className="min-w-28 text-center text-sm font-semibold">{spanName(span, at)}</p>
             <button type="button" aria-label="다음" onClick={() => go(stepSpan(span, at, 1))} className="h-8 w-8 rounded-full hover:bg-hover">▶</button>
-            <button type="button" onClick={() => go(today)} className="h-8 rounded-lg border border-default px-3 text-xs text-secondary hover:bg-hover">오늘</button>
+            <button type="button" onClick={() => go(today)} className="tap h-8 pointer-coarse:h-9 rounded-lg border border-default px-3 text-xs text-secondary hover:bg-hover">오늘</button>
           </div>
         )}
       </div>
@@ -458,7 +458,7 @@ export function TodoBoard({
           <p className="shrink-0 text-sm font-semibold">진행 상황</p>
           {inSpan.length > 0 && <Progress list={inSpan.map((r) => r.item)} wide />}
         </div>
-        <div role="group" aria-label="진행 상황으로 골라 보기" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="진행 상황으로 골라 보기" className="flex flex-wrap gap-x-1.5 gap-y-1.5 pointer-coarse:gap-y-2">
           <button type="button" aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>모두 {countOf(null, quick)}</button>
           {WORK_STATES.filter(([k]) => BASE.includes(k) || only === k || inSpan.some((r) => stateOf(r.item) === k)).map(([k, name]) => (
             <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)} className={chip(only === k)}>
@@ -466,7 +466,7 @@ export function TodoBoard({
             </button>
           ))}
         </div>
-        <div role="group" aria-label="빠르게 보기" className="flex flex-wrap items-center gap-1.5 border-t border-subtle pt-2.5">
+        <div role="group" aria-label="빠르게 보기" className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 pointer-coarse:gap-y-2 border-t border-subtle pt-2.5 pointer-coarse:pt-3">
           <span className="mr-0.5 text-xs text-tertiary">빠르게 보기</span>
           {(Object.keys(QUICKS) as Quick[]).map((k) => {
             const n = countOf(only, k);
@@ -480,7 +480,7 @@ export function TodoBoard({
         {only && quick && (
           <div className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
             <span role="status">{WORK_STATES.find(([k]) => k === only)?.[1]} + {QUICKS[quick][0]} {sorted.length}개</span>
-            <button type="button" onClick={() => { setOnly(null); setQuick(null); }} className={`${BTN_TEXT_SM} pointer-coarse:min-h-11`}>전체 보기</button>
+            <button type="button" onClick={() => { setOnly(null); setQuick(null); }} className={BTN_TEXT_SM}>전체 보기</button>
           </div>
         )}
         {late > 0 && (
@@ -518,7 +518,7 @@ export function TodoBoard({
               if (t) setTaskId(t);
             }}
             placeholder={ideas[0] ? `예: ${ideas[0].text}` : "할 일을 적어 주세요"}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-control px-3 text-base outline-none focus:border-strong max-sm:basis-[70%] sm:min-w-[16rem] sm:text-sm"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 text-base outline-none max-sm:basis-[70%] sm:min-w-[16rem] sm:text-sm"
           />
           <input type="date" aria-label="기한" title="기한" value={day} onChange={(e) => setDay(e.target.value)} className={`${field} max-sm:order-2 max-sm:w-32`} />
           {/* 처음엔 글 · 기한만 (D207). 카테고리 · 우선순위 · 요청자는 [세부 설정]에서 */}
@@ -565,11 +565,11 @@ export function TodoBoard({
             aria-expanded={more}
             onClick={() => setMore(!more)}
             title="카테고리 · 우선순위 · 요청자 · 담당자 · 연결된 자료"
-            className={`${field} inline-flex items-center gap-1 whitespace-nowrap px-3 text-secondary hover:border-hover max-sm:order-2`}
+            className={`tap inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-default bg-white px-3 text-sm text-secondary outline-none focus-visible:ring-2 focus-visible:ring-focus max-sm:order-2`}
           >
             세부 설정{!more && (taskId || rank !== "mid" || who || owner || link) ? ` · ${[tasks.find((t) => t.id === taskId)?.name, rank !== "mid" ? RANKS[rank][0] : "", who, owner && `담당 ${owner}`, link && "자료 연결"].filter(Boolean).join(" · ")}` : ""} <ToolArrow up={more} />
           </button>
-          <button type="submit" disabled={!text.trim()} title={!text.trim() ? "할 일을 적으면 추가할 수 있어요" : undefined} className="h-9 shrink-0 rounded-lg bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">추가</button>
+          <button type="submit" disabled={!text.trim()} title={!text.trim() ? "할 일을 적으면 추가할 수 있어요" : undefined} className="tap h-9 shrink-0 rounded-lg bg-action px-4 text-sm font-medium text-on-action hover:bg-action-hover">추가</button>
         </form>
         {newTask !== null && (
           <form
@@ -588,9 +588,9 @@ export function TodoBoard({
               onChange={(e) => setNewTask(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setNewTask(null)}
               placeholder="새 카테고리 (예: 명함)"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-control px-3 text-base outline-none focus:border-strong sm:max-w-64 sm:text-sm"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 text-base outline-none sm:max-w-64 sm:text-sm"
             />
-            <button type="submit" disabled={!newTask.trim()} title={!newTask.trim() ? "이름을 적으면 만들 수 있어요" : undefined} className="h-9 rounded-lg bg-action px-4 text-sm font-medium text-on-action">만들기</button>
+            <button type="submit" disabled={!newTask.trim()} title={!newTask.trim() ? "이름을 적으면 만들 수 있어요" : undefined} className="tap h-9 rounded-lg bg-action px-4 text-sm font-medium text-on-action">만들기</button>
             <button type="button" onClick={() => setNewTask(null)} className="h-9 rounded-lg px-3 text-sm text-secondary hover:bg-hover">취소</button>
           </form>
         )}

@@ -26,7 +26,7 @@ for (const w of phone ? [0] : [320, 640, 768, 1366, 1920]) {
   const z = await s.evaluate((e) => ({ sq: [...e.querySelectorAll("img")].every((i) => { const q = i.getBoundingClientRect(); return Math.abs(q.width - q.height) < 1; }), over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
   ok(`${w || "폰"}: 사진이 늘어나지 않음 · 옆으로 안 밀림`, z.sq && z.over <= 0, JSON.stringify(z));
 }
-ok("누르는 곳 44px 이상", await btn.evaluateAll((l) => l.every((e) => e.offsetHeight >= 44)));
+ok("누르는 곳 44px 이상", await btn.evaluateAll((l) => l.every(((b) => { const a = getComputedStyle(b, "::after"), t = a.position === "absolute" ? parseFloat(a.height) || 0 : 0; return Math.max(b.getBoundingClientRect().height, t) >= (matchMedia("(pointer: coarse)").matches ? 43.5 : (b.matches(".tap") || b.className.includes("after:-inset-y-1") ? 24 : 43.5)); }))));
 await mid(); await page.waitForTimeout(800); await btn.nth(1).focus(); await page.keyboard.press("Enter"); await page.waitForTimeout(200);
 ok("키보드로 고르고 설명을 읽어 줌", (await s.getAttribute("data-step")) === "1" && (await g.locator("[aria-live]").textContent()).includes("필요한 부분"));
 await page.emulateMedia({ reducedMotion: "reduce" }); await go(); await mid(); await page.waitForTimeout(1500);

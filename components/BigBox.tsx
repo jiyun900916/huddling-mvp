@@ -70,7 +70,7 @@ export default function BigBox({
         }
       }}
     >
-    <div data-bigbox className="flex h-14 w-full items-center gap-1 rounded-full border border-control bg-white px-2 shadow-sm transition focus-within:border-selected focus-within:shadow-md">
+    <div data-bigbox className="flex h-14 w-full items-center gap-1 rounded-full border border-control bg-white px-2 shadow-sm transition focus-within:shadow-md">
       {drawers.length > 0 && (
         <>
           <label className="relative flex h-10 max-w-[40%] shrink-0 items-center gap-1.5 overflow-hidden rounded-full pl-3 pr-2.5 text-sm font-medium text-secondary hover:bg-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus">
@@ -189,8 +189,8 @@ export default function BigBox({
           {ideas.length > 0 && (
             <div className="px-5 pb-2">
               <p id="idea-words" className="pt-1 text-sm font-semibold text-primary">추천 검색어</p>
-              <div role="group" aria-labelledby="idea-words" className="mt-2 flex flex-wrap gap-2">
-                {ideas.map((w) => <button key={w} data-word type="button" onClick={() => pick(w)} className={`${chip(false)} !min-h-11 !px-4`}>{w}</button>)}
+              <div role="group" aria-labelledby="idea-words" className="mt-2 flex flex-wrap gap-2 pointer-coarse:gap-y-2">
+                {ideas.map((w) => <button key={w} data-word type="button" onClick={() => pick(w)} className={chip(false)}>{w}</button>)}
               </div>
             </div>
           )}

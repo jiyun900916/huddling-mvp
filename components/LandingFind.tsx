@@ -11,7 +11,7 @@ import LandingPeek, { type Peek } from "./LandingPeek";
 import { useAutoPlay } from "./LandingDemos";
 import { FilterDemo } from "./LandingFilter";
 import Lit from "./Lit";
-import { chip } from "./ui";
+import { chipBig } from "./ui";
 
 type Found = { f?: string; peek?: Peek; text: string };
 type Way = { name: string; typed: string; as?: string; lit: string; text: string; found: Found[] };
@@ -83,9 +83,9 @@ export function FindDemo() {
     <div className="flex flex-col gap-5 sm:gap-6">
       <h3 className="sr-only">어떻게 검색해도 찾아요</h3>
       <div ref={box} className="flex flex-col gap-5">
-        <div role="group" aria-label="검색 방법" className="flex flex-wrap justify-center gap-1.5">
+        <div role="group" aria-label="검색 방법" className="flex flex-wrap justify-center gap-2">
           {WAYS.map((w, i) => (
-            <button key={w.name} type="button" aria-pressed={at === i} onClick={() => pick(i)} className={`${chip(at === i)} !min-h-11 !px-4`}>{w.name}</button>
+            <button key={w.name} type="button" aria-pressed={at === i} onClick={() => pick(i)} className={chipBig(at === i)}>{w.name}</button>
           ))}
         </div>
         <div className="mx-auto flex w-full max-w-[600px] flex-col items-center gap-3">

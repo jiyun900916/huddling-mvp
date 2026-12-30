@@ -245,7 +245,7 @@ export default function AddDialog({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
-                className={`flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-white px-3 font-semibold text-primary ${open ? "border-selected" : "border-default hover:border-hover"}`}
+                className={`flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-white px-3 font-semibold text-primary ${open ? "border-selected" : "border-default"}`}
               >
                 {here ? (
                   <>

@@ -95,7 +95,7 @@ export default function BinDialog({
                         rename();
                       }}
                     >
-                      <input autoFocus aria-label="이름 수정" value={renaming.to} maxLength={TOPIC_MAX} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} className="h-9 min-w-0 flex-1 rounded-lg border border-control px-3 text-base outline-none focus:border-strong sm:max-w-60 sm:text-sm" />
+                      <input autoFocus aria-label="이름 수정" value={renaming.to} maxLength={TOPIC_MAX} onChange={(e) => setRenaming({ ...renaming, to: e.target.value })} className="h-9 min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 text-base outline-none sm:max-w-60 sm:text-sm" />
                       <button type="submit" className={`${SMALL} bg-action text-on-action ring-strong`}>저장</button>
                     </form>
                   ) : (
@@ -135,7 +135,7 @@ export default function BinDialog({
           <div className="flex min-h-8 items-center gap-1.5 overflow-x-auto p-px">
             <span className={`mr-1 shrink-0 font-medium ${n ? "text-blue-700" : "text-tertiary"}`}>{n ? `${n}개 고름` : "고른 사진 없음"}</span>
             {names.map((name) => (
-              <button key={name} type="button" disabled={!n} title={!n ? "사진을 먼저 골라 주세요" : `고른 사진을 ${name}으로`} onClick={() => put(name)} aria-label={`고른 사진을 ${name}에 추가`} className={`${SMALL} text-primary ring-default enabled:hover:ring-hover`}>
+              <button key={name} type="button" disabled={!n} title={!n ? "사진을 먼저 골라 주세요" : `고른 사진을 ${name}으로`} onClick={() => put(name)} aria-label={`고른 사진을 ${name}에 추가`} className={`${SMALL} text-primary ring-default`}>
                 {name}
               </button>
             ))}
@@ -144,8 +144,8 @@ export default function BinDialog({
             )}
           </div>
           <div className="flex gap-2">
-            <input aria-label="새 이름" value={text} maxLength={TOPIC_MAX} onChange={(e) => setText(e.target.value)} placeholder="새 이름 (예: 후보 A)" className="h-10 min-w-0 flex-1 rounded-lg border border-control px-3 text-base outline-none focus:border-strong sm:text-sm" />
-            <button type="submit" disabled={!n || !text.trim()} title={!n || !text.trim() ? "사진을 고르고 이름을 적으면 붙일 수 있어요" : undefined} className="h-10 shrink-0 rounded-lg bg-action px-4 font-medium text-on-action hover:bg-action-hover">
+            <input aria-label="새 이름" value={text} maxLength={TOPIC_MAX} onChange={(e) => setText(e.target.value)} placeholder="새 이름 (예: 후보 A)" className="h-10 min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 text-base outline-none sm:text-sm" />
+            <button type="submit" disabled={!n || !text.trim()} title={!n || !text.trim() ? "사진을 고르고 이름을 적으면 붙일 수 있어요" : undefined} className="tap h-10 shrink-0 rounded-lg bg-action px-4 font-medium text-on-action hover:bg-action-hover">
               {n ? `${n}개에 붙이기` : "붙이기"}
             </button>
           </div>

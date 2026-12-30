@@ -54,7 +54,7 @@ export default function WholeDialog({
   const current = unit && range && today >= range.from && today <= range.to;
   const nowWord = { week: "이번 주", month: "이번 달", year: "올해" };
   const arrow = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg text-secondary hover:bg-hover";
-  const field = "h-11 min-w-0 flex-1 rounded-xl border border-control px-2 text-base outline-none focus:border-strong sm:text-sm";
+  const field = "h-11 min-w-0 flex-1 rounded-xl border border-control bg-surface px-2 text-base outline-none sm:text-sm";
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -141,7 +141,7 @@ export default function WholeDialog({
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-subtle px-5 py-3">
-          <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-secondary hover:bg-hover">
+          <button type="button" onClick={onClose} className="tap h-10 rounded-lg px-4 text-secondary hover:bg-hover">
             취소
           </button>
           <button
@@ -150,7 +150,7 @@ export default function WholeDialog({
               onSave(range, color);
               onClose();
             }}
-            className="h-11 rounded-lg bg-action px-6 font-medium text-on-action hover:bg-action-hover"
+            className="tap h-10 rounded-lg bg-action px-6 font-medium text-on-action hover:bg-action-hover"
           >
             저장
           </button>

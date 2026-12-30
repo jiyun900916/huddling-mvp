@@ -11,9 +11,9 @@ import { dropReady, peekReady } from "./ready";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
 import FieldError from "./FieldError";
-import { BADGE, BTN_SUB_SM, BTN_TEXT_SM, FIELD, NOTICE, SEG, SEG_ITEM, SEG_OFF, SEG_ON } from "./ui";
+import { BADGE, BTN_SUB_SM, BTN_TEXT_SM, FIELD, NOTICE, SEG, SEG_ITEM, SEG_OFF, SEG_ON, chip } from "./ui";
 import { END_FIRST, isFlipped, isTyping } from "@/lib/dateRange";
-import { FILL, fillVars, pickRing, softDash, softEdge, softPlan } from "@/lib/softColor";
+import { FILL, fillVars, pickRing, softDash, softEdge, softFill, softPlan } from "@/lib/softColor";
 import Icon from "./Icon";
 import { ColorMaker, RAINBOW, usePalettes } from "./NoteColors";
 import Loading from "./Loading";
@@ -679,9 +679,9 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
               maxLength={30}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="무엇을 하나요? (예: 시안 작업)"
-              className="min-w-0 flex-1 rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm"
+              className="min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 py-2 text-base outline-none sm:text-sm"
             />
-            <button type="submit" className="shrink-0 rounded-lg bg-action px-3 py-2 text-sm font-medium text-on-action hover:bg-action-hover">
+            <button type="submit" className="tap shrink-0 rounded-lg bg-action px-3 h-10 text-sm font-medium text-on-action hover:bg-action-hover">
               ＋ 일정 추가
             </button>
           </form>
@@ -703,7 +703,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
                       setSelTask(t.id);
                       setPending(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-xs hover:border-hover"
+                    className="inline-flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-xs"
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: colorOf(t.color) }} aria-hidden />
                     {t.name}
@@ -999,7 +999,7 @@ function MonthGrid({
             })}
             {ghost && (
               <div
-                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
+                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-mark bg-press"
                 style={{ ...pos(ghost), top: 26 + lanes.length * LANE, height: BAR }}
               >
                 {g.live!.cur.end <= w6 && <GhostSpan range={g.live!.cur} />}
@@ -1135,7 +1135,7 @@ function Gantt({
                 )}
                 {gh?.row && touches(gh.cur, month, last) && (
                   <div
-                    className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
+                    className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-mark bg-press"
                     style={{ left: pos(gh.cur).left, width: pos(gh.cur).width, top: gh.row.which === "plan" ? 5 : 23, height: gh.row.which === "plan" ? 14 : 12 }}
                   >
                     <GhostSpan range={gh.cur} />
@@ -1149,7 +1149,7 @@ function Gantt({
             <div className="absolute inset-0 flex">{cells(undefined, onNewDown)}</div>
             {ghost && !ghost.row && touches(ghost.cur, month, last) && (
               <div
-                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-control bg-press"
+                className="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-mark bg-press"
                 style={{ left: pos(ghost.cur).left, width: pos(ghost.cur).width, top: 10, height: 18 }}
               >
                 <GhostSpan range={ghost.cur} />
@@ -1174,7 +1174,7 @@ function DateRow({
   onChange: (r: DateRange | null) => void;
   onAdd?: () => void;
 }) {
-  const field = "min-w-0 flex-1 rounded-lg border border-control px-2 py-1.5 text-sm outline-none focus:border-strong aria-invalid:border-error";
+  const field = "min-w-0 flex-1 rounded-lg border border-control bg-surface px-2 py-1.5 text-sm outline-none aria-invalid:border-error";
   // 거꾸로인 기간은 저장하지 않고 칸에만 둬요 (D384). 시작일부터 뒤로 옮길 때도 종료일까지 고치면 그때 한 번에 저장돼요
   const [draft, setDraft] = useState<DateRange | null>(null);
   const savedKey = `${range?.start}~${range?.end}`;
@@ -1226,8 +1226,8 @@ function TaskColors({ value, onPick }: { value: string; onPick: (c: string) => v
   const [at, setAt] = useState<DOMRect | null>(null);
   const plus = useRef<HTMLButtonElement>(null);
   const mine = !TASK_COLORS.includes(value.toLowerCase()); // 직접 고른 색을 쓰는 중
-  const dot = "focus-visible:!outline-focus relative h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"; // 손가락은 44px까지 눌려요
-  const picked = (c: string) => ({ ...fillVars(c), outline: `1.5px solid ${pickRing(c)}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
+  const dot = "key-focus:!outline-focus relative h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"; // 손가락은 44px까지 눌려요
+  const picked = (c: string) => ({ ...fillVars(c), outline: `1.5px solid ${pickRing(softFill(c))}`, outlineOffset: 2 }); // 고른 색 테두리도 그 색으로
   const close = () => {
     setAt(null);
     requestAnimationFrame(() => plus.current?.focus());
@@ -1323,7 +1323,7 @@ function TaskEditor({
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && name !== task.name && onPatch({ name: name.trim() })}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm"
+        className="rounded-lg border border-control bg-surface px-3 py-2 text-base outline-none sm:text-sm"
       />
       <TaskColors value={colorOf(task.color)} onPick={(color) => onPatch({ color })} />
       <WorkPick works={works} work={kind} onWork={(steps) => onPatch({ steps })} />
@@ -1463,10 +1463,10 @@ function DayPanel({
       {on.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold text-secondary">진행 중인 일</p>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2">
             {on.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => onPickTask(t.id)} className="flex min-h-9 items-center gap-1.5 rounded-full bg-surface ring-1 ring-inset ring-default px-3 text-sm text-primary hover:bg-hover pointer-coarse:min-h-11">
+                <button type="button" onClick={() => onPickTask(t.id)} className={`${chip(false)} !gap-1.5`}>
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(t.color) }} />
                   {t.name}
                   {!t.actual && <span className="text-xs text-tertiary">계획</span>}

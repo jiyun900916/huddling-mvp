@@ -147,7 +147,7 @@ export default function GuestBar() {
             <button
               type="button"
               onClick={() => void download()}
-              className="rounded-lg bg-action px-4 py-1.5 font-medium text-on-action hover:bg-action-hover"
+              className="tap rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 font-medium text-on-action hover:bg-action-hover"
             >
               프로젝트 백업
             </button>

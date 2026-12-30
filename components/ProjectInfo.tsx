@@ -1,5 +1,5 @@
 "use client";
-import { BTN_DANGER, BADGE, BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
+import { BTN_DANGER, BADGE, BTN_MAIN, BTN_SUB, BTN_TEXT, chip } from "./ui";
 
 // 🎞️ 필름통 프로젝트 정보 (decisions D35)
 // - 기간: 날짜(시작·마감) 또는 글자 · 주체: 종류 + 이름 · 설명(D33) · 대표 사진(드로어 사진 또는 새로 올리기, 선택)
@@ -390,7 +390,7 @@ export function ProjectInfoSheet({
             <button type="button" onClick={onEdit} className={BTN_SUB}>
               <Icon name="edit" /> {hasInfo(drawer) ? "수정" : "정보 적기"}
             </button>
-            <Link href={`/drawer/${drawer.id}`} className="ml-auto rounded-lg bg-action px-4 py-2 text-sm font-medium text-on-action hover:bg-action-hover">
+            <Link href={`/drawer/${drawer.id}`} className="tap ml-auto inline-flex items-center rounded-lg bg-action px-4 h-10 text-sm font-medium text-on-action hover:bg-action-hover">
               프로젝트 열기 <Icon name="next" />
             </Link>
           </div>
@@ -531,7 +531,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
     showUndo(`‘${drawer.name}’ 프로젝트를 삭제했어요`, () => restoreDrawer(drawer.id));
   };
 
-  const field = "w-full rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm";
+  const field = "w-full rounded-lg border border-control bg-surface px-3 py-2 text-base outline-none sm:text-sm";
   const cell = field.replace("w-full", "").replace("px-3", "px-2"); // 담당자 줄 칸 (너비는 따로)
   const seg = (on: boolean) =>
     `rounded-full px-3 py-1 text-xs ${on ? "bg-muted font-medium text-primary" : "text-secondary hover:text-primary"}`;
@@ -592,7 +592,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={status === k}
                   onClick={() => setStatus(status === k ? null : k)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"
+                    status === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"
                   }`}
                 >
                   <StateIcon state={k} bright />
@@ -608,7 +608,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
               필름통에 보일 것
               <span className="font-normal text-tertiary">모두 끄면 이름만 크게 보여요</span>
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="필름통에 보일 것">
+            <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-2" role="group" aria-label="필름통에 보일 것">
               {CAN_ITEMS.map(([k, name]) => {
                 const on = shows.includes(k);
                 return (
@@ -618,7 +618,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => flip(k)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"}`}
+                    className={`${chip(on)} !gap-1.5`}
                   >
                     {on && <span aria-hidden>✓</span>}
                     {name}
@@ -723,7 +723,7 @@ export function ProjectInfoEditor({ drawer, picks, onClose }: { drawer: Drawer; 
                   aria-pressed={kind === k}
                   onClick={() => setKind(kind === k ? null : k)}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"
+                    kind === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"
                   }`}
                 >
                   {k}

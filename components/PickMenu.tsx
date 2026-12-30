@@ -487,7 +487,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
                   }}
                   aria-label="한 줄 메모"
                   placeholder={editing.stage === "ref" ? "왜 좋았는지 한 줄 (비우면 메모 없음)" : "작업 중 기억할 내용을 자유롭게 (비우면 메모 없음)"}
-                  className="mt-3 w-full rounded-lg border border-control px-3 py-2 text-sm outline-none focus:border-strong"
+                  className="mt-3 w-full rounded-lg border border-control bg-surface px-3 py-2 text-sm outline-none"
                 />
                 {fromDraft && (
                   <p className="mt-2 flex items-center gap-2 text-xs text-tertiary">

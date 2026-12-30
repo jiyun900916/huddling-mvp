@@ -7,6 +7,7 @@
 
 import { LINK_BLUE, hasLinks, linkLook } from "@/lib/textLinks";
 import { useEffect, useRef, useState } from "react";
+import { PICK_RING, pickVar } from "@/lib/softColor";
 import {
   FONTS,
   FONT_GROUPS,
@@ -358,7 +359,7 @@ export function TextBar({
         "bg",
         "배경",
         <span
-          className="flex h-5 w-5 items-center justify-center rounded border border-control font-serif text-xs leading-none"
+          className="flex h-5 w-5 items-center justify-center rounded border border-mark font-serif text-xs leading-none"
           style={item.bg && item.bg !== "none" ? { background: item.bg, color: readableOn(item.bg, "#171717") } : undefined}
           aria-hidden
         >
@@ -559,7 +560,8 @@ export function TextBar({
                   aria-pressed={item.bg === null}
                   title="글상자 (종이 없음)"
                   onClick={() => onBg(null)}
-                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? "ring-2 ring-control" : "ring-1 ring-black/10"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-md bg-white font-serif text-sm ${item.bg === null ? PICK_RING : "ring-1 ring-black/10"}`}
+                  style={pickVar("#ffffff")}
                 >
                   T
                 </button>
@@ -623,7 +625,7 @@ function NumberBox({ label, value, onSet, strong = false }: { label: string; val
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setText(null);
       }}
-      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-control max-sm:text-base ${strong ? "border-default text-primary" : "border-transparent text-tertiary hover:border-hover"}`}
+      className={`h-7 w-12 shrink-0 rounded-md border text-center text-sm tabular-nums outline-none focus:border-control-on max-sm:text-base ${strong ? "border-default text-primary" : "border-transparent text-tertiary"}`}
     />
   );
 }
@@ -679,10 +681,10 @@ export function LinkBar({ item, onChange, onLabel, onDelete }: { item: LinkItem;
         점선
       </button>
       <LineColors colors={INK_COLORS} value={item.color ?? INK_COLORS[0][0]} onPick={(color) => onChange({ color })} />
-      <button type="button" onClick={onLabel} className="rounded-lg border border-default px-2 py-1 text-xs hover:bg-hover">
+      <button type="button" onClick={onLabel} className="tap rounded-lg border border-default px-2 h-8 pointer-coarse:h-9 text-xs hover:bg-hover">
         <Icon name="write" /> 글
       </button>
-      <button type="button" onClick={onDelete} aria-label="연결선 삭제" className="rounded-lg border border-default px-2 py-1 text-xs hover:bg-hover">
+      <button type="button" onClick={onDelete} aria-label="연결선 삭제" className="tap rounded-lg border border-default px-2 h-8 pointer-coarse:h-9 text-xs hover:bg-hover">
         <Icon name="trash" />
       </button>
     </div>

@@ -58,7 +58,7 @@ export function StageBar({
   ];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <div className="flex flex-wrap gap-1" role="group" aria-label="자료 종류로 보기">
+      <div className="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" aria-label="자료 종류로 보기">
         {items.map(([k, label]) => (
           <button
             key={k}
@@ -96,7 +96,7 @@ export function StageBar({
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="Google 문서 · 시트 · 슬라이드 · 드라이브 · 오피스 · 노션 주소"
-            className="min-w-0 flex-[2_1_14rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none focus:border-strong sm:text-sm"
+            className="min-w-0 flex-[2_1_14rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none sm:text-sm"
           />
           <input
             aria-label="문서 이름"
@@ -104,9 +104,9 @@ export function StageBar({
             maxLength={100}
             onChange={(e) => setLinkName(e.target.value)}
             placeholder="이름 (예: 견적서 v2)"
-            className="min-w-0 flex-[1_1_8rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none focus:border-strong sm:text-sm"
+            className="min-w-0 flex-[1_1_8rem] rounded-lg border border-control bg-white px-3 py-1.5 text-base outline-none sm:text-sm"
           />
-          <button type="submit" disabled={!link.trim()} title={!link.trim() ? "링크를 넣으면 추가할 수 있어요" : undefined} className="rounded-lg bg-action px-3 py-1.5 text-sm text-on-action">
+          <button type="submit" disabled={!link.trim()} title={!link.trim() ? "링크를 넣으면 추가할 수 있어요" : undefined} className="tap rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-sm text-on-action">
             링크 추가
           </button>
         </form>
@@ -234,9 +234,9 @@ function TopicTitle({ drawerId, topic, count }: { drawerId: string; topic: strin
           onChange={(e) => setText(e.target.value)}
           onBlur={() => setEditing(false)}
           placeholder="주제 제목 (비우면 주제 없음)"
-          className="min-w-0 flex-1 rounded-lg border border-control px-2 py-1 text-base font-semibold outline-none focus:border-strong sm:text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-control bg-surface px-2 py-1 text-base font-semibold outline-none sm:text-sm"
         />
-        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="rounded-lg bg-action px-3 py-1 text-sm text-on-action">
+        <button type="submit" onMouseDown={(e) => e.preventDefault()} className="tap rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-sm text-on-action">
           저장
         </button>
       </form>
@@ -1150,7 +1150,7 @@ function UploadVersion({ busy, onFiles }: { busy: boolean; onFiles: (f: File[]) 
         type="button"
         disabled={busy} aria-busy={busy}
         onClick={() => ref.current?.click()}
-        className="ml-auto shrink-0 rounded-lg bg-action px-3 py-1 text-xs font-medium text-on-action hover:bg-action-hover"
+        className="tap ml-auto shrink-0 rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-xs font-medium text-on-action hover:bg-action-hover"
       >
         {busy ? "담는 중…" : "＋ 새 버전 추가"}
       </button>

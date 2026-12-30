@@ -150,11 +150,11 @@ export default function SampleBrowse({ picks, drawers, making, onMake }: { picks
               <StateIcon state={s.spec.status} size={12} bright /> {stateName(s.spec.status)} · 자료 {countOf(s)}개
             </span>
             {open ? (
-              <Link href={open} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
+              <Link href={open} className="tap ml-auto flex h-10 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
                 이 예시 열기 <Icon name="next" />
               </Link>
             ) : (
-              <button type="button" disabled={making !== null} aria-busy={making !== null} onClick={() => onMake(s.key, true)} className="ml-auto flex h-11 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
+              <button type="button" disabled={making !== null} aria-busy={making !== null} onClick={() => onMake(s.key, true)} className="tap ml-auto flex h-10 items-center gap-1 rounded-lg bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-hover max-sm:ml-0 max-sm:w-full max-sm:justify-center">
                 {busy ? "불러오는 중…" : <>이 예시 열기 <Icon name="next" /></>}
               </button>
             )}

@@ -520,7 +520,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
           <>
             <p className="text-sm text-secondary">{error}</p>
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onEnd} className="rounded-lg bg-action px-4 py-2 text-sm text-on-action">
+              <button type="button" onClick={onEnd} className="tap rounded-lg bg-action px-4 h-10 text-sm text-on-action">
                 닫기
               </button>
             </div>
@@ -543,7 +543,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
               <button type="button" onClick={onList} className="flex-1 rounded-xl bg-surface ring-1 ring-inset ring-default py-2.5 text-sm text-secondary hover:bg-hover">
                 다른 연습 보기
               </button>
-              <button type="button" onClick={onEnd} className="flex-1 rounded-lg bg-action py-2.5 text-sm text-on-action hover:bg-action-hover">
+              <button type="button" onClick={onEnd} className="tap flex-1 rounded-lg bg-action h-10 text-sm text-on-action hover:bg-action-hover">
                 {endLabel ?? "닫기"}
               </button>
             </div>
@@ -569,7 +569,7 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
             {ready ? s.sub && <p className="mt-0.5 text-sm text-secondary">{s.sub}</p> : <p className="mt-0.5 text-sm text-secondary">예시 프로젝트를 만들어요. 처음 한 번만 20초쯤 걸려요.</p>}
             {ready && step === 0 && !inMenu && <p className="mt-2 text-xs text-tertiary">다른 곳을 눌러도 대신 눌러 줘요.</p>}
             {s.fill && box && !inMenu && (
-              <button type="button" onMouseDown={(e) => e.preventDefault() /* 글 칸이 초점을 잃으면 닫혀 버려요 (보드 이름) */} onClick={() => fillIn(targets.current, s.fill!, s.sent)} className="relative mt-2 min-h-11 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
+              <button type="button" onMouseDown={(e) => e.preventDefault() /* 글 칸이 초점을 잃으면 닫혀 버려요 (보드 이름) */} onClick={() => fillIn(targets.current, s.fill!, s.sent)} className="tap mt-2 min-h-9 rounded-lg border border-default px-3 text-sm text-secondary hover:bg-hover">
                 {asked === step && !filled && (
                   <svg aria-hidden data-fill-ring className="pointer-events-none absolute -left-1 -top-1 h-[calc(100%+8px)] w-[calc(100%+8px)] overflow-visible text-yellow-500" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
                     <rect className="tour-ring tour-ring-now" pathLength={1} width="100%" height="100%" rx="12" />
@@ -582,10 +582,10 @@ export default function TourRunner({ tour, onEnd, onList, onAgain, endLabel }: {
               <>
                 <p className="mt-2 text-xs text-tertiary">다음에 누를 곳을 찾지 못했어요.</p>
                 <div className="mt-2 flex gap-2">
-                  <button type="button" onClick={onEnd} className="min-h-11 flex-1 rounded-lg text-sm text-secondary hover:bg-hover">
+                  <button type="button" onClick={onEnd} className="tap min-h-9 flex-1 rounded-lg text-sm text-secondary hover:bg-hover">
                     그만하기
                   </button>
-                  <button type="button" onClick={onAgain} className="min-h-11 flex-1 rounded-lg bg-action text-sm text-on-action hover:bg-action-hover">
+                  <button type="button" onClick={onAgain} className="tap min-h-9 flex-1 rounded-lg bg-action text-sm text-on-action hover:bg-action-hover">
                     다시 시도
                   </button>
                 </div>

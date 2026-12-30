@@ -33,7 +33,7 @@ export default function SystemUpdateDialog({ edited, onPick, onClose }: { edited
         </p>
         <div className="mt-4 flex flex-col gap-2">
           {opts.map((o, i) => (
-            <button key={o.k} type="button" autoFocus={i === 0} onClick={() => onPick(o.k)} title={o.d} className="flex min-h-11 items-center rounded-xl border border-default px-4 text-left text-sm font-semibold text-primary hover:border-hover hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
+            <button key={o.k} type="button" autoFocus={i === 0} onClick={() => onPick(o.k)} title={o.d} className="flex min-h-11 items-center rounded-xl border border-default px-4 text-left text-sm font-semibold text-primary hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
               {o.t}
             </button>
           ))}

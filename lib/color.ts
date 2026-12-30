@@ -70,3 +70,13 @@ export function readableOn(bg: string, ink: string): string {
   if (contrast(b, i) >= 2.5) return ink;
   return withAlpha(contrast(b, "#171717") >= contrast(b, "#FFFFFF") ? "#171717" : "#FFFFFF", front.alpha);
 }
+
+/** 필름통 이름 색: 주황은 검정보다 흰 글씨가 잘 보여요 (D395 · 사용자). 흰 글씨 대비가 3:1보다 낮은 옅은 주황 · 살구는 어두운 글씨 그대로 */
+export function canInk(bg: string): string {
+  const raw = cleanHex(bg);
+  if (raw) {
+    const { h, s } = rgbToHsv(hexToRgb(raw));
+    if (h >= 12 && h <= 42 && s >= 55 && contrast(raw, "#FFFFFF") >= 3) return "#FFFFFF";
+  }
+  return readableOn(bg, "#262626");
+}

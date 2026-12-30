@@ -17,7 +17,7 @@ export default function MoveMenu() {
           type="button"
           onClick={() => setOpen(true)}
           aria-describedby="move-tip"
-          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-default bg-white px-3.5 py-1.5 text-sm font-medium text-primary hover:border-hover hover:bg-hover"
+          className="tap flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-default bg-white px-3.5 h-8 pointer-coarse:h-9 text-sm font-medium text-primary hover:bg-hover"
         >
           <Icon name="copy" /> 자료 복사·이동
         </button>

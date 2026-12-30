@@ -180,7 +180,7 @@ export default function EffectsPanel({ items, onFx, inline }: { items: BoardItem
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
-        className={`flex h-8 items-center gap-1 rounded-lg border px-3 text-xs pointer-coarse:h-11 ${open || any ? "border-control bg-page font-semibold text-primary" : "border-default bg-white text-secondary hover:bg-hover"}`}
+        className={`tap flex h-8 items-center gap-1 rounded-lg border px-3 text-xs pointer-coarse:h-9 ${open || any ? "border-control bg-page font-semibold text-primary" : "border-default bg-white text-secondary hover:bg-hover"}`}
       >
         효과{any && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gray-700" />}
         {any && <span className="sr-only">(켜짐)</span>}

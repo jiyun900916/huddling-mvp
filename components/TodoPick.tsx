@@ -62,7 +62,7 @@ export function PickMark({ pick, item }: { pick: TodoPicking; item: DayCheck }) 
   const on = pick.got.some((r) => r.item.id === item.id);
   return (
     <button type="button" role="checkbox" aria-checked={on} aria-label={`${item.text} 선택`} data-no-hold onClick={() => pick.toggle(item.id)} className="absolute inset-0 z-[1] flex cursor-pointer items-center rounded-lg pl-1 outline-none focus-visible:ring-2 focus-visible:ring-focus">
-      <span aria-hidden className={`grid h-4 w-4 place-items-center rounded border ${on ? "border-selected bg-selected-strong text-on-action" : "border-control bg-surface"}`}>
+      <span aria-hidden className={`grid h-4 w-4 place-items-center rounded border ${on ? "border-selected bg-selected-strong text-on-action" : "border-mark bg-surface"}`}>
         {on && (
           <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M2.5 6.5 5 9l4.5-5.5" />

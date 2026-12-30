@@ -14,7 +14,7 @@ const ADJUST_VERTICAL = true;
 import type { Pick } from "@/lib/types";
 import { useObjectUrl } from "./useObjectUrl";
 import { Num } from "./Num";
-import { BTN_SUB_SM, BTN_TEXT_SM, CAPTION, FIELD, FIELD_NUM, GROUP_TITLE } from "./ui";
+import { BTN_SUB_SM, BTN_TEXT_SM, CAPTION, FIELD, FIELD_NUM, GROUP_TITLE, chip } from "./ui";
 
 function Thumb({ p, on, n, tabIndex, onPick }: { p: Pick; on: boolean; n: number; tabIndex?: number; onPick: () => void }) {
   const url = useObjectUrl(p.thumb ?? p.image ?? null, false);
@@ -353,7 +353,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="보정 고르기">
+          <div className="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="radiogroup" aria-label="보정 고르기">
             {ADJUSTS.map(([k, n]) => (
               <button
                 key={k}
@@ -362,7 +362,7 @@ export default function ImageFillEditor({ value, photos, tabIndex, onChange, onL
                 aria-checked={pick === k}
                 tabIndex={tabIndex}
                 onClick={() => setPick(k)}
-                className={`h-8 rounded-full px-3 text-xs pointer-coarse:h-11 ${pick === k ? "bg-selected text-selected" : (adj[k] ?? 0) ? "bg-muted font-semibold text-primary" : "bg-muted text-secondary"}`}
+                className={`${chip(pick === k)} ${pick !== k && (adj[k] ?? 0) ? "font-semibold !text-primary" : ""}`}
               >
                 {n}
               </button>

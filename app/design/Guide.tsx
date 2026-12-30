@@ -454,7 +454,7 @@ function Buttons() {
           </button>
         </div>
         <p role="status" className="mt-2 text-sm text-secondary">
-          {`${fixed && size !== "md" ? "이 종류는 기본 크기만 써요 · " : ""}높이 ${fixed || size === "md" ? "40px, 손가락 화면 44px" : size === "sm" ? "32px, 손가락 화면 44px" : "48px"} · ${hits}번 눌렀어요`}
+          {`${fixed && size !== "md" ? "이 종류는 기본 크기만 써요 · " : ""}높이 ${fixed || size === "md" ? "40px, 손가락 화면은 44px까지 눌려요" : size === "sm" ? "32px, 손가락 화면은 36px에 44px까지 눌려요" : "48px"} · ${hits}번 눌렀어요`}
         </p>
       </div>
       <div>

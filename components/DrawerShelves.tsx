@@ -725,7 +725,7 @@ export default function DrawerShelves({
                 onClick={() =>
                   document.getElementById(`shelf-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
                 }
-                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-default px-3 py-1 text-sm text-secondary hover:bg-hover"
+                className="tap flex shrink-0 items-center gap-1.5 rounded-lg border border-default px-3 h-8 pointer-coarse:h-9 text-sm text-secondary hover:bg-hover"
               >
                 <span className="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                 {d.pinnedAt && <span aria-hidden><Icon name="pin" /></span>}

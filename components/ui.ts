@@ -1,19 +1,19 @@
 /**
  * 버튼 모양 한곳 모음 (D240 → D332). 색 · 수치의 원본은 app/tokens.css, 견본은 /design
- * - 크기: 작게 32 (막대 · 떠 있는 칸, 손가락 화면 44) · 기본 40 (손가락 화면 44) · 크게 48
+ * - 크기: 작게 32 (막대 · 떠 있는 칸, 손가락 화면 36) · 기본 40 · 크게 48. 손가락 화면은 tap이 보이지 않는 칸으로 44까지 눌리게 해요 (D395)
  * - 핵심: 로고 남색 + 흰 글자, 한 작업 영역에 하나 · 보조: 흰 바탕 + 선 · 글자만: 핵심 버튼 옆 [취소] · 삭제: 옅은 빨강
  * - 비활성은 여기서 정하지 않아요: disabled만 주면 globals.css의 공통 규칙이 실버로 바꿔요
  * - 상태: 기본 · 올림(hover) · 누름(active) · 초점(focus-visible) · 비활성(disabled)
  */
-const BASE = "inline-flex items-center justify-center whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
-const MD = "h-11 sm:h-10 pointer-coarse:h-11 gap-1.5 rounded-lg text-ui font-medium";
+const BASE = "tap inline-flex items-center justify-center whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
+const MD = "h-10 gap-1.5 rounded-lg text-ui font-medium";
 const LG = "h-12 gap-2 rounded-menu text-body-lg font-semibold";
-const SM = "h-8 pointer-coarse:h-11 gap-1 rounded-badge text-caption font-medium";
+const SM = "h-8 pointer-coarse:h-9 gap-1 rounded-badge text-caption font-medium";
 const MAIN = "bg-action text-on-action enabled:hover:bg-action-hover enabled:active:bg-action-press [a&]:hover:bg-action-hover [a&]:active:bg-action-press";
 const SUB = "border border-default bg-surface text-primary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
 const PLAIN = "quiet text-secondary enabled:hover:bg-hover enabled:active:bg-press [a&]:hover:bg-hover";
 export const BTN_MAIN = `${BASE} ${MD} ${MAIN} px-5`;
-export const BTN_SUB = `${BASE} ${MD} ${SUB} px-4`;
+export const BTN_SUB = `${BASE} ${MD} ${SUB} px-[19px]`; // 선 1 + 19 = 핵심 버튼의 20과 같게
 export const BTN_TEXT = `${BASE} ${MD} ${PLAIN} px-4`;
 /** 지우기처럼 되돌리기 어려운 일. 묻는 창 안에서만 */
 export const BTN_DANGER = `${BASE} ${MD} bg-danger text-error enabled:hover:bg-[color-mix(in_srgb,var(--background-color-danger)_90%,var(--text-color-error))] px-5`;
@@ -23,8 +23,10 @@ export const BTN_MAIN_SM = `${BASE} ${SM} ${MAIN} px-3`;
 export const BTN_SUB_SM = `${BASE} ${SM} ${SUB} px-3`;
 export const BTN_TEXT_SM = `${BASE} ${SM} ${PLAIN} px-2`;
 
-/** 고르는 칩 (자료 종류 등): 고른 것은 선택 바탕 + 선택 글자. aria-pressed를 함께 줘요 */
-export const chip = (on: boolean) => `inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-full px-3 text-ui outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-chip-on font-semibold text-selected" : "bg-surface text-secondary ring-1 ring-inset ring-default enabled:hover:text-selected hover:ring-hover"}`;
+/** 고르는 칩 (자료 종류 등). 높이는 어디서나 36 (32는 얇고 44는 뭉툭해요), 손가락 화면은 보이지 않는 칸으로 44까지 눌려요. 여러 줄이면 pointer-coarse:gap-y-2 (D395). 고른 것은 선택 바탕 + 선택 글자. aria-pressed를 함께 줘요 */
+export const chip = (on: boolean) => `relative inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-ui pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${on ? "bg-chip-on font-semibold text-selected" : "bg-surface text-secondary ring-1 ring-inset ring-default enabled:hover:text-selected"}`;
+/** 대문의 체험 버튼: chip과 같은 크기. 하늘 바탕에서도 고른 것이 보이게 선택 바탕만 한 단계 진해요 (D395) */
+export const chipBig = (on: boolean) => `${chip(on)} shrink-0 justify-center ${on ? "!bg-selected" : ""}`;
 
 /** 상태 배지: 색은 WorkState의 statePill. 그림자 · 투명도 · 선 없이. 기본은 md */
 export const BADGE = {
@@ -38,7 +40,7 @@ export const BADGE = {
  * 오류는 aria-invalid를 주면 경계가 빨강으로 바뀌어요. 아래에 원인 + 해결 방법을 글로 함께 적어요
  */
 export const INPUT =
-  "h-12 sm:h-11 w-full rounded-lg border border-control bg-surface px-3 text-body-lg text-primary outline-none focus:border-selected focus-visible:ring-1 focus-visible:ring-focus aria-invalid:border-error [&[readonly]]:border-readonly [&[readonly]]:bg-readonly [&[readonly]]:text-readonly";
+  "h-12 sm:h-11 w-full rounded-lg border border-control bg-surface px-3 text-body-lg text-primary outline-none aria-invalid:border-error [&[readonly]]:border-readonly [&[readonly]]:bg-readonly [&[readonly]]:text-readonly";
 export const TEXTAREA = `${INPUT.replace("h-12 sm:h-11 ", "")} min-h-24 resize-y py-2.5 leading-relaxed`;
 
 /** 화면 안에 머무는 안내 칸 (D332): 색 + 아이콘 + 문장으로 알려요. 방금 한 일의 결과는 토스트(showUndo) */

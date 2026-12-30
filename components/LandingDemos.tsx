@@ -5,13 +5,13 @@
  * 01 자동 정리 · 02 꾸미기(보정 · 자르기 · 효과) · 03 시안 기록 · 04 디자인 시스템 · 05 일정
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
-import { softBar } from "@/lib/softColor";
+import { PICK_RING, pickVar, softBar } from "@/lib/softColor";
 import Icon, { type IconName } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_OPEN } from "@/lib/login";
 import { cropStyle } from "@/lib/crop";
 import type { PickCrop } from "@/lib/types";
-import { BTN_TEXT } from "./ui";
+import { BTN_TEXT, chipBig } from "./ui";
 import { FX_ICON, FxToggle } from "./EffectsPanel";
 
 const IMG = (f: string) => `/samples/moru/${f}.webp`;
@@ -39,8 +39,7 @@ export function DemoHead({ n, tag, title, text, center, member }: { n: string; t
 }
 
 const TRY = "inline-flex min-h-11 items-center text-body font-semibold text-link hover:underline";
-const CHIP = (on: boolean) =>
-  `min-h-11 shrink-0 rounded-full px-4 text-body outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus sm:min-h-10 ${on ? "bg-selected font-semibold text-selected" : "bg-white text-secondary ring-1 ring-inset ring-subtle hover:text-selected hover:ring-hover"}`;
+const CHIP = chipBig;
 
 /**
  * ▶ 스스로 한 번 보여 주기 (2026-12-25 사용자: "시안 기록 · 꾸미기 · 디자인 시스템 · 일정에 무빙을 줘서 알기 쉽게")
@@ -173,7 +172,7 @@ export function TidyDemo() {
       {/* 칸이 넉넉하면 8개 한 줄, 모자라면 4개씩 두 줄 (2026-12-25 사용자: "1줄이 깔끔할 때는 한 줄로") */}
       <div role="group" aria-label="정리 모양" className="mx-auto grid w-full max-w-lg grid-cols-4 gap-2 @3xl:flex @3xl:max-w-none @3xl:justify-center">
         {TIDY_LOOKS.map(([k, label], i) => (
-          <button key={k} type="button" aria-pressed={i === now} onClick={() => setNow(i)} className={`${CHIP(i === now)} whitespace-nowrap px-1 max-sm:text-sm sm:px-4`}>
+          <button key={k} type="button" aria-pressed={i === now} onClick={() => setNow(i)} className={`${CHIP(i === now)} whitespace-nowrap max-sm:!px-1`}>
             {label}
           </button>
         ))}
@@ -360,10 +359,10 @@ export function EditDemo() {
         )}
         {tab === "crop" && (
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => (setCrop(null), setDraft(fit({ ...boxOf(1), x: 0, y: 0 })))} className="min-h-11 rounded-lg px-4 text-sm text-secondary hover:bg-hover">
+            <button type="button" onClick={() => (setCrop(null), setDraft(fit({ ...boxOf(1), x: 0, y: 0 })))} className="tap min-h-10 rounded-lg px-4 text-sm text-secondary hover:bg-hover">
               원래 사진
             </button>
-            <button type="button" onClick={() => (setCrop(draft && draft.w < 0.99 ? draft : null), setDraft(null), setTab("adjust"))} className="min-h-11 rounded-lg bg-action px-5 text-sm font-medium text-on-action hover:bg-action-hover">
+            <button type="button" onClick={() => (setCrop(draft && draft.w < 0.99 ? draft : null), setDraft(null), setTab("adjust"))} className="tap min-h-10 rounded-lg bg-action px-5 text-sm font-medium text-on-action hover:bg-action-hover">
               완료
             </button>
           </div>
@@ -408,7 +407,7 @@ export function CutDemo() {
       </div>
       <div role="group" aria-label="배경" className="flex justify-center gap-2">
         {CUTS.map(([name], i) => (
-          <button key={name} type="button" aria-pressed={now === i} onClick={() => setNow(i)} className={`${CHIP(now === i)} whitespace-nowrap max-sm:px-3`}>{name}</button>
+          <button key={name} type="button" aria-pressed={now === i} onClick={() => setNow(i)} className={`${CHIP(now === i)} whitespace-nowrap`}>{name}</button>
         ))}
       </div>
     </div>
@@ -588,7 +587,7 @@ export function SystemDemo() {
             <SpotPhoto key={f} f={f} on={spot >= 0} color={lastSpot} made={made} />
           ))}
         </div>
-        <button type="button" onClick={() => (setMade(!made), setSpot(-1))} aria-pressed={made} className={`min-h-11 rounded-lg text-sm font-medium transition duration-150 ${press ? "scale-95" : ""} ${made ? "bg-surface text-primary ring-inset hover:ring-1 hover:ring-hover active:bg-press" : "bg-action text-on-action hover:bg-action-hover"}`}>
+        <button type="button" onClick={() => (setMade(!made), setSpot(-1))} aria-pressed={made} className={`tap min-h-10 rounded-lg text-sm font-medium transition duration-150 ${press ? "scale-95" : ""} ${made ? "bg-surface text-primary ring-inset hover:ring-1 hover:ring-hover active:bg-press" : "bg-action text-on-action hover:bg-action-hover"}`}>
           {made ? "다시 보기" : "디자인 시스템 만들기"}
         </button>
       </div>
@@ -601,7 +600,7 @@ export function SystemDemo() {
           {SYS_COLORS.map(([hex, name], i) => (
             <div key={hex} className="flex min-w-0 flex-col">
               <button type="button" onClick={() => showSpot(i)} aria-label={`${name} 색 출처 보기`} className="flex flex-col gap-1 rounded-lg text-left outline-none active:[&>span:first-child]:scale-90 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
-                <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? "ring-1 ring-control ring-offset-2" : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex }} />
+                <span className={`h-12 rounded-lg transition-transform duration-150 motion-reduce:transition-none ${tap === i ? "scale-90" : ""} ${spot === i ? PICK_RING : "ring-1 ring-inset ring-black/10"}`} style={{ background: hex, ...pickVar(hex) }} />
                 <span className="text-xs font-semibold text-primary">{name}</span>
               </button>
               <button type="button" onClick={() => void copyColor(hex)} aria-label={`${name} ${hex} 복사`} title="색상 코드 복사" className="flex min-h-6 items-center self-start whitespace-nowrap rounded text-xs tabular-nums text-tertiary outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11 pointer-coarse:w-full">
@@ -677,8 +676,8 @@ export function MoodDemo() {
       </div>
       <div role="group" aria-label="분위기 색" className="grid grid-cols-4 gap-2">
         {MOODS.map((m, i) => (
-          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected hover:ring-hover"}`}>
-            <span aria-hidden className="size-6 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: m.hex }} />
+          <button key={m.name} type="button" aria-pressed={now === i} onMouseDown={(e) => e.preventDefault()} onClick={() => setNow(i)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none ring-inset transition-colors focus-visible:ring-1 focus-visible:ring-focus max-sm:flex-col max-sm:gap-1 max-sm:py-2 ${now === i ? "bg-selected font-semibold text-selected" : "text-secondary ring-1 ring-default hover:text-selected"}`}>
+            <span aria-hidden className={`size-6 shrink-0 rounded-full ${now === i ? PICK_RING : "ring-1 ring-inset ring-black/10"}`} style={{ background: m.hex, ...pickVar(m.hex) }} />
             {m.name}
           </button>
         ))}
@@ -694,9 +693,9 @@ export function MoodDemo() {
 const TASKS: { name: string; color: string; plan: [number, number]; photos: string[]; todo: string }[] = [
   { name: "매장 조사", color: "#a3d67c", plan: [-15, -12], photos: ["01", "06", "05"], todo: "매장 사진 · 소재 정리해서 공유" },
   { name: "로고", color: "#4ccea6", plan: [-11, -1], photos: ["07", "08", "10"], todo: "해 폭 120으로 줄인 수정본 공유" },
-  { name: "라벨 · 파우치", color: "#e3d35f", plan: [-3, 1], photos: ["20", "21", "22"], todo: "실물 봉투 접착선 · 300 g 표기 확인" },
+  { name: "라벨 · 파우치", color: "#f98fb0", plan: [-3, 1], photos: ["20", "21", "22"], todo: "실물 봉투 접착선 · 300 g 표기 확인" },
   { name: "메뉴판", color: "#c597ed", plan: [-2, 3], photos: ["02", "15"], todo: "운영팀 메뉴판 검토 의견 받기" },
-  { name: "홍보물", color: "#fba86b", plan: [-2, 5], photos: ["16", "18"], todo: "쿠폰 · 재오픈 포스터 시안 보내기" },
+  { name: "홍보물", color: "#47ccde", plan: [-2, 5], photos: ["16", "18"], todo: "쿠폰 · 재오픈 포스터 시안 보내기" },
   { name: "인쇄 교정", color: "#8b9aef", plan: [7, 12], photos: [], todo: "출력 색상 · 재단 여백 확인" },
 ];
 const D0 = -15;

@@ -2175,7 +2175,7 @@ function FaqView({
   };
   return (
     <div className="flex flex-col">
-      <label className="flex h-11 items-center gap-2.5 rounded-[10px] border border-control bg-white px-3.5 focus-within:border-selected">
+      <label className="flex h-11 items-center gap-2.5 rounded-[10px] border border-control bg-white px-3.5">
         <span className="text-tertiary">
           <Icon name="search" />
         </span>
@@ -2263,7 +2263,7 @@ function FaqView({
                     setTopic(t.id);
                     setMore(false);
                   }}
-                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-default px-3 text-left text-sm text-primary hover:border-hover hover:bg-page"
+                  className="flex h-11 items-center gap-2.5 rounded-[10px] border border-default px-3 text-left text-sm text-primary hover:bg-page"
                 >
                   <span className="text-link">
                     <RepickIcon name={t.icon} size={18} />
@@ -2693,7 +2693,7 @@ export default function HelpDialog({
                   <button
                     type="button"
                     onClick={() => (last ? onClose() : setStep((v) => v + 1))}
-                    className="flex-1 rounded-lg bg-action py-2.5 text-sm text-on-action hover:bg-action-hover"
+                    className="tap flex-1 rounded-lg bg-action h-10 text-sm text-on-action hover:bg-action-hover"
                   >
                     {last ? "시작하기" : "다음"}
                   </button>

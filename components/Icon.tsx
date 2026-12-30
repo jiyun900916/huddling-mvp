@@ -74,7 +74,8 @@ const PATHS = {
   parts: "M4 4h7v7H4zM16.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 13.5l4 7h-8zM13.5 13.5h6.5V20h-6.5z",
   palette: "M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2c2 0 3-1.3 3-3.5 0-4.7-3.8-8.5-8.5-8.5zM8 11v.01M11 7.5v.01M15.5 8.5v.01",
   smile: `${ROUND}M8.5 14c.8 1.4 2 2.2 3.5 2.2s2.7-.8 3.5-2.2M9 9.8v.01M15 9.8v.01`,
-  drop: "M14 6l4 4M12.5 7.5l4 4-8.5 8.5H4.5v-3.5zM15 5l1-1a2.6 2.6 0 0 1 4 4l-1 1",
+  /** 스포이드: 고무 손잡이 · 목 · 유리관 · 물방울. 연필과 헷갈리지 않게 손잡이와 물방울은 칠해요 (D395) */
+  drop: "M12.2 4.7 18.7 11.2M13.9 6.4 8.8 11.5 8.1 15.3 11.9 14.6 17 9.5",
   text: "M5 7V4.5h14V7M12 4.5v15M9 19.5h6",
   size: "M4 8.5h16v7H4zM8 8.5V12M12 8.5V12M16 8.5V12",
   keys: "M3.5 6.5h17v11h-17zM7 10v.01M10.3 10v.01M13.7 10v.01M17 10v.01M8 14h8",
@@ -116,6 +117,7 @@ const PATHS = {
   phone: "M8.5 3.5 10 8 7.8 9.8a12 12 0 0 0 6.4 6.4L16 14l4.5 1.5v3.2a2 2 0 0 1-2.2 1.9C10.5 20 4 13.5 3.4 5.7a2 2 0 0 1 1.9-2.2z",
 } as const;
 export type IconName = keyof typeof PATHS;
+const DROP_FILL = "M13.5 6.1 16.5 3.1A2.9 2.9 0 0 1 20.3 6.9L17.3 9.9zM5 16.6C3.9 18 3.2 18.9 3.2 19.8a1.8 1.8 0 0 0 3.6 0C6.8 18.9 6.1 18 5 16.6z";
 
 /** 선 아이콘 하나. 크게 쓰려면 className에 글자 크기(text-4xl)를 줘요 */
 /** 🎨 리픽 아이콘 묶음으로 그림만 바꿔요 (D188) — 이름은 그대로, 모든 화면이 같은 선으로. 짝이 없거나 사용자가 고른 것(★ · 가리기 · 필기체 i · 책갈피)은 예전 그림 */
@@ -180,6 +182,7 @@ export default function Icon({ name, className = "", thin = false }: { name: Ico
       className={`inline-block h-[1.15em] w-[1.15em] shrink-0 align-[-0.2em] ${className}`}
     >
       <path vectorEffect="non-scaling-stroke" d={SWAP[name] ? REPICK_PATHS[SWAP[name]] : PATHS[name]} />
+      {name === "drop" && <path vectorEffect="non-scaling-stroke" fill="currentColor" strokeWidth="1" d={DROP_FILL} />}
     </svg>
   );
 }

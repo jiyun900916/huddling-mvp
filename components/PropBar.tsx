@@ -93,7 +93,7 @@ export default function PropBar({
       {align}
       {quick}
       {children}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1 rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tap flex h-8 pointer-coarse:h-9 items-center gap-1 rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
         <Icon name="size" /> 위치 · 크기 {open ? "▴" : "▾"}
       </button>
       <div className={`${open ? "flex" : "hidden"} min-w-0 basis-full flex-wrap items-center gap-1`}>

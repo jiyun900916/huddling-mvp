@@ -79,13 +79,13 @@ export default function StickerWords({ item, at, scale, onSpot, onDone }: { item
       >
         <div className="flex shrink-0 items-center justify-between">
           <span className="px-1 text-sm font-medium">스티커 글</span>
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="ml-auto rounded-lg bg-action px-4 py-1.5 text-sm text-on-action">
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => end(true)} className="tap ml-auto rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 text-sm text-on-action">
             완료
           </button>
           <CloseX keep onClose={() => end(false)} className="ml-1" />
         </div>
         <div className={`grid gap-1.5 overflow-y-auto p-0.5 ${slots.length > 6 ? "grid-cols-2" : ""}`}>
-          {slots.map((_, i) => field(i, "w-full min-w-0 rounded-lg border border-default p-2 text-base outline-none focus:border-control"))}
+          {slots.map((_, i) => field(i, "w-full min-w-0 rounded-lg border border-default p-2 text-base outline-none"))}
         </div>
       </div>,
       document.body,

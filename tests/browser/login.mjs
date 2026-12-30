@@ -87,7 +87,7 @@ const touch = who === "iphone" || who === "android";
 await page.setViewportSize({ width: 320, height: 700 });
 for (const s of ["start", "signup", "agree", "verify", "login", "signin", "forgot", "sent", "reset", "done", "expired", "joined"]) {
   await scene.selectOption(s); await page.waitForTimeout(150);
-  const small = !touch ? [] : await page.evaluate(() => [...document.querySelectorAll("main button, main input:not([type=checkbox]):not([type=hidden])")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.name));
+  const small = !touch ? [] : await page.evaluate(() => [...document.querySelectorAll("main button, main input:not([type=checkbox]):not([type=hidden])")].filter((e) => e.getClientRects().length && !((b) => { const a = getComputedStyle(b, "::after"), t = a.position === "absolute" ? parseFloat(a.height) || 0 : 0; return Math.max(b.getBoundingClientRect().height, t) >= (matchMedia("(pointer: coarse)").matches ? 43.5 : (b.matches(".tap") || b.className.includes("after:-inset-y-1") ? 24 : 43.5)); })(e)).map((e) => e.textContent || e.name));
   ok(`320px ${s}`, (await fits()) && !small.length, small.join());
 }
 const real = errs.filter((e) => !e.includes("va.vercel-scripts.com")); // 개발 중에만 부르는 방문자 수 파일 (리픽 것이 아님)

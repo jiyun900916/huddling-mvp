@@ -16,6 +16,7 @@ import UndoHost from "@/components/Undo";
 import BackupProgress from "@/components/BackupProgress";
 import UploadProgress from "@/components/UploadProgress";
 import SeeRunner from "@/components/SeeRunner";
+import KeyFocus from "@/components/KeyFocus";
 import { PRETENDARD_CSS } from "@/lib/pretendard";
 
 const geistMono = Geist_Mono({
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <DoneAskHost />
           <PhotoLoading />
           <SeeRunner />
+          <KeyFocus />
         </PickMenuProvider>
         </SelectingProvider>
       </body>

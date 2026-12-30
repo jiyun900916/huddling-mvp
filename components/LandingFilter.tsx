@@ -71,14 +71,14 @@ const MODES = [
 const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((v) => v !== x) : [...list, x]);
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center max-sm:not-first:mt-3 gap-x-1.5 gap-y-1.5 pointer-coarse:gap-y-2">
       <span aria-hidden className="w-20 shrink-0 text-sm text-secondary max-sm:w-full">{label}</span>
       {children}
     </div>
   );
 }
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className={`${chip(on)} !min-h-11`}>{children}</button>;
+  return <button type="button" aria-pressed={on} onClick={onClick} className={chip(on)}>{children}</button>;
 }
 function State({ k }: { k: WorkState }) {
   return <span className="inline-flex items-center gap-1"><StateIcon state={k} bright /> {stateName(k)}</span>;
@@ -88,7 +88,7 @@ function Left({ text, on, onClear }: { text: string; on: boolean; onClear: () =>
   return (
     <div className="flex min-h-11 items-center gap-2 text-sm text-secondary">
       <span role="status">{text}</span>
-      {on && <button type="button" onClick={onClear} className={`${BTN_TEXT_SM} min-h-11`}>전체 보기</button>}
+      {on && <button type="button" onClick={onClear} className={BTN_TEXT_SM}>전체 보기</button>}
     </div>
   );
 }
@@ -193,7 +193,7 @@ export function FilterDemo() {
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="찾은 자료 종류" className={`flex flex-wrap items-center gap-1.5 ${area === "board" || area === "plan" ? "invisible" : ""}`}>
+            <div role="group" aria-label="찾은 자료 종류" className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 pointer-coarse:gap-y-2 ${area === "board" || area === "plan" ? "invisible" : ""}`}>
               {FOUND.map(([k, name]) => <Chip key={k} on={found === k} onClick={() => setFound(k)}>{name}</Chip>)}
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-secondary sm:ml-auto">
                 <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="size-[18px] accent-selected outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2" /> 정확히 일치만

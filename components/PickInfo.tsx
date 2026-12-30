@@ -86,7 +86,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
     onClose();
   };
 
-  const field = "w-full rounded-lg border border-control px-3 py-2 text-base outline-none focus:border-strong sm:text-sm";
+  const field = "w-full rounded-lg border border-control bg-surface px-3 py-2 text-base outline-none sm:text-sm";
   const label = "mb-1.5 text-xs font-medium text-tertiary";
   return (
     <div
@@ -109,7 +109,7 @@ export default function PickInfoDialog({ pick, drawerId, onClose }: { pick: Pick
                 type="button"
                 aria-pressed={stage === k}
                 onClick={() => setStage(k)}
-                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:border-hover hover:text-selected"}`}
+                className={`rounded-xl border px-2 py-2 text-sm ${stage === k ? "border-transparent bg-selected font-semibold text-selected" : "border-default text-secondary hover:text-selected"}`}
               >
                 <Icon name={icon} /> {name}
               </button>

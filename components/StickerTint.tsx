@@ -232,7 +232,7 @@ export function TintBar({ item, picked, many, base, onMany, onPick, onTint, onEn
       <button type="button" disabled={!item.tints || (picked.length > 0 && !picked.some((k) => item.tints?.[k]))} onClick={rest} className={btn}>
         {picked.length ? "고른 것 처음 색" : "모두 처음 색"}
       </button>
-      <button type="button" onClick={onEnd} className="h-8 rounded-lg bg-action px-3 text-xs font-medium text-on-action hover:bg-action-hover">
+      <button type="button" onClick={onEnd} className="tap h-8 pointer-coarse:h-9 rounded-lg bg-action px-3 text-xs font-medium text-on-action hover:bg-action-hover">
         끝
       </button>
     </div>

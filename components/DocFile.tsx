@@ -473,7 +473,7 @@ function DocCard({ pick, highlight }: { pick: Pick; highlight?: boolean }) {
           <button
             type="button"
             onClick={() => downloadFile(pick)}
-            className="mt-0.5 w-fit rounded-lg border border-default px-2 py-0.5 text-xs text-secondary hover:border-hover"
+            className="tap mt-0.5 w-fit rounded-lg border border-default px-2 h-8 pointer-coarse:h-9 text-xs text-secondary"
           >
             <Icon name="down" /> 내려받기
           </button>
@@ -572,7 +572,7 @@ function PdfPages({ pick }: { pick: Pick }) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-secondary">
         이 PDF는 리픽 안에서 못 그렸어요 (암호가 걸렸거나 손상된 파일일 수 있어요).
-        <button type="button" onClick={() => openFileTab(pick)} className="rounded-lg bg-action px-4 py-2 text-on-action">
+        <button type="button" onClick={() => openFileTab(pick)} className="tap rounded-lg bg-action px-4 h-10 text-on-action">
           ↗ 새 탭에서 열기
         </button>
       </div>
@@ -592,7 +592,7 @@ function PdfPages({ pick }: { pick: Pick }) {
             {thumbPage === 1 ? "첫 장 그대로" : "첫 장 (1쪽)으로"}
           </button>
           {page !== 1 && (
-            <button type="button" disabled={saving} aria-busy={saving} onClick={() => void choose(page)} className="rounded-lg bg-action px-3 py-1 font-medium text-on-action">
+            <button type="button" disabled={saving} aria-busy={saving} onClick={() => void choose(page)} className="tap rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 font-medium text-on-action">
               보던 장 ({page}쪽)으로
             </button>
           )}
@@ -684,11 +684,11 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 {i + 1} / {picks.length}
               </span>
             )}
-            <button type="button" onClick={() => openDocTab(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-hover">
+            <button type="button" onClick={() => openDocTab(cur)} className="tap rounded-lg border border-default px-2.5 h-8 pointer-coarse:h-9 text-xs">
               ↗ 새 탭
             </button>
             {!isLink && k !== "other" && ( // 못 여는 형식은 아래 [원본 열기] 하나만
-              <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg border border-default px-2.5 py-1 text-xs hover:border-hover">
+              <button type="button" onClick={() => downloadFile(cur)} className="tap rounded-lg border border-default px-2.5 h-8 pointer-coarse:h-9 text-xs">
                 <Icon name="down" /> 내려받기
               </button>
             )}
@@ -721,7 +721,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                 )}
                 <div className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3 text-center">
                   <p className="rounded-full bg-white/90 px-3 py-1.5 text-xs text-secondary shadow">미리보기예요 · 원본은 내 컴퓨터 프로그램(한글 · PPT 등)으로 열려요</p>
-                  <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg bg-action px-4 py-1.5 text-sm text-on-action shadow">
+                  <button type="button" onClick={() => downloadFile(cur)} className="tap rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 text-sm text-on-action shadow">
                     원본 열기
                   </button>
                 </div>
@@ -732,7 +732,7 @@ function DocViewer({ picks, onClose }: { picks: Pick[]; onClose: () => void }) {
                   <DocBadgeCard pick={cur} />
                 </div>
                 <p className="text-sm text-secondary">브라우저에선 못 여는 형식이에요 · 원본은 내 컴퓨터 프로그램으로 열려요</p>
-                <button type="button" onClick={() => downloadFile(cur)} className="rounded-lg bg-action px-4 py-2 text-sm text-on-action">
+                <button type="button" onClick={() => downloadFile(cur)} className="tap rounded-lg bg-action px-4 h-10 text-sm text-on-action">
                   원본 열기 · {cur.fileName}
                 </button>
               </div>
@@ -848,7 +848,7 @@ function DocStage({ pick }: { pick: Pick }) {
         )}
         <QuietNote pick={pick} />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-          <button type="button" onClick={open} className="rounded-lg bg-action px-3 py-1 text-sm text-on-action">
+          <button type="button" onClick={open} className="tap rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-sm text-on-action">
             {openLabel}
           </button>
           {veil && (
@@ -856,13 +856,13 @@ function DocStage({ pick }: { pick: Pick }) {
               type="button"
               aria-pressed={reveal}
               onClick={() => setReveal(!reveal)}
-              className="rounded-lg border border-default px-3 py-1 text-sm hover:border-hover"
+              className="tap rounded-lg border border-default px-3 h-8 pointer-coarse:h-9 text-sm"
             >
               {reveal ? <><Icon name="eyeOff" />{" 다시 가리기"}</> : <><Icon name="eye" />{" 내용 보기"}</>}
             </button>
           )}
           {!isLink && (
-            <button type="button" onClick={() => downloadFile(pick)} className="rounded-lg border border-default px-3 py-1 text-sm hover:border-hover">
+            <button type="button" onClick={() => downloadFile(pick)} className="tap rounded-lg border border-default px-3 h-8 pointer-coarse:h-9 text-sm">
               <Icon name="down" /> 내려받기
             </button>
           )}
@@ -1014,7 +1014,7 @@ export function DocCards({ picks, highlight, max, drawerId }: { picks: Pick[]; h
                     onPointerLeave={() => setHover(null)}
                     aria-label={docName(p)}
                     className={`relative flex w-24 shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pt-3 pb-2 text-center ${
-                      on ? "border-strong bg-page ring-1 ring-strong" : "border-default bg-white hover:border-hover"
+                      on ? "border-strong bg-page ring-1 ring-strong" : "border-default bg-white"
                     }`}
                   >
                     <TypeIcon pick={p} big />

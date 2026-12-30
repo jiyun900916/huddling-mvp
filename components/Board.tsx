@@ -4441,7 +4441,7 @@ export default function Board({
           aria-pressed={edit}
           style={{ order: -3 }}
           title={edit ? "보드 편집을 끝내요. 프로젝트 상태는 그대로예요" : "옮기기 · 꾸미기"}
-          className={`flex h-9 min-w-[6.5rem] shrink-0 items-center pointer-coarse:h-11 justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
+          className={`tap flex h-8 pointer-coarse:h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium ${edit ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-default bg-surface text-primary hover:bg-hover"}`}
         >
           {edit ? "편집 끝내기" : <><Icon name="edit" />{" 편집하기"}</>}
         </button>
@@ -4451,21 +4451,21 @@ export default function Board({
           {edit && !facing && !(selItems.length > 1 && selItems.filter((it) => it.type === "pick").length > 1) && tidyButton}
           {edit && !facing && selItems.length < 2 && items.filter((it) => it.type === "pick" && !it.hidden).length > 1 && <MoodButton onMood={moodSel} />}
           {edit && (
-            <button type="button" onClick={() => void makeSystem()} title="사진과 글을 보고 디자인 시스템 틀을 만들어요 · 내용은 마음대로 고쳐요" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+            <button type="button" onClick={() => void makeSystem()} title="사진과 글을 보고 디자인 시스템 틀을 만들어요 · 내용은 마음대로 고쳐요" className="tap flex h-8 pointer-coarse:h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
               <Icon name="palette" /> 디자인 시스템
             </button>
           )}
           {edit && clip && clip.drawerId === drawerId && (
-            <button type="button" onClick={() => void drop()} title="복사하거나 잘라낸 것을 이 보드에 (Ctrl+V)" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-selected px-2.5 text-xs font-semibold text-selected hover:bg-hover">
+            <button type="button" onClick={() => void drop()} title="복사하거나 잘라낸 것을 이 보드에 (Ctrl+V)" className="tap flex h-8 pointer-coarse:h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-selected px-2.5 text-xs font-semibold text-selected hover:bg-hover">
               붙여넣기 {countOf(clip.items)}
             </button>
           )}
           {edit && <PaperButton value={paper ?? PAPER} onPick={changePaper} dots={dots} onDots={changeDots} />}
           {/* 📤 두 가지를 나눠요 (2026-12-27 사용자): 보드 = 다시 불러와 계속 옮기는 파일 · 이미지 = 통으로 찍은 사진 한 장 */}
-          <button type="button" onClick={onExport} title="다시 불러와 이어서 쓸 수 있는 보드 파일로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover pointer-coarse:h-11">
+          <button type="button" onClick={onExport} title="다시 불러와 이어서 쓸 수 있는 보드 파일로 저장" className="tap flex h-8 pointer-coarse:h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
             <Icon name="download" /> 보드 내보내기
           </button>
-          <button type="button" onClick={openShot} title="보드 전체를 사진 한 장(PNG)으로 저장" className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+          <button type="button" onClick={openShot} title="보드 전체를 사진 한 장(PNG)으로 저장" className="tap flex h-8 pointer-coarse:h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
             <Icon name="image" /> 이미지로 내보내기
           </button>
         </div>
@@ -4557,7 +4557,7 @@ export default function Board({
             <span className="text-xs text-tertiary max-sm:hidden">모서리를 끌어 범위 · 안을 끌어 위치 · Shift 비율 그대로</span>
             <button type="button" onClick={uncrop} className="h-8 rounded-lg px-3 text-xs text-secondary hover:bg-hover pointer-coarse:h-11">원래 사진</button>
             <button type="button" onClick={() => endCrop(false)} className="h-8 rounded-lg px-3 text-xs text-secondary hover:bg-hover pointer-coarse:h-11">취소</button>
-            <button type="button" onClick={() => endCrop(true)} className="h-8 rounded-lg bg-action px-4 text-xs font-medium text-on-action hover:bg-action-hover pointer-coarse:h-11">완료</button>
+            <button type="button" onClick={() => endCrop(true)} className="tap h-8 pointer-coarse:h-9 rounded-lg bg-action px-4 text-xs font-medium text-on-action hover:bg-action-hover">완료</button>
           </div>
         )}
         {edit && propItems.length > 0 && !inPhoto && !cropping && (
@@ -4578,16 +4578,16 @@ export default function Board({
                 <>
                   <SendMenu tabs={tabs.filter((t) => t.key !== at)} full={tabs.length >= BOARD_MAX} taken={tabs.map((t) => t.name)} count={propItems.length} onSend={(key, stay, name) => void sendTo(key, stay, name)} onTake={take} />
                   {propItems.length === 1 && canCrop(propItems[0]) && (
-                    <button type="button" onClick={() => startCrop(propItems[0] as PickItem)} title="자르기 · 원본은 그대로, 보이는 범위만" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                    <button type="button" onClick={() => startCrop(propItems[0] as PickItem)} title="자르기 · 원본은 그대로, 보이는 범위만" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                       자르기
                     </button>
                   )}
                   {propItems.length === 1 && canCut(propItems[0]) && (
-                    <button type="button" onClick={() => startCut(propItems[0])} title="배경 지우기 · 원본은 그대로" className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                    <button type="button" onClick={() => startCut(propItems[0])} title="배경 지우기 · 원본은 그대로" className="tap inline-flex h-8 pointer-coarse:h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                       배경 지우기
                     </button>
                   )}
-                  <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                  <button type="button" onClick={() => runMenu("copy", propItems[0])} title="복제 (Ctrl+D · Alt+끌기)" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                     ⧉ 복제
                   </button>
                   {propItems.length === 1 && (
@@ -4614,22 +4614,22 @@ export default function Board({
                 </button>
               )}
               {faceIds && (
-                <button type="button" onClick={() => startFaces(faceIds)} title="겹친 선을 따라 조각으로 나눠요. 합치거나 따로 칠할 수도 있어요 (두 번 누르기)" className="h-8 whitespace-nowrap rounded-lg bg-action px-2.5 text-xs font-medium text-on-action hover:bg-action-hover">
+                <button type="button" onClick={() => startFaces(faceIds)} title="겹친 선을 따라 조각으로 나눠요. 합치거나 따로 칠할 수도 있어요 (두 번 누르기)" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg bg-action px-2.5 text-xs font-medium text-on-action hover:bg-action-hover">
                   <FacesIcon /> 면 나누기
                 </button>
               )}
               {maskPair && (
-                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요 (Ctrl+Alt+M)" className="h-8 whitespace-nowrap rounded-lg bg-action px-2.5 text-xs font-medium text-on-action hover:bg-action-hover">
+                <button type="button" onClick={maskSel} title="아래 사진을 도형 모양대로 잘라 보여요. 원본은 그대로예요 (Ctrl+Alt+M)" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg bg-action px-2.5 text-xs font-medium text-on-action hover:bg-action-hover">
                   <MaskIcon /> 마스크
                 </button>
               )}
               {selItems.length > 1 && (
-                <button type="button" onClick={toKit} title="자주 쓰는 조합을 저장해 두고 다른 보드에서도 꺼내요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                <button type="button" onClick={toKit} title="자주 쓰는 조합을 저장해 두고 다른 보드에서도 꺼내요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                   <Icon name="starOn" /> 내 묶음으로
                 </button>
               )}
               {selItems.length > 1 && (
-                <button type="button" onClick={() => void toSticker(selItems.map((it) => it.id))} title="고른 것을 스티커 하나로 만들어 스티커 목록에 넣어요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                <button type="button" onClick={() => void toSticker(selItems.map((it) => it.id))} title="고른 것을 스티커 하나로 만들어 스티커 목록에 넣어요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                   ＋ 스티커 목록에
                 </button>
               )}
@@ -4677,17 +4677,17 @@ export default function Board({
                 setTinting({ id: activeOffice.id, keys: [] });
               }}
               title="글씨 · 도형을 하나씩 눌러 따로 색을 바꿔요"
-              className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover"
+              className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover"
             >
               <Icon name="palette" /> 조각마다 색
             </button>
-            <button type="button" onClick={() => startWords(activeOffice)} className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+            <button type="button" onClick={() => startWords(activeOffice)} className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
               <Icon name="write" /> 글 수정
             </button>
-            <button type="button" onClick={() => unpack(activeOffice)} title="도형과 글을 하나씩 따로 고칠 수 있게 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+            <button type="button" onClick={() => unpack(activeOffice)} title="도형과 글을 하나씩 따로 고칠 수 있게 나눠요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
               <Icon name="parts" /> 도형 풀기
             </button>
-            <button type="button" onClick={() => void toSticker([activeOffice.id])} title="고친 모습 그대로 스티커 목록에 넣어 두고 다시 써요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+            <button type="button" onClick={() => void toSticker([activeOffice.id])} title="고친 모습 그대로 스티커 목록에 넣어 두고 다시 써요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
               ＋ 스티커 목록에
             </button>
             {officeOf.get(activeOffice.name)?.dated === "month" && (
@@ -4723,10 +4723,10 @@ export default function Board({
               <PhotoBar mask={inPhoto.live ?? activeMask.mask!} onChange={(m, done) => setPhoto(activeMask, m, done)} onEnd={() => setPhotoing(null)} />
             ) : (
               <>
-                <button type="button" onClick={() => startPhoto(activeMask)} title="틀은 그대로 두고 안의 사진만 끌어서 옮기거나 키워요 · 사진을 두 번 눌러도 돼요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                <button type="button" onClick={() => startPhoto(activeMask)} title="틀은 그대로 두고 안의 사진만 끌어서 옮기거나 키워요 · 사진을 두 번 눌러도 돼요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                   <Icon name="image" /> 사진 옮기기
                 </button>
-                <button type="button" onClick={() => unmask(activeMask)} title="사진과 도형으로 다시 나눠요" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+                <button type="button" onClick={() => unmask(activeMask)} title="사진과 도형으로 다시 나눠요" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
                   마스크 풀기
                 </button>
                 <ShapeBar drawn value={activeMask.mask!.shape} onChange={(patch) => commit(items.map((s) => (s.id === activeMask.id ? patchMask(activeMask, patch) : s)))} />
@@ -5452,12 +5452,12 @@ export default function Board({
         {!phone && tiltBar}
         {fit > 0 && !(edit && docked) && (
           // ▤ 레이어 목록: 👁로 개체별 숨기기 · 줄을 누르면 그 칸으로 (D44). PC 편집 중엔 오른쪽 패널의 레이어 탭에
-          <div className="absolute left-2 top-2 flex max-h-[calc(100%-1rem)] flex-col items-start gap-1.5" style={{ zIndex: 100002 }} onPointerDown={(e) => e.stopPropagation()}>
+          <div className="absolute left-2 top-2 pointer-coarse:top-3 flex max-h-[calc(100%-1rem)] flex-col items-start gap-1.5" style={{ zIndex: 100002 }} onPointerDown={(e) => e.stopPropagation()}>
             <button
               type="button"
               aria-expanded={layersOpen}
               onClick={() => setLayersOpen((o) => !o)}
-              className={`flex h-7 items-center gap-1 rounded-full px-3 pointer-coarse:h-11 text-xs shadow ring-1 ring-subtle ${layersOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:bg-hover"}`}
+              className={`relative flex h-7 items-center gap-1 rounded-full px-3 pointer-coarse:h-9 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 text-xs shadow ring-1 ring-subtle ${layersOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:bg-hover"}`}
             >
               ▤ 레이어
               {items.some((s) => s.hidden) && <span className={layersOpen ? "text-secondary" : "text-tertiary"}>· 숨김 {items.filter((s) => s.hidden).length}</span>}
@@ -5568,7 +5568,7 @@ export default function Board({
           <p className="min-w-0 flex-1">
             <b className="font-medium text-error">보드를 저장하지 못했어요.</b> 이 창을 닫으면 방금 바꾼 것이 사라져요.
           </p>
-          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="shrink-0 whitespace-nowrap rounded-lg bg-action px-3.5 py-1.5 text-sm font-medium text-on-action hover:bg-action-hover">
+          <button type="button" onClick={() => void saveNow(pending.current ?? unsaved)} className="tap shrink-0 whitespace-nowrap rounded-lg bg-action px-3.5 h-8 pointer-coarse:h-9 text-sm font-medium text-on-action hover:bg-action-hover">
             다시 시도
           </button>
         </div>
@@ -5729,7 +5729,7 @@ export default function Board({
                   type="button"
                   onClick={() => void saveBackup()}
                   disabled={backupAsk === "busy"} aria-busy={backupAsk === "busy"}
-                  className="rounded-lg bg-action px-4 py-1.5 font-medium text-on-action hover:bg-action-hover"
+                  className="tap rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 font-medium text-on-action hover:bg-action-hover"
                 >
                   {backupAsk === "busy" ? "만드는 중…" : "프로젝트 백업"}
                 </button>
@@ -5839,13 +5839,13 @@ function AlignBar({
         </button>
       </div>
       <MoodButton count={count} onMood={onMood} />
-      <button type="button" onClick={onStyle} title="고른 자료의 색 · 글꼴 · 대표 이미지를 스타일 가이드로" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+      <button type="button" onClick={onStyle} title="고른 자료의 색 · 글꼴 · 대표 이미지를 스타일 가이드로" className="tap flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
         <Icon name="palette" /> 스타일 추출
       </button>
-      <button type="button" onClick={onPack} title="고른 색 · 글 · 사진을 디자인 시스템 틀 하나로 정리해요 (여백 · 간격 · 순서는 리픽이 맞춰요)" className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+      <button type="button" onClick={onPack} title="고른 색 · 글 · 사진을 디자인 시스템 틀 하나로 정리해요 (여백 · 간격 · 순서는 리픽이 맞춰요)" className="tap flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
         <Icon name="grid" /> 틀로 정리
       </button>
-      <button type="button" onClick={onErase} title="Delete" className="h-8 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
+      <button type="button" onClick={onErase} title="Delete" className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs font-medium text-secondary hover:bg-hover">
         삭제
       </button>
       <button type="button" onClick={onClear} className="h-8 rounded-lg px-2 text-xs text-tertiary hover:bg-hover">
@@ -5891,7 +5891,7 @@ function MoodButton({ count, onMood }: { count?: number; onMood: (dir: "col" | "
           setOpen(!open);
         }}
         title={`${count ? "고른 것만" : "아무것도 안 골라서 보드의 자료 전체를"} 빈틈없이 정리해요 · 사진은 칸에 맞게 잘리고 원본은 그대로예요`}
-        className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover pointer-coarse:h-11"
+        className="tap flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover"
       >
         <Icon name="image" /> 무드보드
         {count ? <span aria-hidden className="ml-0.5 rounded-full bg-muted px-1.5 text-[10px] font-normal tabular-nums text-tertiary">{count}</span> : null}
@@ -6110,7 +6110,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
           const at = rootRef.current?.getBoundingClientRect();
           if (at) setSide(Math.max(12, Math.min(picked > 1 ? at.left : at.right - 288, document.documentElement.clientWidth - 288 - 12)) - at.left); // 288 = w-72
           setOpen(!open);
-        }} className={`flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover ${open ? "bg-muted" : ""}`}>
+        }} className={`tap flex h-8 pointer-coarse:h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover ${open ? "bg-muted" : ""}`}>
         <Icon name="tidy" /> {busy ? "정리 중" : "자동 정리"}
       </button>
       {open && (
@@ -6172,7 +6172,7 @@ function TidyButton({ busy, picked, all, tree, by, bins, onBy, onName, onOpen, o
               {by !== "hand" ? BY.find(([k]) => k === by)![2] : bins.length ? bins.map(([name, n]) => `${name} ${n}`).join(" · ") : "아직 붙인 이름이 없어요"}
             </p>
             {by === "hand" && (
-              <button type="button" onClick={() => { setOpen(false); onName(); }} className="mx-1.5 mt-1.5 h-8 rounded-lg border border-default px-2.5 text-xs text-primary hover:bg-hover">
+              <button type="button" onClick={() => { setOpen(false); onName(); }} className="tap mx-1.5 mt-1.5 h-8 pointer-coarse:h-9 rounded-lg border border-default px-2.5 text-xs text-primary hover:bg-hover">
                 {picked > 1 ? `고른 ${picked}개에 이름 붙이기` : bins.length ? "사진 선택 · 이름 수정" : "사진 골라 이름 붙이기"}
               </button>
             )}
@@ -6246,7 +6246,7 @@ function TiltBar({ mark, slim, trial, onCancel, one, onTilt, onGap, onWay, onOpe
       {!slim && tilts && <span className="h-4 w-px bg-gray-200" aria-hidden />}
       {(!slim || now === "gap") && slide("간격", 400, 10, mark.gap ?? 100, "%", onGap)}
       {herring && !slim && (
-        <button type="button" disabled={!one} onClick={() => one && onOpen(!one.open)} title={one ? undefined : "사진을 한 장 고르면 펼칠 수 있어요"} className="h-7 whitespace-nowrap rounded-lg bg-action px-2.5 font-medium text-on-action">
+        <button type="button" disabled={!one} onClick={() => one && onOpen(!one.open)} title={one ? undefined : "사진을 한 장 고르면 펼칠 수 있어요"} className="tap h-8 pointer-coarse:h-9 whitespace-nowrap rounded-lg bg-action px-2.5 font-medium text-on-action">
           {one?.open ? "타일로 보기" : "원본으로 보기"}
         </button>
       )}
@@ -6281,7 +6281,7 @@ function PaperButton({ value, onPick, dots, onDots }: { value: string; onPick: (
   }, [open]);
   return (
     <div ref={rootRef} className="relative ml-auto shrink-0">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tap flex h-8 pointer-coarse:h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-default px-2.5 text-xs text-secondary hover:bg-hover">
         <span className="h-4 w-4 rounded-sm ring-1 ring-black/15" style={{ background: value }} aria-hidden /> 배경
       </button>
       {open && (
@@ -6983,7 +6983,7 @@ function TextFace({
     textDecoration: item.strike ? "line-through" : undefined,
   };
   const boxCls = `h-full w-full overflow-hidden whitespace-pre-wrap break-words ${
-    note ? `rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-control/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-default" : ""
+    note ? `rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-mark/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : editing ? "rounded-sm bg-white/60 ring-1 ring-dashed ring-default" : ""
   }`;
   // 🗒️ 줄 메모지: 위에 풀칠 띠 + 줄 간격마다 옅은 줄 (D39 · D72)
   const lineH = item.size * (lined ? 1.6 : 1.35) * scale;
@@ -7129,7 +7129,7 @@ function TextFace({
 
   // 〰️ 휘는 글자 (D78): 쓰는 동안에도 휜 모습 그대로 보여요
   const curved = item.curve && (
-    <div className={note ? `h-full w-full rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-control/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : "h-full w-full"} style={bg}>
+    <div className={note ? `h-full w-full rounded-[var(--r,0.125rem)] ${item.bg === "none" ? "ring-1 ring-inset ring-mark/60" : splitAlpha(item.bg!).alpha ? "shadow-md" : ""}` : "h-full w-full"} style={bg}>
       <CurveText item={item} text={editing ? draft : item.text} scale={scale} />
     </div>
   );
@@ -7165,7 +7165,7 @@ function TextFace({
                   </button>
                 ))}
               </div>
-              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="rounded-lg bg-action px-4 py-1.5 text-sm text-on-action">
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={onDone} className="tap rounded-lg bg-action px-4 h-8 pointer-coarse:h-9 text-sm text-on-action">
                 완료
               </button>
             </div>
@@ -7181,7 +7181,7 @@ function TextFace({
               onBlur={left}
               onKeyDown={areaKey}
               onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-              className="w-full resize-none rounded-lg border border-default p-2 text-base outline-none focus:border-control"
+              className="w-full resize-none rounded-lg border border-default p-2 text-base outline-none"
               style={{ fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight }}
             />
           </div>,

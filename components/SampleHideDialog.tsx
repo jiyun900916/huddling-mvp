@@ -85,10 +85,10 @@ export default function SampleHideDialog({
           </ul>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-subtle px-5 py-3">
-          <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-secondary hover:bg-hover sm:h-10">
+          <button type="button" onClick={onClose} className="tap h-10 rounded-lg px-4 text-secondary hover:bg-hover">
             취소
           </button>
-          <button type="button" onClick={() => save(shown)} className="h-11 rounded-lg bg-action px-5 font-medium text-on-action hover:bg-action-hover sm:h-10">
+          <button type="button" onClick={() => save(shown)} className="tap h-10 rounded-lg bg-action px-5 font-medium text-on-action hover:bg-action-hover">
             저장
           </button>
         </div>

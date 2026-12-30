@@ -31,7 +31,7 @@ export default function Sizes() {
           <input value={draft} onChange={(e) => setDraft(e.target.value)} className="w-56 rounded-lg border border-default px-2.5 py-1.5" />
         </label>
         <button className="rounded-lg bg-inverse px-3 py-1.5 text-white">열기</button>
-        <button type="button" onClick={() => setKey((k) => k + 1)} className="rounded-lg border border-default px-3 py-1.5 hover:border-hover">
+        <button type="button" onClick={() => setKey((k) => k + 1)} className="rounded-lg border border-default px-3 py-1.5">
           모두 새로고침
         </button>
         <label className="ml-auto flex items-center gap-2 text-secondary">

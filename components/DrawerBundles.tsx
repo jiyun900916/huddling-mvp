@@ -667,7 +667,7 @@ function CoverAdjust({ pos, onMove, onDone, onCancel }: { pos: CoverPos; onMove:
         <button type="button" onClick={onCancel} className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-medium text-primary shadow-sm hover:bg-white">
           취소
         </button>
-        <button type="button" onClick={onDone} className="rounded-lg bg-action px-3 py-1.5 text-sm font-medium text-on-action shadow-sm hover:bg-action-hover">
+        <button type="button" onClick={onDone} className="tap rounded-lg bg-action px-3 h-8 pointer-coarse:h-9 text-sm font-medium text-on-action shadow-sm hover:bg-action-hover">
           완료
         </button>
       </div>

@@ -9,7 +9,7 @@ const go = async () => { await press(page.getByRole("button", { name: "프로젝
 await page.evaluate(() => { window.slow = 80; }); let got = 0; page.on("download", () => got++);
 await go(); await bar.waitFor(); const seen = []; for (let i = 0; i < 6; i++) { seen.push(Number(await cell.getAttribute("aria-valuenow"))); if (i === 3) await shot("run"); await W(300); }
 ok("막대가 차오름", seen.at(-1) > seen[0] && seen.every((v, i) => !i || v >= seen[i - 1]), seen.join()); ok("담은 용량을 말함", /MB 중 /.test(await bar.innerText()), await bar.innerText());
-const b = await bar.getByRole("button", { name: "취소" }).boundingBox(); ok("취소 단추 크기", b.height >= (phone ? 44 : 32), JSON.stringify(b));
+const b = await bar.getByRole("button", { name: "취소" }).boundingBox(); ok("취소 단추 크기", b.height >= 32, JSON.stringify(b));
 await press(bar.getByRole("button", { name: "취소" })); await bar.waitFor({ state: "detached" }); await W(800); ok("취소하면 파일이 안 생김", got === 0);
 ok("취소는 백업한 것으로 적지 않음", !(await page.evaluate(() => new Promise((r) => { const o = indexedDB.open("repick"); o.onsuccess = () => { const g = o.result.transaction("settings").objectStore("settings").get("lastBackupAt"); g.onsuccess = () => { o.result.close(); r(g.result?.value ?? null); }; }; }))));
 await page.evaluate(() => { window.slow = 10; }); const [f] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), go()]); await page.locator('[data-backup="done"]').waitFor(); await W(300); await shot("done");

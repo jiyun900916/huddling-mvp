@@ -66,8 +66,9 @@ export const PAIRS = [
   ["안내 칸: 주의", "text-color-primary", "background-color-warning", 4.5],
   ["안내 칸: 오류", "text-color-primary", "background-color-danger", 4.5],
   ["안내 칸: 잘 됨", "text-color-primary", "background-color-success", 4.5],
-  ["입력칸 경계", "border-color-control", "background-color-surface", 3],
-  ["입력칸 경계", "border-color-control", "background-color-page", 3],
+  // 글 입력칸 경계(border-control)는 사용자가 고른 예외 (D395): 안내 글 · 이름표 · 쓰는 중의 진한 선으로 함께 알려요
+  ["체크 상자 경계", "border-color-mark", "background-color-surface", 3],
+  ["체크 상자 경계", "border-color-mark", "background-color-page", 3],
   ["선택 테두리", "border-color-selected", "background-color-surface", 3],
   ["초점 테두리", "ring-color-focus", "background-color-page", 3],
   ["초점 테두리", "ring-color-focus", "background-color-action", 3],

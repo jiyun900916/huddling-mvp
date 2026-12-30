@@ -53,7 +53,7 @@ export default function BoardPeek({ items, at, picks, paper }: { items: BoardIte
               {it.text.slice(0, 60)}
             </span>
           );
-        if (it.type === "frame") return <span key={it.id} className="absolute rounded-[3px] border border-dashed border-control" style={st} />;
+        if (it.type === "frame") return <span key={it.id} className="absolute rounded-[3px] border border-dashed border-mark" style={st} />;
         if (it.type === "shape") return <span key={it.id} className="absolute rounded-[2px] border" style={{ ...st, borderColor: it.noLine ? "transparent" : it.color, background: it.fillColor ?? "transparent" }} />;
         if (it.type === "tape") return <span key={it.id} className="absolute" style={{ ...st, background: it.color, opacity: 0.7 }} />;
         return <span key={it.id} className="absolute rounded-[2px] bg-press" style={st} />;

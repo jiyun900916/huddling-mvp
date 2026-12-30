@@ -8,7 +8,7 @@
 import Link from "next/link";
 import Icon from "./Icon";
 import type { ReactNode } from "react";
-import { readableOn } from "@/lib/color";
+import { canInk } from "@/lib/color";
 
 /** 색이 없는 필름통 (D128): 전체 · 미지정은 밝은 회색, 볼 자료가 없으면 더 옅게 */
 export const CAN_GRAY = "#8f8f8f";
@@ -18,7 +18,7 @@ export const CAN_NONE = "#c4c4c4";
 const softColor = (color: string, much: number) => `color-mix(in oklab, ${color} ${much}%, #f7f6f4)`;
 /** 필름통 바탕과 글씨 색. own = 직접 고른 색 → 고른 그대로 칠하고 글씨만 잘 보이게 (D134) */
 export const canLook = (color: string, own?: boolean) =>
-  own ? { background: color, color: readableOn(color, "#262626") } : { background: softColor(color, 26), color: `color-mix(in oklab, ${color} 30%, #1c1c1e)` };
+  own ? { background: color, color: canInk(color) } : { background: softColor(color, 26), color: `color-mix(in oklab, ${color} 30%, #1c1c1e)` };
 /** 작은 조각(제목 옆 · 묶음 책등)은 조금 더 진하게 */
 export const spotColor = (color: string, own?: boolean) => (own ? color : softColor(color, 62));
 
@@ -72,7 +72,7 @@ export function FilmCanister({
     </button>
   );
   const sideName = (
-    <span className="max-h-full overflow-hidden py-2 text-xs font-semibold leading-tight tracking-[0.08em] [writing-mode:vertical-rl]">{name}</span>
+    <span className="max-h-full overflow-hidden py-2 text-xs font-bold leading-tight tracking-[0.08em] [writing-mode:vertical-rl]">{name}</span>
   );
   return (
     <div
