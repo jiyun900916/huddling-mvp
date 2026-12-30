@@ -318,7 +318,7 @@ export default function DrawerScreen({ id }: { id: string }) {
   return (
     <div className={`flex ${onBoard ? "w-full" : PAGE} flex-col gap-4`}>
       {/* 🎞️ 제목 줄 (D240 · 사용자 시안): 넓은 화면은 한 줄, 폰은 제목 줄 + [예시] 자료 N개 [상태] 줄. 긴 제목은 한 줄에 … */}
-      <header className={`flex gap-2 max-xl:flex-wrap max-xl:gap-y-2 items-center`}>
+      <header className={`flex gap-2 max-xl:flex-wrap max-xl:gap-y-2 max-sm:gap-y-0 items-center`}>
         <Link href="/" className="-ml-1 flex h-6 shrink-0 items-center justify-center rounded-full px-1 pointer-coarse:-ml-3 pointer-coarse:h-11 pointer-coarse:w-11 text-secondary hover:bg-hover" aria-label="홈으로">
           <Icon name="prev" />
         </Link>
@@ -337,17 +337,16 @@ export default function DrawerScreen({ id }: { id: string }) {
             <Icon name="down" />
           </button>
         )}
-        <div className="flex min-h-6 shrink-0 items-center gap-2 max-xl:order-last max-xl:basis-full max-xl:shrink max-xl:flex-wrap max-xl:pl-[54px] xl:ml-2 xl:flex-1">
+        <div className="flex min-h-6 shrink-0 items-center gap-2 max-xl:order-last max-xl:basis-full max-xl:shrink max-xl:flex-wrap max-sm:gap-1.5 xl:ml-2 xl:flex-1">
           {drawer.sample && <span className="shrink-0 rounded border border-default px-1.5 py-px text-xs font-medium leading-4 text-secondary">예시</span>}
-          <span className="shrink-0 sm:order-first">
+          <span className="shrink-0">
             <StatusSelect drawer={drawer} />
           </span>
-          <span className="shrink-0 whitespace-nowrap text-caption text-tertiary">
-            {periodLabel(drawer) && <span className="max-sm:hidden xl:max-[1400px]:hidden">{periodLabel(drawer)} · </span>}자료 {picks.length}개
-          </span>
+          {/* 자료 수는 아래 [전체 N] 칩에만: 모든 너비에서 같은 규칙 — 왼쪽 [예시] · 상태, 오른쪽 단추 (2026-12-31 사용자) */}
+          {periodLabel(drawer) && <span className="shrink-0 whitespace-nowrap text-caption text-tertiary max-sm:hidden xl:max-[1400px]:hidden">{periodLabel(drawer)}</span>}
           {/* 🌉 예시 → 내 것 (2026-12-24 사용자): 선 버튼 — 남색 핵심은 옆의 [자료 추가] 하나 (D332) */}
           {drawer.sample && (
-            <button type="button" onClick={() => setMakeOwn(true)} className={`${BTN_SUB} sm:ml-auto`}>
+            <button type="button" onClick={() => setMakeOwn(true)} className={`${BTN_SUB} ml-auto max-sm:px-3 max-[359px]:!px-2`}>
               ＋ 내 프로젝트 만들기
             </button>
           )}
@@ -444,7 +443,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       {onBoard && wide && <div ref={setToolSlot} className="ml-auto flex min-w-0 items-center gap-1.5 pb-1.5" />}
       </div>
 
-      {!onBoard && !onPlan && <StageBar drawerId={id} stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
+      {!onBoard && !onPlan && <StageBar stage={stage} counts={counts} onStage={setStage} onDocLink={addDocLink}>
         {stage !== "all" && !origins && <SelectGroup list={picks.filter((p) => kindOf(p) === stage)} />}
         {picks.length > 0 && <SelectButton />}
       </StageBar>}

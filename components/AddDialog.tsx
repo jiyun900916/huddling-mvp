@@ -3,8 +3,8 @@
 // ＋ 자료 추가 창 (2026-12-25 사용자: 참고 레이아웃 + "저장할 곳을 드롭다운해서 보거나 추가할 수 있게")
 // 시안: 기록/대문-시안/자료추가/시안.png
 // - 맨 위 [저장할 곳 ▾]: 프로젝트 찾기 · 목록(색 점 · ✓) · ＋ 새 프로젝트(그 자리에서 이름 적고 만들기)
-// - 탭: 파일 · 링크. 파일은 끌어다 놓기 · 고르기 (폰은 카메라 · 사진 · 문서 단추), 파일마다 레퍼런스 · 시안 · 최종본
-// - 메모 한 줄 (선택) · [취소] [프로젝트에 저장] · 아래 작은 글씨 [다른 프로젝트에서 가져오기]
+// - 담을 것: [새 프로젝트 만들기] 창과 같은 카드 (AddWays · 2026-12-31 사용자: "같은 기능인데 다른 레이아웃"). 파일마다 레퍼런스 · 시안 · 최종본, 링크는 카드 아래 칸
+// - 메모 한 줄 (선택) · [취소] [담기] · 옆 (폰은 아래) [다른 프로젝트에서 가져오기]
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,8 +14,9 @@ import { useDialog } from "./useDialog";
 import Icon from "./Icon";
 import { addFiles } from "./addFiles";
 import { askIfDone, askUser } from "./DoneAsk";
-import { takePhoto, useTouch } from "./camera";
-import { BTN_MAIN, BTN_SUB, BTN_TEXT } from "./ui";
+import AddWays from "./AddWays";
+import { useTakeIn } from "./useTakeIn";
+import { BTN_MAIN, BTN_SUB, BTN_TEXT, INPUT } from "./ui";
 import { failNote } from "./failNote";
 import { tourRunning } from "./tourReset";
 import { isImageFile } from "@/lib/image";
@@ -39,19 +40,14 @@ const nameOf = (d: Drawer) => d.name.replace(/^예시\s*·\s*/, "");
 export default function AddDialog({
   drawerId,
   stage = "ref",
-  tab: tab0 = "file",
-  link = "",
   onClose,
 }: {
   drawerId?: string;
   stage?: PickStage | "doc" | "all";
-  tab?: "file" | "link";
-  link?: string;
   onClose: () => void;
 }) {
   const box = useDialog<HTMLDivElement>();
   const router = useRouter();
-  const touch = useTouch();
   const first = stage === "all" || stage === "doc" ? "ref" : stage;
   const [drawers, setDrawers] = useState<Drawer[] | null>(null);
   const [to, setTo] = useState<string | null>(drawerId ?? null);
@@ -60,16 +56,14 @@ export default function AddDialog({
   const [making, setMaking] = useState(false); // ＋ 새 프로젝트 이름 적는 중 (저장할 때 같이 만들어요)
   const [typing, setTyping] = useState(false); // 목록에서 직접 고른 때만 이름 칸으로 (처음부터 폰 자판이 올라오지 않게)
   const [newName, setNewName] = useState("");
-  const [tab, setTab] = useState<"file" | "link">(tab0);
+  const [linkOpen, setLinkOpen] = useState(false); // 링크 칸 펼침
   const [files, setFiles] = useState<One[]>([]);
-  const [url, setUrl] = useState(link);
+  const [url, setUrl] = useState("");
   const [memo, setMemo] = useState("");
-  const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [bring, setBring] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const pickFile = (id: string) => document.getElementById(id)?.click(); // 숨긴 파일 칸 (렌더 중 ref 접근 금지 규칙)
 
   useEffect(() => {
     let alive = true;
@@ -125,31 +119,43 @@ export default function AddDialog({
     ]);
   };
 
-  // 📋 창이 열려 있을 때 Ctrl+V (D397): 캡처는 파일 목록에, 링크는 링크 칸에
-  const paste = useRef<(e: ClipboardEvent) => void>(() => {});
-  useEffect(() => {
-    paste.current = (e) => {
-      if (bring || busy || e.defaultPrevented) return;
-      const images = [...(e.clipboardData?.files ?? [])].filter(isImageFile);
-      if (images.length) {
-        e.preventDefault();
-        setTab("file");
-        return put(images);
+  const putUrl = (got: string) => {
+    setLinkOpen(true);
+    setUrl(got);
+    setError("");
+  };
+  // 📋 창 위로 끌어다 놓기 · Ctrl+V (D397): 캡처는 파일 목록에, 링크는 링크 칸에
+  const { over, drop } = useTakeIn({ onFiles: put, onUrl: putUrl, off: bring || busy });
+  const site = findUrl(url, true);
+  const badUrl = linkOpen && !!url.trim() && !site;
+  const ready = (making ? !!newName.trim() : !!here) && (files.length > 0 || !!site) && !badUrl;
+
+  /** 복사해 둔 것 읽기. 캡처면 파일로, 링크면 칸에. quiet: 카드를 막 눌렀을 때는 못 읽어도 칸만 보여 줘요 */
+  async function readClip(quiet = false) {
+    try {
+      for (const one of (await navigator.clipboard.read?.().catch(() => [])) ?? []) {
+        const type = one.types.find((t) => t.startsWith("image/"));
+        if (!type) continue;
+        put([new File([await one.getType(type)], `캡처.${type.split("/")[1]}`, { type })]);
+        return setLinkOpen(false);
       }
-      if (e.target instanceof Element && e.target.closest("input, textarea")) return; // 글 칸에는 그대로 붙어요
-      const link = findUrl(e.clipboardData?.getData("text") ?? "");
-      if (!link) return;
-      e.preventDefault();
-      setTab("link");
-      setUrl(link.url);
-      setError("");
-    };
-  });
-  useEffect(() => {
-    const on = (e: ClipboardEvent) => paste.current(e);
-    document.addEventListener("paste", on);
-    return () => document.removeEventListener("paste", on);
-  }, []);
+      const got = findUrl(await navigator.clipboard.readText(), true);
+      if (got) return putUrl(got.url);
+      if (!quiet) return setError("복사한 것에 링크나 캡처가 없어요.");
+    } catch {
+      if (!quiet) return setError("붙여넣기를 쓸 수 없어요. 칸을 누르고 Ctrl+V 해 주세요.");
+    }
+    document.getElementById("add-link")?.focus();
+  }
+  const openLink = () => {
+    setError("");
+    if (linkOpen) {
+      setUrl("");
+      return setLinkOpen(false);
+    }
+    setLinkOpen(true);
+    if (!tourRunning()) void readClip(true); // 따라 하기는 칸에 직접 넣어 봐요
+  };
 
   async function makeProject() {
     const name = newName.trim();
@@ -170,10 +176,7 @@ export default function AddDialog({
 
   async function save() {
     if (busy) return;
-    if (!making && !here) return setError("저장할 곳을 골라 주세요.");
-    const site = tab === "link" ? findUrl(url, true) : null;
-    if (tab === "file" && !files.length) return setError("담을 파일을 골라 주세요.");
-    if (tab === "link" && !site) return setError("링크 주소를 확인해 주세요.");
+    if (!ready) return;
     setBusy(true);
     try {
       const to = making ? await makeProject() : here!.id; // 새 프로젝트는 담을 것이 준비된 뒤에 만들어요
@@ -185,7 +188,9 @@ export default function AddDialog({
         if (tourRunning() && dupes.some((p) => p.drawerIds.includes(to))) return onClose();
         if (dupes.length && !tourRunning() && !(await askUser({ title: "이미 리픽에 있는 링크예요", more: `${dupes.length}곳에 담겨 있어요.`, no: "취소", yes: "그래도 담기" }))) return;
         await savePick({ kind: "link", url: site.url, memo: memo.trim() || site.note || undefined, drawerId: to });
-      } else {
+        setUrl(""); // 아래 파일을 못 담아 다시 눌러도 링크를 또 담지 않게
+      }
+      if (files.length) {
         // 종류가 같은 것끼리 한 번에 담아요 (못 담은 까닭은 addFiles가 알려 줘요)
         const groups = new Map<PickStage | "doc", File[]>();
         for (const f of files) groups.set(f.stage, [...(groups.get(f.stage) ?? []), f.file]);
@@ -202,53 +207,29 @@ export default function AddDialog({
     }
   }
 
-  const tabBtn = (k: "file" | "link", name: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === k}
-      onClick={() => {
-        setTab(k);
-        setError("");
-      }}
-      className={`-mb-px min-h-11 border-b-2 px-1 text-body ${tab === k ? "border-selected font-semibold text-primary" : "border-transparent text-tertiary hover:text-primary"}`}
-    >
-      {name}
-    </button>
-  );
-  const way = (icon: "camera" | "image" | "doc", name: string, go: () => void) => (
-    <button type="button" onClick={go} className={`${BTN_SUB} [&_svg]:text-lg`}>
-      <Icon name={icon} />
-      {name}
-    </button>
-  );
-
   if (bring && to) return <BringDialog into={to} start={stage ?? "all"} onClose={onClose} />; // 가져오기는 보던 칸 그대로 (문서 칸이면 문서)
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="add-title" className="flex max-h-[92dvh] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="add-title" {...drop} className={`flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl ${over ? "ring-2 ring-focus" : ""}`}>
         <div className="flex items-center justify-between gap-2">
-          <h2 id="add-title" className="text-xl font-bold text-primary">
+          <h2 id="add-title" className="text-title">
             자료 추가
           </h2>
-          <CloseX onClose={onClose} className="-mr-2" />
+          <CloseX onClose={onClose} className="-mr-2 -mt-1" />
         </div>
 
         {/* 📍 저장할 곳 */}
-        <div className="mt-3 flex items-center gap-3 text-sm text-tertiary">
-          <span className="shrink-0">저장할 곳</span>
-          <div ref={pickerRef} className="relative min-w-0">
+        <div className="mt-4 text-sm">
+          <span className="block font-medium">저장할 곳</span>
+          <div ref={pickerRef} className="relative mt-2">
             {making ? (
               <form
-                className="flex min-h-11 items-center gap-1 rounded-lg border border-selected bg-white pl-3 pr-1"
+                className="relative"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void makeProject();
                 }}
               >
-                <span aria-hidden className="text-link">
-                  ＋
-                </span>
                 <input
                   id="add-new-name"
                   autoFocus={typing}
@@ -256,11 +237,11 @@ export default function AddDialog({
                   value={newName}
                   maxLength={40}
                   onChange={(e) => (setNewName(e.target.value), setError(""))}
-                  placeholder="새 프로젝트 이름"
-                  className="w-40 min-w-0 bg-transparent text-sm text-primary outline-none sm:w-48"
+                  placeholder={drawers?.length ? "프로젝트를 고르거나 새 이름 적기" : "새 프로젝트 이름"}
+                  className={`${INPUT} ${drawers?.length ? "pr-12" : ""}`}
                 />
                 {!!drawers?.length && (
-                  <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label="있는 프로젝트에서 고르기" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[10px] text-tertiary hover:bg-hover">
+                  <button type="button" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label="있는 프로젝트에서 고르기" className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-[10px] text-tertiary hover:text-primary">
                     <span aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`}>▼</span>
                   </button>
                 )}
@@ -271,7 +252,7 @@ export default function AddDialog({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
-                className={`flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-white px-3 font-semibold text-primary ${open ? "border-selected" : "border-default"}`}
+                className={`flex h-12 w-full items-center gap-2 rounded-lg border bg-white px-3 text-body-lg font-medium text-primary sm:h-11 ${open ? "border-selected" : "border-control"}`}
               >
                 {here ? (
                   <>
@@ -281,13 +262,13 @@ export default function AddDialog({
                 ) : (
                   <span className="text-tertiary">{drawers?.length === 0 ? "프로젝트 만들기" : "고르기"}</span>
                 )}
-                <span aria-hidden className={`text-[10px] text-tertiary transition-transform ${open ? "rotate-180" : ""}`}>
+                <span aria-hidden className={`ml-auto text-[10px] text-tertiary transition-transform ${open ? "rotate-180" : ""}`}>
                   ▼
                 </span>
               </button>
             )}
             {open && (
-              <div className="absolute left-0 top-full z-10 mt-1.5 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-default bg-white p-1.5 shadow-lg">
+              <div className="absolute left-0 top-full z-10 mt-1.5 w-full rounded-xl border border-default bg-white p-1.5 shadow-lg">
                 {(drawers?.length ?? 0) > 5 && (
                   <input autoFocus aria-label="프로젝트 찾기" value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 찾기" className="mb-1 h-10 w-full rounded-lg bg-surface ring-1 ring-inset ring-control px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus" />
                 )}
@@ -344,45 +325,11 @@ export default function AddDialog({
           </div>
         </div>
 
-        <div role="tablist" aria-label="담을 것" className="mt-5 flex gap-6 border-b border-default">
-          {tabBtn("file", "파일")}
-          {tabBtn("link", "링크")}
-        </div>
-
-        {tab === "file" ? (
-          <>
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(true);
-              }}
-              onDragLeave={() => setOver(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setOver(false);
-                put(e.dataTransfer.files);
-              }}
-              className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 text-sm text-secondary ${touch ? "py-5" : "py-7"} ${over ? "border-selected bg-selected" : "border-default"}`}
-            >
-              {touch ? (
-                <div className="flex flex-wrap justify-center gap-2">
-                  {way("camera", "카메라", () => takePhoto((p) => put([p])))}
-                  {way("image", "사진", () => pickFile("add-photo"))}
-                  {way("doc", "문서", () => pickFile("add-doc"))}
-                </div>
-              ) : (
-                <>
-                  <span>이미지나 문서를 여기에 놓으세요</span>
-                  <button type="button" onClick={() => pickFile("add-any")} className="min-h-11 rounded-lg px-3 font-semibold text-primary underline-offset-4 hover:underline">
-                    파일 선택
-                  </button>
-                  <span className="text-xs text-tertiary">캡처는 Ctrl+V로 붙여 넣어요</span>
-                </>
-              )}
-              <input id="add-photo" type="file" accept="image/*" multiple hidden aria-label="사진 고르기" onChange={(e) => (put(e.target.files), (e.target.value = ""))} />
-              <input id="add-doc" type="file" multiple hidden aria-label="문서 고르기" onChange={(e) => (put(e.target.files), (e.target.value = ""))} />
-              <input id="add-any" type="file" multiple hidden aria-label="파일 고르기" onChange={(e) => (put(e.target.files), (e.target.value = ""))} />
-            </div>
+        <div role="group" aria-labelledby="add-what">
+          <p id="add-what" className="mb-2 mt-5 text-sm font-medium">
+            담을 것
+          </p>
+          <AddWays hint linkOpen={linkOpen} onLink={openLink} onUrl={putUrl} onImage={(f) => put([f instanceof File ? f : new File([f], "캡처.png", { type: f.type })])} onDocs={put} />
             {files.length > 0 && (
               <ul aria-label="담을 파일" className="mt-3 flex max-h-56 flex-col gap-1 overflow-y-auto">
                 {files.map((f) => (
@@ -423,12 +370,10 @@ export default function AddDialog({
                 ))}
               </ul>
             )}
-          </>
-        ) : (
-          <>
-            <div className="mt-4 flex gap-2">
+            {linkOpen && (
+            <div className="mt-3 flex gap-2">
               <input
-                autoFocus={tab0 === "link"}
+                id="add-link"
                 aria-label="링크 주소"
                 value={url}
                 onChange={(e) => {
@@ -437,53 +382,37 @@ export default function AddDialog({
                 }}
                 placeholder="https://"
                 inputMode="url"
-                className="h-11 min-w-0 flex-1 rounded-lg border border-default px-3.5 text-sm outline-none focus-visible:border-selected"
+                aria-invalid={badUrl || undefined}
+                className={`${INPUT} min-w-0 flex-1`}
               />
               <button
                 type="button"
-                className={BTN_SUB}
-                onClick={async () => {
-                  try {
-                    // 캡처가 복사돼 있으면 파일로 담아요 (폰에서도)
-                    for (const one of (await navigator.clipboard.read?.().catch(() => [])) ?? []) {
-                      const type = one.types.find((t) => t.startsWith("image/"));
-                      if (!type) continue;
-                      put([new File([await one.getType(type)], `캡처.${type.split("/")[1]}`, { type })]);
-                      return setTab("file");
-                    }
-                    const got = findUrl(await navigator.clipboard.readText(), true);
-                    if (got) setUrl(got.url);
-                    else setError("복사한 것에 링크나 캡처가 없어요.");
-                  } catch {
-                    setError("붙여넣기를 쓸 수 없어요. 칸을 누르고 Ctrl+V 해 주세요.");
-                  }
-                }}
+                className={`${BTN_SUB} !h-12 sm:!h-11`}
+                onClick={() => void readClip()}
               >
                 붙여넣기
               </button>
             </div>
-            {findUrl(url, true) && (
-              <p className="mt-3 flex items-center gap-2 rounded-xl border border-default px-3 py-2.5 text-sm text-secondary">
-                <span aria-hidden className="text-tertiary">
-                  <Icon name="link" />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{siteNameOf(findUrl(url, true)!.url)}</span>
-                <span className="shrink-0 text-xs text-tertiary">레퍼런스</span>
+            )}
+            {badUrl && <p className="mt-2 text-xs text-secondary">주소를 확인해 주세요. 예: https://…</p>}
+            {linkOpen && site && (
+              <p className="mt-2 flex items-center gap-2 text-xs text-secondary">
+                <span className="min-w-0 truncate">{siteNameOf(site.url)}</span>
+                <span className="shrink-0 text-tertiary">레퍼런스로 담아요</span>
               </p>
             )}
-          </>
-        )}
+        </div>
 
-        <label htmlFor="add-memo" className="mt-5 text-sm text-secondary">
-          메모
+        <label htmlFor="add-memo" className="mt-5 text-sm font-medium">
+          메모 <span className="font-normal text-tertiary">(선택)</span>
         </label>
         <input
           id="add-memo"
           value={memo}
           maxLength={MEMO_MAX}
           onChange={(e) => setMemo(e.target.value)}
-          placeholder="한 줄 메모 (선택)"
-          className="mt-2 h-11 rounded-lg border border-default px-3.5 text-sm outline-none focus-visible:border-selected"
+          placeholder="왜 담았는지 한 줄"
+          className={`${INPUT} mt-2 shrink-0`}
         />
 
         {error && (
@@ -493,15 +422,15 @@ export default function AddDialog({
         )}
 
         <div className="mt-6 flex items-center gap-2 max-sm:flex-col-reverse max-sm:items-stretch">
-          <button type="button" onClick={() => to && setBring(true)} disabled={!to || making} title={!to || making ? "먼저 담을 프로젝트를 골라 주세요" : undefined} className="mr-auto min-h-11 text-caption text-tertiary underline underline-offset-4 hover:text-primary max-sm:mx-auto">
+          <button type="button" onClick={() => to && setBring(true)} disabled={!to || making} title={!to || making ? "먼저 담을 프로젝트를 골라 주세요" : undefined} className={`${BTN_TEXT} -ml-4 mr-auto underline-offset-4 enabled:hover:!bg-transparent enabled:hover:text-primary enabled:hover:underline max-sm:mx-auto`}>
             다른 프로젝트에서 가져오기
           </button>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className={BTN_TEXT}>
               취소
             </button>
-            <button type="button" onClick={() => void save()} disabled={busy} aria-busy={busy} className={`${BTN_MAIN} max-sm:flex-1`}>
-              {busy ? "저장하는 중…" : "프로젝트에 저장"}
+            <button type="button" onClick={() => void save()} disabled={!ready || busy} title={!ready ? "저장할 곳과 담을 것을 넣으면 담을 수 있어요" : undefined} aria-label={busy ? undefined : "자료 담기"} aria-busy={busy} className={`${BTN_MAIN} max-sm:flex-1`}>
+              {busy ? "담는 중…" : "담기"}
             </button>
           </div>
         </div>

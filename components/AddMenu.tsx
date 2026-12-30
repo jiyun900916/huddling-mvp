@@ -25,12 +25,11 @@ const toOf = (stage: Stage) => (stage === "all" ? "ref" : stage);
 
 /**
  * - main: 이 화면의 핵심 버튼 (폰은 가운데 [담기]가 핵심이라 선 버튼 그대로)
- * - bar: 프로젝트 화면 위쪽 줄 (flex-wrap 줄 안에 넣어요)
  * - 아니면 가운데 빈 화면
  * - 전체 · 미지정에서는 drawerId 대신 into를 줘요 → 고른 다음 어느 프로젝트에 넣을지 골라요
  */
 /** listed = 빈 프로젝트 화면: 단추 없이 담기 방법을 처음부터 펼쳐 둬요 (2026-12-24 흐름도 개선 2) */
-export default function AddMenu({ drawerId, into = [], stage, bar, main, listed }: { drawerId?: string; into?: Drawer[]; stage: Stage; bar?: boolean; main?: boolean; listed?: boolean }) {
+export default function AddMenu({ drawerId, into = [], stage, main, listed }: { drawerId?: string; into?: Drawer[]; stage: Stage; main?: boolean; listed?: boolean }) {
   // 메뉴 → (전체라면 프로젝트 고르기) → 파일 고르기 또는 가져올 목록
   const [step, setStep] = useState<"closed" | "menu" | "addTo" | "shootTo" | "takeTo" | "take" | "bring">("closed");
   const [target, setTarget] = useState(drawerId);
@@ -49,7 +48,6 @@ export default function AddMenu({ drawerId, into = [], stage, bar, main, listed 
     : "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left max-sm:px-2 text-sm text-primary hover:bg-hover";
   const open = step !== "closed";
   const [up, setUp] = useState(false); // 아래 자리가 모자라면 버튼 위로 떠요
-  const [toRight, setToRight] = useState(false);
   /** 메뉴 한 줄: 아이콘 · 이름 · 보조 설명 (D211) */
   const line = (icon: IconName, name: string, sub: string) => (
     <>
@@ -104,24 +102,21 @@ export default function AddMenu({ drawerId, into = [], stage, bar, main, listed 
   // 메뉴는 화면을 밀지 않고 위에 떠요
   const box = listed
     ? "w-full max-w-sm rounded-xl border border-default bg-white p-1 text-left"
-    : `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-default bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} ${bar ? (toRight ? "left-0" : "right-0") : "left-1/2 -translate-x-1/2"}`;
+    : `absolute z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max max-w-72 border border-default bg-white shadow-lg ${touch ? "min-w-56 rounded-3xl p-2" : "rounded-xl p-1 max-sm:max-w-48"} left-1/2 -translate-x-1/2`;
 
   return (
-    <div ref={boxRef} className={bar ? "contents" : "flex w-full flex-col items-center gap-2"}>
+    <div ref={boxRef} className="flex w-full flex-col items-center gap-2">
       <div className={listed ? "flex w-full justify-center" : "relative"}>
         {!listed && <button
           type="button"
-          data-add-main={bar ? undefined : ""}
+          data-add-main=""
           aria-expanded={open}
           onClick={(e) => {
             const at = e.currentTarget.getBoundingClientRect();
             setUp(touch && innerHeight - at.bottom < TALL && at.top > TALL);
-            // 막대 메뉴: 왼쪽 자리가 모자라면 버튼 왼쪽에 맞춰 오른쪽으로 펼쳐요 (화면 밖 잘림 막기)
-            const mw = touch || innerWidth >= 640 ? 288 : 192;
-            setToRight(at.right < mw + 8 && innerWidth - at.left > at.right);
             setDialog(true);
           }}
-          className={`tap flex items-center gap-1.5 pointer-coarse:min-h-9 whitespace-nowrap rounded-lg border border-default bg-white text-sm font-medium text-primary hover:bg-hover ${bar ? "px-3.5 py-1.5" : "px-4 py-2"} ${main ? "sm:border-transparent sm:bg-action sm:text-on-action sm:hover:border-transparent sm:hover:bg-action-hover" : ""}`}
+          className={`tap flex items-center gap-1.5 pointer-coarse:min-h-9 whitespace-nowrap rounded-lg border border-default bg-white text-sm font-medium text-primary hover:bg-hover px-4 py-2 ${main ? "sm:border-transparent sm:bg-action sm:text-on-action sm:hover:border-transparent sm:hover:bg-action-hover" : ""}`}
         >
           ＋ 추가하기
           <ToolArrow up={open} />

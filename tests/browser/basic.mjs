@@ -9,7 +9,7 @@ const PDF = (() => { // 작은 2쪽 PDF
   return Buffer.from(s);
 })();
 // ＋ 추가하기 → 자료 추가 창(D327)에 파일 넣고 [프로젝트에 저장]
-const addFiles = async (page, files) => { await page.getByRole("button", { name: /추가하기|자료 추가/ }).first().click(); const dlg = page.getByRole("dialog", { name: "자료 추가" }); await dlg.locator("#add-any").setInputFiles(files); await dlg.getByRole("button", { name: "프로젝트에 저장" }).click(); };
+const addFiles = async (page, files) => { await page.getByRole("button", { name: /추가하기|자료 추가|^담기$/ }).filter({ visible: true }).first().click(); const dlg = page.getByRole("dialog", { name: "자료 추가" }); await dlg.locator("input[type=file]:not([accept])").setInputFiles(files); await dlg.getByRole("button", { name: "자료 담기" }).click(); };
 const names = process.argv[2] ? process.argv[2].split(",") : ["safari","iphone","firefox","chrome","edge","android"];
 for (const n of names) {
   const { ctx, page, errs } = await openKeep(n, SITE); const ver = "";
@@ -114,7 +114,7 @@ for (const n of names) {
     await open(); await hit(page.getByRole("button", { name: "도형 목록" })); await W(); await hit(page.getByRole("menuitemradio", { name: "다각형" })); await W();
     // 레이어 단추 아래 · 도구 막대 위에 다 보이는 사진 하나
     // 폰은 예시 보드 배치에 따라 첫 화면에 다 보이는 사진이 없을 수 있어요 → 조금씩 내려서 다시 찾아요
-    const find = () => page.evaluate(() => { const v = document.querySelector('[role=region][aria-label="보드"]').getBoundingClientRect(); return [...document.querySelectorAll('[data-board-type="pick"]')].findIndex((e) => { const b = e.getBoundingClientRect(); return e.querySelector("img") && b.width > 25 && b.height > 25 && b.top > v.top + 50 && b.left > v.left && b.right < v.right && b.bottom < innerHeight - 140; }); }); // 도구 막대(아래 약 70px) 위 · 예시 안내 줄이 단추로 조금 높아져서 160 → 140 (2026-12-24)
+    const find = () => page.evaluate(() => { const v = document.querySelector('[role=region][aria-label="보드"]').getBoundingClientRect(); return [...document.querySelectorAll('[data-board-type="pick"]')].findIndex((e) => { const b = e.getBoundingClientRect(); return e.querySelector("img") && b.width > 25 && b.height > 25 && b.top > v.top + 50 && b.left > v.left && b.right < v.right - (innerWidth < 640 ? 80 : 0) /* 폰은 떠 있는 R 단추 밑을 피해요 */ && b.bottom < innerHeight - 140; }); }); // 도구 막대(아래 약 70px) 위 · 예시 안내 줄이 단추로 조금 높아져서 160 → 140 (2026-12-24)
     let spot = await find(); for (let k = 0; spot < 0 && k < 4; k++) { await page.evaluate(() => scrollBy(0, 160)); await W(400); spot = await find(); }
     must(spot >= 0, "보이는 사진이 없어요"); const photo = T("pick").nth(spot), q = await photo.boundingBox();
     await page.mouse.move(q.x + 6, q.y + 6); await page.mouse.down(); await page.mouse.move(q.x + q.width - 6, q.y + q.height - 6, { steps: 6 }); await page.mouse.up(); await W(700); await later();

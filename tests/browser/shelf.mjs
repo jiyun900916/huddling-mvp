@@ -81,8 +81,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     await more(sec).click();
     const addDlg = page.getByRole("dialog", { name: "자료 추가" }); // 자료 추가 창 (D327)
     ok("추가하기 → 자료 추가 창 · 가져오기", (await addDlg.isVisible()) && (await addDlg.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible()));
-    await addDlg.locator("#add-any").setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("안녕하세요 견적서입니다") });
-    await addDlg.getByRole("button", { name: "프로젝트에 저장" }).click();
+    await addDlg.locator("input[type=file]:not([accept])").setInputFiles({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("안녕하세요 견적서입니다") });
+    await addDlg.getByRole("button", { name: "자료 담기" }).click();
     await page.waitForTimeout(2500);
     ok("담으면 카드도 보임", (await sec.locator("[data-pick-id]").count()) > 0);
     ok("담으면 바로 보임", (await sec.innerText()).includes("문서 1") && (await sec.locator('[style*="grayscale"]').count()) === 0);
@@ -150,8 +150,8 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
     ok("미리보기로", (await choice.boundingBox()).height > 60);
     await page.screenshot({ path: `find-${n}.png` });
     await dlg.getByRole("button", { name: "닫기" }).click();
-    await add.click(); await addDlg.locator("#add-any").setInputFiles({ name: "계약서.txt", mimeType: "text/plain", buffer: Buffer.from("계약서입니다") }); // 자료 추가 창 (D327)
-    await addDlg.getByRole("button", { name: "프로젝트에 저장" }).click();
+    await add.click(); await addDlg.locator("input[type=file]:not([accept])").setInputFiles({ name: "계약서.txt", mimeType: "text/plain", buffer: Buffer.from("계약서입니다") }); // 자료 추가 창 (D327)
+    await addDlg.getByRole("button", { name: "자료 담기" }).click();
     await page.getByText("계약서.txt").first().waitFor();
     await page.getByRole("status", { name: "담는 중" }).waitFor({ state: "detached", timeout: 30000 }).catch(() => {}); // 진행 막대에도 파일 이름이 보여요 (D212) → 다 담을 때까지
     await add.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
@@ -165,7 +165,7 @@ for (const n of (process.argv[2] || "chrome").split(",")) {
       const b = page.locator(".border-dashed", { hasText: /아직 비어 있어요|아직 담은 자료가 없어요/ });
       await b.waitFor();
       await more(b).click();
-      ok(`비어 있을 때 추가하기 · ${what}`, (await addDlg.getByRole("tab", { name: /파일/ }).isVisible()) && (await addDlg.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible())); // 자료 추가 창 (D327)
+      ok(`비어 있을 때 추가하기 · ${what}`, (await addDlg.getByRole("button", { name: "문서" }).isVisible()) && (await addDlg.getByRole("button", { name: /프로젝트에서 가져오기/ }).isVisible())); // 자료 추가 창 (D327)
       await page.keyboard.press("Escape"); // 폰은 목록이 위로 떠서 다음 칸을 가려요
     }
     // 아무것도 없는 프로젝트: 프로젝트 화면 [전체] · 홈 줄

@@ -5,7 +5,7 @@ const env = process.argv[2] ?? "iphone", shots = process.argv[3], site = process
 const { ctx, page, errs } = await openKeep(env, site);
 let bad = 0; const ok = (n, v, more = "") => { if (!v) bad++; console.log(v ? "✅" : "❌", n, v ? "" : more); };
 const W = (t = 700) => page.waitForTimeout(t), pic = (n) => shots && page.screenshot({ path: `${shots}/add-${n}-${env}.png` });
-const dlg = page.getByRole("dialog", { name: "자료 추가" }), name = dlg.getByLabel("새 프로젝트 이름"), saveBtn = dlg.getByRole("button", { name: "프로젝트에 저장" });
+const dlg = page.getByRole("dialog", { name: "자료 추가" }), name = dlg.getByLabel("새 프로젝트 이름"), saveBtn = dlg.getByRole("button", { name: "자료 담기" });
 const home = async () => { await page.goto(site + "/"); await W(1800); };
 const open = async () => { await page.locator("[data-app-tabs]").getByText("담기", { exact: true }).click(); await dlg.waitFor(); await W(900); };
 const file = { name: "간판.webp", mimeType: "image/webp", buffer: readFileSync(new URL("../../public/news/boards-1.webp", import.meta.url)) };
@@ -18,8 +18,8 @@ try {
   await dlg.getByRole("button", { name: "있는 프로젝트에서 고르기" }).click(); await W(400);
   const row = dlg.getByRole("button", { name: "＋ 새 프로젝트" }); ok("목록에서도 새 프로젝트가 골라진 모습", /bg-selected/.test(await row.getAttribute("class")) && !(await dlg.locator('[role=option][aria-selected=true]').count())); await pic("list");
   await row.click(); await W(300); ok("누르면 이름 칸으로", await name.evaluate((e) => document.activeElement === e));
-  await dlg.locator("input[type=file]").last().setInputFiles(file); await W(600); await saveBtn.click(); await W(400);
-  ok("이름이 비면 알려 줌", /이름을 적어/.test(await dlg.getByRole("alert").innerText()));
+  await dlg.locator("input[type=file]").last().setInputFiles(file); await W(600);
+  ok("이름이 비면 담기 꺼짐", await saveBtn.isDisabled());
   await name.fill("가게 간판"); await pic("filled"); await saveBtn.click(); await page.waitForURL(/drawer/, { timeout: 30000 }); await W(1500);
   ok("새 프로젝트에 담김", (await page.getByText("가게 간판").count()) > 0 && (await page.locator("main img").count()) > 0);
   await home(); await open(); ok("다음엔 최근 내 프로젝트가 기본값", (await dlg.getByRole("button", { name: /가게 간판/ }).count()) === 1 && !(await name.count())); await pic("mine");

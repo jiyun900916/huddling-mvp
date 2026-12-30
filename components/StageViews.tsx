@@ -3,7 +3,7 @@ import { usePaced } from "./progress";
 import { AUTO_GRID, chip } from "./ui";
 
 // 🏷️ 모아 보기 — 자료 종류별로 보기 (decisions D53 · slices S26b)
-// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [＋ 추가하기 ▾]
+// - StageBar: [전체] [📌 레퍼런스] [✅ 컨펌 자료] [🏁 최종본] + [선택]. 폰의 추가는 아래 [＋담기] 하나로 (2026-12-31 · 윗부분 줄이기)
 // - RefGroups: 📌 레퍼런스를 주제 제목별 묶음으로 (제목 ✏️ 한 번에 바꾸기)
 // - StageCards: ✅ 컨펌 자료 · 🏁 최종본을 시간순 카드로 (작업 · 날짜·시간)
 
@@ -23,7 +23,6 @@ import { SelectGroup, josa } from "./Selecting";
 import { putAt, showUndo } from "./Undo";
 import { useRatios } from "./useRatios";
 import { openPick } from "./DocFile";
-import AddMenu from "./AddMenu";
 import { NoneBox } from "./NoneYet";
 import CheckLines from "./CheckLines";
 import { listPicks, renameTopic, setApproved, setPickDecor, setPickTape, updatePickAsks, updatePickChanges } from "@/lib/store";
@@ -35,14 +34,12 @@ import Lead from "./Lead";
 export type StageFilter = "all" | PickStage | "doc"; // doc = 📄 서류 (D60)
 
 export function StageBar({
-  drawerId,
   stage,
   counts,
   onStage,
   onDocLink,
   children,
 }: {
-  drawerId: string;
   stage: StageFilter;
   counts: Record<StageFilter, number>;
   onStage: (s: StageFilter) => void;
@@ -57,8 +54,9 @@ export function StageBar({
     ["doc", "[:doc:] 문서"],
   ];
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <div className="flex flex-wrap gap-1 pointer-coarse:gap-y-2" role="group" aria-label="자료 종류로 보기">
+    <div data-stage={stage} className="flex flex-wrap items-center gap-1.5 max-sm:gap-x-1 max-sm:gap-y-2">
+      {/* 폰: 칩과 [선택]이 한 흐름으로 이어져 [선택]이 마지막 줄 오른쪽에 와요 */}
+      <div className="flex flex-wrap gap-1 pointer-coarse:gap-y-2 max-sm:contents" role="group" aria-label="자료 종류로 보기">
         {items.map(([k, label]) => (
           <button
             key={k}
@@ -73,10 +71,6 @@ export function StageBar({
         ))}
       </div>
       <span className="ml-auto flex items-center">{children}</span>
-      {/* PC는 제목 줄의 [자료 추가]와 겹쳐서 폰에서만 (2026-12-27 시안) */}
-      <span className="sm:hidden">
-        <AddMenu key={stage} drawerId={drawerId} stage={stage} bar />
-      </span>
       {stage === "doc" && onDocLink && (
         <form
           className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-default bg-white p-2"

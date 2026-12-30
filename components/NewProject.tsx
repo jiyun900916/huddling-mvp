@@ -16,6 +16,8 @@ import Icon, { type IconName } from "./Icon";
 import { addFiles } from "./addFiles";
 import { createDrawer, listDrawers, savePick } from "@/lib/store";
 import LenHint from "./LenHint";
+import { useTakeIn } from "./useTakeIn";
+import { isImageFile } from "@/lib/image";
 import { useObjectUrl } from "./useObjectUrl";
 
 type First = { icon: IconName; name: string } & ({ url: string } | { image: File } | { doc: File });
@@ -67,24 +69,29 @@ function useMaker(onMade?: () => void) {
     }
   }
 
+  const putUrl = (url: string) => add({ icon: "link", name: url, url });
+  /** 끌어다 놓은 것 · Ctrl+V: 이미지와 문서를 알아서 나눠요 */
+  const putFiles = (files: File[]) => add(...files.map((f): First => {
+    const image: boolean = isImageFile(f);
+    return image ? { icon: "image", name: f.name, image: f } : { icon: "doc", name: f.name, doc: f };
+  }));
   const ways = (list?: boolean) => (
     <AddWays
       list={list}
-      onUrl={(url) => add({ icon: "link", name: url, url })}
-      onImage={(file) => {
-        const image = file instanceof File ? file : new File([file], "캡처.png", { type: file.type });
-        add({ icon: "image", name: image.name, image });
-      }}
+      hint={!list}
+      onUrl={putUrl}
+      onImage={(file) => putFiles([file instanceof File ? file : new File([file], "캡처.png", { type: file.type })])}
       onDocs={(files) => add(...files.map((doc) => ({ icon: "doc" as const, name: doc.name, doc })))}
     />
   );
   const drop = (i: number) => setItems((was) => was.filter((_, k) => k !== i));
-  return { name, setName, items, drop, fail, busy, make, ways };
+  return { name, setName, items, drop, fail, busy, make, ways, putUrl, putFiles };
 }
 
 export function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const box = useDialog<HTMLDivElement>();
-  const { name, setName, items, drop, fail, busy, make, ways } = useMaker(onClose);
+  const { name, setName, items, drop, fail, busy, make, ways, putUrl, putFiles } = useMaker(onClose);
+  const { over, drop: dropIn } = useTakeIn({ onFiles: putFiles, onUrl: putUrl, off: busy });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -104,7 +111,8 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
         ref={box} role="dialog"
         aria-modal="true"
         aria-label="새 프로젝트 만들기"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl"
+        {...dropIn}
+        className={`max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-white p-5 shadow-xl sm:rounded-2xl ${over ? "ring-2 ring-focus" : ""}`}
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-title">새 프로젝트 만들기</h2>
@@ -150,7 +158,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} className={BTN_TEXT}>
             취소
           </button>
-          <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적으면 만들 수 있어요" : undefined} aria-busy={busy} className={BTN_MAIN}>
+          <button type="button" onClick={() => void make()} disabled={!name.trim() || busy} title={!name.trim() ? "프로젝트 이름을 적으면 만들 수 있어요" : undefined} aria-busy={busy} className={`${BTN_MAIN} max-sm:flex-1`}>
             {busy ? "만드는 중…" : "만들기"}
           </button>
         </div>

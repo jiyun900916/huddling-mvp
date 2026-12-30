@@ -9,7 +9,7 @@ import Loading from "@/components/Loading";
 
 export default function DrawerPage({ params }: PageProps<"/drawer/[id]">) {
   return (
-    <main className={`flex flex-1 flex-col items-center ${PAGE_PAD} py-8 sm:py-12`}>
+    <main className={`flex flex-1 flex-col items-center ${PAGE_PAD} pb-8 pt-3 sm:py-12`}>
       <Suspense fallback={<Loading shape="project" />}>{params.then(({ id }) => <DrawerScreen key={id} id={id} />)}</Suspense>
     </main>
   );

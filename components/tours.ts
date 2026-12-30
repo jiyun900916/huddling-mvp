@@ -112,7 +112,7 @@ export const TOUR_CATS: { cat: TourCat; label: string }[] = [
 ];
 
 const EDIT = /^(편집하기|옮기기 · 꾸미기)$/;
-const ADD = /^＋ (추가하기|자료 추가)$/; // 폰 · PC 단추 이름이 달라요
+const ADD = /^(＋ 추가하기|＋ 자료 추가|담기)$/; // 폰은 아래 [담기], PC는 [자료 추가]
 const OBJET = /^예시 · 오브제 리빙 스토어\s*\d*\s*✓?$/;
 /** 크게 보기 창 닫기 (D199부터 ✕ 그림만, 이름표 '닫기') */
 const CLOSE = /^닫기( ✕)?$/;
@@ -196,14 +196,14 @@ export const TOURS: Tour[] = [
       {
         t: ADD,
         title: "＋ 자료 추가를 눌러요",
-        touch: { title: "＋ 추가하기를 눌러요" },
+        touch: { title: "빛나는 ＋ 단추를 눌러요" },
         sub: "사진 · 문서 · 링크를 넣는 곳이에요.",
       },
       {
-        // PC · 폰 모두 [자료 추가] 창의 링크 탭
-        t: /^링크$/,
-        sel: "[role=dialog] [role=tab]",
-        title: "링크를 골라요",
+        // PC · 폰 모두 [자료 추가] 창의 링크 카드
+        t: /^링크·캡처 붙여넣기$/,
+        sel: "[role=dialog] [data-addways] button",
+        title: "링크·캡처를 골라요",
         sub: "참고한 웹페이지를 자료로 담아요.",
       },
       {
@@ -215,8 +215,8 @@ export const TOURS: Tour[] = [
         sub: "없으면 아래 [예시 링크 넣기]를 눌러 봐요.",
       },
       {
-        t: /^프로젝트에 저장$/,
-        title: "프로젝트에 저장을 눌러요",
+        t: /^자료 담기$/,
+        title: "담기를 눌러요",
         sub: "메모는 나중에 남겨도 돼요.",
       },
     ],
@@ -233,7 +233,7 @@ export const TOURS: Tour[] = [
     start: "drawer",
     needs: "objet",
     steps: [
-      { t: ADD, title: "＋ 자료 추가를 눌러요", touch: { title: "＋ 추가하기를 눌러요" }, sub: "사진 · 문서 · 링크를 넣는 곳이에요." },
+      { t: ADD, title: "＋ 자료 추가를 눌러요", touch: { title: "빛나는 ＋ 단추를 눌러요" }, sub: "사진 · 문서 · 링크를 넣는 곳이에요." },
       {
         t: /^다른 프로젝트에서 가져오기$/,
         title: "다른 프로젝트에서 가져오기를 골라요",

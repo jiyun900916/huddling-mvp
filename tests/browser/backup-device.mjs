@@ -15,7 +15,7 @@ for (const pair of pairs) {
   const a = await openKeep(from), file = `move-${from}-${to}.repick`;
   await openMoru(a.page); await a.page.waitForTimeout(3000); const moru = a.page.url().split("?")[0];
   // 내 자료 더하기: 사진 · 문서 · 링크 · 메모
-  const add = async (f) => { await a.page.getByRole("button", { name: /추가하기|자료 추가/ }).first().click(); const d = a.page.getByRole("dialog", { name: "자료 추가" }); await d.locator("#add-any").setInputFiles(f); await d.getByRole("button", { name: "프로젝트에 저장" }).click(); await d.waitFor({ state: "detached", timeout: 60000 }); await a.page.waitForTimeout(1500); };
+  const add = async (f) => { await a.page.getByRole("button", { name: /추가하기|자료 추가|^담기$/ }).filter({ visible: true }).first().click(); const d = a.page.getByRole("dialog", { name: "자료 추가" }); await d.locator("input[type=file]:not([accept])").setInputFiles(f); await d.getByRole("button", { name: "자료 담기" }).click(); await d.waitFor({ state: "detached", timeout: 60000 }); await a.page.waitForTimeout(1500); };
   if (DIR) await add(fs.readdirSync(DIR).slice(0, 6).map((f) => `${DIR}/${f}`));
   await add({ name: "견적서.txt", mimeType: "text/plain", buffer: Buffer.from("견적 12만원 · 한글 확인 🍊") });
   // 보드에서 하나 움직여 저장

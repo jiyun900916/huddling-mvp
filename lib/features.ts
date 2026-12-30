@@ -29,7 +29,7 @@ export interface Feature {
 
 export const FEATURES: Feature[] = [
   // ── 담기 ──
-  { id: "add-link", area: "add", name: "링크 붙여 넣기", line: "제목 · 썸네일이 저절로", tour: "add-link", d: "S1 · S2", steps: ["홈이나 프로젝트에서 [＋ 추가하기]를 눌러요", "[링크 붙여넣기]를 골라 주소를 붙여 넣어요", "[담기]를 누르면 제목과 썸네일이 붙어요"] },
+  { id: "add-link", area: "add", name: "링크 붙여 넣기", line: "제목 · 썸네일이 저절로", tour: "add-link", d: "S1 · S2", steps: ["홈이나 프로젝트에서 [＋ 자료 추가]나 폰 아래 [담기]를 눌러요", "[링크 붙여넣기]를 골라 주소를 붙여 넣어요", "[담기]를 누르면 제목과 썸네일이 붙어요"] },
   { id: "add-shot", area: "add", name: "캡처 붙여 넣기", line: "Ctrl V 한 번으로", keys: "Ctrl V", d: "S7" },
   { id: "add-image", area: "add", name: "사진 올리기", line: "여러 장도 한 번에", d: "D212" },
   { id: "add-camera", area: "add", name: "폰 카메라로 담기", line: "찍자마자 프로젝트로", d: "D167 · D233" },
@@ -40,7 +40,7 @@ export const FEATURES: Feature[] = [
   { id: "add-dup", area: "add", name: "이미 담은 자료 알림", line: "어디 있는지 바로 가요", d: "S8" },
   { id: "add-similar", area: "add", name: "비슷한 캡처 알림", line: "거의 같은 그림을 알려요", d: "S22 · D71" },
   { id: "add-remote", area: "add", name: "어디서나 R 버튼", line: "어느 화면에서든 바로 담기", d: "D139" },
-  { id: "add-bring", area: "add", name: "다른 프로젝트에서 가져오기", line: "원본은 그대로 두고", tour: "add-bring", d: "D131", steps: ["프로젝트에서 [＋ 추가하기]를 눌러요", "[다른 프로젝트에서 가져오기]를 골라요", "가져올 자료를 고르고 [담기]를 눌러요"] },
+  { id: "add-bring", area: "add", name: "다른 프로젝트에서 가져오기", line: "원본은 그대로 두고", tour: "add-bring", d: "D131", steps: ["프로젝트에서 [＋ 자료 추가]나 폰 아래 [담기]를 눌러요", "[다른 프로젝트에서 가져오기]를 골라요", "가져올 자료를 고르고 [담기]를 눌러요"] },
   { id: "add-progress", area: "add", name: "담는 중 진행 · 취소", line: "많이 담아도 멈추지 않게", d: "D212" },
 
   // ── 찾기 ──

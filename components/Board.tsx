@@ -6513,16 +6513,17 @@ function ItemFrame({
   // 🖱 작은 자료는 [⋮]가 안쪽을 덮어서 글 고치기 · 끌기를 가로막아요 → 고른 뒤에만 왼쪽 바깥에 (2026-12-29, 사파리 검사에서 찾음)
   const tiny = item.type !== "text" && (W < 100 || H < 64);
   const quiet = grip ? "opacity-0" : ""; // 끄는 동안 다른 손잡이는 숨겨요
-  // 📱 보드 맨 위 가까이에서는 위로 띄운 ×가 [레이어] · 확대 막대 밑에 깔려요 → 오른쪽 옆으로 (2026-12-28). 오른쪽 자리가 없으면 그대로
+  // 📱 보드 맨 위 가까이에서는 위로 띄운 ×가 [레이어] · 확대 막대 밑에 깔려요 → 오른쪽 옆으로 (2026-12-28). 오른쪽 자리도 없으면(오른쪽 위 구석) 아래 ↻ 왼쪽으로 (2026-12-31)
   const xRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const b = xRef.current;
     const board = b?.closest('[role="region"]');
     if (!b || !board || !matchMedia("(pointer: coarse)").matches) return;
     b.removeAttribute("data-side");
+    b.removeAttribute("data-low");
     const at = b.getBoundingClientRect();
     const v = board.getBoundingClientRect();
-    if (at.top < v.top + 60 && at.right + 64 < v.right) b.setAttribute("data-side", "");
+    if (at.top < v.top + 60) b.setAttribute(at.right + 64 < v.right ? "data-side" : "data-low", "");
   });
   // 평소엔 펜 선 · 도형 · 테이프 · 구역을 뚫고 아래 자료가 눌려요. 편집 중 도형은 테두리만 (ShapeArt)
   const through = item.type === "shape" || (locked && (item.type === "ink" || item.type === "tape" || item.type === "frame" || (item.type === "sticker" && isStamp(item.name))));
@@ -6657,7 +6658,7 @@ function ItemFrame({
           title={item.type === "pick" ? "보드에서 빼기 (Delete) · 자료는 자료 탭에 남아요" : "삭제 (Delete)"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onRemove}
-          className={`group/x pointer-events-auto absolute -right-10 top-0 grid h-6 w-6 place-items-center rounded-full pointer-coarse:-right-2 pointer-coarse:-top-18 pointer-coarse:h-11 pointer-coarse:w-11 data-side:pointer-coarse:-right-18 data-side:pointer-coarse:top-1/2 data-side:pointer-coarse:-translate-y-1/2 ${quiet}`}
+          className={`group/x pointer-events-auto absolute -right-10 top-0 grid h-6 w-6 place-items-center rounded-full pointer-coarse:-right-2 pointer-coarse:-top-18 pointer-coarse:h-11 pointer-coarse:w-11 data-side:pointer-coarse:-right-18 data-side:pointer-coarse:top-1/2 data-side:pointer-coarse:-translate-y-1/2 data-low:pointer-coarse:-bottom-18 data-low:pointer-coarse:left-[calc(50%-4.75rem)] data-low:pointer-coarse:right-auto data-low:pointer-coarse:top-auto ${quiet}`}
         >
           <span className="grid h-6 w-6 place-items-center rounded-full bg-action text-on-action shadow ring-2 ring-white group-hover/x:bg-inverse">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>

@@ -11,7 +11,9 @@ import PasteItem, { type PasteActions } from "./PasteItem";
 import { isImageFile } from "@/lib/image";
 
 /** list: 홈 만들기 칸 — 한 줄씩 쌓은 목록 (아이콘 · 이름 · 설명 · ＋) (D241 · 사용자 "좀 더 다듬어") */
-export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActions & { onDocs: (files: File[]) => void; big?: boolean; list?: boolean }) {
+/** hint: 창에서 쓸 때 끌어다 놓기 안내 한 줄 (PC만 · 창이 useTakeIn으로 받아요) · onLink: 링크 칸을 창이 직접 보여 줄 때 (자료 추가) */
+export default function AddWays({ onUrl, onImage, onDocs, big, list, hint, onLink, linkOpen }: PasteActions & { onDocs: (files: File[]) => void; big?: boolean; list?: boolean; hint?: boolean; onLink?: () => void; linkOpen?: boolean }) {
+  const small = !big && !list; // 창 안의 작은 카드: 폰은 카메라까지 4칸 (2026-12-31)
   const [fail, setFail] = useState("");
   const [photoWay, setPhotoWay] = useState(false); // 📱 폰 [사진] → 사진 찍기 · 사진 올리기 (D233 · 영상은 미뤄요)
   const touch = useTouch();
@@ -54,17 +56,37 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
   );
 
   // 목록 모양: 데스크톱 · 13인치 노트북(화면 1100px 이상)이고 담은 칸이 38rem 넘게 넓으면 가로 3칸. 태블릿 · 폰은 모두 세로 목록 (사용자 결정) — 칸마다 아이콘 위 · 제목 · 설명 가운데, ＋는 빼요. 남는 세로 공간까지 채워요(만들기 위 빈 곳 없게). 글씨: 제목 16px · 설명 13px neutral-600, 아이콘 48px 칸 (접근성 3-6). 1600px 이상: 제목 18 · 설명 14 · 아이콘 56px 칸 좁으면 세로 한 줄 목록 (D279)
-  return (
-    <div data-addways className={`grid w-full gap-2 ${list ? "grid-cols-1 min-[1100px]:@min-[38rem]:grid-cols-3" : big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3"}`}>
-      <PasteItem onUrl={onUrl} onImage={onImage} className={`${card} ${list ? "" : "pointer-coarse:order-last"}`} helpClass={list ? "col-span-full" : big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
-        {face("link", "링크·캡처 붙여넣기", list ? "주소나 캡처를 복사해서 그대로" : "주소를 복사해서 그대로", " · Ctrl+V")}
+  const last = small && touch; // 폰 창에서는 링크가 맨 뒤 — 키보드 · 화면읽기 순서도 보이는 순서와 같게
+  const linkCard = onLink ? (
+        <button type="button" aria-expanded={linkOpen} aria-label="링크·캡처 붙여넣기" onClick={onLink} className={`${card}`}>
+          {face("link", "링크·캡처", "")}
+        </button>
+      ) : (
+      <PasteItem label={small ? "링크·캡처 붙여넣기" : undefined} onUrl={onUrl} onImage={onImage} className={`${card} ${big ? "pointer-coarse:order-last" : ""}`} helpClass={list ? "col-span-full" : big ? "order-last sm:col-span-full" : "order-last col-span-full"}>
+        {face("link", small ? "링크·캡처" : "링크·캡처 붙여넣기", list ? "주소나 캡처를 복사해서 그대로" : "주소를 복사해서 그대로", " · Ctrl+V")}
       </PasteItem>
-      <button type="button" aria-expanded={touch ? photoWay : undefined} onClick={() => (touch ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-strong" : ""}`}>
+      );
+  return (
+    <div data-addways className={`grid w-full gap-2 ${list ? "grid-cols-1 min-[1100px]:@min-[38rem]:grid-cols-3" : big ? "max-w-2xl sm:grid-cols-3 sm:gap-3" : "grid-cols-3 pointer-coarse:grid-cols-[repeat(auto-fit,minmax(max(4rem,22%),1fr))]"}`}>
+      {!last && linkCard}
+      {small && touch && (
+        <button
+          type="button"
+          onClick={() => {
+            setFail("");
+            takePhoto(onImage);
+          }}
+          className={card}
+        >
+          {face("camera", "카메라", "")}
+        </button>
+      )}
+      <button type="button" aria-expanded={touch && !small ? photoWay : undefined} onClick={() => (touch && !small ? setPhotoWay(!photoWay) : photoRef.current?.click())} className={`${card} ${photoWay ? "ring-2 ring-strong" : ""}`}>
         {face(
           "image",
           <>
             <span className={MOUSE_ONLY}>{big || list ? "이미지 올리기" : "이미지"}</span>
-            <span className={TOUCH_ONLY}>이미지</span>
+            <span className={TOUCH_ONLY}>{small ? "사진" : "이미지"}</span>
           </>,
           <>
             <span className={MOUSE_ONLY}>사진 · 캡처 파일</span>
@@ -82,7 +104,8 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
           "PDF · 한글 · 엑셀",
         )}
       </button>
-      {touch && photoWay && (
+      {last && linkCard}
+      {touch && !small && photoWay && (
         <div role="group" aria-label="이미지 넣는 방법" className="order-last col-span-full grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -107,6 +130,7 @@ export default function AddWays({ onUrl, onImage, onDocs, big, list }: PasteActi
           </button>
         </div>
       )}
+      {hint && !touch && <p className="col-span-full text-xs text-tertiary">파일은 끌어다 놓고, 캡처는 Ctrl+V로 붙여 넣어요</p>}
       {fail && (
         <p role="status" className="order-last col-span-full text-xs text-secondary">
           {fail}

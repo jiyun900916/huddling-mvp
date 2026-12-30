@@ -112,7 +112,7 @@
   --text-color-tertiary: var(--color-gray-600); /* 날짜, 개수. 선택 바탕에는 쓰지 않아요 (4.46 : 1) */
   --text-color-disabled: var(--color-silver-700); /* 사용할 수 없는 것의 글자 · 아이콘. 비활성 바탕과 늘 함께 */
   --text-color-disabled-on-dark: #A3ADBA; /* [파생] 어두운 막대에서 사용할 수 없는 것 */
-  --text-color-disabled-quiet: #9AA3B0; /* [파생] 바탕이 없는 글자 · 아이콘 버튼에서 사용할 수 없는 것 (실버 바탕을 깔지 않아요) */
+  --text-color-disabled-quiet: #C8CFD8; /* [파생] 바탕이 없는 글자 · 아이콘 버튼에서 사용할 수 없는 것 (실버 바탕을 깔지 않아요) */
   --text-color-faint: var(--color-gray-400); /* 구분 기호, 빈 칸의 장식 글자. 읽어야 하는 글에는 쓰지 않아요 */
   --text-color-readonly: var(--color-gray-900); /* 읽기 전용 값. 또렷하게 */
   --text-color-link: var(--color-blue-700); /* 링크 */

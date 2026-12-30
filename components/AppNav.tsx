@@ -12,7 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { DEFAULT_USE_PALETTES, homeDrawerOrder, listDrawers, onStoreChange } from "@/lib/store";
-import type { Drawer } from "@/lib/types";
+import type { Drawer, PickStage } from "@/lib/types";
 import { LOGIN_OPEN } from "@/lib/login";
 import { useAccount } from "./Account";
 import Icon, { type IconName } from "./Icon";
@@ -117,6 +117,7 @@ export default function AppNav() {
   const account = useAccount(); // 폰 [더 보기]의 [로그인] · [내 프로필]. PC는 오른쪽 위에 있어요 (D393)
   const [making, setMaking] = useState(false); // ＋ 새 프로젝트 창
   const [more, setMore] = useState(false); // 폰 [더 보기]
+  const [stage, setStage] = useState<PickStage | "doc" | "all">("ref"); // 담을 종류
   const [adding, setAdding] = useState(false); // 폰 [＋담기] 고르기 (예전 메뉴 · 지금은 창으로)
   const [dialog, setDialog] = useState(false); // ＋ 자료 추가 창 (2026-12-25 시안)
   const [note, setNote] = useState("");
@@ -142,6 +143,7 @@ export default function AppNav() {
   const add = () => {
     // ＋ 자료 추가 창: 프로젝트 화면이면 그 프로젝트가, 홈이면 마지막 프로젝트가 저장할 곳 (2026-12-25 시안)
     setMore(false);
+    setStage((document.querySelector<HTMLElement>("[data-stage]")?.dataset.stage as typeof stage) ?? "ref"); // 보던 칸(시안 · 최종본 · 문서) 그대로 담아요
     setDialog(true);
   };
   const pasteLink = async () => {
@@ -398,7 +400,7 @@ export default function AppNav() {
         </p>
       )}
       {making && <NewProjectDialog onClose={() => setMaking(false)} />}
-      {dialog && <AddDialog drawerId={here ?? undefined} onClose={() => setDialog(false)} />}
+      {dialog && <AddDialog drawerId={here ?? undefined} stage={stage} onClose={() => setDialog(false)} />}
     </>
   );
 }

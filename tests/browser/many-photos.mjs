@@ -13,8 +13,8 @@ let round = 0, total = 0;
 for (const dir of process.argv.slice(2)) {
   round++; const files = fs.readdirSync(dir).map((f) => `${dir}/${f}`); console.log(`\n── ${round}번째: ${files.length}장`);
   await page.goto(base); await page.waitForTimeout(2500); await hush();
-  let t = Date.now(); await page.getByRole("button", { name: /추가하기|자료 추가/ }).first().click(); const d = page.getByRole("dialog", { name: "자료 추가" }); await d.locator("#add-any").setInputFiles(files); await page.waitForTimeout(1500); await page.screenshot({ path: `many-${round}-add.png` });
-  const go = d.getByRole("button", { name: "프로젝트에 저장" }); await go.waitFor({ timeout: 120000 }); await go.click({ timeout: 120000 });
+  let t = Date.now(); await page.getByRole("button", { name: /추가하기|자료 추가|^담기$/ }).filter({ visible: true }).first().click(); const d = page.getByRole("dialog", { name: "자료 추가" }); await d.locator("input[type=file]:not([accept])").setInputFiles(files); await page.waitForTimeout(1500); await page.screenshot({ path: `many-${round}-add.png` });
+  const go = d.getByRole("button", { name: "자료 담기" }); await go.waitFor({ timeout: 120000 }); await go.click({ timeout: 120000 });
   // 다 담길 때까지: 5초마다 수를 봐요. 알림 창이 뜨면 글을 남겨요
   let last = -1, still = 0; for (;;) { await page.waitForTimeout(5000); const n = await page.evaluate(() => new Promise((y) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const q = r.result.transaction("picks").objectStore("picks").count(); q.onsuccess = () => { r.result.close(); y(q.result); }; }; })); if (n === last) { if (++still > 5) break; } else still = 0; last = n; if (n >= total + files.length) break; }
   const says = await page.getByRole("alertdialog").allInnerTexts(); if (says.length) console.log("  알림:", says.join(" | ").replace(/\s+/g, " ").slice(0, 500));

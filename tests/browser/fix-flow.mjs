@@ -10,7 +10,7 @@ const paste = (kind) => page.evaluate(async (k) => { const dt = new DataTransfer
 await openMoru(page); await page.waitForTimeout(3000); const DR = page.url().split("?")[0], phone = env !== "chrome";
 await step("붙여넣기", async () => {
   await paste("image"); const d = page.getByRole("dialog").first(); await d.waitFor(); ok("자료 화면 Ctrl+V: 캡처 담는 창", true); await page.waitForTimeout(500); await shot("paste"); await page.keyboard.press("Escape"); await d.waitFor({ state: "hidden" });
-  await page.getByRole("button", { name: /자료 추가$|^[＋+]? ?담기$/ }).filter({ visible: true }).first().click(); await page.getByRole("tablist", { name: "담을 것" }).waitFor(); await page.waitForTimeout(400); await paste("image");
+  await page.getByRole("button", { name: /자료 추가$|^[＋+]? ?담기$/ }).filter({ visible: true }).first().click(); await page.getByRole("group", { name: "담을 것" }).waitFor(); await page.waitForTimeout(400); await paste("image");
   ok("추가 창 Ctrl+V: 파일 목록에", await page.getByRole("list", { name: "담을 파일" }).getByRole("listitem").count() === 1); await shot("paste-dialog"); await paste("link"); await page.waitForTimeout(300); ok("추가 창 Ctrl+V: 링크 칸으로", (await page.getByLabel("링크 주소").inputValue()) === "https://example.com/a"); await page.keyboard.press("Escape");
 });
 await step("보드", async () => {
