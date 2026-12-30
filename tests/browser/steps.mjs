@@ -24,6 +24,10 @@ await post({ screen: "홈", device: "PC", taps: { "비밀 프로젝트": 2, 보�
 ok("모르는 이름 · 단계는 안 보냄", !/비밀|해킹/.test(JSON.stringify(rpc)) && rpc[0].p_taps["단계 · 들어옴"] === 1 && rpc[0].p_taps["사람 · 보드"] === 1 && rpc[0].p_taps["오늘 · 들어옴"] === 1, JSON.stringify(rpc));
 ok("예전 모양(taps만)도 받음", (await post({ screen: "소개", device: "폰", taps: { 브랜드: 1 } })) === 204 && rpc.length === 1);
 ok("화면이 틀리면 거절", (await post({ screen: "x", device: "PC", steps: ["들어옴"] })) === 400 && !rpc.length);
+await post({ screen: "홈", device: "폰", from: "스레드" });
+ok("채널 이름은 받음", rpc[0]?.p_taps["유입 · 스레드"] === 1, JSON.stringify(rpc));
+await post({ screen: "홈", device: "폰", from: "나쁜 글" });
+ok("모르는 채널은 안 보냄", !rpc.length, JSON.stringify(rpc));
 globalThis.fetch = real;
 
 // 2) 보내는 곳
@@ -63,6 +67,13 @@ await go();
 ok("처음 열면 들어옴 한 번", steps().join() === "들어옴" && sent[0].today === "들어옴", JSON.stringify(sent));
 await go();
 ok("같은 날 다시 열면 안 보냄", !steps().length && !sent.some((b) => b.today), JSON.stringify(sent));
+const from = () => sent.flatMap((b) => b.from ?? []).join();
+await go("/?tour=board-mood&utm_source=threads&utm_medium=social&utm_campaign=x&utm_content=secret");
+ok("홍보 링크로 오면 채널 이름만 한 번", from() === "스레드" && !/secret|social/.test(JSON.stringify(sent)), JSON.stringify(sent));
+await go("/?utm_source=threads");
+ok("같은 날 같은 채널은 다시 안 셈", !from(), JSON.stringify(sent));
+await go("/?utm_source=my-secret");
+ok("목록에 없는 채널은 안 보냄", !from() && !/secret/.test(JSON.stringify(sent)), JSON.stringify(sent));
 await mark(`(m) => { m.first = m.day = "2026-01-01"; }`);
 await go();
 ok("다른 날이면 다시 옴 한 번", steps().join() === "다시 옴", JSON.stringify(sent));
@@ -97,7 +108,7 @@ ok("누른 버튼은 사람 수에도 하루 한 번", people.length === 1, JSON
 ok("보낸 것에 자료 · 번호가 없음", !/mine1|시험|example|p0/.test(JSON.stringify(sent)));
 
 await page.evaluate(() => { localStorage.setItem("repick:record", "no"); localStorage.removeItem("repick:steps"); });
-await go();
+await go("/?utm_source=instagram");
 ok("기록을 끄면 아무것도 안 보내고 안 적음", !sent.length && !(await page.evaluate(() => localStorage.getItem("repick:steps"))), JSON.stringify(sent));
 await page.goto(`${LIVE}/?help=faq`);
 await page.getByLabel("질문 검색").fill("이용 기록");

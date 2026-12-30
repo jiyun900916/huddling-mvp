@@ -16,7 +16,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 src, out = sys.argv[1:3]
 raw = json.load(open(src, encoding="utf8"))
 NAVY, BLUE, SKY, PALE, INK, GRAY, LINE = "1E2A44", "2F6BD8", "DFEEFF", "F4F7FB", "19212D", "5B6675", "D9DFE8"
-KINDS = ("단계", "오늘", "사람")
+KINDS = ("단계", "오늘", "사람", "유입")
+CHANNELS = ["스레드", "인스타그램", "링크드인", "유튜브", "카카오톡", "디스코드"]  # lib/channels.ts와 같게
 STEPS = ["들어옴", "써 봄", "시작함", "사용자"]
 SCREENS = ["홈", "프로젝트 자료", "보드", "일정", "소개", "그 밖의 화면"]
 PLAIN = {"닫기", "확인", "취소", "완료", "저장", "이전", "다음", "도움말 닫기", "그 밖의 버튼"}  # 어느 창에나 있는 버튼은 순위에서 빼요
@@ -98,7 +99,9 @@ b1, b2 = table(t, "4. 많이 누른 버튼 10개", ["버튼", "누른 횟수", "
 other = b2 + 1
 tab.cell(other, 2, "그 밖의 버튼 (이름 없이 센 것)").font = font(10, False, GRAY)
 c = tab.cell(other, 3, sumifs(kind='"횟수"', name='"그 밖의 버튼"')); c.font = font(10, False, GRAY); c.number_format = "#,##0"
-for r in (3, d1 - 1, c1 - 1, b1 - 1): tab.row_dimensions[r].height = 32
+h1, h2 = table(other + 3, "5. 어느 채널에서 왔나요", ["채널", "들어온 사람 (하루 단위로 더함)"],
+    [[c, sumifs(kind='"유입"', name=f"$B{other + 5 + i}")] for i, c in enumerate(CHANNELS)], "UTM 링크를 누르고 온 사람만 세요")
+for r in (3, d1 - 1, c1 - 1, b1 - 1, h1 - 1): tab.row_dimensions[r].height = 32
 
 # 한눈에 보기
 dash.column_dimensions["A"].width = 3
@@ -178,6 +181,7 @@ for i, (a, b) in enumerate([
     ("들어옴", "리픽을 처음 연 사람"), ("써 봄", "자료 · 보드 · 일정 화면에서 버튼을 한 번이라도 누른 사람"),
     ("시작함", "내 프로젝트를 만든 사람"), ("사용자", "내 프로젝트에 이틀 이상(서로 다른 날) 자료를 담은 사람"), ("다시 옴", "처음 온 날이 아닌 날에 또 온 사람"),
     ("사람 수를 센 날", "2026-12-28 배포 뒤부터예요. 버튼 횟수는 2026-12-27에 세기 시작했어요."),
+    ("채널", "UTM 링크로 온 사람을 하루 한 번 세요. 2026-12-31 배포 뒤부터예요. 그냥 주소로 온 사람과 소개 페이지로 바로 온 사람은 빠져요."),
     ("한 사람이 둘로", "폰과 PC를 같이 쓰거나 사이트 데이터를 지우면 두 명으로 세요."),
     ("빠지는 것", "기록을 끈 사람, 소개 페이지만 보고 나간 사람은 단계에 안 들어가요."),
     ("내 것 빼기", "도움말의 [기록 끄기]를 누르기 전에 내가 쓴 것은 섞여 있어요. 누군지 남기지 않아서 나중에 골라낼 수 없어요."),

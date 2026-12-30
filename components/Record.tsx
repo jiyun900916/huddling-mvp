@@ -4,12 +4,14 @@
  * 1. 방문자 수: Vercel Web Analytics. 주소에서 프로젝트 번호를 빼고 보내요
  * 2. 버튼 횟수: 정해 둔 이름(lib/tapNames.ts)과 숫자만 모아서 /api/taps로
  *    몇 명이 어디까지 왔는지도 여기로 (D358, lib/steps.ts): 번호 없이 처음 닿았을 때만 +1
+ *    홍보 링크로 왔으면 채널 이름도 하루 한 번 (D399, lib/channels.ts)
  * 3. 누른 곳 그림(Clarity): 허용한 사람만, 내 프로젝트가 없는 홈에서만. 다른 화면으로 가면 멈춰요
  *    글자 · 주소 · 그림 주소는 <body data-clarity-mask>로 가리고, 대문의 고정된 글만 보여요
  */
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { cameFrom } from "@/lib/channels";
 import { CLARITY_ID, counting, onRecordChange, recordChoice, setRecordChoice } from "@/lib/record";
 import { firstToday, openToday, reach, reached, usedDays, type Step } from "@/lib/steps";
 import { listDrawers, listPicks, onStoreChange } from "@/lib/store";
@@ -84,11 +86,15 @@ export default function Record() {
   }, [screen]);
   useEffect(() => {
     let timer = 0;
+    let asked = false; // 채널은 이 페이지를 연 뒤 한 번만 봐요
     const look = async () => {
       if (!counting()) return;
       if (document.visibilityState === "visible") { // 밤새 열어 둔 창을 닫기만 한 것은 다시 온 게 아니에요
         const { steps, today } = openToday();
         if (today) beacon(at.current, { steps, today });
+        const from = asked ? null : cameFrom();
+        asked = true;
+        if (from && firstToday(`유입 · ${from}`)) beacon(at.current, { from });
       }
       if (reached("사용자")) return;
       const mine = new Set((await listDrawers()).filter(isMine).map((d) => d.id));

@@ -13,7 +13,7 @@
 | `node tests/browser/run.mjs all` | 여섯 가지 + 스티커 모두 | 크게 바꿨을 때 |
 | `node tests/browser/run.mjs live` | 배포된 사이트 | 배포한 뒤 |
 | `node tests/browser/run.mjs safari` | 하나만 | 고치는 중에 |
-| `node tests/browser/steps.mjs` | 이용 통계가 무엇을 보내는지 (진짜 통계에는 안 더해져요) | `lib/steps.ts` · `Record.tsx`를 고쳤을 때 |
+| `node tests/browser/steps.mjs` | 이용 통계가 무엇을 보내는지 (진짜 통계에는 안 더해져요) | `lib/steps.ts` · `lib/channels.ts` · `Record.tsx`를 고쳤을 때 |
 | `node tests/browser/backup-device.mjs chrome:iphone` | 다른 기기에서 되살리기 (사진 내용까지 견줘요) | 백업 · 저장을 고쳤을 때 |
 | `node tests/browser/backup-big.mjs` | 사진 600MB 백업 | 백업을 고쳤을 때 |
 | `node tests/browser/backup-old.mjs <옛 파일>` | 옛 백업 · 덜 받아진 파일 | 백업 모양을 바꿨을 때 |
