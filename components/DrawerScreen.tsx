@@ -294,7 +294,7 @@ export default function DrawerScreen({ id }: { id: string }) {
       <StageSection stage="confirm" picks={of("confirm")} tasks={under(name)} highlight={pickParam} onView={setViewing} onMore={() => setStage("confirm")} />
       {of("doc").length > 0 && (
         <section className="flex flex-col gap-3" aria-label="문서">
-          <div className="flex items-center gap-2 border-b border-default pb-2">
+          <div className="flex flex-wrap items-center gap-x-2 border-b border-default pb-2">
             <h2 className="font-semibold"><Icon name="doc" /> 문서</h2>
             <span className="text-sm text-tertiary">{of("doc").length}</span>
             <SelectGroup list={of("doc")} />
@@ -430,7 +430,7 @@ export default function DrawerScreen({ id }: { id: string }) {
             role="tab"
             aria-selected={(onPlan ? "plan" : onBoard ? "board" : "grid") === key}
             onClick={() => router.replace(key === "board" ? boardHref(id) : href, { scroll: false })}
-            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-body max-sm:flex-1 ${
+            className={`-mb-px min-h-11 border-b-2 px-[min(0.75rem,12px)] py-2 text-body max-sm:min-w-0 max-sm:flex-1 ${
               (onPlan ? "plan" : onBoard ? "board" : "grid") === key
                 ? "border-selected font-medium text-primary"
                 : "border-transparent text-tertiary hover:text-primary"

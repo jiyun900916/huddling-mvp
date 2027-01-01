@@ -188,7 +188,8 @@ export default function AppNav() {
     </li>
   );
 
-  const tab = "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  // 글자를 200%로 키워도 다섯 칸이 화면 안에 있게: 글자는 화면 폭의 5%까지, 아이콘 · 여백은 px로 위쪽 끝을 막아요 (2026-12-31)
+  const tab = "flex min-h-[min(3rem,76px)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl text-[length:min(0.75rem,5vw)] leading-[1.333] outline-none focus-visible:ring-2 focus-visible:ring-focus";
   const tabOn = (on: boolean) => `${tab} ${on ? "bg-selected font-semibold text-selected" : "text-secondary"}`;
 
   return (
@@ -264,26 +265,26 @@ export default function AppNav() {
       </nav>
 
       {/* 📱 아래 탭 (B안) */}
-      <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-stretch gap-1 border-t border-default bg-white px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
+      <nav aria-label="아래 탭" data-app-tabs className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(min(4.25rem,88px)+env(safe-area-inset-bottom))] items-stretch gap-[min(0.25rem,4px)] border-t border-default bg-white px-[min(0.5rem,8px)] pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
         <Link href="/" onClick={homeAgain} aria-current={onHome ? "page" : undefined} className={tabOn(onHome && !adding && !more)}>
-          <Icon name="home" className="text-2xl" /> 홈
+          <Icon name="home" className="text-[min(1.5rem,32px)]" /> 홈
         </Link>
         <button type="button" onClick={find} className={tabOn(false)}>
-          <Icon name="search" className="text-2xl" /> 찾기
+          <Icon name="search" className="text-[min(1.5rem,32px)]" /> 찾기
         </button>
         <button type="button" onClick={add} aria-expanded={onHome ? adding : undefined} className={`${tab} justify-end font-semibold text-primary`}>
-          <span aria-hidden className="-mt-7 mb-0.5 grid h-14 w-14 place-items-center rounded-full border-4 border-white bg-action text-on-action shadow-md">
-            <Icon name="plus" className="text-2xl" />
+          <span aria-hidden className="-mt-[min(1.75rem,42px)] mb-0.5 grid size-[min(3.5rem,60px)] shrink-0 place-items-center rounded-full border-4 border-white bg-action text-on-action shadow-md">
+            <Icon name="plus" className="text-[min(1.5rem,32px)]" />
           </span>
           담기
         </button>
         {choose ? (
           <button type="button" aria-haspopup="dialog" onClick={() => ask("plan")} className={tabOn(asking === "plan")}>
-            <Icon name="cal" className="text-2xl" /> 일정
+            <Icon name="cal" className="text-[min(1.5rem,32px)]" /> 일정
           </button>
         ) : planHref ? (
           <Link href={planHref} aria-current={view === "plan" ? "page" : undefined} className={tabOn(view === "plan")}>
-            <Icon name="cal" className="text-2xl" /> 일정
+            <Icon name="cal" className="text-[min(1.5rem,32px)]" /> 일정
           </Link>
         ) : (
           // 누르면 일정은 열리지 않고 왜 못 쓰는지만 알려요 (폰에는 올림 설명이 없어서)
@@ -296,12 +297,12 @@ export default function AppNav() {
             }}
             className={tab}
           >
-            <Icon name="cal" className="text-2xl" /> 일정
+            <Icon name="cal" className="text-[min(1.5rem,32px)]" /> 일정
           </button>
         )}
         <button type="button" onClick={() => (setMore((v) => !v), setAdding(false))} aria-expanded={more} className={tabOn(more)}>
           <span className="relative flex">
-            <Icon name="dots" className="text-2xl" />
+            <Icon name="dots" className="text-[min(1.5rem,32px)]" />
             {fresh && <span aria-hidden data-news-dot className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full bg-selected-strong" />}
           </span>
           더 보기

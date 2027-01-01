@@ -44,7 +44,7 @@ export default function StorageNote({ busy, onBackup }: { busy: boolean; onBacku
         aria-label="이 브라우저에만 저장. 눌러서 자세히 보기"
         title="어디에 저장되나요?"
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-8 max-w-full items-center truncate rounded-full px-2 hover:bg-hover hover:text-primary max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
+        className="flex min-h-8 max-w-full items-center truncate rounded-full px-2 hover:bg-hover hover:text-primary max-sm:min-h-[min(2.75rem,48px)] max-sm:min-w-[min(2.75rem,48px)] max-sm:px-0 max-sm:justify-center"
       >
         <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-state-done max-sm:mr-0 max-sm:h-2 max-sm:w-2" />
         <span className="truncate max-sm:sr-only">

@@ -18,7 +18,7 @@ const H2 = "text-h3 tracking-tight text-primary";
 const MORE = "inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline";
 /** 폰: 옆으로 넘기는 한 줄 (오른쪽 끝을 흐리게 → 옆에 더 있는 게 보여요) · sm 이상: 칸 나누기 */
 const CARDS =
-  "max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-5 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-1 max-sm:[mask-image:linear-gradient(90deg,#000_85%,transparent)] max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
+  "max-sm:-mx-[20px] max-sm:flex max-sm:snap-x max-sm:scroll-px-[20px] max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-[20px] max-sm:pb-1 max-sm:[mask-image:linear-gradient(90deg,#000_85%,transparent)] max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
 const CARD = "group flex flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 max-sm:w-[42%] max-sm:shrink-0 max-sm:snap-start";
 const PHOTO = "relative aspect-[4/3] overflow-hidden rounded-xl bg-muted lg:aspect-[16/10]";
 
@@ -78,7 +78,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
   return (
     <div className="flex w-full flex-col gap-10 lg:gap-7">
       <section aria-labelledby="dash-mine" className="flex flex-col gap-4 lg:gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="dash-mine" className={H2}>
             내 프로젝트
           </h2>
@@ -109,7 +109,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
 
       {recent.length > 0 && (
         <section aria-labelledby="dash-recent" className="flex flex-col gap-4 lg:gap-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="dash-recent" className={H2}>
               최근 추가한 자료
             </h2>
@@ -131,7 +131,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
 
       {todos && todos.length > 0 && (
         <section aria-labelledby="dash-plan" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="dash-plan" className={H2}>
               다가오는 일정
             </h2>
@@ -162,7 +162,7 @@ export default function HomeDash({ picks, drawers }: { picks: Pick[]; drawers: D
 export function SampleCards({ picks, drawers, making, onMake }: { picks: Pick[]; drawers: Drawer[]; making: SampleKey | null; onMake: (key: SampleKey) => void }) {
   return (
     <section id="sample-cards" aria-labelledby="sample-cards-h" className="flex w-full flex-col gap-4 text-left">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="sample-cards-h" className={H2}>
           예시 프로젝트 둘러보기
         </h2>

@@ -1046,7 +1046,7 @@ const SECTION_MAX = 12; // 최종본 · 컨펌 칸에 보일 장 수 [가정] D5
 export function StageHead({ stage, picks, onMore }: { stage: PickStage; picks: Pick[]; onMore: () => void }) {
   const [, icon, name] = PICK_STAGES.find(([k]) => k === stage)!;
   return (
-    <div className="flex items-center gap-2 border-b border-default pb-2">
+    <div className="flex flex-wrap items-center gap-x-2 border-b border-default pb-2">
       <h2 className="font-semibold">
         <Icon name={icon} /> {name}
       </h2>

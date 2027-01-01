@@ -40,7 +40,7 @@ export default function StrokeBar({
     setSlide(null);
   };
   return (
-    <div className={`flex items-center gap-1.5 ${wrap ? "flex-wrap" : ""}`} role="group" aria-label="획 설정">
+    <div className={`flex items-center gap-1.5 max-sm:flex-wrap max-sm:justify-center ${wrap ? "flex-wrap" : ""}`} role="group" aria-label="획 설정">
       {!noDash && (
         <div className="flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="선 모양">
           {DASHES.map(([d, label, look]) => (

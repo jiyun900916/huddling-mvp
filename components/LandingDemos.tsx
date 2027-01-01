@@ -338,7 +338,7 @@ export function EditDemo() {
           </>
         )}
       </div>
-      <div role="group" aria-label="꾸미기" className="flex justify-center gap-2">
+      <div role="group" aria-label="꾸미기" className="flex flex-wrap justify-center gap-2">
         {([["adjust", "보정"], ["crop", "자르기"], ["fx", "효과"]] as const).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => pick(k)} className={CHIP(tab === k)}>
             {label}
@@ -347,7 +347,7 @@ export function EditDemo() {
       </div>
       <div className="flex min-h-36 flex-col items-center justify-between gap-2 sm:min-h-24">
         {tab === "adjust" && (
-          <div className="grid w-full gap-x-8 gap-y-1 sm:grid-cols-2">
+          <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-1 sm:grid-cols-2">
             {([["채도", sat, setSat], ["노출", exp, setExp]] as const).map(([label, v, set]) => (
               <label key={label} className="flex items-center gap-3 text-sm text-secondary">
                 <span className="shrink-0 font-medium">{label}</span>
@@ -405,7 +405,7 @@ export function CutDemo() {
           <img key={name} src={IMG(f)} alt={now === i ? alt : ""} loading="lazy" draggable={false} className={`absolute inset-0 size-full transition-opacity duration-500 motion-reduce:transition-none object-contain ${now === i ? "opacity-100" : "opacity-0"}`} />
         ))}
       </div>
-      <div role="group" aria-label="배경" className="flex justify-center gap-2">
+      <div role="group" aria-label="배경" className="flex flex-wrap justify-center gap-2">
         {CUTS.map(([name], i) => (
           <button key={name} type="button" aria-pressed={now === i} onClick={() => setNow(i)} className={`${CHIP(now === i)} whitespace-nowrap`}>{name}</button>
         ))}
@@ -432,16 +432,16 @@ export function StageDemo() {
     // 흐름 줄 · 그림 · 설명을 흰 판 하나에 (2026-12-28 사용자: "바닥에 뿌려져 있는데 정리되어 보이지 않아")
     <div ref={playRef} data-panel className="flex w-full flex-col gap-5 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-6 sm:p-8">
       <ol aria-label="시안 흐름" className="relative flex justify-between">
-        <span aria-hidden className="absolute left-5 right-5 top-5 h-0.5 bg-gray-200" />
-        <span aria-hidden className="absolute left-5 top-5 h-0.5 bg-blue-200 transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - 2.5rem) * ${at / (STAGES.length - 1)})` }} />
+        <span aria-hidden className="absolute inset-x-[min(1.25rem,22px)] top-[min(1.25rem,22px)] h-0.5 bg-gray-200" />
+        <span aria-hidden className="absolute left-[min(1.25rem,22px)] top-[min(1.25rem,22px)] h-0.5 bg-blue-200 transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `calc((100% - min(2.5rem, 44px)) * ${at / (STAGES.length - 1)})` }} />
         {STAGES.map((x, i) => (
-          <li key={x.tag} className="relative flex min-w-10 shrink flex-col items-center gap-1.5">
+          <li key={x.tag} className="relative flex min-w-[min(2.5rem,44px)] shrink flex-col items-center gap-1.5">
             <button
               type="button"
               aria-current={i === at ? "step" : undefined}
               aria-label={`${x.tag} · ${x.when}`}
               onClick={() => setAt(i)}
-              className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ring-2 outline-none transition-shadow duration-500 focus-visible:ring-4 motion-reduce:transition-none ${i === at ? "ring-picked" : i < at ? "ring-blue-200" : "ring-subtle"}`}
+              className={`grid size-[min(2.5rem,44px)] place-items-center overflow-hidden rounded-full ring-2 outline-none transition-shadow duration-500 focus-visible:ring-4 motion-reduce:transition-none ${i === at ? "ring-picked" : i < at ? "ring-blue-200" : "ring-subtle"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
               <img src={IMG(x.f)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -831,7 +831,7 @@ export function AfterCard() {
     );
   };
   const head = (icon: IconName, name: string, count: number) => (
-    <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+    <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-primary">
       <Icon name={icon} /> {name} <span className="font-normal text-tertiary">{count}</span>
     </p>
   );

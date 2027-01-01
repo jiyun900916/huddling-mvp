@@ -512,7 +512,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
           오늘
         </button>
         </>)}
-        <div className="ml-auto flex gap-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
+        <div className="ml-auto flex flex-wrap gap-0.5 max-sm:ml-0" role="group" aria-label="일정 보기">
           <button type="button" aria-pressed={view === "month"} onClick={() => setView("month")} className={seg(view === "month")}>
             <Icon name="cal" /> 달력
           </button>

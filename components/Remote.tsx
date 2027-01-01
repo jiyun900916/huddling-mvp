@@ -296,7 +296,7 @@ export default function Remote() {
         data-remote
         data-lift
         // 접혀 있을 때 보이지 않는 빈칸이 아래 버튼(보드 도구)의 누름을 가로채지 않게 (D159)
-        className="pointer-events-none fixed bottom-5 right-4 z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [@media(max-height:480px)]:bottom-2 [@media(max-height:480px)]:right-2 [body:has([data-toast])_&]:bottom-24"
+        className="pointer-events-none fixed bottom-5 right-[min(1rem,16px)] z-30 flex flex-col items-end gap-3 transition-[bottom] duration-200 sm:right-6 [@media(max-height:480px)]:bottom-2 [@media(max-height:480px)]:right-2 [body:has([data-toast])_&]:bottom-24"
       >
         {/* 예전 프로젝트 목록 판은 없앴어요 (2026-12-25 사용자: 맨 위로 · 새 프로젝트도 동그라미로) — 목록은 왼쪽 메뉴 · 자료 복사·이동은 ＋담기 · 원본 기록/대문-시안/새화면 */}
 
@@ -381,7 +381,7 @@ export default function Remote() {
               setOpen((v) => !v);
             }}
             /* 브랜드 가이드: 지름 48px, 심벌 24px. 색은 app/tokens.css (D332) */
-            className={`pointer-events-auto relative h-12 w-12 self-center rounded-full [@media(max-height:480px)]:h-11 [@media(max-height:480px)]:w-11 shadow-lg ring-1 transition-colors ${
+            className={`pointer-events-auto relative size-[min(3rem,56px)] self-center rounded-full [@media(max-height:480px)]:h-11 [@media(max-height:480px)]:w-11 shadow-lg ring-1 transition-colors ${
               open
                 ? "bg-inverse text-white ring-strong"
                 : "bg-surface ring-default hover:bg-hover active:bg-selected"
@@ -390,7 +390,7 @@ export default function Remote() {
             {open ? (
               <span className="absolute left-1/2 top-1/2 -ml-2.5 -mt-2.5 h-5 w-5">{ICON.close}</span>
             ) : (
-              <span className="absolute inset-0 grid place-items-center"><RepickMark className="h-6 w-6" /></span>
+              <span className="absolute inset-0 grid place-items-center"><RepickMark className="size-[min(1.5rem,28px)]" /></span>
             )}
           </button>
         </div>

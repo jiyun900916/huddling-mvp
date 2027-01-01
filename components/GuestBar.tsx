@@ -87,7 +87,7 @@ export default function GuestBar() {
 
   return (
     <>
-      <div data-guestbar className="relative flex w-full items-center justify-end gap-2 border-b border-subtle px-4 py-3 text-xs text-tertiary sm:px-6">
+      <div data-guestbar className="relative flex w-full items-center justify-end gap-[min(0.5rem,8px)] border-b border-subtle px-[min(1rem,16px)] py-[min(0.75rem,12px)] text-xs text-tertiary sm:px-6">
         {/* 모든 화면 왼쪽 위 리픽 로고 · 누르면 홈 (소개 페이지 위 막대와 같은 가로형 로고 · 112px, 왼쪽 메뉴와 같게 · 사용성 평가 U-23) */}
         <Link href="/" aria-label="리픽 홈으로" className="mr-auto shrink-0 rounded-md py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}

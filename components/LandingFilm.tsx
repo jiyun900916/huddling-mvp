@@ -218,7 +218,7 @@ function Swatches({ label, base, at, onPick }: { label: string; base: string; at
   const light = (hex: string | null | undefined) => !!hex && [1, 3, 5].every((k) => parseInt(hex.slice(k, k + 2), 16) > 200); // 흰 바탕에 묻히는 색만 테두리
   const fill = (hex: string | null | undefined) => hex ?? `color-mix(in oklab, ${base} 26%, white)`;
   return (
-    <div role="group" aria-label={label} className="flex items-center">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center">
       {COLORS.map(([name, hex], i) => (
         <button key={name} type="button" aria-label={name} title={name} aria-pressed={at === i} onClick={() => onPick(i)} className="grid size-11 place-items-center rounded-full !outline-none key-focus:ring-2 key-focus:ring-inset key-focus:ring-focus">
           {/* 색과 고른 표시를 SVG 한 장에: 겹쳐 그리면(바탕 + 그림자 선 + 흰 띠) 가장자리가 자글거리고 가운데도 어긋나요 (2026-12-28 사용자) */}
@@ -473,7 +473,7 @@ export function RowsDemo() {
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
           {/* 폰의 필름통은 좁아서 실제로도 이름만 보여요 → 고르는 칸도 넓은 화면에만 */}
           <Radios label="모루 커피 필름통에 보일 것" name="landing-film-shape" items={SHAPES.map((x) => x.name)} at={shape} onPick={setShape} className="max-sm:hidden" />
-          <div className="flex items-center">
+          <div className="flex flex-wrap items-center">
             <span aria-hidden className="mr-1 text-sm text-secondary">필름통 색</span>
             <Swatches label="모루 커피 필름통 색" base={PROJECTS[0].color} at={tint} onPick={setTint} />
           </div>

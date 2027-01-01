@@ -489,7 +489,7 @@ export default function HomeScreen() {
   }, [ready]);
   return (
     <main
-      className={`flex flex-1 flex-col items-center gap-6 ${PAGE_PAD} py-10 sm:py-16 lg:py-8`}
+      className={`flex flex-1 flex-col items-center gap-6 overflow-x-clip ${PAGE_PAD} py-10 sm:py-16 lg:py-8`}
       onDragStart={() => (inner.current = true)}
       onDragEnd={() => (inner.current = false)}
       onDragOver={(e) => {

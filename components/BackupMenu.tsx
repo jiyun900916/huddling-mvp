@@ -88,7 +88,7 @@ export default function BackupMenu({ busy, onDownload, onRestore }: { busy: bool
         disabled={busy} aria-busy={busy}
         onClick={toggle}
         aria-label="프로젝트 백업"
-        className={`flex h-8 items-center gap-1 pointer-coarse:h-11 max-sm:pointer-coarse:-mr-2 max-sm:pointer-coarse:w-11 rounded-lg border px-3 font-medium text-secondary sm:bg-white max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
+        className={`flex h-8 items-center gap-1 pointer-coarse:h-11 max-sm:pointer-coarse:-mr-[min(0.5rem,8px)] max-sm:pointer-coarse:size-[min(2.75rem,48px)] rounded-lg border px-3 font-medium text-secondary sm:bg-white max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:border-transparent max-sm:px-0 max-sm:hover:bg-hover max-sm:active:bg-press ${open ? "sm:border-control max-sm:bg-muted" : "sm:border-default"}`}
       >
         {busy ? (
           <>

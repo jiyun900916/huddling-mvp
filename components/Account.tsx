@@ -35,14 +35,14 @@ export default function AccountLink() {
   if (!LOGIN_OPEN) return null;
   if (member)
     return (
-      <Link data-account href={href} aria-label={label} title={label} className="grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11">
+      <Link data-account href={href} aria-label={label} title={label} className="grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-[min(2.75rem,48px)]">
         <ProfilePic pic={me?.pic} size={32} />
       </Link>
     );
   // 폰은 사람 아이콘 (자리가 좁고 옆 메뉴와 어울리게 · 사용자), 태블릿 · PC는 글자
   return (
-    <Link data-account href={href} onClick={before} title={label} className={`${BTN_SUB_SM} shrink-0 max-sm:size-11! max-sm:rounded-full! max-sm:border-transparent! max-sm:bg-transparent! max-sm:px-0! max-sm:active:bg-press! ${member === null ? "invisible" : ""}`}>
-      <Icon name="person" className="text-xl sm:hidden" />
+    <Link data-account href={href} onClick={before} title={label} className={`${BTN_SUB_SM} shrink-0 max-sm:size-[min(2.75rem,48px)]! max-sm:rounded-full! max-sm:border-transparent! max-sm:bg-transparent! max-sm:px-0! max-sm:active:bg-press! ${member === null ? "invisible" : ""}`}>
+      <Icon name="person" className="text-[min(1.25rem,30px)] sm:hidden" />
       <span className="max-sm:sr-only">{label}</span>
     </Link>
   );

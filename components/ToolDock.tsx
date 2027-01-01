@@ -770,7 +770,7 @@ export default function ToolDock({
         ) : (
           <>
             <div
-              className="flex items-center rounded-lg bg-muted p-0.5"
+              className="flex flex-wrap items-center rounded-lg bg-muted p-0.5"
               role="group"
               aria-label="펜 종류"
             >
@@ -1009,7 +1009,7 @@ export default function ToolDock({
                       openGroup(t, e.currentTarget, e.detail === 0);
                     else pick(group ? face : t);
                   }}
-                  className={`relative flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
+                  className={`relative flex size-[min(2.75rem,44px)] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
                     on
                       ? "bg-selected text-selected"
                       : "text-secondary hover:bg-hover"
@@ -1076,7 +1076,7 @@ export default function ToolDock({
                     onClick={(e) =>
                       openGroup(group, e.currentTarget, e.detail === 0)
                     }
-                    className={`flex h-11 w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-muted text-primary" : "text-secondary hover:bg-hover"}`}
+                    className={`flex h-[min(2.75rem,44px)] w-[18px] shrink-0 items-center justify-center rounded-lg ${panel === group ? "bg-muted text-primary" : "text-secondary hover:bg-hover"}`}
                   >
                     <ToolArrow up />
                   </button>
@@ -1098,7 +1098,7 @@ export default function ToolDock({
               title={run ? label : name === "undo" ? "되돌릴 작업이 없어요" : "다시 할 작업이 없어요"}
               disabled={!run}
               onClick={() => run?.()}
-              className="quiet flex h-11 w-9 pointer-coarse:w-11 items-center justify-center rounded-2xl text-secondary hover:bg-hover"
+              className="quiet flex h-[min(2.75rem,44px)] w-[min(2.25rem,44px)] pointer-coarse:w-[min(2.75rem,44px)] items-center justify-center rounded-2xl text-secondary hover:bg-hover"
             >
               <Icon name={name} />
             </button>
@@ -1109,7 +1109,7 @@ export default function ToolDock({
             title="도구 안내"
             aria-expanded={guide}
             onClick={() => setGuide(!guide)}
-            className={`flex h-11 w-9 items-center justify-center rounded-2xl hover:bg-hover ${guide ? "bg-muted text-link" : "text-tertiary hover:text-secondary"}`}
+            className={`flex h-[min(2.75rem,44px)] w-[min(2.25rem,44px)] items-center justify-center rounded-2xl hover:bg-hover ${guide ? "bg-muted text-link" : "text-tertiary hover:text-secondary"}`}
           >
             <LineIcon name="help" />
           </button>
@@ -1119,7 +1119,7 @@ export default function ToolDock({
               aria-label={LABEL.hide[1]}
               title={LABEL.hide[1]}
               onClick={() => pick("hide")}
-              className="flex h-11 w-8 items-center justify-center rounded-2xl text-tertiary hover:bg-hover hover:text-secondary"
+              className="flex h-[min(2.75rem,44px)] w-[min(2rem,44px)] items-center justify-center rounded-2xl text-tertiary hover:bg-hover hover:text-secondary"
             >
               <Icon name="hide" />
             </button>
@@ -1130,7 +1130,7 @@ export default function ToolDock({
           aria-label="전체 보기 · 구역 이동"
           aria-expanded={listOpen}
           onClick={() => setListOpen(!listOpen)}
-          className={`group/rg relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-subtle ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:text-primary"}`}
+          className={`group/rg relative flex size-[min(3rem,56px)] shrink-0 items-center justify-center rounded-full shadow-lg ring-1 ring-subtle ${wideOpen && !listOpen ? "max-sm:hidden" : ""} ${listOpen ? "bg-selected text-selected" : "bg-white text-secondary hover:text-primary"}`}
         >
           <Icon name="regions" />
           {/* 마우스를 올리면 무엇인지 이름표 (7-1) */}

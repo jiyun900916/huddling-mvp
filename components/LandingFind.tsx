@@ -130,7 +130,7 @@ export function FindTabs() {
       <div
         role="tablist"
         aria-label="찾기 설명"
-        className="flex gap-1 self-center rounded-xl bg-muted p-1"
+        className="flex max-w-full flex-wrap justify-center gap-1 self-center rounded-xl bg-muted p-1"
         onKeyDown={(e) => {
           const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
           if (!step) return;

@@ -97,7 +97,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-[28px] font-bold tracking-[-0.05em] text-primary sm:text-[40px]">리픽 쓰기 전과 후</h2>
         {/* 양쪽을 배지 → 한 문장 → 내용으로 맞추고, 화살표가 두 칸에 살짝 걸쳐서 이어요 (2026-12-27 사용자) */}
-        <div className="grid pt-2 md:grid-cols-[minmax(0,5fr)_24px_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_40px_minmax(0,7fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] pt-2 md:grid-cols-[minmax(0,5fr)_24px_minmax(0,6fr)] xl:grid-cols-[minmax(0,3fr)_40px_minmax(0,7fr)]">
           <div className="flex flex-col rounded-3xl bg-muted px-5 py-5 sm:px-8 sm:py-8 md:px-5 xl:self-start xl:max-[100rem]:min-h-[410px] xl:pt-10 min-[90rem]:px-10">
             <span className="self-start rounded-full bg-surface px-3 py-1 text-sm font-semibold text-secondary">전 · 자료가 여기저기</span>
             <p className="mt-3 break-keep text-h3 font-bold text-primary">“어디 있더라?” <span className="inline-block">찾는 데만 10분</span></p>
@@ -142,7 +142,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
         <a href="/?tour=board-tidy&from=landing" className={TRY}>내 보드에서 해 보기 ›</a>
       </section>
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14">
         <div className="flex flex-col gap-4">
           <DemoHead n="04" tag="시안 기록" title={<>무엇이 언제 왜<br />바뀌었는지 남아요</>} text="레퍼런스에서 최종본까지, 시안마다 메모와 바뀐 점이 붙어요." />
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
@@ -154,7 +154,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
         <DemoHead center n="05" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
         <ScheduleDemo />
       </section>
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
         <div className="order-2 lg:order-1">
           <EditDemo />
         </div>
@@ -162,7 +162,7 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <DemoHead n="06" tag="보드 꾸미기" member="일부 로그인 후 사용" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
         {/* 배경 지우기 (D370, 2026-12-29 사용자: "5번 밑에 배경 지우기도"). 위 칸과 엇갈리게 글이 왼쪽 */}
-        <div className="order-3 grid gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
+        <div className="order-3 grid grid-cols-[minmax(0,1fr)] gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
           <div className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left">
             <h3 className="break-keep text-[24px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[30px]">배경은 지우고<br />물건만 쏙</h3>
             <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary"><span className="inline-block">그림자도 남길 수 있고, 투명한 PNG로 내보내요.</span> <span className="inline-block">사진은 내 기기 안에서만 지워요.</span></p>
@@ -172,11 +172,11 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <CutDemo />
         </div>
       </section>
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead n="07" tag="디자인 시스템" member="로그인 후 사용" title={<>흩어진 영감이<br />한 장의 가이드로</>} text="모은 사진에서 색 · 글꼴 · 규칙을 뽑아 정리해요." />
         <SystemDemo />
       </section>
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14">
         <div className="order-2 lg:order-1">
           <MoodDemo />
         </div>
