@@ -5,7 +5,7 @@ const ok = (t, v, x = "") => { if (!v) bad++; console.log(v ? "✅" : "❌", env
 const KIND = ["최종본", "시안", "레퍼런스", "문서"];
 const PC = { viewport: { width: 1280, height: 800 } }, PH = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const mk = async (o) => {
-  const p = await b.newPage(o), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 160)));
+  const p = await b.newPage(o), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && !/_vercel/.test(m.location().url) && errs.push(m.text().slice(0, 160)));
   await p.addInitScript(SEEN_GUIDES); await p.goto(URL0); await p.waitForTimeout(2500);
   const c = p.getByRole("group", { name: "모루 커피 리뉴얼 프로젝트" }), g = (k) => c.locator(`[role=group][aria-label^="${k}"]`), part = (k) => c.locator("[data-part]").nth(KIND.indexOf(k));
   const go = () => c.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));

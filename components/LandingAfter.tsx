@@ -163,6 +163,7 @@ export default function AfterCard() {
   const panelRef = useRef<HTMLDivElement>(null);
   const swap = useRef(false); // 펼친 채로 종류만 바꿈
   const byHand = useRef(false); // 직접 눌러 펼침 → 초점을 옮겨요
+  const goBack = useRef(false); // 닫히면 누른 칸으로 초점을 돌려줘요
   const ending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const from = useRef<HTMLButtonElement | null>(null);
 
@@ -179,10 +180,9 @@ export default function AfterCard() {
   const close = () => {
     if (!now || closing) return;
     const end = () => {
-      const inside = ref.current?.contains(document.activeElement); // 초점이 사라지지 않게 누른 자리로
+      goBack.current = !!ref.current?.contains(document.activeElement); // 초점이 사라지지 않게 누른 자리로
       setNow(null);
       setClosing(false);
-      if (inside) requestAnimationFrame(() => from.current?.focus({ preventScroll: true }));
     };
     const panel = panelRef.current;
     const part = partOf(now.kind);
@@ -230,6 +230,9 @@ export default function AfterCard() {
   useEffect(() => {
     if (now && byHand.current && !panelRef.current?.contains(document.activeElement)) backRef.current?.focus({ preventScroll: true }); // 저절로 넘어갈 땐 초점을 건드리지 않아요
     byHand.current = false;
+    if (now || !goBack.current) return;
+    goBack.current = false;
+    from.current?.focus({ preventScroll: true }); // 처음 화면이 다시 눌릴 수 있게 된 뒤에 (먼저 하면 초점이 사라져요)
   }, [now]);
   // 다 펼쳐지고 잠시 뒤 저절로 돌아와요. 눌러서 보는 중(마우스를 올려 둠 · 키보드)에는 닫지 않아요. 움직임 줄이기를 켠 사람은 직접 돌아가요
   useEffect(() => {
