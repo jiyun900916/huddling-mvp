@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import CloseX from "./CloseX";
 import { BTN_DANGER, BTN_MAIN, BTN_TEXT } from "./ui";
 import { listDrawers, setDrawerStatus } from "@/lib/store";
-import { isDone } from "@/lib/types";
+import { isDone, type Drawer } from "@/lib/types";
 
 type Answer = "no" | "yes" | "reopened"; // reopened = 완료 → 진행 중으로 바꿨어요 (되돌릴 때 완료로 돌려놔요)
 type Question = { title: string; more?: ReactNode; yes: string; no?: string; danger?: boolean }; // danger: 되돌리기 어려운 일. 버튼은 옅은 빨강 (D332 · 예전 D240을 바꿈) // no가 없으면 알리기만
@@ -35,6 +35,14 @@ export async function askIfDone(drawerId: string): Promise<Answer> {
   if (!yes) return "no";
   await setDrawerStatus(drawerId, "doing");
   return "reopened";
+}
+
+/** 🔗 할 일에서 정해진 프로젝트 상태로 바꿔요 (D246). '완료'만은 저절로 바꾸지 않고 먼저 물어요 (D409). 바꿨으면 true */
+export async function followTodos(drawerId: string, want: Drawer["status"] | null): Promise<boolean> {
+  if (!want) return false;
+  if (want === "done" && !(await askUser({ title: "할 일이 모두 끝났어요", more: "프로젝트도 완료로 바꿀까요? 나중에 다시 바꿀 수 있어요.", no: "그대로 두기", yes: "프로젝트 완료" }))) return false;
+  await setDrawerStatus(drawerId, want);
+  return true;
 }
 
 export default function DoneAskHost() {

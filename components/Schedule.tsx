@@ -20,6 +20,7 @@ import Loading from "./Loading";
 import { Progress, QuickAdd, StateDots, TodoBoard, TodoPills, TodoText } from "./Todos";
 import { holdRow, PickBar, PickMark, pickRow, PickStart, useTodoPick } from "./TodoPick";
 import { StateIcon, StateMenu, stateName } from "./WorkState";
+import { followTodos } from "./DoneAsk";
 import { putAt, showUndo } from "./Undo";
 import { sampleWork, WORK_LIKE } from "@/lib/sampleWork";
 import { getSchedule, saveSchedule, setConfirmState, setDrawerStatus, updatePickAsks } from "@/lib/store";
@@ -151,9 +152,9 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
     const before = sched ? todoRows(sched, picks, drawer, today) : [];
     setSched(next);
     void saveSchedule(drawer.id, next);
-    // 🔗 할 일 상태를 바꾸면 프로젝트 상태도 (D246): 최근에 바꾼 것 · '완료'는 모두 끝났을 때만
+    // 🔗 할 일 상태를 바꾸면 프로젝트 상태도 (D246): 최근에 바꾼 것 · '완료'는 모두 끝났을 때 물어보고 (D409)
     const want = projectFromTodos(before, todoRows(next, picks, drawer, today), drawer.status ?? null);
-    if (want) void setDrawerStatus(drawer.id, want);
+    void followTodos(drawer.id, want);
   };
   const tasks = useMemo(() => sched?.tasks ?? [], [sched]);
   // 내가 적은 할 일 + 담아 둔 자료에서 채운 할 일 (D156)
@@ -292,7 +293,7 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
       void setConfirmState(drawer.id, who, todoToConfirm(stateOf(item)));
       // 컨펌으로 저장돼서 아래 save에선 안 보여요 → 프로젝트 상태는 여기서 (최근 것)
       const want = projectFromTodos(rows, rows.map((r) => (r.item.id === item.id ? { ...r, item } : r)), drawer.status ?? null);
-      if (want) void setDrawerStatus(drawer.id, want);
+      void followTodos(drawer.id, want);
     }
     if (!item.auto) item = inWork(item);
     const next = item.auto && was && stateOf(was) !== stateOf(item) ? { ...item, own: true } : item;
@@ -329,11 +330,12 @@ export default function Schedule({ drawer, picks, focusDay, focusTask, focusTodo
       setSched(s);
       void saveSchedule(drawer.id, s);
     }
-    if (status) void setDrawerStatus(drawer.id, status);
+    let moved = false; // 프로젝트 상태도 같이 바뀌었나 (되돌릴 때만 봐요)
+    void followTodos(drawer.id, status).then((yes) => (moved = yes));
     undoable(drawer.id, `할 일 ${hits.length}개를 ‘${stateName(state)}’로 바꿨어요`, (s) => {
       for (const a of asked) void updatePickAsks(a.id, a.before);
       if (confirm) void setConfirmState(drawer.id, who, wasConfirm);
-      if (status) void setDrawerStatus(drawer.id, wasStatus);
+      if (moved) void setDrawerStatus(drawer.id, wasStatus);
       const back = { ...s.days };
       for (const { day, was } of own) {
         const old = wasDays[day]?.find((c) => c.id === was.id);

@@ -12,7 +12,7 @@ const confirmToTodo = (c: ConfirmState | undefined, sent: boolean): TodoState =>
 /** "컨펌 받기" 단계 → 결정권자 컨펌 */
 export const todoToConfirm = (s: TodoState): ConfirmState => (s === "done" ? "done" : s === "todo" || s === "hold" ? "wait" : "doing");
 /** 할 일 상태가 바뀌었을 때 프로젝트 상태를 어떻게 할지. 바꿀 게 없으면 null
- *  최근에 바꾼 것을 따라가요. 단 '완료'는 할 일이 모두 완료일 때만 */
+ *  최근에 바꾼 것을 따라가요. 단 '완료'는 할 일이 모두 완료일 때만, 그것도 물어보고 바꿔요 (followTodos, D409) */
 export function projectFromTodos(before: Row[], after: Row[], now: Drawer["status"]): TodoState | null {
   const mine = after.filter((r) => !r.item.ask);
   const was = new Map(before.map((r) => [r.item.id, stateOf(r.item)]));

@@ -100,7 +100,7 @@ export async function addFiles(files: File[], to: { drawerId: string; stage: Pic
     }
     bar?.at(f.name);
     try {
-      const p = await savePick({ kind: "image", ...(await withTimeout(prepareImage(f))), drawerId, stage, taskId, sourceUrl: sources?.get(f) });
+      const p = await savePick({ kind: "image", ...(await withTimeout(prepareImage(f))), drawerId, stage, taskId, memo, sourceUrl: sources?.get(f) });
       first ??= p;
       onPick?.(p);
       onSaved?.();
