@@ -9,6 +9,7 @@ import type { Drawer, Pick } from "./types";
 import { KNOWN_WORDS, colorWordsOf, isMyWord, similarWords } from "./similar";
 import { SEE_WORDS } from "./seeWords";
 import { projectWords } from "./projectWords";
+import { siteNameOf } from "./url";
 import { closestWords, dateWords, grams, squash, tidyText } from "./searchText";
 
 type Doc = {
@@ -239,7 +240,7 @@ export function buildDigIndex(picks: Pick[], drawers: Drawer[]): DigIndex {
         id: p.id,
         title: tidyText(p.kind === "image" ? "캡처" : (p.title ?? "")),
         description: tidyText(p.description ?? ""),
-        siteName: p.siteName,
+        siteName: p.sourceUrl ? `${p.siteName} ${siteNameOf(p.sourceUrl)}` : p.siteName, // 🔗 사진의 원본 링크도 사이트 이름으로 (D405)
         memo: tidyText(p.memo),
         notes: tidyText(notesOf(p)),
         drawers: tidyText(p.drawerIds.map((id) => nameOf.get(id) ?? "").join(" ")),

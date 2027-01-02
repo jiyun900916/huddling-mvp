@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CloseX from "./CloseX";
 import { useDialog } from "./useDialog";
+import DocMark from "./DocMark";
 import Icon from "./Icon";
 import ImageViewer from "./ImageViewer";
 import { askIfDone } from "./DoneAsk";
@@ -21,6 +22,7 @@ import { LOOK_LEN, lookAlike, lookHashOf, prepareImage, type PreparedImage } fro
 import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, listPicks, liveBlob, savePick, setPickLookHash, FilesBlockedError, StorageFullError } from "@/lib/store";
 import { hasChosung, isChosungOnly } from "@/lib/search";
 import type { Drawer, Pick } from "@/lib/types";
+import { siteNameOf } from "@/lib/url";
 import { MEMO_MAX, isDone } from "@/lib/types";
 import LenHint from "./LenHint";
 
@@ -36,7 +38,7 @@ function nameMatches(name: string, q: string) {
 }
 
 /** 큰 창으로 들어온 것: 링크 · 사진(캡처) · 문서 파일들 */
-export type Incoming = { kind: "link"; url: string; memo?: string /* 공유문에서 링크 말고 남은 글 (D240) */ } | { kind: "image"; file: Blob } | { kind: "docs"; files: File[] };
+export type Incoming = { kind: "link"; url: string; memo?: string /* 공유문에서 링크 말고 남은 글 (D240) */ } | { kind: "image"; file: Blob; from?: string /* 🔗 웹에서 끌어온 사진의 주소 (D405) */ } | { kind: "docs"; files: File[] };
 
 export default function PickDialog({
   incoming,
@@ -252,7 +254,7 @@ export default function PickDialog({
           setError("이미지를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.");
           return;
         }
-        pick = await savePick({ kind: "image", ...prepared, memo, drawerId });
+        pick = await savePick({ kind: "image", ...prepared, memo, drawerId, sourceUrl: incoming.from });
       }
       onSaved(pick, drawer);
     } catch (e) {
@@ -293,7 +295,7 @@ export default function PickDialog({
           <ul className="mt-3 flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-xl border border-default bg-white p-3 text-sm text-secondary">
             {incoming.files.map((f, i) => (
               <li key={i} className="flex items-center gap-2">
-                <Icon name="doc" /> <span className="min-w-0 truncate">{f.name}</span>
+                <DocMark name={f.name} /> <span className="min-w-0 truncate">{f.name}</span>
               </li>
             ))}
           </ul>
@@ -515,6 +517,12 @@ export default function PickDialog({
           placeholder="왜 좋았는지 한 줄 (안 적어도 돼요)"
           className="mt-2 w-full rounded-lg border border-control bg-surface px-3 py-2 text-sm outline-none"
         />
+
+        {incoming.kind === "image" && incoming.from && (
+          <p className="mt-2 flex min-w-0 items-center gap-1 text-sm text-secondary">
+            <Icon name="link" /> <span className="truncate">원본 링크 {siteNameOf(incoming.from)}도 함께 담아요</span>
+          </p>
+        )}
 
         <p className="mt-2 min-h-5 text-sm text-error" role="alert">
           {error}

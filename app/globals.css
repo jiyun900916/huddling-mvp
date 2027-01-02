@@ -108,8 +108,10 @@ label:has(> select:disabled) {
 /* 샤라락: 사진 · 설명이 바뀔 때 살짝 올라오며 나타나요. 여러 개면 --i 순서대로 이어져요 (2026-12-27 사용자: "파바밧보다 샤라락") */
 @keyframes soft-in { from { opacity: 0; transform: translateY(6px); } }
 .soft-in { animation: soft-in var(--motion-show) var(--ease-soft) calc(var(--i, 0) * 90ms) both; }
+@keyframes fill-x { from { transform: scaleX(0); } } /* 대문 '후' 카드의 시간 막대 (D406) */
+.fill-x { transform-origin: left; animation: fill-x var(--for, 3s) linear both; }
 @media (prefers-reduced-motion: reduce) {
-  .loading, .loading-petal, .loading-in, .photo-in, .soft-in { animation: none; }
+  .loading, .loading-petal, .loading-in, .photo-in, .soft-in, .fill-x { animation: none; }
 }
 
 /* ⋮ 그림 위 점 세 개 (D120): 카드([data-hold])에 마우스를 올리거나 Tab으로 골랐을 때만 보여요 */

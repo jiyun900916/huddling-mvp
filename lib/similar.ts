@@ -52,6 +52,13 @@ const GROUPS: string[][] = [
   ["견적", "견적서", "quote", "estimate"],
   ["회의록", "미팅", "meeting", "minutes"],
   // 디자인 용어 · 줄임말 (D248) [가정] 디자이너가 자주 쓰는 말 위주
+  // 사진을 자주 가져오는 사이트: 한글로 쳐도 원본 링크로 찾아요 (D405)
+  ["핀터레스트", "핀터", "pinterest"],
+  ["인스타그램", "인스타", "instagram"],
+  ["비핸스", "behance"],
+  ["드리블", "dribbble"],
+  ["노트폴리오", "notefolio"],
+  ["네이버", "naver"],
   ["목업", "모크업", "mockup", "mock-up", "mock"],
   ["무드보드", "moodboard", "mood board"],
   ["키비주얼", "키비", "kv", "keyvisual", "key visual"],

@@ -9,7 +9,8 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { BTN_MAIN, BTN_TEXT, chipBig } from "./ui";
 import { ToolArrow } from "./ToolSelect";
-import { AfterCard, CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
+import AfterCard from "./LandingAfter";
+import { CutDemo, DemoHead, EditDemo, MoodDemo, ScheduleDemo, SourceDemo, StageDemo, SystemDemo, TidyDemo, TRY } from "./LandingDemos";
 import { CardsDemo, RowsDemo } from "./LandingFilm";
 import { FindTabs } from "./LandingFind";
 import PencilArrow from "./PencilArrow";
@@ -149,6 +150,16 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <a href="/?tour=stage-kind&from=landing" className={`${TRY} self-center lg:self-start`}>따라 해 보기 ›</a>
         </div>
         <StageDemo />
+        {/* 🔗 원본 링크 (D405, 2027-01-02 사용자: "흐름이 끊기지 않는 선에서 배치"): '무엇이 남는지' 이야기에 이어서. 위 칸과 엇갈리게 글이 오른쪽 */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-14 lg:pt-10">
+          <div className="flex flex-col items-center gap-3 text-center lg:order-2 lg:items-start lg:text-left">
+            <h3 className="break-keep text-[24px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[30px]">어디서 봤는지도<br />함께 남아요</h3>
+            <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary"><span className="inline-block">사진에 원본 링크를 달면 그 페이지로 바로 돌아가요.</span> <span className="inline-block">‘핀터레스트’처럼 사이트 이름으로도 찾아요.</span></p>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
+            <a href="/?tour=sort-source&from=landing" className={`${TRY} mt-1`}>따라 해 보기 ›</a>
+          </div>
+          <SourceDemo />
+        </div>
       </section>
       <section className="flex flex-col gap-10 bg-info py-16 full-bleed-info sm:py-24">
         <DemoHead center n="05" tag="일정" title={<>일정과 자료가<br />한곳에</>} text="작업마다 언제까지인지, 그때 무엇을 모았는지 함께 봐요." />
@@ -162,12 +173,12 @@ export function LandingMore({ samples }: { samples?: ReactNode }) {
           <DemoHead n="06" tag="보드 꾸미기" member="일부 로그인 후 사용" title={<>자르고 고쳐도<br />원본은 그대로</>} text="보정 · 자르기 · 효과를 바로 보며 바꿔요. 언제든 원래 사진으로 돌아가요." />
         </div>
         {/* 배경 지우기 (D370, 2026-12-29 사용자: "5번 밑에 배경 지우기도"). 위 칸과 엇갈리게 글이 왼쪽 */}
-        <div className="order-3 grid grid-cols-[minmax(0,1fr)] gap-6 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
+        <div className="order-3 grid grid-cols-[minmax(0,1fr)] gap-10 pt-6 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-14 lg:pt-10">
           <div className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left">
             <h3 className="break-keep text-[24px] font-bold leading-[1.25] tracking-[-0.05em] text-primary sm:text-[30px]">배경은 지우고<br />물건만 쏙</h3>
             <p className="break-keep text-[16px] leading-[1.8] tracking-[-0.02em] text-secondary"><span className="inline-block">그림자도 남길 수 있고, 투명한 PNG로 내보내요.</span> <span className="inline-block">사진은 내 기기 안에서만 지워요.</span></p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- 따라 하기는 새로 열 때 시작돼요 (Remote.tsx) */}
-            <a href="/?tour=board-cutout&from=landing" className={TRY}>따라 해 보기 ›</a>
+            <a href="/?tour=board-cutout&from=landing" className={`${TRY} mt-1`}>따라 해 보기 ›</a>
           </div>
           <CutDemo />
         </div>

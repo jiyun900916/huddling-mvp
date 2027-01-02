@@ -6,7 +6,7 @@
  * 색은 남색(ink) · 흰색 · 회색만. 노란색은 형광펜에만 (design.md). 움직임 줄이기 설정이면 바로 바뀌어요.
  */
 import { PICK_ON, pickVar, softBar } from "@/lib/softColor";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_OPEN } from "@/lib/login";
 import { cropStyle } from "@/lib/crop";
@@ -414,6 +414,43 @@ export function CutDemo() {
   );
 }
 
+// ───────────────────────── 시안 기록 아래: 원본 링크 (D405) ─────────────────────────
+/** 링크를 달기 전과 뒤. 높이는 늘 같아요. 주소는 보기라서 누르는 링크가 아니에요 */
+export function SourceDemo() {
+  const [on, setOn] = useState(true);
+  const playRef = useAutoPlay<HTMLDivElement>([[0, () => setOn(false)], [1800, () => setOn(true)]]);
+  return (
+    <div ref={playRef} data-panel className="flex w-full flex-col gap-4 rounded-3xl bg-surface p-4 ring-1 ring-subtle sm:gap-5 sm:p-8">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-8">
+        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-subtle sm:aspect-square">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진 */}
+          <img src={IMG("04")} alt="로고가 찍힌 종이컵 사진" loading="lazy" draggable={false} className="size-full object-cover" />
+          <span aria-hidden className={`absolute bottom-3 left-3 grid size-8 place-items-center rounded-full bg-white/90 text-primary shadow-sm transition-opacity duration-500 motion-reduce:transition-none ${on ? "" : "opacity-0"}`}>
+            <Icon name="link" />
+          </span>
+        </div>
+        <dl aria-live="off" className="grid gap-4 text-body">
+          <div className="flex flex-col gap-1">
+            <dt className="text-sm text-tertiary">메모</dt>
+            <dd className="break-keep text-primary">컵에도 같은 영문 로고 쓰기로</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t border-subtle pt-4">
+            <dt className="text-sm text-tertiary">원본 링크</dt>
+            <dd className={`inline-flex items-center gap-1 ${on ? "font-semibold text-link" : "text-secondary"}`}>
+              {on ? <>pinterest.com <Icon name="external" /></> : "이거 어디서 봤더라?"}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div role="group" aria-label="원본 링크" className="flex flex-wrap justify-center gap-2">
+        {([["링크 없이", false], ["링크를 달면", true]] as const).map(([name, v]) => (
+          <button key={name} type="button" aria-pressed={on === v} onClick={() => setOn(v)} className={`${CHIP(on === v)} whitespace-nowrap`}>{name}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ───────────────────────── 03 시안 기록 ─────────────────────────
 const STAGES: { tag: string; f: string; when: string; memo: string; changes?: string[]; ok?: boolean }[] = [
   { tag: "레퍼런스", f: "01", when: "15일 전", memo: "간판의 해 모양에서 출발" },
@@ -802,60 +839,6 @@ export function ScheduleDemo() {
           <p className="text-sm text-tertiary">아직 담은 자료가 없어요</p>
         )}
         <p className="text-sm text-tertiary">일정을 누르면 그때 담은 자료가 바로 보여요</p>
-      </div>
-    </div>
-  );
-}
-
-// ───────────────────────── 전과 후 ─────────────────────────
-/** "후": 흩어졌던 것이 프로젝트 하나에 모인 모습. 전보다 돋보이게 강조 바탕 + 흰 카드 + 큰 사진 (사용자 2026-12-26: "돋보인다는 느낌이 있어야") */
-export function AfterCard() {
-  const [ref, on] = useDrawn<HTMLDivElement>();
-  let n = 0;
-  const tile = (f: string, cls = "aspect-square") => {
-    const i = n++;
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- 정적 예시 사진
-      <img
-        key={f}
-        src={IMG(f)}
-        alt=""
-        loading="lazy"
-        className={`w-full rounded-lg object-cover ${cls}`}
-        style={{
-          opacity: on ? 1 : 0,
-          transform: on ? "none" : "translateY(16px) scale(0.96)",
-          transition: on ? `opacity 320ms ease-out ${200 + i * 110}ms, transform 420ms ${DRAW} ${200 + i * 110}ms` : "none",
-        }}
-      />
-    );
-  };
-  const head = (icon: IconName, name: string, count: number) => (
-    <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-primary">
-      <Icon name={icon} /> {name} <span className="font-normal text-tertiary">{count}</span>
-    </p>
-  );
-  return (
-    <div ref={ref} role="img" aria-label="모루 커피 리뉴얼 프로젝트. 최종본 3개, 시안 13개, 레퍼런스 6개, 문서 5개가 나뉘어 있어요" className="rounded-2xl bg-surface p-4 shadow-lg sm:p-5">
-      <p className="flex items-center gap-2 text-title text-primary">
-        <span className="h-3.5 w-3.5 rounded-[4px] bg-blue-400" /> 모루 커피 리뉴얼
-        <span className="ml-auto text-sm font-normal text-tertiary">자료 27개</span>
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-2">
-          {head("final", "최종본", 3)}
-          {tile("10", "min-h-0 flex-1")}
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            {head("draft", "시안", 13)}
-            <div className="grid grid-cols-2 gap-2">{["08", "21"].map((f) => tile(f))}</div>
-          </div>
-          <div className="flex flex-col gap-2">
-            {head("ref", "레퍼런스", 6)}
-            <div className="grid grid-cols-2 gap-2">{["01", "04"].map((f) => tile(f))}</div>
-          </div>
-        </div>
       </div>
     </div>
   );

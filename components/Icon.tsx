@@ -101,6 +101,7 @@ const PATHS = {
   close: "M6 6l12 12M18 6 6 18",
   menu: "M4 7h16M4 12h16M4 17h16", // ☰ 폰 맨 위 메뉴
   plus: "M12 5v14M5 12h14",
+  external: "M7 17 17 7M9 7h8v8", // ↗ 새 탭으로 열려요 (D405)
   minus: "M5 12h14",
   up: "M12 19V5M5.5 11.5 12 5l6.5 6.5", // 맨 위로
   layoutSide: "M3.5 5h17v14h-17zM14.5 5v14",

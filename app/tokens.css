@@ -90,6 +90,24 @@
   --color-state-review-icon: #E0408F; /* 검토 중 아이콘 */
   --color-state-review-bar: #FFA6CE; /* 검토 중 막대 */
 
+  /* @문서 아이콘 (D407) */
+  --color-doc-blue: #245DB5; /* [파생] 워드 · Google 문서 · Keynote: 글자 · 선 */
+  --color-doc-blue-bg: #DFEEFF; /* [파생] 그 종이 바탕 */
+  --color-doc-green: #007A55; /* [파생] 엑셀 · 시트 · 한셀: 글자 · 선 */
+  --color-doc-green-bg: #DDF5EA; /* [파생] 그 종이 바탕 */
+  --color-doc-orange: #B4470F; /* [파생] PPT · 한쇼: 글자 · 선 */
+  --color-doc-orange-bg: #FFEDE1; /* [파생] 그 종이 바탕 */
+  --color-doc-teal: #007596; /* [파생] 한글 · 사진 파일: 글자 · 선 */
+  --color-doc-teal-bg: #DDF3FA; /* [파생] 그 종이 바탕 */
+  --color-doc-red: #B72F4A; /* [파생] PDF · 영상과 소리: 글자 · 선 */
+  --color-doc-red-bg: #FFE9ED; /* [파생] 그 종이 바탕 */
+  --color-doc-amber: #8A5A00; /* [파생] Google 슬라이드 · Pages: 글자 · 선 */
+  --color-doc-amber-bg: #FFF4D6; /* [파생] 그 종이 바탕 */
+  --color-doc-violet: #6841B7; /* [파생] 디자인 파일 · Google 설문: 글자 · 선 */
+  --color-doc-violet-bg: #F1EBFF; /* [파생] 그 종이 바탕 */
+  --color-doc-gray: #4B5563; /* [파생] 압축 · 글 · 노션 · 그 밖: 글자 · 선 */
+  --color-doc-gray-bg: #EEF1F5; /* [파생] 그 종이 바탕 */
+
   /* @프로필 그림 바탕 */
   --color-avatar-sky: var(--color-blue-100); /* 프로필 그림 바탕: 하늘 */
   --color-avatar-sky-ink: var(--color-blue-700); /* 그 위 아이콘 */

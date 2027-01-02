@@ -9,7 +9,7 @@ import type { Asset, CheckLine, Board, MoreBoard, ConfirmState, BoardItem, Decor
 import { CHANGES_MAX, CHANGE_LEN, CHECK_BY_LEN, MEMO_MAX, NOTE_MAX, PEOPLE_MAX, TOPIC_MAX, isDone, isEmail } from "./types";
 import { asideBackup, copyBackup, copyName, findSame, labelOf, mergeBackup, packChecked, readBackup, safeCopy, readBoardFile, type BoardFile, stackBoards, swapIds, type BackupFile, type Kept, type RestoreCount } from "./backup";
 import type { Period } from "./period";
-import { siteNameOf, urlKey } from "./url";
+import { siteNameOf, toPickableUrl, urlKey } from "./url";
 import { cleanContacts, cleanShares } from "./contacts";
 
 const DB_NAME = "repick";
@@ -612,6 +612,7 @@ export type PickInput = PickExtra &
       width: number;
       height: number;
       memo?: string;
+      sourceUrl?: string; // 🔗 웹에서 끌어온 사진의 주소 (D405)
       drawerId: string;
     }
   | { kind: "file"; file: Blob; fileName: string; memo?: string; drawerId: string; thumb?: Blob | null; pageCount?: number; docText?: string } // 📄 서류 (D60 · D61 PDF 첫 쪽 그림)
@@ -673,6 +674,7 @@ export async function savePick(input: PickInput): Promise<Pick> {
           previewAt: t, // 이미지 픽은 미리보기를 따로 안 가져와요
           image: input.image,
           imageHash: input.imageHash,
+          ...(toPickableUrl(input.sourceUrl ?? "") ? { sourceUrl: toPickableUrl(input.sourceUrl!)! } : {}),
           ...(input.lookHash ? { lookHash: input.lookHash } : {}),
           width: input.width,
           height: input.height,
@@ -827,6 +829,21 @@ export async function updatePickMemo(id: string, rawMemo: string): Promise<void>
   const pick = (await done(store.get(id))) as Pick | undefined;
   if (!pick) return;
   store.put(safe({ ...pick, memo: rawMemo.trim().slice(0, MEMO_MAX), updatedAt: now() } satisfies Pick));
+  await finished(tx);
+  emitChange();
+}
+
+/** 🔗 사진의 원본 링크 달기 · 바꾸기 · 빼기(빈 값) (D405). http · https 주소만 */
+export async function updatePickSource(id: string, raw: string): Promise<void> {
+  const url = raw.trim() ? toPickableUrl(raw) : null;
+  if (raw.trim() && !url) throw new Error("주소가 아니에요.");
+  const safe = await holdFiles("picks", [id]);
+  const db = await openDb();
+  const tx = db.transaction("picks", "readwrite");
+  const store = tx.objectStore("picks");
+  const pick = (await done(store.get(id))) as Pick | undefined;
+  if (!pick) return;
+  store.put(safe({ ...pick, sourceUrl: url ?? undefined, updatedAt: now() } satisfies Pick));
   await finished(tx);
   emitChange();
 }

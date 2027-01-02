@@ -73,6 +73,7 @@ export const FEATURES: Feature[] = [
   { id: "sort-done", area: "sort", name: "✓ 처리 기록", line: "고친 것은 체크", d: "D186" },
   { id: "sort-review", area: "sort", name: "검토 칸", line: "자료 [⋮] 맨 위에서", d: "D184" },
   { id: "sort-big", area: "sort", name: "크게 보기", line: "그림 · 정보 · 메모를 한 창에", d: "D199" },
+  { id: "sort-source", area: "sort", name: "사진 원본 링크", line: "어디서 봤는지 · 바로 돌아가기", isNew: true, tour: "sort-source", d: "D405" },
   { id: "sort-doc-view", area: "sort", name: "문서 보기 세 가지", line: "미리보기 · 아이콘 · 목록", d: "S27c" },
   { id: "sort-doc-hide", area: "sort", name: "문서 미리보기 가리기", line: "민감한 문서는 흐리게", d: "S27e" },
 

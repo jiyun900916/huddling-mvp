@@ -141,6 +141,27 @@
 | `--color-state-review-icon` | `#E0408F` | 검토 중 아이콘 |
 | `--color-state-review-bar` | `#FFA6CE` | 검토 중 막대 |
 
+### 문서 아이콘 (D407)
+
+| 토큰 | 값 | 쓰임 |
+| --- | --- | --- |
+| `--color-doc-blue` | `#245DB5` | [파생] 워드 · Google 문서 · Keynote: 글자 · 선 |
+| `--color-doc-blue-bg` | `#DFEEFF` | [파생] 그 종이 바탕 |
+| `--color-doc-green` | `#007A55` | [파생] 엑셀 · 시트 · 한셀: 글자 · 선 |
+| `--color-doc-green-bg` | `#DDF5EA` | [파생] 그 종이 바탕 |
+| `--color-doc-orange` | `#B4470F` | [파생] PPT · 한쇼: 글자 · 선 |
+| `--color-doc-orange-bg` | `#FFEDE1` | [파생] 그 종이 바탕 |
+| `--color-doc-teal` | `#007596` | [파생] 한글 · 사진 파일: 글자 · 선 |
+| `--color-doc-teal-bg` | `#DDF3FA` | [파생] 그 종이 바탕 |
+| `--color-doc-red` | `#B72F4A` | [파생] PDF · 영상과 소리: 글자 · 선 |
+| `--color-doc-red-bg` | `#FFE9ED` | [파생] 그 종이 바탕 |
+| `--color-doc-amber` | `#8A5A00` | [파생] Google 슬라이드 · Pages: 글자 · 선 |
+| `--color-doc-amber-bg` | `#FFF4D6` | [파생] 그 종이 바탕 |
+| `--color-doc-violet` | `#6841B7` | [파생] 디자인 파일 · Google 설문: 글자 · 선 |
+| `--color-doc-violet-bg` | `#F1EBFF` | [파생] 그 종이 바탕 |
+| `--color-doc-gray` | `#4B5563` | [파생] 압축 · 글 · 노션 · 그 밖: 글자 · 선 |
+| `--color-doc-gray-bg` | `#EEF1F5` | [파생] 그 종이 바탕 |
+
 ### 프로필 그림 바탕
 
 | 토큰 | 값 | 쓰임 |
@@ -334,6 +355,14 @@
 | 선택 테두리 | `--border-color-selected` | `--background-color-surface` | 5.72 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-page` | 4.59 : 1 | 3 : 1 |
 | 초점 테두리 | `--ring-color-focus` | `--background-color-action` | 3.35 : 1 | 3 : 1 |
+| 문서 아이콘: blue | `--color-doc-blue` | `--color-doc-blue-bg` | 5.38 : 1 | 4.5 : 1 |
+| 문서 아이콘: green | `--color-doc-green` | `--color-doc-green-bg` | 4.68 : 1 | 4.5 : 1 |
+| 문서 아이콘: orange | `--color-doc-orange` | `--color-doc-orange-bg` | 4.79 : 1 | 4.5 : 1 |
+| 문서 아이콘: teal | `--color-doc-teal` | `--color-doc-teal-bg` | 4.59 : 1 | 4.5 : 1 |
+| 문서 아이콘: red | `--color-doc-red` | `--color-doc-red-bg` | 5.15 : 1 | 4.5 : 1 |
+| 문서 아이콘: amber | `--color-doc-amber` | `--color-doc-amber-bg` | 5.41 : 1 | 4.5 : 1 |
+| 문서 아이콘: violet | `--color-doc-violet` | `--color-doc-violet-bg` | 5.97 : 1 | 4.5 : 1 |
+| 문서 아이콘: gray | `--color-doc-gray` | `--color-doc-gray-bg` | 6.67 : 1 | 4.5 : 1 |
 | 배지: 시작 전 | `--color-state-todo` | `--color-state-todo-bg` | 5.09 : 1 | 4.5 : 1 |
 | 배지: 진행 중 | `--color-state-doing` | `--color-state-doing-bg` | 4.94 : 1 | 4.5 : 1 |
 | 배지: 보류 | `--color-state-hold` | `--color-state-hold-bg` | 4.89 : 1 | 4.5 : 1 |

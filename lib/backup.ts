@@ -4,6 +4,7 @@
 import { joinMore } from "./boards";
 import type { Asset, Board, BoardItem, Drawer, Kit, MyStamp, Pick, RoleStyles, Schedule, StampStyle } from "./types";
 import { isSampleOrigin } from "./types";
+import { toPickableUrl } from "./url";
 
 export interface Kept {
   picks: Pick[];
@@ -228,6 +229,7 @@ export async function readBackup(file: Blob, newest: number): Promise<BackupFile
       urlKey: str(p.urlKey),
       siteName: str(p.siteName),
       memo: str(p.memo),
+      sourceUrl: toPickableUrl(str(p.sourceUrl)) ?? undefined, // 남이 준 파일일 수 있어서 http · https만 (D405)
       drawerIds: texts(p.drawerIds),
       chips: texts(p.chips),
       createdAt: str(p.createdAt) || at,

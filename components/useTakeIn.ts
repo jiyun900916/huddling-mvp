@@ -4,9 +4,9 @@
 // - 캡처는 어디에 커서가 있어도 받고, 글 칸에 붙인 글은 그 칸에 그대로 둬요
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { isImageFile } from "@/lib/image";
-import { findUrl } from "@/lib/url";
+import { draggedFrom, findUrl } from "@/lib/url";
 
-export function useTakeIn({ onFiles, onUrl, off }: { onFiles: (files: File[]) => void; onUrl: (url: string, note?: string) => void; off?: boolean }) {
+export function useTakeIn({ onFiles, onUrl, off }: { onFiles: (files: File[], from?: string /* 웹에서 끌어온 사진 한 장의 주소 (D405) */) => void; onUrl: (url: string, note?: string) => void; off?: boolean }) {
   const [over, setOver] = useState(false);
   const take = useRef<(e: ClipboardEvent) => void>(() => {});
   useEffect(() => {
@@ -46,7 +46,7 @@ export function useTakeIn({ onFiles, onUrl, off }: { onFiles: (files: File[]) =>
       e.stopPropagation();
       setOver(false);
       const files = [...e.dataTransfer.files];
-      if (!off && files.length) onFiles(files);
+      if (!off && files.length) onFiles(files, files.length === 1 && isImageFile(files[0]) ? draggedFrom(e.dataTransfer) : undefined);
     },
   };
   return { over, drop };

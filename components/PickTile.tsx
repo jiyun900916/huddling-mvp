@@ -124,13 +124,18 @@ export default function PickTile({
       )}
     </span>
   );
-  // 메모가 있다는 작은 표시 (메모 글이 보일 땐 숨겨요)
-  const badge = hasMemo && !showAlways && (
+  // 메모 · 원본 링크(D405)가 있다는 작은 표시 (메모 글이 보일 땐 숨겨요)
+  const marks = showAlways ? [] : [hasMemo && ("memo" as const), pick.sourceUrl && ("link" as const)].filter((m) => !!m);
+  const badge = marks.length > 0 && (
     <span
-      className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-white/90 px-1 text-[10px] leading-4 shadow-sm transition-opacity group-hover/tile:opacity-0 group-focus-within/tile:opacity-0"
+      className="pointer-events-none absolute bottom-1 left-1 flex gap-1 transition-opacity group-hover/tile:opacity-0 group-focus-within/tile:opacity-0"
       aria-hidden
     >
-      <Icon name="memo" />
+      {marks.map((m) => (
+        <span key={m} className="rounded-full bg-white/90 px-1 text-[10px] leading-4 shadow-sm">
+          <Icon name={m} />
+        </span>
+      ))}
     </span>
   );
 

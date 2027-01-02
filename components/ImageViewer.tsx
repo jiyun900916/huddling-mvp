@@ -13,7 +13,7 @@ import Icon from "./Icon";
 import { showUndo } from "./Undo";
 import { sharePick, shareText } from "@/lib/share";
 import { useRouter } from "next/navigation";
-import { useEditMemo } from "./PickMenu";
+import { useEditMemo, useEditSource } from "./PickMenu";
 import { useObjectUrl } from "./useObjectUrl";
 import { backFor, useClearTone } from "./useClearTone";
 import {
@@ -23,6 +23,7 @@ import {
   type MemoSide,
 } from "@/lib/store";
 import type { Pick } from "@/lib/types";
+import { siteNameOf } from "@/lib/url";
 import { UsageLink } from "./UsageGuide";
 
 const PANEL = 300; // 설명 패널 넓이
@@ -102,6 +103,7 @@ export default function ImageViewer({
   const [side, setSide] = useState<MemoSide>("auto");
   const [hidePanel, setHidePanel] = useState(false);
   const editMemo = useEditMemo();
+  const editSource = useEditSource();
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [panelH, setPanelH] = useState(150);
@@ -465,10 +467,27 @@ export default function ImageViewer({
           )
         )}
       </div>
-      {(cur.origin || nat) && (
+      {(cur.origin || cur.sourceUrl || nat) && (
         <div
           className={`flex flex-col gap-1 text-caption ${sub} ${row ? `shrink-0 border-l ${line} pl-6` : hasInfo || kicker ? `mt-4 border-t ${line} pt-4` : ""}`}
         >
+          {/* 🔗 원본 링크 (D405): 새 탭으로 */}
+          {cur.sourceUrl && (
+            <p className="flex min-w-0 items-center">
+              <span className="mr-2 shrink-0 opacity-70">링크</span>
+              <a
+                href={cur.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={cur.sourceUrl}
+                className={`tap inline-flex min-h-6 min-w-0 items-center gap-1 underline underline-offset-2 focus-visible:outline-2 ${light ? "text-link focus-visible:outline-focus" : "on-dark text-white focus-visible:outline-white"}`}
+              >
+                <span className="truncate">{siteNameOf(cur.sourceUrl)}</span>
+                <Icon name="external" />
+                <span className="sr-only"> 새 탭으로 열기</span>
+              </a>
+            </p>
+          )}
           {cur.origin && (
             <>
               <p>
@@ -507,6 +526,13 @@ export default function ImageViewer({
           className={`${pbtn} ${row ? "justify-start" : ""}`}
         >
           <Icon name="memo" /> {memo ? "메모 수정" : "메모 남기기"}
+        </button>
+        <button
+          type="button"
+          onClick={() => editSource(cur)}
+          className={`${pbtn} ${row ? "justify-start" : ""}`}
+        >
+          <Icon name="link" /> {cur.sourceUrl ? "링크 수정" : "원본 링크 달기"}
         </button>
         {/* 🗺️ 찾은 자료 → 바로 비교 (2026-12-24 흐름도 개선 5): 보드에는 프로젝트 자료가 다 놓여 있어요 → 그 칸으로 가서 반짝 */}
         {boardOf && (

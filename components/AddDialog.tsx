@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import BringDialog from "./BringDialog";
 import CloseX from "./CloseX";
 import { useDialog } from "./useDialog";
+import DocMark from "./DocMark";
 import Icon from "./Icon";
 import { addFiles } from "./addFiles";
 import { askIfDone, askUser } from "./DoneAsk";
@@ -25,7 +26,7 @@ import { createDrawer, findDuplicates, getLastDrawerId, listDrawers, savePick } 
 import { MEMO_MAX, PICK_STAGES, isDone, type Drawer, type PickStage } from "@/lib/types";
 import { findUrl, siteNameOf } from "@/lib/url";
 
-type One = { id: number; file: File; stage: PickStage | "doc"; url?: string };
+type One = { id: number; file: File; stage: PickStage | "doc"; url?: string; from?: string /* 🔗 웹에서 끌어온 사진의 주소 (D405) */ };
 const STAGE_NAME: Record<string, string> = Object.fromEntries(PICK_STAGES.map(([s, , n]) => [s, n]));
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const matches = (name: string, q: string) => {
@@ -106,7 +107,7 @@ export default function AddDialog({
 
   const here = drawers?.find((d) => d.id === to) ?? null;
   const shown = useMemo(() => (drawers ?? []).filter((d) => matches(nameOf(d), q)), [drawers, q]);
-  const put = (list: FileList | File[] | null) => {
+  const put = (list: FileList | File[] | null, from?: string) => {
     const got = [...(list ?? [])];
     if (!got.length) return;
     setError("");
@@ -114,7 +115,7 @@ export default function AddDialog({
       ...now,
       ...got.map((file) => {
         const image = isImageFile(file);
-        return { id: ++seq, file, stage: image ? first : ("doc" as const), url: image ? URL.createObjectURL(file) : undefined };
+        return { id: ++seq, file, stage: image ? first : ("doc" as const), url: image ? URL.createObjectURL(file) : undefined, from };
       }),
     ]);
   };
@@ -194,8 +195,9 @@ export default function AddDialog({
         // 종류가 같은 것끼리 한 번에 담아요 (못 담은 까닭은 addFiles가 알려 줘요)
         const groups = new Map<PickStage | "doc", File[]>();
         for (const f of files) groups.set(f.stage, [...(groups.get(f.stage) ?? []), f.file]);
+        const sources = new Map(files.flatMap((f) => (f.from ? [[f.file, f.from] as const] : [])));
         let saved = 0;
-        for (const [s, list] of groups) await addFiles(list, { drawerId: to, stage: s, memo: memo.trim() || undefined, onSaved: () => saved++ });
+        for (const [s, list] of groups) await addFiles(list, { drawerId: to, stage: s, memo: memo.trim() || undefined, sources, onSaved: () => saved++ });
         if (!saved) return; // 하나도 못 담았으면 창과 적은 메모를 그대로 둬요 (D332)
       }
       onClose();
@@ -336,11 +338,11 @@ export default function AddDialog({
                   <li key={f.id} className="flex items-center gap-3">
                     <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-xl text-tertiary">
                       {/* eslint-disable-next-line @next/next/no-img-element -- 고른 파일 미리보기 */}
-                      {f.url ? <img src={f.url} alt="" className="h-full w-full object-cover" /> : <Icon name="doc" />}
+                      {f.url ? <img src={f.url} alt="" className="h-full w-full object-cover" /> : <DocMark name={f.file.name} />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-primary">{f.file.name || "찍은 사진"}</span>
-                      <span className="block text-xs text-tertiary">{kb(f.file.size)}</span>
+                      <span className="block truncate text-xs text-tertiary">{kb(f.file.size)}{f.from && ` · 원본 링크 ${siteNameOf(f.from)}`}</span>
                     </span>
                     {f.stage === "doc" ? (
                       <span className="shrink-0 px-2 text-xs text-tertiary">문서</span>

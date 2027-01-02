@@ -13,6 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { deletePicks, listDrawers, restorePicks, setApproved, setDrawerCover, setPickHideLook, updatePickMemo } from "@/lib/store";
 import Icon from "./Icon";
 import CloseX from "./CloseX";
+import SourceLink from "./SourceLink";
 import { tellUser } from "./DoneAsk";
 import { isDoc } from "./DocFile";
 import type { Drawer, Pick } from "@/lib/types";
@@ -33,6 +34,7 @@ type OpenMenu = (pick: Pick, at: { x: number; y: number }) => void;
 const Ctx = createContext<OpenMenu>(() => {});
 const EditCtx = createContext<(pick: Pick) => void>(() => {});
 const InfoCtx = createContext<(pick: Pick) => void>(() => {});
+const SourceCtx = createContext<(pick: Pick) => void>(() => {});
 
 /** 🏷️ 자료 정보 창 열기 (D53) — 올린 뒤 바로 작업 고르기 */
 /** ✏️ 쓰다 만 메모 (D213): 저장하지 않고 창을 닫아도 이 탭에서는 남아요 */
@@ -73,6 +75,11 @@ const drawerFor = async (pick: Pick) => {
 /** 메뉴 없이 바로 메모 고치기 창 열기 (크게 보기의 [📝 고치기]) */
 export function useEditMemo() {
   return useContext(EditCtx);
+}
+
+/** 🔗 사진의 원본 링크 창 열기 (크게 보기의 [원본 링크 달기], D405) */
+export function useEditSource() {
+  return useContext(SourceCtx);
 }
 
 /** 카드에서 메뉴 열기: [⋮] 버튼 자리나 우클릭한 자리 */
@@ -123,6 +130,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     void drawerFor(pick).then((drawerId) => setInfo({ pick, drawerId }));
   }, []);
   const { start: startSelecting } = useSelecting();
+  const [source, setSource] = useState<Pick | null>(null); // 🔗 D405
   const [memo, setMemo] = useState("");
   const [confirming, setConfirming] = useState<Pick | null>(null);
   const [error, setError] = useState("");
@@ -158,6 +166,13 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     setConfirming(null);
     setError("");
     setTimeout(() => backTo.current?.focus?.(), 0);
+  }, []);
+  const closeSource = useCallback(() => {
+    setSource(null);
+    // [⋮] 메뉴에서 열었으면 그 메뉴는 이미 사라져서, 메뉴를 연 자리로 초점을 돌려줘요
+    setTimeout(() => {
+      if (document.activeElement === document.body && backTo.current?.isConnected) backTo.current.focus();
+    }, 0);
   }, []);
 
   // 메뉴가 아래로 넘치면 넘친 만큼 위로 (2026-12-29: 노트북에서 맨 아래 [삭제]가 화면 밖에 있었어요). 화면보다 길면 메뉴 안에서 스크롤
@@ -255,7 +270,9 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
     <Ctx.Provider value={open}>
       <EditCtx.Provider value={editMemo}>
       <InfoCtx.Provider value={openInfo}>
+      <SourceCtx.Provider value={setSource}>
       {children}
+      {source && <SourceLink pick={source} onClose={closeSource} />}
       {decor && <NoteDecorDialog key={decor.id} pick={decor} onClose={() => setDecor(null)} />}
       {info && <PickInfoDialog key={info.pick.id} pick={info.pick} drawerId={info.drawerId} onClose={() => setInfo(null)} />}
 
@@ -337,6 +354,20 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
           >
             <Icon name="memo" /> 메모 수정 <span className={WHERE}>카드 아래 글</span>
           </button>
+          {/* 🔗 목록에서 바로 원본 링크 달기 (D405): 크게 열지 않아도 돼요 */}
+          {menu.pick.kind === "image" && (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => {
+                setSource(menu.pick);
+                setMenu(null);
+              }}
+            >
+              <Icon name="link" /> {menu.pick.sourceUrl ? "원본 링크 수정" : "원본 링크 달기"} <span className={WHERE}>어디서 본 사진</span>
+            </button>
+          )}
           <button type="button" role="menuitem" className={itemCls} onClick={() => openInfo(menu.pick)}>
             <Icon name="infoItalic" /> 자료 정보 <span className={WHERE}>종류·작업·시간</span>
           </button>
@@ -548,6 +579,7 @@ export default function PickMenuProvider({ children }: { children: ReactNode }) 
         </div>
       )}
 
+      </SourceCtx.Provider>
       </InfoCtx.Provider>
       </EditCtx.Provider>
     </Ctx.Provider>

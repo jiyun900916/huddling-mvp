@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import CloseX from "./CloseX";
 import { useDialog } from "./useDialog";
 import AddWays from "./AddWays";
+import DocMark from "./DocMark";
 import Icon, { type IconName } from "./Icon";
 import { addFiles } from "./addFiles";
 import { createDrawer, listDrawers, savePick } from "@/lib/store";
@@ -20,7 +21,7 @@ import { useTakeIn } from "./useTakeIn";
 import { isImageFile } from "@/lib/image";
 import { useObjectUrl } from "./useObjectUrl";
 
-type First = { icon: IconName; name: string } & ({ url: string } | { image: File } | { doc: File });
+type First = { icon: IconName; name: string } & ({ url: string } | { image: File; from?: string /* 🔗 웹에서 끌어온 사진의 주소 (D405) */ } | { doc: File });
 
 export default function NewProject() {
   const [open, setOpen] = useState(false);
@@ -58,7 +59,8 @@ function useMaker(onMade?: () => void) {
       for (const it of items) if ("url" in it) await savePick({ kind: "link", url: it.url, drawerId: id });
       const images = items.flatMap((it) => ("image" in it ? [it.image] : []));
       const docs = items.flatMap((it) => ("doc" in it ? [it.doc] : []));
-      if (images.length) await addFiles(images, { drawerId: id, stage: "ref" });
+      const sources = new Map(items.flatMap((it) => ("image" in it && it.from ? [[it.image, it.from] as const] : [])));
+      if (images.length) await addFiles(images, { drawerId: id, stage: "ref", sources });
       if (docs.length) await addFiles(docs, { drawerId: id, stage: "doc" });
       router.push(`/drawer/${id}`);
       showUndo(`‘${want}’ 프로젝트를 만들었어요`, () => {}, ""); // ④ 완료 알림 (D243 · 사용자 검토표)
@@ -71,9 +73,9 @@ function useMaker(onMade?: () => void) {
 
   const putUrl = (url: string) => add({ icon: "link", name: url, url });
   /** 끌어다 놓은 것 · Ctrl+V: 이미지와 문서를 알아서 나눠요 */
-  const putFiles = (files: File[]) => add(...files.map((f): First => {
+  const putFiles = (files: File[], from?: string) => add(...files.map((f): First => {
     const image: boolean = isImageFile(f);
-    return image ? { icon: "image", name: f.name, image: f } : { icon: "doc", name: f.name, doc: f };
+    return image ? { icon: "image", name: f.name, image: f, from } : { icon: "doc", name: f.name, doc: f };
   }));
   const ways = (list?: boolean) => (
     <AddWays
@@ -142,7 +144,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           <ul aria-label="넣을 자료" className="mt-3 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm text-secondary">
             {items.map((it, i) => (
               <li key={i} className="flex items-center gap-2 rounded-lg border border-default bg-white py-1 pl-3 pr-1">
-                <Icon name={it.icon} />
+                {it.icon === "doc" ? <DocMark name={it.name} /> : <Icon name={it.icon} />}
                 <span className="min-w-0 flex-1 truncate">{it.name}</span>
                 <button type="button" aria-label={`${it.name} 빼기`} onClick={() => drop(i)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-press hover:text-primary">
                   ✕
@@ -180,7 +182,7 @@ function Preview({ it, onDrop }: { it: First; onDrop: () => void }) {
         <img src={url} alt="" className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 pb-7 pt-3 text-secondary">
-          <Icon name={it.icon} className="text-xl" />
+          {it.icon === "doc" ? <DocMark name={it.name} className="text-3xl" /> : <Icon name={it.icon} className="text-xl" />}
           <span className="line-clamp-2 break-all text-center text-xs leading-tight">{it.name.replace(/^https?:\/\/(www\.)?/, "")}</span>
         </div>
       )}

@@ -42,7 +42,7 @@ import type { Drawer, Pick } from "@/lib/types";
 import SampleHideAsk from "./SampleHideAsk";
 import SaveToast, { type SavedNotice } from "./SaveToast";
 import { isImageFile } from "@/lib/image";
-import { findUrl, toPickableUrl } from "@/lib/url";
+import { draggedFrom, findUrl, toPickableUrl } from "@/lib/url";
 import { SAMPLES, SampleDownloadError, SampleGone, createSampleDrawer, isMine, sampleForTour, type SampleKey } from "./sampleDrawer";
 import { SampleShowButton } from "./SampleHideDialog";
 import { SampleLine } from "./SampleNav";
@@ -441,7 +441,7 @@ export default function HomeScreen() {
     });
   }, [blank]);
   const onUrl = useCallback((url: string, memo?: string) => setPending({ kind: "link", url, memo }), []);
-  const onImage = useCallback((file: Blob) => setPending({ kind: "image", file }), []);
+  const onImage = useCallback((file: Blob, from?: string) => setPending({ kind: "image", file, from }), []);
   const onDocs = useCallback((files: File[]) => {
     const saved = files.find(isRepickFile); // 내려받아 둔 프로젝트 파일은 담지 않고 열어요 (D142)
     if (saved) openRepickFile(saved);
@@ -457,7 +457,7 @@ export default function HomeScreen() {
     setDragging(false);
     const files = Array.from(e.dataTransfer.files);
     const image = files.find(isImageFile);
-    if (image) return onImage(image);
+    if (image) return onImage(image, draggedFrom(e.dataTransfer)); // 🔗 웹에서 끌어오면 주소도 같이 (D405)
     if (files.length) return onDocs(files);
     const url = toPickableUrl((e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")).split("\n")[0] ?? "");
     if (url) onUrl(url);

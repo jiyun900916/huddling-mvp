@@ -10,6 +10,7 @@ import { failNote } from "./failNote";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askIfDone } from "./DoneAsk";
+import DocMark from "./DocMark";
 import Icon, { type IconName } from "./Icon";
 import { useDialog } from "./useDialog";
 import { NOTICE, chip } from "./ui";
@@ -396,7 +397,7 @@ export default function BringDialog({ into, start = "all", fixed, onClose }: { i
                     <ul aria-label="새로 올릴 자료" className="flex max-h-32 flex-col gap-1 overflow-y-auto text-secondary">
                       {ups.map((it, i) => (
                         <li key={i} className="flex items-center gap-2 rounded-lg bg-white py-1 pl-3 pr-1">
-                          <Icon name={it.icon} />
+                          {it.icon === "doc" ? <DocMark name={it.name} /> : <Icon name={it.icon} />}
                           <span className="min-w-0 flex-1 truncate">{it.name}</span>
                           <button type="button" aria-label={`${it.name} 빼기`} onClick={() => setUps(ups.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-tertiary hover:bg-press hover:text-primary">
                             ✕

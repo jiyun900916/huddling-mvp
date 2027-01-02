@@ -7,6 +7,7 @@
  * - 할 일: 진행 상황 · 빠르게 보기 — Todos (기간은 글로만)
  */
 import { useState, type ReactNode } from "react";
+import DocMark from "./DocMark";
 import Icon from "./Icon";
 import LandingPeek from "./LandingPeek";
 import { useAutoPlay } from "./LandingDemos";
@@ -20,10 +21,10 @@ type Kind = "ref" | "confirm" | "final" | "doc";
 const KINDS: [Kind, string][] = [["ref", "레퍼런스"], ["confirm", "시안"], ["final", "최종본"], ["doc", "문서"]];
 // 내용은 모두 실제 예시 프로젝트 그대로 (sampleProjects.ts · 2026-12-27 사용자: "다 우리가 만든 예시 거 반영해야지")
 const PROJECTS: { key: string; name: string; state: WorkState; items: [Kind, string][] }[] = [
-  { key: "moru", name: "모루 커피 리뉴얼", state: "fixing", items: [["ref", "04"], ["ref", "01"], ["confirm", "08"], ["confirm", "13"], ["final", "10"], ["final", "12"], ["doc", "작업의뢰서"]] },
-  { key: "tide", name: "바닷빛 문화축제", state: "wrap", items: [["ref", "02"], ["ref", "01"], ["confirm", "06"], ["confirm", "07"], ["final", "14"], ["final", "15"], ["doc", "최종검수표"]] },
-  { key: "bun", name: "소금빵 가게 오픈", state: "doing", items: [["ref", "02"], ["ref", "01"], ["ref", "04"], ["ref", "03"], ["confirm", "07"], ["confirm", "08"], ["doc", "준비노트"]] },
-  { key: "yeobaek", name: "여백 매거진", state: "done", items: [["ref", "03"], ["ref", "02"], ["confirm", "04"], ["confirm", "06"], ["final", "08"], ["final", "11"], ["doc", "열람용"]] },
+  { key: "moru", name: "모루 커피 리뉴얼", state: "fixing", items: [["ref", "04"], ["ref", "01"], ["confirm", "08"], ["confirm", "13"], ["final", "10"], ["final", "12"], ["doc", "작업의뢰서.docx"]] },
+  { key: "tide", name: "바닷빛 문화축제", state: "wrap", items: [["ref", "02"], ["ref", "01"], ["confirm", "06"], ["confirm", "07"], ["final", "14"], ["final", "15"], ["doc", "최종검수표.pdf"]] },
+  { key: "bun", name: "소금빵 가게 오픈", state: "doing", items: [["ref", "02"], ["ref", "01"], ["ref", "04"], ["ref", "03"], ["confirm", "07"], ["confirm", "08"], ["doc", "준비노트.docx"]] },
+  { key: "yeobaek", name: "여백 매거진", state: "done", items: [["ref", "03"], ["ref", "02"], ["confirm", "04"], ["confirm", "06"], ["final", "08"], ["final", "11"], ["doc", "열람용.pdf"]] },
 ];
 const STATES: WorkState[] = ["doing", "fixing", "wrap", "done"];
 
@@ -161,7 +162,7 @@ export function FilterDemo() {
                       {!items.length && <span className="self-center text-sm text-tertiary">아직 없어요</span>}
                       {items.map(([k, f]) =>
                         k === "doc" ? (
-                          <span key={f} className="flex size-[68px] shrink-0 flex-col items-center justify-center gap-1 rounded bg-surface text-xs text-secondary ring-1 ring-inset ring-default"><Icon name="doc" /> {f}</span>
+                          <span key={f} className="flex size-[68px] shrink-0 flex-col items-center justify-center gap-1 rounded bg-surface text-xs text-secondary ring-1 ring-inset ring-default"><DocMark name={f} className="text-xl" /> {f.replace(/\.\w+$/, "")}</span>
                         ) : (
                           <Thumb key={f} k={p.key} f={f} className="size-[68px] shrink-0 rounded" />
                         ),

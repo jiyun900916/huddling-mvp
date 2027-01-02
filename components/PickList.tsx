@@ -9,12 +9,14 @@ import Link from "next/link";
 import Lit from "./Lit";
 import { selectHandlers } from "./hold";
 import { useSelecting } from "./Selecting";
+import DocMark from "./DocMark";
 import Icon from "./Icon";
 import { DocPreview, isDoc, openPick } from "./DocFile";
 import { useState } from "react";
 import ImageViewer from "./ImageViewer";
 import { PickMenuButton, usePickMenu } from "./PickMenu";
 import { markOpened } from "@/lib/store";
+import { siteNameOf } from "@/lib/url";
 import type { Drawer, Pick } from "@/lib/types";
 import type { FoundLine } from "@/lib/search";
 import { useObjectUrl } from "./useObjectUrl";
@@ -65,10 +67,10 @@ function CardBody({ pick, drawerById, query }: { query?: string; pick: Pick; dra
       </div>
       <div className="px-3 py-2">
         <p className="line-clamp-2 text-sm font-medium leading-snug">
-          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? <><Icon name="doc" />{" "}<Lit text={pick.fileName ?? ""} query={query} /></> : <Lit text={pick.title || pick.siteName} query={query} />}
+          {pick.kind === "image" ? `캡처 · ${dateLabel(pick.createdAt)}` : pick.kind === "file" ? <span className="flex items-center gap-1.5"><DocMark name={pick.fileName} className="text-base" /><span className="line-clamp-2 min-w-0 break-all"><Lit text={pick.fileName ?? ""} query={query} /></span></span> : <Lit text={pick.title || pick.siteName} query={query} />}
         </p>
         <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs text-tertiary">{pick.siteName}</span>
+          <span className="min-w-0 truncate text-xs text-tertiary">{pick.sourceUrl ? siteNameOf(pick.sourceUrl) : pick.siteName}</span>
           <span className="flex shrink-0 gap-1">
             {pick.drawerIds.map((id) => {
               const d = drawerById.get(id);

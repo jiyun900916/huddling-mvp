@@ -39,6 +39,12 @@ export function findUrl(text: string, bare = false): { url: string; note: string
   return null;
 }
 
+/** 🔗 웹에서 사진을 끌어왔을 때 브라우저가 같이 주는 주소 (D405). 안 주는 사이트도 있어요 · 내 컴퓨터 파일이면 없어요 */
+export function draggedFrom(data: DataTransfer): string | undefined {
+  const first = data.getData("text/uri-list").split(/\r?\n/).find((l) => l && !l.startsWith("#"));
+  return toPickableUrl(first ?? "") ?? undefined;
+}
+
 const DROP_PARAMS = new Set(["fbclid", "gclid"]);
 
 /**

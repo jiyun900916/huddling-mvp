@@ -51,8 +51,8 @@ async function report(total: number, failed: { f: File; why: string }[], retry: 
 }
 
 /** 문서는 어떤 파일이든 그대로, 나머지는 사진만. 처음 담은 사진을 돌려줘요 (못 담았으면 null) */
-export async function addFiles(files: File[], to: { drawerId: string; stage: PickStage | "doc"; taskId?: string | null; memo?: string; onPick?: (p: Pick) => void; onSaved?: () => void; strict?: boolean /* 실패하면 알리지 않고 오류를 던져요 (예시 만들기) */ }): Promise<Pick | null> {
-  const { drawerId, stage, taskId = null, memo, onPick, onSaved, strict } = to;
+export async function addFiles(files: File[], to: { drawerId: string; stage: PickStage | "doc"; taskId?: string | null; memo?: string; sources?: Map<File, string> /* 🔗 웹에서 끌어온 사진의 주소 (D405) */; onPick?: (p: Pick) => void; onSaved?: () => void; strict?: boolean /* 실패하면 알리지 않고 오류를 던져요 (예시 만들기) */ }): Promise<Pick | null> {
+  const { drawerId, stage, taskId = null, memo, sources, onPick, onSaved, strict } = to;
   const fits = files.some((f) => (stage === "doc" ? f.size <= FILE_MAX : isImageFile(f)));
   if (fits && (await askIfDone(drawerId)) === "no") return null; // 🔒 완료한 프로젝트 (D132)
   if (fits && !strict && !(await roomFor(files))) return null;
@@ -100,7 +100,7 @@ export async function addFiles(files: File[], to: { drawerId: string; stage: Pic
     }
     bar?.at(f.name);
     try {
-      const p = await savePick({ kind: "image", ...(await withTimeout(prepareImage(f))), drawerId, stage, taskId });
+      const p = await savePick({ kind: "image", ...(await withTimeout(prepareImage(f))), drawerId, stage, taskId, sourceUrl: sources?.get(f) });
       first ??= p;
       onPick?.(p);
       onSaved?.();
