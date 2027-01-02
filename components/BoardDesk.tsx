@@ -27,6 +27,8 @@ export const boardHref = (drawerId: string) => `/drawer/${drawerId}?view=board${
 
 const STRIP_BTN = "mb-1 flex h-9 shrink-0 items-center justify-center rounded-lg text-sm text-secondary outline-none enabled:hover:bg-gray-300 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus pointer-coarse:mb-0 pointer-coarse:h-11";
 
+const tabId = (key: string) => `board-tab-${key}`;
+
 export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<typeof Board>, "boardKey" | "tabs" | "onOpen" | "onExport" | "tabRow"> & { sub?: string }) {
   const { drawerId, name } = rest;
   const [tabs, setTabs] = useState<BoardTab[] | null>(null);
@@ -179,7 +181,9 @@ export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<t
   // 🗂 브라우저 탭처럼 보드 창 바로 위에 붙어요 (2026-12-27 사용자): 있는 보드만큼만 탭 · 옆의 [+]로 하나씩 · 지금 탭은 보드 배경색으로 이어져요
   const tabRow = (paper: string) => (
     <div className="flex h-11 items-end gap-1 rounded-t-xl bg-gray-200 px-2 pointer-coarse:h-13" data-board-tabs>
-      <div ref={rowRef} role="tablist" aria-label="보드 목록" className="flex min-w-0 items-end overflow-x-auto [scrollbar-width:none]">
+      {/* 탭 사이에 [관리] 버튼 · 이름 칸이 끼어 있어서, 탭만 골라 목록으로 묶어 읽어 줘요 (탭 목록 안에는 탭만 들어갈 수 있어요) */}
+      <span role="tablist" aria-label="보드 목록" className="sr-only" aria-owns={list.filter((t) => !(naming && t.key === at)).map((t) => tabId(t.key)).join(" ") || undefined} />
+      <div ref={rowRef} className="flex min-w-0 items-end overflow-x-auto [scrollbar-width:none]">
         {list.map((t, n) => {
           const mine = t.key === at;
           if (mine && naming)
@@ -194,12 +198,13 @@ export default function BoardDesk({ sub, focus, ...rest }: Omit<ComponentProps<t
               />
             );
           return (
-            <div key={t.key} role="presentation" className={`flex h-9 shrink-0 items-center pointer-coarse:h-11 ${mine ? "rounded-t-xl" : ""}`} style={mine ? { backgroundColor: paper, color: inkOn(paper) } : undefined}>
+            <div key={t.key} className={`flex h-9 shrink-0 items-center pointer-coarse:h-11 ${mine ? "rounded-t-xl" : ""}`} style={mine ? { backgroundColor: paper, color: inkOn(paper) } : undefined}>
               {/* 고르지 않은 탭끼리만 얇은 선으로 나눠요 */}
               {n > 0 && !mine && list[n - 1].key !== at && <span aria-hidden className="h-4 w-px bg-gray-400" />}
               <button
                 ref={mine ? onTab : undefined}
                 type="button"
+                id={tabId(t.key)}
                 role="tab"
                 aria-selected={mine}
                 tabIndex={mine ? 0 : -1}

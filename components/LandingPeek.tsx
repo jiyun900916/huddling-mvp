@@ -68,11 +68,11 @@ function inside(of: Peek, lit: string) {
     return (
       <span className="absolute inset-[7%] flex flex-col justify-center gap-[3cqw]">
         {near.map(([text, state, day], k) => (
-          <span key={text} className={`flex items-start gap-[2.5cqw] rounded-md bg-white p-[3.5cqw] shadow-sm ${k ? "opacity-50 @max-[90px]:hidden" : ""}`}>
-            <span className="mt-[0.1em] shrink-0 @max-[90px]:hidden text-[1.2em]"><StateIcon state={state} /></span>
+          <span key={text} className={`flex items-start gap-[2.5cqw] rounded-md bg-white p-[3.5cqw] shadow-sm ${k ? "text-tertiary @max-[90px]:hidden" : ""}`}>
+            <span className={`mt-[0.1em] shrink-0 @max-[90px]:hidden text-[1.2em] ${k ? "opacity-50" : ""}`}><StateIcon state={state} /></span>
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 @max-[90px]:line-clamp-3"><Lit text={text} query={k ? "" : lit} /></span>
-              <span className="block text-secondary">{day}</span>
+              <span className={`block ${k ? "" : "text-secondary"}`}>{day}</span>
             </span>
           </span>
         ))}

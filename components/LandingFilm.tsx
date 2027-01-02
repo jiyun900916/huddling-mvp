@@ -107,7 +107,7 @@ export function Radios({ label, name, items, at, onPick, className = "" }: { lab
 function Card({ p, color, own, four, face, y = 50, side, peek, stay, onOpen, onHold }: { p: Demo; color: string; own: boolean; four: number; face?: string; y?: number; side?: boolean; peek?: ReactNode; stay?: boolean; onOpen: (at: HTMLElement) => void; onHold?: () => void }) {
   const paper = "absolute inset-0 rounded-xl border border-default";
   return (
-    <button type="button" {...(onHold && holdHandlers(onHold))} onContextMenu={onHold && ((e) => { e.preventDefault(); onHold(); })} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${p.name} 열기`} className="group block w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4">
+    <button type="button" {...(onHold && holdHandlers(onHold))} onContextMenu={onHold && ((e) => { e.preventDefault(); onHold(); })} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${p.name} ${p.photos.length} 열기`} className="group block w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4">
       <span className="relative block aspect-[4/3]">
         <span aria-hidden className={`${paper} translate-x-[6px] translate-y-1 rotate-[5deg]`} style={{ background: `${color}55` }} />
         <span aria-hidden className={`${paper} bg-white -translate-x-1 translate-y-1 -rotate-[3deg]`} />
@@ -127,7 +127,7 @@ function Card({ p, color, own, four, face, y = 50, side, peek, stay, onOpen, onH
       </span>
       <span className="mt-6 flex items-center gap-1.5 text-sm">
         <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: color }} />
-        <span className="min-w-0 truncate font-semibold text-primary">{p.name}</span>
+        <span className="min-w-0 truncate font-semibold text-primary">{p.name}</span>{" "}
         <span className="shrink-0 text-tertiary">{p.photos.length}</span>
       </span>
     </button>

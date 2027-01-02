@@ -1,7 +1,7 @@
 // 🚶 사용자 흐름: 폰 · 태블릿 · 노트북 · PC에서 같은 일을 끝까지 해 봐요
 // 자세한 기능 검사(보드 · 스티커 · 백업 등 90여 가지)는 원래 있던 run.mjs가 해요 → npm run test:regression
 import path from "node:path";
-import { expect, makeProject, openSample, settle, test } from "./help.mjs";
+import { expect, makeProject, openAdd, openSample, putFiles, saveAdd, settle, test } from "./help.mjs";
 
 const PHOTO = path.join(import.meta.dirname, "../../../public/about/images/moru.webp"); // 저장소에 있는 그림
 const find = async (page, word) => {
@@ -20,10 +20,9 @@ test("새 프로젝트를 만들고, 새로고침해도 남아 있어요", async
 
 test("이미지를 담고 초성으로 다시 찾아요", async ({ page }) => {
   await makeProject(page, "가을 전시 포스터");
-  await page.getByRole("button", { name: /추가하기|자료 추가/ }).filter({ visible: true }).first().click();
-  const box = page.getByRole("dialog", { name: "자료 추가" });
-  await box.locator("#add-any").setInputFiles(PHOTO);
-  await box.getByRole("button", { name: "프로젝트에 저장" }).click();
+  const box = await openAdd(page);
+  await putFiles(box, PHOTO);
+  await saveAdd(box);
   await expect(page.locator("[data-pick-id]")).toHaveCount(1);
   await find(page, "ㄱㅇ");
   await expect(page.getByText(/‘ㄱㅇ’/).first()).toBeVisible();
@@ -32,10 +31,9 @@ test("이미지를 담고 초성으로 다시 찾아요", async ({ page }) => {
 
 test("깨진 이미지는 담지 않고 이유를 알려 줘요", async ({ page }) => {
   await makeProject(page, "가을 전시 포스터");
-  await page.getByRole("button", { name: /추가하기|자료 추가/ }).filter({ visible: true }).first().click();
-  const box = page.getByRole("dialog", { name: "자료 추가" });
-  await box.locator("#add-any").setInputFiles({ name: "깨진 그림.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
-  await box.getByRole("button", { name: "프로젝트에 저장" }).click();
+  const box = await openAdd(page);
+  await putFiles(box, { name: "깨진 그림.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+  await saveAdd(box);
   await expect(page.getByRole("alertdialog")).toContainText("깨진 그림.png");
 });
 

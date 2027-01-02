@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { SCREENS, expect, openSample, settle, test } from "./help.mjs";
+import { SCREENS, expect, openAdd, openSample, settle, test } from "./help.mjs";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const FILE = path.join(import.meta.dirname, "a11y-known.json");
@@ -20,8 +20,7 @@ const VIEWS = {
   },
   "자료 추가 창": async (page) => {
     await openSample(page);
-    await page.getByRole("button", { name: /추가하기|자료 추가/ }).filter({ visible: true }).first().click();
-    await page.getByRole("dialog", { name: "자료 추가" }).waitFor();
+    await openAdd(page);
   },
   "찾기 결과": async (page) => {
     await openSample(page);

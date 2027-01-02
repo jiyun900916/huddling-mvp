@@ -36,6 +36,16 @@ export async function openSample(page) {
   await settle(page);
   return new URL(page.url()).pathname;
 }
+/** ＋ 자료 추가 창을 열어요. 폰은 아래 가운데 [담기] */
+export async function openAdd(page) {
+  await page.getByRole("button", { name: /추가하기|자료 추가|^담기$/ }).filter({ visible: true }).first().click();
+  const box = page.getByRole("dialog", { name: "자료 추가" });
+  await box.waitFor();
+  return box;
+}
+/** 창의 파일 칸(무엇이든 받는 칸)에 넣고 [담기] */
+export const putFiles = (box, files) => box.locator("input[type=file]:not([accept])").setInputFiles(files);
+export const saveAdd = (box) => box.getByRole("button", { name: "자료 담기" }).click();
 export const SCREENS = {
   홈: async (page) => { await page.goto("/"); await settle(page); },
   프로젝트: async (page) => void (await openSample(page)),

@@ -5,9 +5,9 @@ const { ctx, page, errs } = await openKeep(env, process.env.SITE || "http://loca
 const part = (title) => page.getByRole("heading", { name: title }).locator("xpath=../.."); const R = part("훑어볼 땐 필름처럼"), C = part("찾을 땐 카드처럼");
 const pic = async (el, n) => P && (await page.waitForTimeout(500), await page.emulateMedia({ reducedMotion: "reduce" }), await el.screenshot({ path: `${P}/land-${env}-${n}.png` }), await page.emulateMedia({ reducedMotion: null })); // 찍을 때 화면이 잠깐 커지며 움직임이 다시 돌아서 꺼 둬요
 const h = (el) => el.evaluate((e) => Math.round(e.getBoundingClientRect().height)); const same = async (el, n, h0) => { const v = await h(el); ok(n + ": 높이 그대로", Math.abs(v - h0) <= 1, `${h0} → ${v}`); };
-const mid = (el) => el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); const btn = (el, n) => el.getByRole("button", { name: n, exact: true });
+const mid = (el) => el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); const btn = (el, n) => el.getByRole("button", { name: / 열기$/.test(n) ? new RegExp(`^${n.slice(0, -3)}( \\d+)? 열기$`) : n, exact: true }); // 카드 이름에는 사진 수도 들어 있어요
 const enter = async (el, name) => { await btn(el, name).click(); await page.waitForTimeout(600); ok("누르면 열림 · 초점이 돌아가기로", await el.getByRole("button", { name: /돌아가기/ }).evaluate((e) => e === document.activeElement)); await pic(el, "open-" + (el === R ? "rows" : "cards")); };
-const leave = async (name = "모루 커피 열기") => { await page.keyboard.press("Enter"); await page.waitForTimeout(300); ok("돌아오면 초점도 제자리로", (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === name); };
+const leave = async (name = "모루 커피 열기") => { await page.keyboard.press("Enter"); await page.waitForTimeout(300); ok("돌아오면 초점도 제자리로", (await page.evaluate(() => document.activeElement?.getAttribute("aria-label")))?.replace(/ \d+ 열기$/, " 열기") === name); };
 // 줄 보기
 await mid(R); if (!phone) { // ✏️ 저절로: 연필 → 이름 → 보일 것 → 그림 → 색, 초점은 안 뺏어요
   const parts = []; await page.exposeFunction("sawPart", (x) => parts.at(-1) !== x && parts.push(x)); await R.evaluate((e) => new MutationObserver(() => { const x = e.querySelector("[data-part]")?.dataset.part; if (x) window.sawPart(x); }).observe(e, { subtree: true, attributes: true, attributeFilter: ["data-part"] }));

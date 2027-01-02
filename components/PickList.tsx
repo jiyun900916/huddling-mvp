@@ -80,7 +80,7 @@ function CardBody({ pick, drawerById, query }: { query?: string; pick: Pick; dra
                   aria-label={`${d.name} 프로젝트로 이동`}
                   title="프로젝트로 이동"
                   draggable={false}
-                  className="relative z-[2] flex max-w-24 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-secondary outline-none before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:bg-selected hover:text-selected focus-visible:ring-2 focus-visible:ring-focus"
+                  className="relative z-[2] flex min-h-6 max-w-24 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-secondary outline-none before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:bg-selected hover:text-selected focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: d.color }} aria-hidden />
                   <span className="truncate">{d.name}</span>
