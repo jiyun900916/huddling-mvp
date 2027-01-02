@@ -3,6 +3,7 @@ import { openKeep, openMoru } from "./lib.mjs";
 const env = process.argv[2] || "chrome", P = process.argv[3], U = process.env.SITE || "http://localhost:3001"; let bad = 0; const ok = (n, v, x = "") => { if (!v) bad++; console.log(v ? "✅" : "❌", n, x); };
 const { ctx, page, errs } = await openKeep(env, U); page.setDefaultTimeout(12000); const phone = env === "android" || env === "iphone"; if (!phone) await page.setViewportSize({ width: 1440, height: 1000 });
 const shot = async (n) => P && page.screenshot({ path: `${P}/w-${env}-${n}.png` }), wait = (n = 400) => page.waitForTimeout(n);
+await page.clock.install({ time: new Date("2026-12-26T10:00:00+09:00") }); /* 마지막 예시 일정만 다음 달로 넘어가는 날로 맞춰요: 오늘 날짜로 하면 달마다 결과가 달라져요 */ await page.reload(); await page.waitForTimeout(1500);
 await openMoru(page); const base = page.url().split("?")[0], id = base.split("/drawer/")[1];
 const sched = () => page.evaluate((k) => new Promise((done) => { const r = indexedDB.open("repick"); r.onsuccess = () => { const q = r.result.transaction("settings").objectStore("settings").get(k); q.onsuccess = () => { r.result.close(); done(q.result?.value); }; }; }), `schedule:${id}`);
 const open = async () => { await page.goto(base + "?view=plan"); await page.getByRole("group", { name: "업무별로 보기" }).waitFor(); await wait(1500); await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }); };
