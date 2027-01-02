@@ -137,7 +137,12 @@ function Card({ pick, on, onClick }: One) {
           <span className="line-clamp-3">{pickLabel(pick)}</span>
         </span>
       )}
-      {isDoc(pick) && <span className="absolute inset-x-0 bottom-0 truncate bg-white/95 px-1.5 py-1 text-left text-xs text-secondary">{pickLabel(pick)}</span>}
+      {isDoc(pick) && (
+        <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-white/95 px-1.5 py-1 text-left text-xs leading-tight text-secondary">
+          <TypeIcon pick={pick} />
+          <span className="line-clamp-2 min-w-0 break-all">{pickLabel(pick)}</span>
+        </span>
+      )}
       <CheckDot on={on} />
     </button>
   );
